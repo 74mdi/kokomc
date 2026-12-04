@@ -21,3 +21,7 @@ Run: CLEAN REWRITE + RELEASE: KOKOMC. Started 2026-12-04 22:36Z. OLD_REPO is rea
 - 22:38Z slice 1 (meta) done: 14 tests. slice 2 (download) done: 31 tests total. Pushed to github.com/74mdi/kokomc main.
 - 22:43Z core now has: meta, download, java, java_manager, layout, instance (LiteLoader removed), settings, tune, wrappers, shortcut, launch/*, crashes, log4shell, accounts, auth, forge, install, launcher. 125 tests pass, clippy clean. Pushed.
 - Next: mods (modrinth, curseforge, mods, modupdate, bisect, optimize), packs (mrpack, prism, ftb, modpack), worlds, servers/nbt/serverlist, bedrock, update/uri, doctor/clean/export, platform (keyring+dirs), then CLI, then Slint GUI.
+- 22:46Z slice 1-11 core logic ported: all modules in docs/LAYOUT.md except `service` glue. 223 tests pass, clippy clean. Identity renamed: binary kokomc, env KOKOMC_*, kokomc:// links, repo 74mdi/kokomc, data dir "kokomc".
+- Known dup deps: digest 0.10 vs 0.11 (keyring and md-5 pull 0.10). Not removable without dropping keyring. Document in PERFORMANCE/BUILDING.
+- Still to port: Slice 12 CLI (per-group files, --json on all), Slice 13 Slint GUI. Then trim pass (core is 16.6k lines, goal smaller: merge crashes.rs into launch/crash.rs, jvm presets, drop dead code), Phase D, E, F.
+- Dropped so far in code: LiteLoader. Not copied: loadouts, localserver, geyser, lockfile, optsync, share, notify, bedrock_official, presence.
