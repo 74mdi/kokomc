@@ -173,8 +173,7 @@ export component KInput inherits Rectangle {
     callback accepted();
     callback key-pressed(KeyEvent) -> EventResult;
     forward-focus: ti;
-    accessible-role: text-input;
-    accessible-label: root.placeholder-text;
+    accessible-role: none;
     height: 32px;
     background: Tokens.surface;
     border-width: 1px;
@@ -192,6 +191,7 @@ export component KInput inherits Rectangle {
     }
     ti := TextInput {
         x: Tokens.s3;
+        y: (parent.height - self.height) / 2;
         width: parent.width - 2 * Tokens.s3;
         color: Tokens.ink;
         font-family: Tokens.font;
