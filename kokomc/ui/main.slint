@@ -273,7 +273,7 @@ export component AppWindow inherits Window {
                     }
                     HorizontalLayout {
                         spacing: Tokens.s2;
-                        name-edit := KInput { placeholder-text: "offline name"; font-size: Tokens.t-base; }
+                        name-edit := KInput { placeholder-text: "offline name"; }
                         KButton {
                             text: "add offline";
                             enabled: name-edit.text != "";
@@ -354,8 +354,8 @@ export component AppWindow inherits Window {
                 padding: Tokens.s4;
                 spacing: Tokens.s3;
                 Heading { text: "new instance"; }
-                nm := KInput { placeholder-text: "name"; font-size: Tokens.t-base; }
-                mcv := KInput { placeholder-text: "Minecraft version, e.g. 1.21.1"; font-size: Tokens.t-base; }
+                nm := KInput { placeholder-text: "name"; }
+                mcv := KInput { placeholder-text: "Minecraft version, e.g. 1.21.1"; }
                 HorizontalLayout {
                     spacing: Tokens.s2;
                     alignment: end;
