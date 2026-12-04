@@ -30,6 +30,8 @@ md-5 = "0.10"
 
 # toml: instance.cfg and settings.toml are small human-editable files.
 toml = "1"
+# chrono (clock only): log timestamps are shown in the user's local time.
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
 # zip, flate2, tar: unpack Java runtimes, mrpacks, jars; write backups.
 zip = { version = "9", default-features = false, features = ["deflate"] }
 flate2 = "1"
