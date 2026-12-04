@@ -20,7 +20,7 @@ pub struct Settings {
     /// `vanilla`, `performance` or `modded`.
     pub jvm_preset: String,
     pub check_launcher_updates: bool,
-    /// Download, verify and install a newer Koko release by itself when one is found.
+    /// Download, verify and install a newer kokomc release by itself when one is found.
     pub auto_update_koko: bool,
     /// What the launcher does once a game has started: `keep`, `minimize` or `close`.
     pub on_game_launch: String,
@@ -48,7 +48,7 @@ pub struct Settings {
     /// Desktop notification when a game crashes or is stopped. Off by default.
     pub notifications: bool,
     /// Discord application id from discord.com/developers (free to create).
-    /// Empty turns Discord status off; Koko has no id of its own yet.
+    /// Empty turns Discord status off; kokomc has no id of its own yet.
     pub discord_app_id: String,
 }
 

@@ -1,7 +1,7 @@
 //! Log4Shell (CVE-2021-44228) protection for old Minecraft versions.
 //!
 //! Versions before 1.18.1 ship log4j-core older than 2.17.1. Mojang published fixed logging
-//! configs for them. Koko adds the lookup-off flag for every affected version, and for versions
+//! configs for them. kokomc adds the lookup-off flag for every affected version, and for versions
 //! that have no logging config at all (1.7 to 1.11) it also downloads Mojang's fixed config.
 
 use crate::meta::VersionJson;

@@ -1,4 +1,4 @@
-//! Health checks behind `koko doctor`. Each check reports a plain result and, when it fails, what to do.
+//! Health checks behind `kokomc doctor`. Each check reports a plain result and, when it fails, what to do.
 
 use crate::download::Downloader;
 use crate::{bedrock::Backend, instance::Instance, java, layout::Layout};
@@ -61,7 +61,7 @@ pub async fn java_installs(layout: &Layout) -> Check {
             "java",
             Level::Warn,
             "no Java found",
-            "Nothing to do: Koko downloads the right Java the first time you play. Install one yourself to skip that.",
+            "Nothing to do: kokomc downloads the right Java the first time you play. Install one yourself to skip that.",
         );
     }
     let list: Vec<String> = found
@@ -293,7 +293,7 @@ fn display_from(wayland: Option<&str>, x11: Option<&str>) -> Check {
             "display",
             Level::Warn,
             "no display found",
-            "Launching a game needs a desktop session. Headless commands such as `koko local-server` still work.",
+            "Launching a game needs a desktop session. Headless commands such as `kokomc doctor` still work.",
         ),
     }
 }
@@ -312,7 +312,7 @@ pub fn accounts(layout: &Layout) -> Check {
                 "account",
                 Level::Warn,
                 "no account yet",
-                "Add an offline profile (`koko account add-offline NAME`) or sign in with `koko login`.",
+                "Add an offline profile (`kokomc account add-offline NAME`) or sign in with `kokomc login`.",
             ),
         },
         Err(e) => check(
@@ -444,7 +444,7 @@ pub fn bedrock_extra(layout: &Layout) -> Vec<Check> {
     out.push(match gl {
         Some((true, a, _)) if a < 3 => check("bedrock gl", Level::Warn, format!("OpenGL ES {a}.x"), "Recent Bedrock needs OpenGL ES 3.0; update Mesa or the GPU driver, or try --bedrock-gles on"),
         Some((es, a, b)) => check("bedrock gl", Level::Ok, format!("OpenGL{} {a}.{b}", if es { " ES" } else { "" }), ""),
-        None => check("bedrock gl", Level::Warn, "could not read the OpenGL version", "Install mesa-utils (glxinfo) so Koko can check it"),
+        None => check("bedrock gl", Level::Warn, "could not read the OpenGL version", "Install mesa-utils (glxinfo) so kokomc can check it"),
     });
     if let Some(t) = run_text("ldd", &["--version"]) {
         let first = t.lines().next().unwrap_or("").to_string();
@@ -479,7 +479,7 @@ pub fn bedrock_extra(layout: &Layout) -> Vec<Check> {
     out.push(if audio {
         check("bedrock audio", Level::Ok, "PulseAudio or PipeWire socket found", "")
     } else {
-        check("bedrock audio", Level::Warn, "no PulseAudio or PipeWire socket", "Start your sound server, or run `koko instance set <id> --bedrock-no-audio on` to start without sound")
+        check("bedrock audio", Level::Warn, "no PulseAudio or PipeWire socket", "Start your sound server, or run `kokomc instance set <id> --bedrock-no-audio on` to start without sound")
     });
     out
 }
@@ -518,7 +518,7 @@ pub fn scrub_url_credentials(url: &str) -> String {
 
 /// Write a local diagnostics bundle: the doctor results, system info, the settings
 /// with secrets removed and the instance list, as a zip in `<data>/doctor`.
-/// Local only - Koko sends nothing anywhere. Accounts, tokens and logs are never included.
+/// Local only - kokomc sends nothing anywhere. Accounts, tokens and logs are never included.
 pub fn bundle(
     layout: &Layout,
     settings: &crate::settings::Settings,

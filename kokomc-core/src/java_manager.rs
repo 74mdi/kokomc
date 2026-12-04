@@ -187,7 +187,7 @@ pub async fn install(
     let pkg = resolve(dl, vendor, major).await?;
     if pkg.sha256.len() != 64 {
         return Err(CoreError::Invalid(
-            "the vendor gave no SHA-256 for this download, so Koko will not install it".into(),
+            "the vendor gave no SHA-256 for this download, so kokomc will not install it".into(),
         ));
     }
     let archive = layout.cache().join("java").join(&pkg.name);

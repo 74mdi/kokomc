@@ -86,7 +86,7 @@ pub fn analyze(log: &str) -> Vec<CrashHint> {
         out.push(CrashHint {
             kind: CrashKind::LwjglBroken,
             title: "The graphics library (LWJGL) did not load".into(),
-            advice: "A class the game needs from LWJGL is missing, which means the libraries are corrupt, incomplete, or mismatched with the Java in use. First check the instance's Java (1.16.5 and older want Java 8, 1.17 wants Java 16, 1.18-1.20.4 want Java 17, 1.20.5+ wants Java 21). If the Java is right, delete the org/lwjgl folders under the install's libraries directory and launch again so Koko downloads them fresh.".into(),
+            advice: "A class the game needs from LWJGL is missing, which means the libraries are corrupt, incomplete, or mismatched with the Java in use. First check the instance's Java (1.16.5 and older want Java 8, 1.17 wants Java 16, 1.18-1.20.4 want Java 17, 1.20.5+ wants Java 21). If the Java is right, delete the org/lwjgl folders under the install's libraries directory and launch again so kokomc downloads them fresh.".into(),
         });
     }
     if has("java.lang.OutOfMemoryError")
@@ -186,7 +186,7 @@ pub fn analyze(log: &str) -> Vec<CrashHint> {
         out.push(CrashHint {
             kind: CrashKind::WaylandWindow,
             title: "The window could not open on Wayland".into(),
-            advice: "Run the game through XWayland: koko launch-options <instance> --force-x11 on. If that does not help, update your graphics driver.".into(),
+            advice: "Run the game through XWayland: kokomc launch-options <instance> --force-x11 on. If that does not help, update your graphics driver.".into(),
         });
     }
     if has("UnsatisfiedLinkError")
@@ -203,7 +203,7 @@ pub fn analyze(log: &str) -> Vec<CrashHint> {
         out.push(CrashHint {
             kind: CrashKind::DiskFull,
             title: "The disk is full".into(),
-            advice: "Free some space on the drive that holds the Koko data folder (koko clean can remove unused libraries and old logs), then try again.".into(),
+            advice: "Free some space on the drive that holds the kokomc data folder (kokomc clean can remove unused libraries and old logs), then try again.".into(),
         });
     }
     if has("ZipException")

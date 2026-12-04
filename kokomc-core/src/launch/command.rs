@@ -193,7 +193,7 @@ pub fn build(spec: &LaunchSpec, host: &Env) -> Result<LaunchCommand, LaunchError
                 jvm.extend(x.resolve(&env).into_iter().map(|s| {
                     let s = substitute(&s, &vars);
                     // ignoreList pattern-matches jar file names on the
-                    // classpath, and koko ships the client jar under the
+                    // classpath, and kokomc ships the client jar under the
                     // vanilla version's name. Substituting the loader's id
                     // here (1.20.1-forge-47.4.28.jar) never matches, so
                     // SecureJarHandler module-izes the client jar and forge

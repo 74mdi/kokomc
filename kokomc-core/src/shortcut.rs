@@ -15,7 +15,7 @@ fn exec_quote(s: &str) -> String {
     out.replace('%', "%%")
 }
 
-/// Text of a freedesktop `.desktop` file that runs `koko launch <instance>`.
+/// Text of a freedesktop `.desktop` file that runs `kokomc launch <instance>`.
 pub fn desktop_entry(inst: &Instance, koko_path: &str, icon: Option<&str>) -> String {
     // Newlines would start a new key, so a name can never carry one.
     let name: String = inst
@@ -25,7 +25,7 @@ pub fn desktop_entry(inst: &Instance, koko_path: &str, icon: Option<&str>) -> St
         .filter(|c| !c.is_control())
         .collect();
     let mut s = String::from("[Desktop Entry]\nType=Application\n");
-    s.push_str(&format!("Name={name} (Koko)\n"));
+    s.push_str(&format!("Name={name} (kokomc)\n"));
     s.push_str(&format!(
         "Exec={} launch {}\n",
         exec_quote(koko_path),

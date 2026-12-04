@@ -1,0 +1,23 @@
+[package]
+name = "kokomc"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "A small, fast Minecraft launcher"
+
+[[bin]]
+name = "kokomc"
+path = "src/main.rs"
+
+[dependencies]
+kokomc-core = { path = "../kokomc-core" }
+# clap: the CLI tree; clap_complete generates shell completions from the same tree.
+clap = { version = "4", features = ["derive"] }
+clap_complete = "4"
+serde_json = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time", "signal"] }
+
+[lints]
+workspace = true

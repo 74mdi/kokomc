@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["kokomc-core"]
+members = ["kokomc-core", "kokomc"]
 
 [workspace.package]
 version = "0.1.0"

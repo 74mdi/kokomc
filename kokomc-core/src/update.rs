@@ -154,7 +154,7 @@ pub async fn apply(dl: &Downloader, current: &str) -> Result<String, CoreError> 
     let probe = dir.join(".koko-write-test");
     if fs::write(&probe, b"").is_err() {
         return Err(CoreError::Invalid(format!(
-            "{} is not writable, so Koko cannot replace itself here. Update with your package manager or download {} from {}",
+            "{} is not writable, so kokomc cannot replace itself here. Update with your package manager or download {} from {}",
             dir.display(),
             info.tag,
             info.url
@@ -227,7 +227,7 @@ pub async fn apply(dl: &Downloader, current: &str) -> Result<String, CoreError> 
     }
     fs::remove_dir_all(&tmp).ok();
     Ok(format!(
-        "updated to {} ({}); it takes effect the next time you start Koko",
+        "updated to {} ({}); it takes effect the next time you start kokomc",
         info.tag,
         done.join(", ")
     ))

@@ -112,7 +112,7 @@ pub struct InstanceConfig {
     /// Use the system OpenAL instead of the bundled one (Linux).
     #[serde(default)]
     pub system_openal: bool,
-    /// Bedrock only: which imported game build to run (id from `koko bedrock games`). Empty means
+    /// Bedrock only: which imported game build to run (id from `kokomc bedrock games`). Empty means
     /// the first one.
     #[serde(default)]
     pub bedrock_game: String,

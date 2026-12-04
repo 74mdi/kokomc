@@ -179,7 +179,7 @@ pub fn prune_backups(inst: &Instance, world: &str, keep: usize) -> Result<usize,
 pub fn restore_backup(inst: &Instance, backup_file: &str) -> Result<String, CoreError> {
     if backup_file.contains(['/', '\\']) || !backup_file.ends_with(".zip") {
         return Err(CoreError::Invalid(
-            "give a backup file name from `koko backup-list`".into(),
+            "give a backup file name from `kokomc backup-list`".into(),
         ));
     }
     let path = inst.meta_dir().join("backups").join(backup_file);
