@@ -1,9 +1,9 @@
 import "../../assets/PaperMono-Regular.subset.ttf";
 import "../../assets/PaperMono-Medium.subset.ttf";
-import { AboutSlint, LineEdit } from "std-widgets.slint";
+import { AboutSlint } from "std-widgets.slint";
 import { Tokens } from "tokens.slint";
 import { KLogo } from "logo.slint";
-import { KButton, NavItem, Label, Heading, Body, Toggle, Toast } from "components.slint";
+import { KButton, KInput, NavItem, Label, Heading, Body, Toggle, Toast } from "components.slint";
 
 export struct InstanceRow { id: string, name: string, mc: string, loader: string, played: string }
 export struct Row { a: string, b: string, c: string }
@@ -209,6 +209,7 @@ export component AppWindow inherits Window {
                 VerticalLayout {
                     padding: Tokens.s5;
                     spacing: Tokens.s3;
+                    alignment: start;
                     HorizontalLayout {
                         spacing: Tokens.s3;
                         KButton { text: "back"; clicked => { root.page = 0; } }
@@ -226,9 +227,9 @@ export component AppWindow inherits Window {
                     }
                     Rectangle { height: 1px; background: Tokens.line; }
                     if root.tab == 0: Body { text: "Versions, loaders and settings are edited with the CLI for now (kokomc instance --help)."; color: Tokens.ink2; }
-                    if root.tab == 1: Flickable { VerticalLayout { alignment: start; for m in root.d-mods: RowItem { data: m; } if root.d-mods.length == 0: Label { text: "no mods"; } } }
-                    if root.tab == 2: Flickable { VerticalLayout { alignment: start; for m in root.d-worlds: RowItem { data: m; } if root.d-worlds.length == 0: Label { text: "no worlds yet"; } } }
-                    if root.tab == 3: Flickable { Text { text: root.d-log == "" ? "no log yet" : root.d-log; color: Tokens.ink2; font-family: Tokens.font; font-size: Tokens.t-sm; wrap: no-wrap; } }
+                    if root.tab == 1: Flickable { vertical-stretch: 1; VerticalLayout { alignment: start; for m in root.d-mods: RowItem { data: m; } if root.d-mods.length == 0: Label { text: "no mods"; } } }
+                    if root.tab == 2: Flickable { vertical-stretch: 1; VerticalLayout { alignment: start; for m in root.d-worlds: RowItem { data: m; } if root.d-worlds.length == 0: Label { text: "no worlds yet"; } } }
+                    if root.tab == 3: Flickable { vertical-stretch: 1; Text { text: root.d-log == "" ? "no log yet" : root.d-log; color: Tokens.ink2; font-family: Tokens.font; font-size: Tokens.t-sm; wrap: no-wrap; } }
                 }
             }
             // java
@@ -272,7 +273,7 @@ export component AppWindow inherits Window {
                     }
                     HorizontalLayout {
                         spacing: Tokens.s2;
-                        name-edit := LineEdit { placeholder-text: "offline name"; font-size: Tokens.t-base; }
+                        name-edit := KInput { placeholder-text: "offline name"; font-size: Tokens.t-base; }
                         KButton {
                             text: "add offline";
                             enabled: name-edit.text != "";
@@ -353,8 +354,8 @@ export component AppWindow inherits Window {
                 padding: Tokens.s4;
                 spacing: Tokens.s3;
                 Heading { text: "new instance"; }
-                nm := LineEdit { placeholder-text: "name"; font-size: Tokens.t-base; }
-                mcv := LineEdit { placeholder-text: "Minecraft version, e.g. 1.21.1"; font-size: Tokens.t-base; }
+                nm := KInput { placeholder-text: "name"; font-size: Tokens.t-base; }
+                mcv := KInput { placeholder-text: "Minecraft version, e.g. 1.21.1"; font-size: Tokens.t-base; }
                 HorizontalLayout {
                     spacing: Tokens.s2;
                     alignment: end;
@@ -389,7 +390,7 @@ export component AppWindow inherits Window {
             VerticalLayout {
                 padding: Tokens.s2;
                 spacing: Tokens.s1;
-                pal-edit := LineEdit {
+                pal-edit := KInput {
                     placeholder-text: "type a command";
                     font-size: Tokens.t-base;
                     edited(t) => { root.pal-sel = 0; root.palette-query(t); }
