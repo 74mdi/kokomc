@@ -5,7 +5,7 @@ use kokomc_core::accounts::{AccountKind, Accounts};
 use kokomc_core::instance::{Instance, InstanceConfig, Loader};
 use kokomc_core::settings::Settings;
 use kokomc_core::Layout;
-use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
+use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 use std::rc::Rc;
 
 slint::include_modules!();
