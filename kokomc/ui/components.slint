@@ -10,7 +10,7 @@ export component KButton inherits Rectangle {
     accessible-label: root.text;
     accessible-action-default => { root.clicked(); }
     height: 32px;
-    min-width: 72px;
+    min-width: 64px;
     border-radius: Tokens.r-md;
     border-width: 1px;
     border-color: primary ? Tokens.accent : Tokens.line;
@@ -18,13 +18,17 @@ export component KButton inherits Rectangle {
     opacity: enabled ? 1 : 0.4;
     animate background { duration: Tokens.d-hover; easing: Tokens.e-out; }
     animate border-color { duration: Tokens.d-hover; easing: Tokens.e-out; }
-    Text {
-        text: root.text;
-        color: root.primary && !(ta.has-hover || ta.pressed) ? Tokens.on-accent : Tokens.ink;
-        font-family: Tokens.font;
-        font-size: Tokens.t-base;
-        horizontal-alignment: center;
-        vertical-alignment: center;
+    HorizontalLayout {
+        padding-left: Tokens.s3;
+        padding-right: Tokens.s3;
+        Text {
+            text: root.text;
+            color: root.primary && !(ta.has-hover || ta.pressed) ? Tokens.on-accent : Tokens.ink;
+            font-family: Tokens.font;
+            font-size: Tokens.t-base;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
     }
     fs := FocusScope {
         key-pressed(e) => {
