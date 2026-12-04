@@ -3,6 +3,8 @@ name = "kokomc-core"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+authors.workspace = true
+repository.workspace = true
 
 [dependencies]
 # serde + serde_json: every Mojang and loader document is JSON.
@@ -10,6 +12,22 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 # thiserror: error enums without boilerplate.
 thiserror = "2"
+
+# reqwest (rustls): HTTPS client; no OpenSSL so binaries run on any distro.
+reqwest = { version = "0.13", default-features = false, features = ["rustls", "stream"] }
+# tokio: async runtime for downloads and processes.
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "fs", "io-util", "net", "sync", "time", "process", "signal"] }
+# futures-util: bounded parallel download stream.
+futures-util = "0.3"
+# tokio-util: CancellationToken.
+tokio-util = "0.7"
+# sha1 (Mojang hashes), sha2 (Modrinth, Adoptium, updates), hex: checksums.
+sha1 = "0.11"
+sha2 = "0.11"
+hex = "0.4"
+
+[dev-dependencies]
+tempfile = "3"
 
 [lints]
 workspace = true
