@@ -1,0 +1,25 @@
+[workspace]
+resolver = "2"
+members = ["kokomc-core"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+authors = ["7amdi <https://7amdi.is-a.dev>"]
+repository = "https://github.com/74mdi/kokomc"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+
+[profile.release]
+lto = "fat"
+codegen-units = 1
+strip = true
+opt-level = "s"
+panic = "abort"
