@@ -261,7 +261,7 @@ export component AppWindow inherits Window {
         }
     }
 
-    Toast { text: root.toast-text; shown: root.toast-shown; x: (parent.width - self.width) / 2; }
+    Toast { text: root.toast-text; shown: root.toast-shown; container-height: root.height; x: (root.width - self.width) / 2; }
 
     // splash
     Rectangle {
