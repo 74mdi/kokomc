@@ -525,13 +525,13 @@ pub fn instance_data_dir(inst: &crate::instance::Instance) -> PathBuf {
 }
 
 /// The extracted official build shipped next to Koko's binaries.
-/// Packagers put it at `<prefix>/lib/koko-launcher/mcpelauncher/` (deb, rpm,
+/// Packagers put it at `<prefix>/lib/kokomc/mcpelauncher/` (deb, rpm,
 /// AppImage) or in a `mcpelauncher/` folder beside the binaries (tarball).
 fn bundled_root() -> Option<PathBuf> {
     let exe = std::env::current_exe().ok()?;
     let dir = exe.parent()?;
     for candidate in [
-        dir.join("../lib/koko-launcher/mcpelauncher"),
+        dir.join("../lib/kokomc/mcpelauncher"),
         dir.join("mcpelauncher"),
     ] {
         if candidate.join("usr/bin/mcpelauncher-client").is_file() {
@@ -796,7 +796,7 @@ pub async fn check_update_with(
     channel: &str,
     pin: &str,
 ) -> Result<Option<UpstreamRelease>, BedrockError> {
-    let api = std::env::var("KOKO_MCPE_API").unwrap_or_else(|_| MCPE_API_LIST.to_string());
+    let api = std::env::var("KOKOMC_MCPE_API").unwrap_or_else(|_| MCPE_API_LIST.to_string());
     let body = dl
         .get_text(&api)
         .await
@@ -1002,7 +1002,7 @@ mod tests {
             .enable_all()
             .build()
             .unwrap();
-        let dl = Downloader::new(4, "koko-launcher-ci").unwrap();
+        let dl = Downloader::new(4, "kokomc-ci").unwrap();
         let b = rt.block_on(install(t.path(), &dl, None)).unwrap();
         let out = std::process::Command::new(b.client())
             .arg("--version")

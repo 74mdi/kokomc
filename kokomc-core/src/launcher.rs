@@ -10,7 +10,7 @@ use crate::{CoreError, Layout};
 use std::collections::HashMap;
 use std::path::Path;
 
-pub const LAUNCHER_NAME: &str = "koko-launcher";
+pub const LAUNCHER_NAME: &str = "kokomc";
 
 pub struct Ready {
     pub command: LaunchCommand,
