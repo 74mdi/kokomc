@@ -16,3 +16,6 @@ Run: CLEAN REWRITE + RELEASE: KOKOMC. Started 2026-12-04 22:36Z. OLD_REPO is rea
 
 ## Failed / open
 - Nothing yet.
+
+## Progress log
+- 22:38Z slice 1 (meta) done: 14 tests. slice 2 (download) done: 31 tests total. Pushed to github.com/74mdi/kokomc main.
