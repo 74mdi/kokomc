@@ -1,0 +1,18 @@
+# STATE
+
+Run: CLEAN REWRITE + RELEASE: KOKOMC. Started 2026-12-04 22:36Z. OLD_REPO is read-only reference at ~/kl (never modify for this run).
+
+## Settings in effect
+- UI_TOOLKIT: UNDECIDED. Main prompt says iced; a later override says Slint. Waiting for the user to confirm. Toolkit-independent work only until then.
+
+## Done
+- Phase A: old repo read (structure, CLI surface, modules, deps, tests, known issues). docs/FEATURES.md written (draft, test column filled from module test counts).
+- Phase B: docs/LAYOUT.md written (target crate and file list). Nothing copied yet.
+
+## Next
+1. Wait for toolkit confirmation.
+2. Phase C slices 1-4 (meta, download, java, launch) are toolkit-independent and may start once LAYOUT is accepted.
+3. Baseline numbers of the old app (release GUI on instabox) for docs/PERFORMANCE.md.
+
+## Failed / open
+- Nothing yet.
