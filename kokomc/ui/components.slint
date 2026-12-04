@@ -172,6 +172,7 @@ export component KInput inherits Rectangle {
     callback edited(string);
     callback accepted();
     callback key-pressed(KeyEvent) -> EventResult;
+    forward-focus: ti;
     accessible-role: text-input;
     accessible-label: root.placeholder-text;
     height: 32px;
