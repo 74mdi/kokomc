@@ -2,11 +2,18 @@
 //! kokomc core: launcher logic with no UI.
 
 pub mod download;
+pub mod instance;
 pub mod java;
+pub mod java_manager;
 pub mod layout;
 pub mod meta;
+pub mod settings;
+pub mod shortcut;
+pub mod tune;
 pub mod util;
+pub mod wrappers;
 
+pub use instance::{Instance, InstanceConfig, Loader, LoaderKind};
 pub use layout::Layout;
 
 #[derive(Debug, thiserror::Error)]
