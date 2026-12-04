@@ -25,6 +25,8 @@ tokio-util = "0.7"
 sha1 = "0.11"
 sha2 = "0.11"
 hex = "0.4"
+# md-5: offline player UUIDs are Java-style name-based (MD5) UUIDs, so offline names match every other launcher.
+md-5 = "0.10"
 
 # toml: instance.cfg and settings.toml are small human-editable files.
 toml = "1"
