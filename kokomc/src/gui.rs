@@ -62,6 +62,57 @@ fn toast(w: &AppWindow, text: &str) {
     });
 }
 
+fn detail(w: &AppWindow, layout: &Layout, id: &str) {
+    let Ok(i) = Instance::load(&layout.instances().join(id)) else {
+        return toast(w, "could not open instance");
+    };
+    w.set_d_name(i.config.name.clone().into());
+    w.set_d_info(format!("{}  {}  {}", i.config.mc_version, i.config.loader.kind.label(), played(i.config.play_time_secs)).into());
+    let mods: Vec<Row> = kokomc_core::mods::list(&i.mods_dir())
+        .into_iter()
+        .map(|m| Row {
+            a: if m.meta.name.is_empty() { m.file_name.clone().into() } else { m.meta.name.clone().into() },
+            b: m.meta.version.clone().into(),
+            c: if m.enabled { "on" } else { "off" }.into(),
+        })
+        .collect();
+    w.set_d_mods(ModelRc::from(Rc::new(VecModel::from(mods))));
+    let worlds: Vec<Row> = kokomc_core::worlds::list_worlds(&i)
+        .into_iter()
+        .map(|x| Row { a: x.folder.into(), b: SharedString::new(), c: format!("{} MB", x.size_bytes / 1_000_000).into() })
+        .collect();
+    w.set_d_worlds(ModelRc::from(Rc::new(VecModel::from(worlds))));
+    let log = kokomc_core::logs::list_logs(&i)
+        .first()
+        .and_then(|l| kokomc_core::logs::read_log_tail(&l.path, 64_000, 200).ok())
+        .unwrap_or_default();
+    w.set_d_log(log.into());
+}
+
+fn java_rows(layout: &Layout) -> Vec<Row> {
+    kokomc_core::java_manager::list_managed(layout)
+        .into_iter()
+        .map(|m| Row {
+            a: m.id.into(),
+            b: if m.used_by.is_empty() { "unused".to_string() } else { m.used_by.join(", ") }.into(),
+            c: format!("{} MB", m.size_bytes / 1_000_000).into(),
+        })
+        .collect()
+}
+
+fn palette_entries(layout: &Layout, q: &str) -> Vec<String> {
+    let mut all: Vec<String> = ["go to instances", "go to accounts", "go to java", "go to settings", "go to about", "new instance"]
+        .iter()
+        .map(|s| s.to_string())
+        .collect();
+    for i in Instance::list(&layout.instances()).into_iter().flatten() {
+        all.push(format!("open {}", i.config.name));
+        all.push(format!("play {}", i.config.name));
+    }
+    let q = q.to_lowercase();
+    all.into_iter().filter(|s| s.to_lowercase().contains(&q)).take(8).collect()
+}
+
 pub fn run(layout: Layout) -> Result<(), String> {
     let layout = Rc::new(layout);
     let settings = Settings::load(&layout.settings_file()).unwrap_or_default();
@@ -75,6 +126,72 @@ pub fn run(layout: Layout) -> Result<(), String> {
     w.set_instances(ModelRc::from(inst.clone()));
     w.set_accounts(ModelRc::from(accts.clone()));
 
+    w.set_javas(ModelRc::from(Rc::new(VecModel::from(java_rows(&layout)))));
+    let cur = Rc::new(std::cell::RefCell::new(String::new()));
+    {
+        let weak = w.as_weak();
+        let layout = layout.clone();
+        let cur = cur.clone();
+        w.on_open_instance(move |id| {
+            let Some(w) = weak.upgrade() else { return };
+            *cur.borrow_mut() = id.to_string();
+            detail(&w, &layout, id.as_str());
+        });
+    }
+    {
+        let weak = w.as_weak();
+        let cur = cur.clone();
+        w.on_play_detail(move || {
+            if let Some(w) = weak.upgrade() {
+                let id = cur.borrow().clone();
+                w.invoke_play(id.into());
+            }
+        });
+    }
+    {
+        let weak = w.as_weak();
+        let layout = layout.clone();
+        w.on_palette_query(move |q| {
+            if let Some(w) = weak.upgrade() {
+                let items: Vec<SharedString> = palette_entries(&layout, q.as_str()).into_iter().map(Into::into).collect();
+                w.set_palette_items(ModelRc::from(Rc::new(VecModel::from(items))));
+            }
+        });
+    }
+    {
+        let weak = w.as_weak();
+        let layout = layout.clone();
+        let cur = cur.clone();
+        w.on_palette_run(move |idx| {
+            let Some(w) = weak.upgrade() else { return };
+            let items = palette_entries(&layout, "");
+            let shown: Vec<SharedString> = w.get_palette_items().iter().collect();
+            let Some(cmd) = shown.get(idx as usize).map(|s| s.to_string()) else { return };
+            let _ = items;
+            match cmd.as_str() {
+                "go to instances" => w.set_page(0),
+                "go to accounts" => w.set_page(1),
+                "go to java" => w.set_page(5),
+                "go to settings" => w.set_page(2),
+                "go to about" => w.set_page(3),
+                "new instance" => w.set_new_open(true),
+                other => {
+                    let (verb, name) = other.split_once(' ').unwrap_or(("", ""));
+                    let found = Instance::list(&layout.instances()).into_iter().flatten().find(|i| i.config.name == name);
+                    if let Some(i) = found {
+                        if verb == "play" {
+                            w.invoke_play(i.id.clone().into());
+                        } else {
+                            *cur.borrow_mut() = i.id.clone();
+                            detail(&w, &layout, &i.id);
+                            w.set_tab(0);
+                            w.set_page(4);
+                        }
+                    }
+                }
+            }
+        });
+    }
     {
         let weak = w.as_weak();
         let layout = layout.clone();
