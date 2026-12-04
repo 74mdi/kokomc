@@ -1,5 +1,7 @@
 //! `kokomc`: command line and window.
 
+mod gui;
+
 use clap::{CommandFactory, Parser, Subcommand};
 use kokomc_core::accounts::{AccountRecord, Accounts, SecretStore};
 use kokomc_core::auth::Auth;
@@ -23,7 +25,7 @@ struct Cli {
     #[arg(long, global = true)]
     data_dir: Option<PathBuf>,
     #[command(subcommand)]
-    cmd: Cmd,
+    cmd: Option<Cmd>,
 }
 
 #[derive(Subcommand)]
@@ -782,7 +784,10 @@ async fn run(cli: Cli) -> R<()> {
     );
     kokomc_core::download::set_activity_log(layout.root().join("activity.log"));
     let settings = Settings::load(&layout.settings_file())?;
-    match cli.cmd {
+    let Some(cmd) = cli.cmd else {
+        return gui::run(layout).map_err(Into::into);
+    };
+    match cmd {
         Cmd::Credits => println!("{CREDITS}"),
         Cmd::Activity { lines } => {
             let path = layout.root().join("activity.log");

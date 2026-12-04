@@ -1,0 +1,161 @@
+import { Tokens } from "tokens.slint";
+
+// Text-only button. Sharp corners, hover and press feedback from the tokens.
+export component KButton inherits Rectangle {
+    in property <string> text;
+    in property <bool> primary: false;
+    in property <bool> enabled: true;
+    callback clicked;
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-action-default => { root.clicked(); }
+    height: 32px;
+    min-width: 72px;
+    border-radius: Tokens.r-md;
+    border-width: 1px;
+    border-color: primary ? Tokens.accent : Tokens.line;
+    background: ta.pressed ? Tokens.highlight : (ta.has-hover || fs.has-focus) ? Tokens.surface2 : primary ? Tokens.accent : Tokens.surface;
+    opacity: enabled ? 1 : 0.4;
+    animate background { duration: Tokens.d-hover; easing: Tokens.e-out; }
+    animate border-color { duration: Tokens.d-hover; easing: Tokens.e-out; }
+    Text {
+        text: root.text;
+        color: root.primary && !(ta.has-hover || ta.pressed) ? Tokens.on-accent : Tokens.ink;
+        font-family: Tokens.font;
+        font-size: Tokens.t-base;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    fs := FocusScope {
+        key-pressed(e) => {
+            if (e.text == " " || e.text == "\n") { root.clicked(); return accept; }
+            reject
+        }
+    }
+    ta := TouchArea {
+        enabled: root.enabled;
+        clicked => { fs.focus(); root.clicked(); }
+        mouse-cursor: pointer;
+    }
+}
+
+// Left rail entry.
+export component NavItem inherits Rectangle {
+    in property <string> text;
+    in property <bool> active;
+    callback clicked;
+    accessible-role: tab;
+    accessible-label: root.text;
+    height: Tokens.z-row;
+    background: active ? Tokens.surface2 : ta.has-hover ? Tokens.surface : transparent;
+    animate background { duration: Tokens.d-hover; easing: Tokens.e-out; }
+    Rectangle {
+        x: 0;
+        width: 2px;
+        height: parent.height * (active ? 1 : 0);
+        background: Tokens.accent;
+        animate height { duration: Tokens.d-ui; easing: Tokens.e-out; }
+    }
+    Text {
+        x: Tokens.s4;
+        text: root.text;
+        color: active ? Tokens.ink : Tokens.ink2;
+        font-family: Tokens.font;
+        font-size: Tokens.t-base;
+        vertical-alignment: center;
+    }
+    ta := TouchArea { clicked => { root.clicked(); } mouse-cursor: pointer; }
+}
+
+export component Label inherits Text {
+    color: Tokens.ink2;
+    font-family: Tokens.font;
+    font-size: Tokens.t-sm;
+}
+
+export component Heading inherits Text {
+    color: Tokens.ink;
+    font-family: Tokens.font;
+    font-size: Tokens.t-xl;
+    font-weight: 500;
+}
+
+export component Body inherits Text {
+    color: Tokens.ink;
+    font-family: Tokens.font;
+    font-size: Tokens.t-base;
+    wrap: word-wrap;
+}
+
+// Switch row: label on the left, a sharp toggle on the right.
+export component Toggle inherits Rectangle {
+    in property <string> text;
+    in-out property <bool> checked;
+    callback toggled(bool);
+    accessible-role: checkbox;
+    accessible-label: root.text;
+    accessible-checked: root.checked;
+    height: 36px;
+    HorizontalLayout {
+        alignment: space-between;
+        Text {
+            text: root.text;
+            color: Tokens.ink;
+            font-family: Tokens.font;
+            font-size: Tokens.t-base;
+            vertical-alignment: center;
+        }
+        Rectangle {
+            width: 36px;
+            height: 18px;
+            y: (parent.height - self.height) / 2;
+            border-radius: Tokens.r-sm;
+            border-width: 1px;
+            border-color: Tokens.line;
+            background: root.checked ? Tokens.accent : Tokens.surface2;
+            animate background { duration: Tokens.d-ui; easing: Tokens.e-out; }
+            Rectangle {
+                x: root.checked ? parent.width - self.width - 2px : 2px;
+                y: 2px;
+                width: 14px;
+                height: 14px;
+                border-radius: Tokens.r-sm;
+                background: root.checked ? Tokens.on-accent : Tokens.ink2;
+                animate x { duration: Tokens.d-ui; easing: Tokens.e-out; }
+            }
+        }
+    }
+    fs := FocusScope {
+        key-pressed(e) => {
+            if (e.text == " " || e.text == "\n") { root.checked = !root.checked; root.toggled(root.checked); return accept; }
+            reject
+        }
+    }
+    TouchArea { clicked => { fs.focus(); root.checked = !root.checked; root.toggled(root.checked); } mouse-cursor: pointer; }
+}
+
+// Toast that slides in from the bottom and fades.
+export component Toast inherits Rectangle {
+    in property <string> text;
+    in property <bool> shown;
+    width: 360px;
+    height: 40px;
+    background: Tokens.surface2;
+    border-width: 1px;
+    border-color: Tokens.line;
+    border-radius: Tokens.r-md;
+    opacity: shown ? 1 : 0;
+    y: shown ? parent.height - self.height - Tokens.s4 : parent.height;
+    animate opacity { duration: Tokens.d-ui; easing: Tokens.e-out; }
+    animate y { duration: Tokens.d-ui; easing: Tokens.e-out; }
+    Text {
+        x: Tokens.s3;
+        text: root.text;
+        color: Tokens.ink;
+        font-family: Tokens.font;
+        font-size: Tokens.t-base;
+        vertical-alignment: center;
+        overflow: elide;
+        width: parent.width - 2 * Tokens.s3;
+    }
+}
