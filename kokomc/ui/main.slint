@@ -1,0 +1,274 @@
+import "../../assets/PaperMono-Regular.subset.ttf";
+import "../../assets/PaperMono-Medium.subset.ttf";
+import { AboutSlint, LineEdit } from "std-widgets.slint";
+import { Tokens } from "tokens.slint";
+import { KLogo } from "logo.slint";
+import { KButton, NavItem, Label, Heading, Body, Toggle, Toast } from "components.slint";
+
+export struct InstanceRow { id: string, name: string, mc: string, loader: string, played: string }
+export struct AccountRow { name: string, kind: string, active: bool }
+
+component InstanceCard inherits Rectangle {
+    in property <InstanceRow> row;
+    in property <bool> running;
+    callback play;
+    callback open;
+    accessible-role: button;
+    accessible-label: row.name;
+    height: 92px;
+    border-width: 1px;
+    border-radius: Tokens.r-lg;
+    border-color: ta.has-hover ? Tokens.accent : Tokens.line;
+    background: ta.has-hover ? Tokens.surface2 : Tokens.surface;
+    y: 0px;
+    animate background { duration: Tokens.d-hover; easing: Tokens.e-out; }
+    animate border-color { duration: Tokens.d-hover; easing: Tokens.e-out; }
+    ta := TouchArea { clicked => { root.open(); } mouse-cursor: pointer; }
+    VerticalLayout {
+        padding: Tokens.s3;
+        spacing: Tokens.s1;
+        Text { text: row.name; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-md; font-weight: 500; overflow: elide; }
+        Label { text: row.mc + "  " + row.loader; }
+        Label { text: row.played; color: Tokens.ink3; }
+    }
+    KButton {
+        x: parent.width - self.width - Tokens.s3;
+        y: parent.height - self.height - Tokens.s3;
+        height: 26px;
+        min-width: 56px;
+        primary: true;
+        text: running ? "running" : "play";
+        enabled: !running;
+        clicked => { root.play(); }
+    }
+}
+
+export component AppWindow inherits Window {
+    title: "kokomc";
+    icon: @image-url("../../assets/icon-256.png");
+    min-width: 760px;
+    min-height: 480px;
+    preferred-width: 980px;
+    preferred-height: 640px;
+    background: Tokens.bg;
+    default-font-family: Tokens.font;
+
+    in property <[InstanceRow]> instances;
+    in property <[AccountRow]> accounts;
+    in property <string> version: "0.1.0";
+    in property <string> update-text: "";
+    in property <string> toast-text;
+    in property <bool> toast-shown;
+    in property <string> running-id;
+    in-out property <float> splash: 1;
+    animate splash { duration: Tokens.d-move * 2; easing: Tokens.e-inout; }
+    init => { self.splash = 0; }
+    in-out property <int> page: 0;
+    in-out property <bool> dark <=> Tokens.dark;
+    in-out property <bool> reduce-motion <=> Tokens.reduce-motion;
+    in-out property <bool> check-updates: true;
+    in-out property <bool> auto-update: true;
+    in-out property <bool> new-open: false;
+
+    callback play(string);
+    callback create-instance(string, string);
+    callback add-offline(string);
+    callback use-account(string);
+    callback check-update-now();
+    callback setting-changed(string, bool);
+
+    forward-focus: keys;
+    keys := FocusScope {
+        key-pressed(e) => {
+            if (e.modifiers.control && e.text == "n") { root.new-open = true; return accept; }
+            if (e.text == Key.Escape) { root.new-open = false; return accept; }
+            if (e.modifiers.control && e.text >= "1" && e.text <= "5") {
+                root.page = e.text == "1" ? 0 : e.text == "2" ? 1 : e.text == "3" ? 2 : e.text == "4" ? 3 : 4;
+                return accept;
+            }
+            reject
+        }
+    }
+
+    HorizontalLayout {
+        // left rail
+        Rectangle {
+            width: 180px;
+            background: Tokens.surface;
+            VerticalLayout {
+                padding-top: Tokens.s4;
+                spacing: 2px;
+                Text { text: "kokomc"; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-lg; font-weight: 500; x: Tokens.s4; height: 36px; vertical-alignment: center; }
+                NavItem { text: "instances"; active: root.page == 0; clicked => { root.page = 0; } }
+                NavItem { text: "accounts"; active: root.page == 1; clicked => { root.page = 1; } }
+                NavItem { text: "settings"; active: root.page == 2; clicked => { root.page = 2; } }
+                NavItem { text: "about"; active: root.page == 3; clicked => { root.page = 3; } }
+                Rectangle { vertical-stretch: 1; }
+                Label { text: "v" + root.version; x: Tokens.s4; height: 28px; vertical-alignment: center; }
+            }
+        }
+        Rectangle { width: 1px; background: Tokens.line; }
+
+        // pages
+        Rectangle {
+            clip: true;
+            // instances
+            Rectangle {
+                x: root.page == 0 ? 0px : -Tokens.rise;
+                opacity: root.page == 0 ? 1 : 0;
+                visible: self.opacity > 0.01;
+                animate x { duration: Tokens.d-ui; easing: Tokens.e-out; }
+                animate opacity { duration: Tokens.d-ui; easing: Tokens.e-out; }
+                VerticalLayout {
+                    padding: Tokens.s5;
+                    spacing: Tokens.s4;
+                    HorizontalLayout {
+                        Heading { text: "instances"; }
+                        Rectangle { horizontal-stretch: 1; }
+                        KButton { text: "new instance"; primary: true; clicked => { root.new-open = true; } }
+                    }
+                    if root.instances.length == 0: Body {
+                        text: "No instances yet. Press new instance (Ctrl+N), pick a Minecraft version, and play. Offline accounts work without a Microsoft login.";
+                        color: Tokens.ink2;
+                    }
+                    Flickable {
+                        VerticalLayout {
+                            spacing: Tokens.s3;
+                            for r[i] in root.instances: InstanceCard {
+                                row: r;
+                                running: root.running-id == r.id;
+                                play => { root.play(r.id); }
+                                opacity: 1;
+                            }
+                        }
+                    }
+                }
+            }
+            // accounts
+            Rectangle {
+                x: root.page == 1 ? 0px : -Tokens.rise;
+                opacity: root.page == 1 ? 1 : 0;
+                visible: self.opacity > 0.01;
+                animate x { duration: Tokens.d-ui; easing: Tokens.e-out; }
+                animate opacity { duration: Tokens.d-ui; easing: Tokens.e-out; }
+                VerticalLayout {
+                    padding: Tokens.s5;
+                    spacing: Tokens.s3;
+                    alignment: start;
+                    Heading { text: "accounts"; }
+                    Label { text: "Offline profiles are first-class. A Microsoft account is only needed for online servers."; wrap: word-wrap; }
+                    for a[i] in root.accounts: Rectangle {
+                        height: 40px;
+                        border-width: 1px;
+                        border-color: a.active ? Tokens.accent : Tokens.line;
+                        background: Tokens.surface;
+                        HorizontalLayout {
+                            padding-left: Tokens.s3;
+                            padding-right: Tokens.s2;
+                            alignment: space-between;
+                            Text { text: a.name + "  (" + a.kind + ")"; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-base; vertical-alignment: center; }
+                            KButton { y: 4px; height: 32px; text: a.active ? "active" : "use"; enabled: !a.active; clicked => { root.use-account(a.name); } }
+                        }
+                    }
+                    HorizontalLayout {
+                        spacing: Tokens.s2;
+                        name-edit := LineEdit { placeholder-text: "offline name"; font-size: Tokens.t-base; }
+                        KButton {
+                            text: "add offline";
+                            enabled: name-edit.text != "";
+                            clicked => { root.add-offline(name-edit.text); name-edit.text = ""; }
+                        }
+                    }
+                }
+            }
+            // settings
+            Rectangle {
+                x: root.page == 2 ? 0px : -Tokens.rise;
+                opacity: root.page == 2 ? 1 : 0;
+                visible: self.opacity > 0.01;
+                animate x { duration: Tokens.d-ui; easing: Tokens.e-out; }
+                animate opacity { duration: Tokens.d-ui; easing: Tokens.e-out; }
+                VerticalLayout {
+                    padding: Tokens.s5;
+                    spacing: Tokens.s2;
+                    alignment: start;
+                    Heading { text: "settings"; }
+                    Toggle { text: "dark theme"; checked <=> root.dark; }
+                    Toggle { text: "reduce motion"; checked <=> root.reduce-motion; toggled(v) => { root.setting-changed("reduce_motion", v); } }
+                    Toggle { text: "check for kokomc updates"; checked <=> root.check-updates; toggled(v) => { root.setting-changed("check_launcher_updates", v); } }
+                    Toggle { text: "install updates automatically"; checked <=> root.auto-update; toggled(v) => { root.setting-changed("auto_update_koko", v); } }
+                    HorizontalLayout {
+                        spacing: Tokens.s3;
+                        padding-top: Tokens.s2;
+                        KButton { text: "check now"; clicked => { root.check-update-now(); } }
+                        Label { text: root.update-text; vertical-alignment: center; }
+                    }
+                }
+            }
+            // about
+            Rectangle {
+                x: root.page == 3 ? 0px : -Tokens.rise;
+                opacity: root.page == 3 ? 1 : 0;
+                visible: self.opacity > 0.01;
+                animate x { duration: Tokens.d-ui; easing: Tokens.e-out; }
+                animate opacity { duration: Tokens.d-ui; easing: Tokens.e-out; }
+                VerticalLayout {
+                    padding: Tokens.s5;
+                    spacing: Tokens.s3;
+                    alignment: start;
+                    KLogo { size: 120px; t: root.page == 3 ? 1 : 0; animate t { duration: Tokens.d-move * 2; easing: Tokens.e-out; } }
+                    Heading { text: "kokomc " + root.version; }
+                    Body { text: "Koko Launcher by 7amdi (https://7amdi.is-a.dev), inspired by Prism Launcher. kokomc is the small rewrite of Koko Launcher. MIT licensed."; }
+                    Label { text: "Prism Launcher is a project of the Prism Launcher Contributors. kokomc is not affiliated with it."; wrap: word-wrap; }
+                    Label { text: "Built with Slint, used under the Slint Royalty-free License 2.0."; wrap: word-wrap; }
+                    AboutSlint { height: 60px; }
+                }
+            }
+        }
+    }
+
+    // new instance sheet
+    Rectangle {
+        visible: root.new-open;
+        background: Tokens.scrim;
+        TouchArea { clicked => { root.new-open = false; } }
+        Rectangle {
+            width: 380px;
+            height: 220px;
+            background: Tokens.surface;
+            border-width: 1px;
+            border-color: Tokens.line;
+            border-radius: Tokens.r-lg;
+            TouchArea { }
+            VerticalLayout {
+                padding: Tokens.s4;
+                spacing: Tokens.s3;
+                Heading { text: "new instance"; }
+                nm := LineEdit { placeholder-text: "name"; font-size: Tokens.t-base; }
+                mcv := LineEdit { placeholder-text: "Minecraft version, e.g. 1.21.1"; font-size: Tokens.t-base; }
+                HorizontalLayout {
+                    spacing: Tokens.s2;
+                    alignment: end;
+                    KButton { text: "cancel"; clicked => { root.new-open = false; } }
+                    KButton {
+                        text: "create";
+                        primary: true;
+                        enabled: nm.text != "" && mcv.text != "";
+                        clicked => { root.create-instance(nm.text, mcv.text); root.new-open = false; nm.text = ""; mcv.text = ""; }
+                    }
+                }
+            }
+        }
+    }
+
+    Toast { text: root.toast-text; shown: root.toast-shown; x: (parent.width - self.width) / 2; }
+
+    // splash
+    Rectangle {
+        visible: root.splash > 0.01;
+        opacity: min(1, root.splash * 4);
+        background: Tokens.bg;
+        TouchArea { }
+        KLogo { size: 200px; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; t: min(1, (1 - root.splash) * 1.25); }
+    }
+}

@@ -1,0 +1,62 @@
+import { Tokens } from "tokens.slint";
+
+// The K made of blocks. `t` runs from 0 (nothing) to 1 (assembled). The orange block
+// flies in last, with a glow. Everything is plain rectangles so Slint animates it natively.
+export component KLogo inherits Rectangle {
+    in property <float> t: 1;
+    in property <length> size: 160px;
+    width: size;
+    height: size;
+    property <length> u: size / 10;
+    property <color> blue: Tokens.accent;
+    property <color> orange: Tokens.warn;
+
+    // ring
+    Rectangle {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        width: root.size * (0.7 + 0.3 * min(root.t * 2.5, 1));
+        height: self.width;
+        border-width: max(2px, root.u * 0.25);
+        border-color: root.blue;
+        opacity: min(root.t * 2.5, 1);
+    }
+    // stem
+    Rectangle {
+        x: root.u * 3;
+        y: root.u * 2.5 + root.u * 5 * (1 - min(max(root.t * 2 - 0.3, 0), 1));
+        width: root.u * 1.2;
+        height: root.u * 5 * min(max(root.t * 2 - 0.3, 0), 1);
+        background: root.blue;
+    }
+    // upper arm: three blocks stepping up-right
+    for i in 3: Rectangle {
+        x: root.u * (4.2 + i * 0.95);
+        y: root.u * (5 - i * 0.95) - root.u * 0.1;
+        width: root.u * 1.0;
+        height: root.u * 1.0;
+        background: root.blue;
+        opacity: min(max(root.t * 3 - 0.6 - i * 0.2, 0), 1);
+    }
+    // lower arm: three blocks stepping down-right
+    for i in 3: Rectangle {
+        x: root.u * (4.6 + i * 0.95);
+        y: root.u * (5.4 + i * 0.95);
+        width: root.u * 1.0;
+        height: root.u * 1.0;
+        background: root.blue;
+        opacity: min(max(root.t * 3 - 0.8 - i * 0.2, 0), 1);
+    }
+    // the orange block flies in from the top right
+    Rectangle {
+        property <float> p: min(max(root.t * 4 - 2.6, 0), 1);
+        x: root.u * 7.4 + root.u * 5 * (1 - self.p);
+        y: root.u * 1.4 - root.u * 5 * (1 - self.p);
+        width: root.u * 1.1;
+        height: root.u * 1.1;
+        background: root.orange;
+        opacity: self.p;
+        drop-shadow-color: root.orange;
+        drop-shadow-blur: root.u * 1.2 * self.p;
+    }
+}
