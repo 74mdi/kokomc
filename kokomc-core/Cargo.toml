@@ -26,6 +26,11 @@ sha1 = "0.11"
 sha2 = "0.11"
 hex = "0.4"
 
+# zip, flate2, tar: unpack Java runtimes, mrpacks, jars; write backups.
+zip = { version = "9", default-features = false, features = ["deflate"] }
+flate2 = "1"
+tar = "0.4"
+
 [dev-dependencies]
 tempfile = "3"
 
