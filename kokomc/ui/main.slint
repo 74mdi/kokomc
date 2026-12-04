@@ -392,7 +392,6 @@ export component AppWindow inherits Window {
                 spacing: Tokens.s1;
                 pal-edit := KInput {
                     placeholder-text: "type a command";
-                    font-size: Tokens.t-base;
                     edited(t) => { root.pal-sel = 0; root.palette-query(t); }
                     accepted => { root.pal-open = false; root.palette-run(root.pal-sel); }
                     key-pressed(e) => {
