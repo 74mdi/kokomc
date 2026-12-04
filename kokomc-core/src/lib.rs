@@ -35,6 +35,7 @@ pub mod modupdate;
 pub mod mrpack;
 pub mod nbt;
 pub mod optimize;
+pub mod platform;
 pub mod prism;
 pub mod serverlist;
 pub mod servers;

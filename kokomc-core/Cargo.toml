@@ -32,6 +32,13 @@ md-5 = "0.10"
 toml = "1"
 # chrono (clock only): log timestamps are shown in the user's local time.
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
+# directories: per-OS data folder.
+directories = "6"
+# keyring: Microsoft refresh tokens live in the OS keychain.
+keyring = { version = "3", features = ["apple-native", "windows-native", "linux-native-async-persistent", "tokio", "crypto-rust"] }
+# chacha20poly1305 + hkdf: encrypted file fallback when no keychain exists (bare window managers).
+chacha20poly1305 = "0.10"
+hkdf = "0.13"
 # zip, flate2, tar: unpack Java runtimes, mrpacks, jars; write backups.
 zip = { version = "9", default-features = false, features = ["deflate"] }
 flate2 = "1"

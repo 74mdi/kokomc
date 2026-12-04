@@ -111,7 +111,7 @@ impl Settings {
 
     /// The client id from the environment wins over the settings file.
     pub fn client_id(&self) -> String {
-        std::env::var("KOKO_MS_CLIENT_ID")
+        std::env::var("KOKOMC_MS_CLIENT_ID")
             .ok()
             .filter(|s| !s.trim().is_empty())
             .unwrap_or_else(|| self.ms_client_id.clone())
@@ -119,7 +119,7 @@ impl Settings {
 
     /// The CurseForge key from the environment wins over the settings file.
     pub fn curseforge_key(&self) -> String {
-        std::env::var("KOKO_CURSEFORGE_KEY")
+        std::env::var("KOKOMC_CURSEFORGE_KEY")
             .ok()
             .filter(|s| !s.trim().is_empty())
             .unwrap_or_else(|| self.curseforge_api_key.clone())

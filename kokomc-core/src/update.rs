@@ -3,21 +3,20 @@
 use crate::download::Downloader;
 use crate::CoreError;
 
-const LATEST: &str = "https://api.github.com/repos/74mdi/koko-launcher/releases/latest";
+const LATEST: &str = "https://api.github.com/repos/74mdi/kokomc/releases/latest";
 
 /// Where the release feed lives. `KOKO_UPDATE_API` overrides it so the whole
 /// update path can be exercised against a test release (and a mirror).
 fn latest_url() -> String {
-    std::env::var("KOKO_UPDATE_API").unwrap_or_else(|_| LATEST.to_string())
+    std::env::var("KOKOMC_UPDATE_API").unwrap_or_else(|_| LATEST.to_string())
 }
 
 /// Where a release's files are downloaded from. `KOKO_UPDATE_BASE`
 /// overrides it (used verbatim, no tag appended).
 #[cfg(target_os = "linux")]
 fn download_base(tag: &str) -> String {
-    std::env::var("KOKO_UPDATE_BASE").unwrap_or_else(|_| {
-        format!("https://github.com/74mdi/koko-launcher/releases/download/{tag}")
-    })
+    std::env::var("KOKOMC_UPDATE_BASE")
+        .unwrap_or_else(|_| format!("https://github.com/74mdi/kokomc/releases/download/{tag}"))
 }
 
 /// The release tarball name for this CPU.
@@ -27,7 +26,7 @@ pub fn tarball_name(ver: &str) -> Option<String> {
         "aarch64" => "aarch64",
         _ => return None,
     };
-    Some(format!("koko-launcher-{ver}-linux-{arch}.tar.gz"))
+    Some(format!("kokomc-{ver}-linux-{arch}.tar.gz"))
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -165,7 +164,7 @@ pub async fn apply(dl: &Downloader, current: &str) -> Result<String, CoreError> 
 
     // Every replacement is verified before anything is swapped.
     let mut plan = Vec::new();
-    for name in ["koko", "koko-launcher"] {
+    for name in ["kokomc"] {
         let target = dir.join(name);
         if !target.exists() {
             continue;
@@ -253,9 +252,9 @@ mod tests {
 
     #[test]
     fn sums_lookup() {
-        let sums = "aaa111  koko-launcher-0.1.2-linux-x86_64.tar.gz\nbbb222 *other.deb\n";
+        let sums = "aaa111  kokomc-0.1.2-linux-x86_64.tar.gz\nbbb222 *other.deb\n";
         assert_eq!(
-            find_sha(sums, "koko-launcher-0.1.2-linux-x86_64.tar.gz"),
+            find_sha(sums, "kokomc-0.1.2-linux-x86_64.tar.gz"),
             Some("aaa111".to_string())
         );
         assert_eq!(find_sha(sums, "other.deb"), Some("bbb222".to_string()));
@@ -265,7 +264,7 @@ mod tests {
     #[test]
     fn tarball_name_follows_the_cpu() {
         let n = tarball_name("0.1.7").unwrap();
-        assert!(n.starts_with("koko-launcher-0.1.7-linux-"));
+        assert!(n.starts_with("kokomc-0.1.7-linux-"));
         assert!(n.ends_with(".tar.gz"));
     }
 
