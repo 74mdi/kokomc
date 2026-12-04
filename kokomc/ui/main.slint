@@ -9,12 +9,12 @@ export struct InstanceRow { id: string, name: string, mc: string, loader: string
 export struct AccountRow { name: string, kind: string, active: bool }
 
 component InstanceCard inherits Rectangle {
-    in property <InstanceRow> row;
+    in property <InstanceRow> data;
     in property <bool> running;
     callback play;
     callback open;
     accessible-role: button;
-    accessible-label: row.name;
+    accessible-label: data.name;
     height: 92px;
     border-width: 1px;
     border-radius: Tokens.r-lg;
@@ -27,9 +27,9 @@ component InstanceCard inherits Rectangle {
     VerticalLayout {
         padding: Tokens.s3;
         spacing: Tokens.s1;
-        Text { text: row.name; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-md; font-weight: 500; overflow: elide; }
-        Label { text: row.mc + "  " + row.loader; }
-        Label { text: row.played; color: Tokens.ink3; }
+        Text { text: data.name; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-md; font-weight: 500; overflow: elide; }
+        Label { text: data.mc + "  " + data.loader; }
+        Label { text: data.played; color: Tokens.ink3; }
     }
     KButton {
         x: parent.width - self.width - Tokens.s3;
@@ -135,7 +135,7 @@ export component AppWindow inherits Window {
                         VerticalLayout {
                             spacing: Tokens.s3;
                             for r[i] in root.instances: InstanceCard {
-                                row: r;
+                                data: r;
                                 running: root.running-id == r.id;
                                 play => { root.play(r.id); }
                                 opacity: 1;
