@@ -19,3 +19,5 @@ Run: CLEAN REWRITE + RELEASE: KOKOMC. Started 2026-12-04 22:36Z. OLD_REPO is rea
 
 ## Progress log
 - 22:38Z slice 1 (meta) done: 14 tests. slice 2 (download) done: 31 tests total. Pushed to github.com/74mdi/kokomc main.
+- 22:43Z core now has: meta, download, java, java_manager, layout, instance (LiteLoader removed), settings, tune, wrappers, shortcut, launch/*, crashes, log4shell, accounts, auth, forge, install, launcher. 125 tests pass, clippy clean. Pushed.
+- Next: mods (modrinth, curseforge, mods, modupdate, bisect, optimize), packs (mrpack, prism, ftb, modpack), worlds, servers/nbt/serverlist, bedrock, update/uri, doctor/clean/export, platform (keyring+dirs), then CLI, then Slint GUI.

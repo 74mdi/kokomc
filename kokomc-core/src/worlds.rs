@@ -1,0 +1,351 @@
+//! Worlds and screenshots of an instance: listing and zip backups.
+
+use crate::{instance::Instance, CoreError};
+use std::fs;
+use std::io::{Read, Write};
+use std::path::{Path, PathBuf};
+use std::time::SystemTime;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct World {
+    pub folder: String,
+    pub path: PathBuf,
+    pub size_bytes: u64,
+    pub modified: u64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Screenshot {
+    pub path: PathBuf,
+    pub modified: u64,
+}
+
+fn secs(t: std::io::Result<SystemTime>) -> u64 {
+    t.ok()
+        .and_then(|t| t.duration_since(SystemTime::UNIX_EPOCH).ok())
+        .map_or(0, |d| d.as_secs())
+}
+
+fn dir_size(p: &Path) -> u64 {
+    let Ok(rd) = fs::read_dir(p) else { return 0 };
+    rd.flatten()
+        .map(|e| match e.metadata() {
+            Ok(m) if m.is_dir() => dir_size(&e.path()),
+            Ok(m) => m.len(),
+            Err(_) => 0,
+        })
+        .sum()
+}
+
+/// Worlds are the folders in `saves/` that hold a `level.dat`.
+pub fn list_worlds(inst: &Instance) -> Vec<World> {
+    let saves = inst.game_dir().join("saves");
+    let mut out: Vec<World> = fs::read_dir(saves)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter(|e| e.path().join("level.dat").is_file())
+        .map(|e| World {
+            folder: e.file_name().to_string_lossy().into_owned(),
+            size_bytes: dir_size(&e.path()),
+            modified: secs(e.metadata().and_then(|m| m.modified())),
+            path: e.path(),
+        })
+        .collect();
+    out.sort_by_key(|x| std::cmp::Reverse(x.modified));
+    out
+}
+
+/// Newest first.
+pub fn list_screenshots(inst: &Instance) -> Vec<Screenshot> {
+    let dir = inst.game_dir().join("screenshots");
+    let mut out: Vec<Screenshot> = fs::read_dir(dir)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter(|e| {
+            e.path()
+                .extension()
+                .is_some_and(|x| x.eq_ignore_ascii_case("png"))
+        })
+        .map(|e| Screenshot {
+            modified: secs(e.metadata().and_then(|m| m.modified())),
+            path: e.path(),
+        })
+        .collect();
+    out.sort_by_key(|x| std::cmp::Reverse(x.modified));
+    out
+}
+
+pub(crate) fn add_dir(
+    zip: &mut zip::ZipWriter<fs::File>,
+    root: &Path,
+    dir: &Path,
+    prefix: &str,
+) -> Result<(), CoreError> {
+    let opts = zip::write::SimpleFileOptions::default();
+    for e in fs::read_dir(dir)?.flatten() {
+        let p = e.path();
+        let rel = p.strip_prefix(root).unwrap_or(&p);
+        let name = format!(
+            "{prefix}/{}",
+            rel.components()
+                .map(|c| c.as_os_str().to_string_lossy())
+                .collect::<Vec<_>>()
+                .join("/")
+        );
+        if e.metadata()?.is_dir() {
+            zip.add_directory(format!("{name}/"), opts)
+                .map_err(|x| CoreError::Invalid(x.to_string()))?;
+            add_dir(zip, root, &p, prefix)?;
+        } else {
+            zip.start_file(name, opts)
+                .map_err(|x| CoreError::Invalid(x.to_string()))?;
+            let mut buf = Vec::new();
+            fs::File::open(&p)?.read_to_end(&mut buf)?;
+            zip.write_all(&buf)?;
+        }
+    }
+    Ok(())
+}
+
+/// Zip one world into `<instance>/backups/<folder>-<unix time>.zip`.
+pub fn backup_world(inst: &Instance, folder: &str) -> Result<PathBuf, CoreError> {
+    if folder.contains(['/', '\\']) || folder == ".." || folder == "." || folder.is_empty() {
+        return Err(CoreError::Invalid("bad world folder name".into()));
+    }
+    let src = inst.game_dir().join("saves").join(folder);
+    if !src.join("level.dat").is_file() {
+        return Err(CoreError::NotFound(format!("world {folder}")));
+    }
+    let out_dir = inst.meta_dir().join("backups");
+    fs::create_dir_all(&out_dir)?;
+    let out = out_dir.join(format!("{folder}-{}.zip", crate::instance::now()));
+    let mut zip = zip::ZipWriter::new(fs::File::create(&out)?);
+    add_dir(&mut zip, &src, &src, folder)?;
+    zip.finish()
+        .map_err(|x| CoreError::Invalid(x.to_string()))?;
+    Ok(out)
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Backup {
+    pub file: String,
+    pub path: PathBuf,
+    pub world: String,
+    pub size_bytes: u64,
+    pub created: u64,
+}
+
+/// Backups of this instance, newest first. `world` narrows to one world.
+pub fn list_backups(inst: &Instance, world: Option<&str>) -> Vec<Backup> {
+    let mut out: Vec<Backup> = fs::read_dir(inst.meta_dir().join("backups"))
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter_map(|e| {
+            let file = e.file_name().to_string_lossy().into_owned();
+            let stem = file.strip_suffix(".zip")?;
+            let (w, t) = stem.rsplit_once('-')?;
+            let created: u64 = t.parse().ok()?;
+            if world.is_some_and(|x| x != w) {
+                return None;
+            }
+            Some(Backup {
+                world: w.to_string(),
+                size_bytes: e.metadata().map_or(0, |m| m.len()),
+                path: e.path(),
+                file,
+                created,
+            })
+        })
+        .collect();
+    out.sort_by_key(|b| std::cmp::Reverse(b.created));
+    out
+}
+
+/// Keep the newest `keep` backups of a world and delete the rest. Returns how many were deleted.
+pub fn prune_backups(inst: &Instance, world: &str, keep: usize) -> Result<usize, CoreError> {
+    let mut n = 0;
+    for b in list_backups(inst, Some(world)).into_iter().skip(keep) {
+        fs::remove_file(&b.path)?;
+        n += 1;
+    }
+    Ok(n)
+}
+
+/// Restore a backup zip into `saves/`. An existing world of the same name is first moved aside
+/// to `<name>.before-restore-<time>`, so a restore never destroys anything.
+pub fn restore_backup(inst: &Instance, backup_file: &str) -> Result<String, CoreError> {
+    if backup_file.contains(['/', '\\']) || !backup_file.ends_with(".zip") {
+        return Err(CoreError::Invalid(
+            "give a backup file name from `koko backup-list`".into(),
+        ));
+    }
+    let path = inst.meta_dir().join("backups").join(backup_file);
+    if !path.is_file() {
+        return Err(CoreError::NotFound(format!("backup {backup_file}")));
+    }
+    let mut a = zip::ZipArchive::new(fs::File::open(&path)?)
+        .map_err(|x| CoreError::Invalid(x.to_string()))?;
+    let saves = inst.game_dir().join("saves");
+    fs::create_dir_all(&saves)?;
+    let mut world = String::new();
+    // Stage first so a corrupt zip leaves saves/ untouched.
+    let stage = saves.join(format!(".restore-{}", crate::instance::now()));
+    fs::create_dir_all(&stage)?;
+    let res = (|| -> Result<(), CoreError> {
+        for i in 0..a.len() {
+            let mut f = a
+                .by_index(i)
+                .map_err(|x| CoreError::Invalid(x.to_string()))?;
+            let Some(rel) = f.enclosed_name() else {
+                return Err(CoreError::Invalid("backup holds an unsafe path".into()));
+            };
+            if world.is_empty() {
+                world = rel
+                    .components()
+                    .next()
+                    .map(|c| c.as_os_str().to_string_lossy().into_owned())
+                    .unwrap_or_default();
+            }
+            let out = stage.join(&rel);
+            if f.is_dir() {
+                fs::create_dir_all(&out)?;
+            } else {
+                if let Some(d) = out.parent() {
+                    fs::create_dir_all(d)?;
+                }
+                std::io::copy(&mut f, &mut fs::File::create(&out)?)?;
+            }
+        }
+        if world.is_empty() || !stage.join(&world).join("level.dat").is_file() {
+            return Err(CoreError::Invalid(
+                "backup holds no world (no level.dat)".into(),
+            ));
+        }
+        Ok(())
+    })();
+    if let Err(e) = res {
+        let _ = fs::remove_dir_all(&stage);
+        return Err(e);
+    }
+    let dest = saves.join(&world);
+    if dest.exists() {
+        fs::rename(
+            &dest,
+            saves.join(format!("{world}.before-restore-{}", crate::instance::now())),
+        )?;
+    }
+    fs::rename(stage.join(&world), &dest)?;
+    let _ = fs::remove_dir_all(&stage);
+    Ok(world)
+}
+
+/// Back up every world whose newest backup is older than `min_age_secs` (or missing), then keep
+/// only the newest `keep` per world. Safe to run from cron or a systemd timer. A world that has
+/// not changed since its last backup is skipped. Returns the backups made.
+pub fn auto_backup(
+    inst: &Instance,
+    min_age_secs: u64,
+    keep: usize,
+) -> Result<Vec<PathBuf>, CoreError> {
+    let now = crate::instance::now();
+    let mut made = Vec::new();
+    for w in list_worlds(inst) {
+        let last = list_backups(inst, Some(&w.folder))
+            .first()
+            .map(|b| b.created);
+        let due = match last {
+            None => true,
+            Some(t) => now.saturating_sub(t) >= min_age_secs && w.modified > t,
+        };
+        if due {
+            made.push(backup_world(inst, &w.folder)?);
+        }
+        if keep > 0 {
+            prune_backups(inst, &w.folder, keep)?;
+        }
+    }
+    Ok(made)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::instance::{InstanceConfig, Loader};
+
+    fn inst(dir: &Path) -> Instance {
+        Instance::create(
+            dir,
+            InstanceConfig::new(
+                "w",
+                "1.21.4",
+                Loader {
+                    kind: crate::instance::LoaderKind::Vanilla,
+                    version: String::new(),
+                },
+            ),
+        )
+        .unwrap()
+    }
+
+    #[test]
+    fn lists_and_backs_up() {
+        let t = tempfile::tempdir().unwrap();
+        let i = inst(t.path());
+        let w = i.game_dir().join("saves/My World");
+        fs::create_dir_all(w.join("region")).unwrap();
+        fs::write(w.join("level.dat"), b"x").unwrap();
+        fs::write(w.join("region/r.0.0.mca"), b"abc").unwrap();
+        fs::create_dir_all(i.game_dir().join("saves/junk")).unwrap();
+        let ws = list_worlds(&i);
+        assert_eq!(ws.len(), 1);
+        assert_eq!(ws[0].size_bytes, 4);
+        let z = backup_world(&i, "My World").unwrap();
+        let mut a = zip::ZipArchive::new(fs::File::open(z).unwrap()).unwrap();
+        assert!(a.by_name("My World/level.dat").is_ok());
+        assert!(a.by_name("My World/region/r.0.0.mca").is_ok());
+        assert!(backup_world(&i, "../x").is_err());
+    }
+
+    #[test]
+    fn restore_moves_the_old_world_aside_and_prune_keeps_newest() {
+        let t = tempfile::tempdir().unwrap();
+        let i = inst(t.path());
+        let w = i.game_dir().join("saves/Home");
+        fs::create_dir_all(&w).unwrap();
+        fs::write(w.join("level.dat"), b"v1").unwrap();
+        let z = backup_world(&i, "Home").unwrap();
+        fs::write(w.join("level.dat"), b"v2").unwrap();
+        let name = z.file_name().unwrap().to_string_lossy().into_owned();
+        assert_eq!(restore_backup(&i, &name).unwrap(), "Home");
+        assert_eq!(fs::read(w.join("level.dat")).unwrap(), b"v1");
+        let aside = fs::read_dir(i.game_dir().join("saves"))
+            .unwrap()
+            .flatten()
+            .filter(|e| e.file_name().to_string_lossy().contains("before-restore"))
+            .count();
+        assert_eq!(aside, 1);
+        assert!(restore_backup(&i, "../x.zip").is_err());
+        fs::copy(&z, z.with_file_name("Home-1.zip")).unwrap();
+        fs::copy(&z, z.with_file_name("Home-2.zip")).unwrap();
+        assert_eq!(list_backups(&i, Some("Home")).len(), 3);
+        assert_eq!(prune_backups(&i, "Home", 1).unwrap(), 2);
+        assert_eq!(list_backups(&i, None).len(), 1);
+    }
+
+    #[test]
+    fn auto_backup_skips_unchanged_and_recent() {
+        let t = tempfile::tempdir().unwrap();
+        let i = inst(t.path());
+        let w = i.game_dir().join("saves/A");
+        fs::create_dir_all(&w).unwrap();
+        fs::write(w.join("level.dat"), b"x").unwrap();
+        assert_eq!(auto_backup(&i, 3600, 3).unwrap().len(), 1);
+        // Just backed up: not due again.
+        assert_eq!(auto_backup(&i, 3600, 3).unwrap().len(), 0);
+        // Old enough but the world never changed after the backup: still skipped.
+        assert_eq!(auto_backup(&i, 0, 3).unwrap().len(), 0);
+    }
+}
