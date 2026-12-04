@@ -20,7 +20,6 @@ component InstanceCard inherits Rectangle {
     border-radius: Tokens.r-lg;
     border-color: ta.has-hover ? Tokens.accent : Tokens.line;
     background: ta.has-hover ? Tokens.surface2 : Tokens.surface;
-    y: 0px;
     animate background { duration: Tokens.d-hover; easing: Tokens.e-out; }
     animate border-color { duration: Tokens.d-hover; easing: Tokens.e-out; }
     ta := TouchArea { clicked => { root.open(); } mouse-cursor: pointer; }
@@ -98,13 +97,13 @@ export component AppWindow inherits Window {
             VerticalLayout {
                 padding-top: Tokens.s4;
                 spacing: 2px;
-                Text { text: "kokomc"; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-lg; font-weight: 500; x: Tokens.s4; height: 36px; vertical-alignment: center; }
+                Rectangle { height: 36px; Text { x: Tokens.s4; text: "kokomc"; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-lg; font-weight: 500; vertical-alignment: center; } }
                 NavItem { text: "instances"; active: root.page == 0; clicked => { root.page = 0; } }
                 NavItem { text: "accounts"; active: root.page == 1; clicked => { root.page = 1; } }
                 NavItem { text: "settings"; active: root.page == 2; clicked => { root.page = 2; } }
                 NavItem { text: "about"; active: root.page == 3; clicked => { root.page = 3; } }
                 Rectangle { vertical-stretch: 1; }
-                Label { text: "v" + root.version; x: Tokens.s4; height: 28px; vertical-alignment: center; }
+                Rectangle { height: 28px; Label { x: Tokens.s4; text: "v" + root.version; vertical-alignment: center; } }
             }
         }
         Rectangle { width: 1px; background: Tokens.line; }
