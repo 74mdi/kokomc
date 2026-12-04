@@ -25,3 +25,4 @@ Run: CLEAN REWRITE + RELEASE: KOKOMC. Started 2026-12-04 22:36Z. OLD_REPO is rea
 - Known dup deps: digest 0.10 vs 0.11 (keyring and md-5 pull 0.10). Not removable without dropping keyring. Document in PERFORMANCE/BUILDING.
 - Still to port: Slice 12 CLI (per-group files, --json on all), Slice 13 Slint GUI. Then trim pass (core is 16.6k lines, goal smaller: merge crashes.rs into launch/crash.rs, jvm presets, drop dead code), Phase D, E, F.
 - Dropped so far in code: LiteLoader. Not copied: loadouts, localserver, geyser, lockfile, optsync, share, notify, bedrock_official, presence.
+- 22:53Z CLI ported as one file (kokomc/src/main.rs, 3.3k lines) with dropped commands removed; builds, smoke OK (account add-offline, accounts, doctor). TODO: split main.rs into src/cli/*.rs per group, add --json audit (every command), remove settings.notifications leftovers.
