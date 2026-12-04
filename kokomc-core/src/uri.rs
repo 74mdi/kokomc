@@ -12,7 +12,7 @@ pub enum Action {
 pub fn parse(url: &str) -> Result<Action, CoreError> {
     let rest = url
         .strip_prefix("kokomc://")
-        .ok_or_else(|| CoreError::Invalid(format!("not a koko link: {url}")))?;
+        .ok_or_else(|| CoreError::Invalid(format!("not a kokomc link: {url}")))?;
     let parts: Vec<&str> = rest.split('/').filter(|p| !p.is_empty()).collect();
     match parts.as_slice() {
         ["modrinth", instance, project] => Ok(Action::InstallModrinth {
@@ -20,7 +20,7 @@ pub fn parse(url: &str) -> Result<Action, CoreError> {
             project: (*project).to_string(),
         }),
         _ => Err(CoreError::Invalid(format!(
-            "unsupported koko link: {url} (want kokomc://modrinth/<instance>/<project>)"
+            "unsupported kokomc link: {url} (want kokomc://modrinth/<instance>/<project>)"
         ))),
     }
 }

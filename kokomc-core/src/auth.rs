@@ -1,6 +1,6 @@
 //! Microsoft sign-in with the device code flow, then Xbox Live, XSTS and Minecraft services.
 //!
-//! This is the only account path in Koko Launcher. It needs an Azure app (client) id, see
+//! This is the only account path in kokomc Launcher. It needs an Azure app (client) id, see
 //! docs/microsoft-login.md. Nothing here has been run against the real Microsoft servers.
 
 use crate::download::Downloader;

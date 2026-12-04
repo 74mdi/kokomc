@@ -330,7 +330,7 @@ pub fn check(inst: &Instance) -> Vec<String> {
                 for (u, _) in world_packs(inst, &w, kind).unwrap_or_default() {
                     if !packs.iter().any(|p| p.uuid == u) {
                         out.push(format!(
-                            "world {w} uses {kind} pack {u}, which is not installed. Install it or run `koko bedrock-pack disable {w} {u}`"
+                            "world {w} uses {kind} pack {u}, which is not installed. Install it or run `kokomc bedrock-pack disable {w} {u}`"
                         ));
                     }
                 }

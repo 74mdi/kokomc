@@ -2,7 +2,7 @@
 //!
 //! Bedrock instances run inside mcpelauncher, so their content lives in
 //! mcpelauncher's own com.mojang folder and is shared by every Bedrock
-//! instance. Koko reads and manages that folder honestly: the lists say
+//! instance. kokomc reads and manages that folder honestly: the lists say
 //! where the files are and that they are shared.
 
 use std::path::{Path, PathBuf};

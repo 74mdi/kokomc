@@ -3,7 +3,7 @@
 //! 1. Client flags and environment: what `mcpelauncher-client --help` really offers, plus Mesa and
 //!    NVIDIA driver variables. These are applied in `bedrock::apply_settings`.
 //! 2. Game options: keys of the game's own `options.txt` (documented at
-//!    minecraft.wiki/w/Options.txt_(Bedrock_Edition)). Koko writes the chosen keys into the
+//!    minecraft.wiki/w/Options.txt_(Bedrock_Edition)). kokomc writes the chosen keys into the
 //!    instance's `options.txt` right before the client starts. The game may rewrite the file or
 //!    clamp values at runtime, and recent versions can override some keys (render distance), so a
 //!    value is a request, not a guarantee.
@@ -128,7 +128,7 @@ pub fn known(key: &str) -> Option<&'static Known> {
 pub fn normalise(key: &str, value: &str) -> Result<String, CoreError> {
     let k = known(key).ok_or_else(|| {
         CoreError::Invalid(format!(
-            "{key} is not a known Bedrock option; see `koko bedrock-options --known`"
+            "{key} is not a known Bedrock option; see `kokomc bedrock-options --known`"
         ))
     })?;
     let bad = |what: &str| CoreError::Invalid(format!("{key} takes {what}"));

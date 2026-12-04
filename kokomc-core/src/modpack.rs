@@ -1,6 +1,6 @@
 //! Modpack updates: a diff against what the pack installed, user changes kept, and rollback.
 //!
-//! After a pack import Koko records the SHA-1 of every file the pack placed (`.koko/pack.json`).
+//! After a pack import kokomc records the SHA-1 of every file the pack placed (`.koko/pack.json`).
 //! An update compares the new pack with that record and with what is on disk:
 //!
 //! - a file you did not touch is updated or removed with the pack;
@@ -213,7 +213,7 @@ pub fn record(inst: &Instance, spec: &Spec) -> Result<(), CoreError> {
 pub fn plan(inst: &Instance, spec: &Spec) -> Result<Plan, CoreError> {
     let old = load_state(inst).ok_or_else(|| {
         CoreError::Invalid(
-            "this instance has no pack record; it was not imported from a pack by Koko".into(),
+            "this instance has no pack record; it was not imported from a pack by kokomc".into(),
         )
     })?;
     let game = inst.game_dir();

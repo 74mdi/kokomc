@@ -20,12 +20,12 @@ pub fn analyze(text: &str) -> Vec<Finding> {
         (
             "out of memory",
             &["java.lang.OutOfMemoryError", "OutOfMemoryError"],
-            "the game ran out of memory: raise the memory limit in the instance options (or run `koko tune`)",
+            "the game ran out of memory: raise the memory limit in the instance options (or run `kokomc tune`)",
         ),
         (
             "mixin failure",
             &["Mixin apply failed", "mixin apply failed", "MixinApplyError"],
-            "a mod's code patch failed: update or remove the mod named near this line (`koko mods bisect` finds it)",
+            "a mod's code patch failed: update or remove the mod named near this line (`kokomc mods bisect` finds it)",
         ),
         (
             "missing dependency",
@@ -45,22 +45,22 @@ pub fn analyze(text: &str) -> Vec<Finding> {
         (
             "graphics",
             &["GLFW error", "Failed to create window", "no support for OpenGL", "GLX", "failed to initialize OpenGL"],
-            "graphics driver trouble: update the GPU driver; `koko doctor` lists the card and driver",
+            "graphics driver trouble: update the GPU driver; `kokomc doctor` lists the card and driver",
         ),
         (
             "native crash (Bedrock)",
             &["Segmentation fault", "SIGSEGV", "SIGABRT", "Illegal instruction", "SIGILL"],
-            "the Bedrock client crashed in native code: run `koko doctor` (CPU and OpenGL), try `koko instance set <id> --bedrock-gles on`, and make sure the game build matches the client (`koko bedrock-games`)",
+            "the Bedrock client crashed in native code: run `kokomc doctor` (CPU and OpenGL), try `kokomc instance set <id> --bedrock-gles on`, and make sure the game build matches the client (`kokomc bedrock-games`)",
         ),
         (
             "game library missing (Bedrock)",
             &["libminecraftpe.so: cannot open", "libminecraftpe.so: No such file", "Could not load libminecraftpe"],
-            "the game files are missing or incomplete: import your own APK again with `koko bedrock-import`",
+            "the game files are missing or incomplete: import your own APK again with `kokomc bedrock-import`",
         ),
         (
             "audio (Bedrock)",
             &["FMOD error", "FMOD failed", "Failed to initialize FMOD"],
-            "sound could not start: start PulseAudio/PipeWire, or run `koko instance set <id> --bedrock-no-audio on`",
+            "sound could not start: start PulseAudio/PipeWire, or run `kokomc instance set <id> --bedrock-no-audio on`",
         ),
         (
             "EGL context (Bedrock)",
@@ -70,7 +70,7 @@ pub fn analyze(text: &str) -> Vec<Finding> {
         (
             "incompatible mods",
             &["Incompatible mod set", "incompatible with", "Conflicting"],
-            "two mods disagree: the line names them; disable one (`koko mods bisect` narrows it down)",
+            "two mods disagree: the line names them; disable one (`kokomc mods bisect` narrows it down)",
         ),
     ];
     let mut out = Vec::new();

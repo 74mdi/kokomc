@@ -1,14 +1,14 @@
 //! Bedrock Edition support through the external mcpelauncher project
 //! (https://github.com/minecraft-linux/mcpelauncher-manifest, GPLv3).
 //!
-//! Koko never downloads the game and never opens mcpelauncher's Qt window.
+//! kokomc never downloads the game and never opens mcpelauncher's Qt window.
 //! It runs only the headless `mcpelauncher-client` binary straight into the
 //! game, against game files the owner imports from their own Minecraft
 //! Bedrock APK (`mcpelauncher-extract`). Google Play sign-in and the game
-//! download live in mcpelauncher's Qt UI, which Koko does not ship, so the
-//! owner brings the APK from their own purchase. Koko ships or fetches the
+//! download live in mcpelauncher's Qt UI, which kokomc does not ship, so the
+//! owner brings the APK from their own purchase. kokomc ships or fetches the
 //! project's official build, unmodified apart from dropping the Qt parts it
-//! never runs. No mcpelauncher code is part of Koko's MIT sources.
+//! never runs. No mcpelauncher code is part of kokomc's MIT sources.
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -18,23 +18,23 @@ use crate::download::{Downloader, Job, OnProgress};
 /// What the user needs to know before pressing play on a Bedrock instance.
 pub const REQUIREMENTS: &str = "Bedrock Edition runs through the mcpelauncher project's \
 headless client, with no Qt window. It needs the Minecraft: Bedrock APK from your own Google Play \
-purchase (Koko cannot sign in to Google Play; import the APK once and Koko extracts it), \
+purchase (kokomc cannot sign in to Google Play; import the APK once and kokomc extracts it), \
 a 64-bit x86 CPU with SSSE3/SSE4.1/SSE4.2/POPCNT, and OpenGL ES 3.0 for recent versions. \
 Xbox Live sign-in needs mcpelauncher's Qt UI, so online Xbox features are not available \
-from Koko. On ARM Linux upstream publishes an arm64 build, but Koko has not tested it; \
+from kokomc. On ARM Linux upstream publishes an arm64 build, but kokomc has not tested it; \
 treat Bedrock there as unverified.";
 
-/// Shown when mcpelauncher is not set up yet. Koko sets it up itself.
+/// Shown when mcpelauncher is not set up yet. kokomc sets it up itself.
 pub const INSTALL_HINT: &str =
-    "press play and Koko downloads the official mcpelauncher build itself (one time)";
+    "press play and kokomc downloads the official mcpelauncher build itself (one time)";
 
 /// License honesty: whose code this is and where it comes from.
 pub const BUNDLE_NOTICE: &str = "mcpelauncher is its own GPLv3 project by the minecraft-linux \
-authors. Koko ships or downloads the project's official build, Qt window dropped \
+authors. kokomc ships or downloads the project's official build, Qt window dropped \
 (github.com/minecraft-linux/appimage-builder releases) and only starts it; the source is at \
 github.com/minecraft-linux/mcpelauncher-manifest.";
 
-/// The official build Koko bundles and downloads.
+/// The official build kokomc bundles and downloads.
 pub const MCPE_VERSION: &str = "1.1.1.802";
 const MCPE_BASE: &str =
     "https://github.com/minecraft-linux/appimage-builder/releases/download/v1.1.1-802";
@@ -73,9 +73,9 @@ pub fn asset() -> Option<Asset> {
 /// A way to start the headless mcpelauncher client on this machine.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Backend {
-    /// The trimmed official build shipped inside Koko's packages (tree root).
+    /// The trimmed official build shipped inside kokomc's packages (tree root).
     Bundled(PathBuf),
-    /// The trimmed official build Koko downloaded into its data dir (tree root).
+    /// The trimmed official build kokomc downloaded into its data dir (tree root).
     Managed(PathBuf),
     /// `mcpelauncher-client` on PATH (distro package or manual install).
     Native(PathBuf),
@@ -138,7 +138,9 @@ impl Backend {
 
     pub fn label(&self) -> String {
         match self {
-            Backend::Bundled(_) => format!("mcpelauncher-client v{MCPE_VERSION} (comes with Koko)"),
+            Backend::Bundled(_) => {
+                format!("mcpelauncher-client v{MCPE_VERSION} (comes with kokomc)")
+            }
             Backend::Managed(root) => {
                 let v = root
                     .parent()
@@ -146,7 +148,7 @@ impl Backend {
                     .map(|s| s.trim().to_string())
                     .filter(|s| !s.is_empty())
                     .unwrap_or_else(|| MCPE_VERSION.to_string());
-                format!("mcpelauncher-client v{v} (downloaded by Koko)")
+                format!("mcpelauncher-client v{v} (downloaded by kokomc)")
             }
             Backend::Native(p) => format!("mcpelauncher-client ({})", p.display()),
         }
@@ -163,7 +165,7 @@ pub fn game_ready(data_dir: &Path) -> bool {
     !list_games(data_dir).is_empty()
 }
 
-/// Extract the owner's own Minecraft Bedrock APK(s) into Koko's default game dir.
+/// Extract the owner's own Minecraft Bedrock APK(s) into kokomc's default game dir.
 pub async fn import_apk(
     backend: &Backend,
     data_dir: &Path,
@@ -217,7 +219,7 @@ async fn extract_into(
     Ok(())
 }
 
-/// One imported game build. The user's own APK, extracted; Koko never downloads the game.
+/// One imported game build. The user's own APK, extracted; kokomc never downloads the game.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct GameBuild {
     pub id: String,
@@ -343,10 +345,10 @@ pub fn launch_command(
     let want = inst.config.bedrock_game.as_str();
     let build = find_game(data_dir, want).ok_or_else(|| {
         if want.is_empty() {
-            "no Bedrock game files yet: run `koko bedrock import PATH.apk --label NAME` with your own Minecraft Bedrock APK (Koko cannot sign in to Google Play)".to_string()
+            "no Bedrock game files yet: run `kokomc bedrock import PATH.apk --label NAME` with your own Minecraft Bedrock APK (kokomc cannot sign in to Google Play)".to_string()
         } else {
             format!(
-                "this instance wants the game build \"{want}\", which is not imported. See `koko bedrock games`, then `koko bedrock use <instance> <id>`"
+                "this instance wants the game build \"{want}\", which is not imported. See `kokomc bedrock games`, then `kokomc bedrock use <instance> <id>`"
             )
         }
     })?;
@@ -406,7 +408,7 @@ pub fn write_game_options(inst: &crate::instance::Instance) -> Result<(), crate:
 }
 
 /// Start the client with stdout and stderr going to `<game dir>/logs/latest.log`, so
-/// `koko logs`, the log viewer and the crash analyzer work for Bedrock like they do for Java.
+/// `kokomc logs`, the log viewer and the crash analyzer work for Bedrock like they do for Java.
 /// The previous latest.log is kept as `<time>.log`. The first line records the command.
 pub fn spawn_logged(
     mut cmd: Command,
@@ -524,7 +526,7 @@ pub fn instance_data_dir(inst: &crate::instance::Instance) -> PathBuf {
     inst.game_dir()
 }
 
-/// The extracted official build shipped next to Koko's binaries.
+/// The extracted official build shipped next to kokomc's binaries.
 /// Packagers put it at `<prefix>/lib/kokomc/mcpelauncher/` (deb, rpm,
 /// AppImage) or in a `mcpelauncher/` folder beside the binaries (tarball).
 fn bundled_root() -> Option<PathBuf> {
@@ -541,7 +543,7 @@ fn bundled_root() -> Option<PathBuf> {
     None
 }
 
-/// Where Koko keeps the official build it downloaded itself.
+/// Where kokomc keeps the official build it downloaded itself.
 pub fn managed_dir(data_dir: &Path) -> PathBuf {
     data_dir.join("bedrock").join("mcpelauncher")
 }
@@ -551,7 +553,7 @@ fn managed_root(data_dir: &Path) -> Option<PathBuf> {
     p.join("usr/bin/mcpelauncher-client").is_file().then_some(p)
 }
 
-/// What Koko never runs: mcpelauncher's Qt window, its web engine and the
+/// What kokomc never runs: mcpelauncher's Qt window, its web engine and the
 /// AppImage plumbing. Only the headless client, 32-bit client and extractor
 /// stay.
 pub const DROPPED_FROM_BUILD: &[&str] = &[
@@ -609,9 +611,9 @@ fn on_path(name: &str) -> Option<PathBuf> {
     None
 }
 
-/// Find a usable mcpelauncher: Koko's own copy first, then the system's.
+/// Find a usable mcpelauncher: kokomc's own copy first, then the system's.
 pub fn detect(data_dir: &Path) -> Option<Backend> {
-    // A copy Koko downloaded or updated itself wins over the shipped one:
+    // A copy kokomc downloaded or updated itself wins over the shipped one:
     // it only exists because it is newer or the package had none.
     if let Some(p) = managed_root(data_dir) {
         return Some(Backend::Managed(p));
@@ -724,7 +726,7 @@ pub fn mcpe_version_parts(s: &str) -> Option<Vec<u64>> {
     parts.filter(|p| !p.is_empty())
 }
 
-/// The version of the copy Koko would start now (managed copy, else the
+/// The version of the copy kokomc would start now (managed copy, else the
 /// shipped one).
 pub fn installed_version(data_dir: &Path) -> String {
     std::fs::read_to_string(data_dir.join("bedrock").join("version.txt"))
@@ -1261,7 +1263,7 @@ mod tests {
         match detect(tmp.path()) {
             // The dev binary has no bundled copy, so the managed one wins.
             Some(Backend::Managed(_)) | Some(Backend::Bundled(_)) => {}
-            other => panic!("expected Koko's own copy, got {other:?}"),
+            other => panic!("expected kokomc's own copy, got {other:?}"),
         }
     }
 
