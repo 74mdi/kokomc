@@ -6,6 +6,7 @@ import { KLogo } from "logo.slint";
 import { KButton, NavItem, Label, Heading, Body, Toggle, Toast } from "components.slint";
 
 export struct InstanceRow { id: string, name: string, mc: string, loader: string, played: string }
+export struct Row { a: string, b: string, c: string }
 export struct AccountRow { name: string, kind: string, active: bool }
 
 component InstanceCard inherits Rectangle {
@@ -42,7 +43,46 @@ component InstanceCard inherits Rectangle {
     }
 }
 
-export component AppWindow inherits Window {
+component PageSlot inherits Rectangle {
+    in property <bool> shown;
+    x: shown ? 0px : -Tokens.rise;
+    opacity: shown ? 1 : 0;
+    visible: self.opacity > 0.01;
+    animate x { duration: Tokens.d-ui; easing: Tokens.e-out; }
+    animate opacity { duration: Tokens.d-ui; easing: Tokens.e-out; }
+    @children
+}
+
+component Tab inherits Rectangle {
+    in property <string> text;
+    in property <bool> active;
+    callback clicked;
+    accessible-role: tab;
+    accessible-label: root.text;
+    height: 30px;
+    width: lbl.preferred-width + 2 * Tokens.s3;
+    lbl := Text { text: root.text; color: active ? Tokens.ink : ta.has-hover ? Tokens.ink : Tokens.ink2; font-family: Tokens.font; font-size: Tokens.t-base; horizontal-alignment: center; vertical-alignment: center; animate color { duration: Tokens.d-hover; } }
+    Rectangle { y: parent.height - 2px; height: 2px; x: (parent.width - self.width) / 2; width: parent.width * (active ? 1 : 0); background: Tokens.accent; animate width { duration: Tokens.d-ui; easing: Tokens.e-out; } }
+    ta := TouchArea { clicked => { root.clicked(); } mouse-cursor: pointer; }
+}
+
+component RowItem inherits Rectangle {
+    in property <Row> data;
+    in property <color> bc: Tokens.ink2;
+    height: 30px;
+    background: ta.has-hover ? Tokens.surface : transparent;
+    animate background { duration: Tokens.d-hover; }
+    ta := TouchArea { }
+    HorizontalLayout {
+        padding-left: Tokens.s2; padding-right: Tokens.s2; spacing: Tokens.s3;
+        Text { text: data.a; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-base; vertical-alignment: center; overflow: elide; horizontal-stretch: 2; }
+        Text { text: data.b; color: root.bc; font-family: Tokens.font; font-size: Tokens.t-sm; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
+        Text { text: data.c; color: Tokens.ink3; font-family: Tokens.font; font-size: Tokens.t-sm; vertical-alignment: center; horizontal-alignment: right; min-width: 70px; }
+    }
+    Rectangle { y: parent.height - 1px; height: 1px; background: Tokens.line; }
+}
+
+export component AppWindow inherits Window inherits Window {
     title: "kokomc";
     icon: @image-url("../../assets/icon-256.png");
     min-width: 760px;
@@ -59,6 +99,20 @@ export component AppWindow inherits Window {
     in property <string> toast-text;
     in property <bool> toast-shown;
     in property <string> running-id;
+    in property <string> d-name;
+    in property <string> d-info;
+    in property <string> d-log;
+    in property <[Row]> d-mods;
+    in property <[Row]> d-worlds;
+    in property <[Row]> javas;
+    in property <[string]> palette-items;
+    in-out property <int> tab: 0;
+    in-out property <int> pal-sel: 0;
+    in-out property <bool> pal-open: false;
+    callback open-instance(string);
+    callback palette-query(string);
+    callback palette-run(int);
+    callback open-folder(string);
     in-out property <float> splash: 1;
     animate splash { duration: Tokens.d-move * 2.2; easing: Tokens.e-inout; }
     init => { self.splash = 0; }
@@ -70,6 +124,7 @@ export component AppWindow inherits Window {
     in-out property <bool> new-open: false;
 
     callback play(string);
+    callback play-detail();
     callback create-instance(string, string);
     callback add-offline(string);
     callback use-account(string);
@@ -79,10 +134,11 @@ export component AppWindow inherits Window {
     forward-focus: keys;
     keys := FocusScope {
         key-pressed(e) => {
+            if (e.modifiers.control && e.text == "k") { root.pal-open = true; root.pal-sel = 0; pal-edit.text = ""; root.palette-query(""); pal-edit.focus(); return accept; }
             if (e.modifiers.control && e.text == "n") { root.new-open = true; return accept; }
-            if (e.text == Key.Escape) { root.new-open = false; return accept; }
+            if (e.text == Key.Escape) { root.new-open = false; root.pal-open = false; return accept; }
             if (e.modifiers.control && e.text >= "1" && e.text <= "5") {
-                root.page = e.text == "1" ? 0 : e.text == "2" ? 1 : e.text == "3" ? 2 : e.text == "4" ? 3 : 4;
+                root.page = e.text == "1" ? 0 : e.text == "2" ? 1 : e.text == "3" ? 5 : e.text == "4" ? 2 : 3;
                 return accept;
             }
             reject
@@ -98,8 +154,9 @@ export component AppWindow inherits Window {
                 padding-top: Tokens.s4;
                 spacing: 2px;
                 Rectangle { height: 36px; Text { x: Tokens.s4; text: "kokomc"; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-lg; font-weight: 500; vertical-alignment: center; } }
-                NavItem { text: "instances"; active: root.page == 0; clicked => { root.page = 0; } }
+                NavItem { text: "instances"; active: root.page == 0 || root.page == 4; clicked => { root.page = 0; } }
                 NavItem { text: "accounts"; active: root.page == 1; clicked => { root.page = 1; } }
+                NavItem { text: "java"; active: root.page == 5; clicked => { root.page = 5; } }
                 NavItem { text: "settings"; active: root.page == 2; clicked => { root.page = 2; } }
                 NavItem { text: "about"; active: root.page == 3; clicked => { root.page = 3; } }
                 Rectangle { vertical-stretch: 1; }
@@ -141,8 +198,50 @@ export component AppWindow inherits Window {
                             data: r;
                             running: root.running-id == r.id;
                             play => { root.play(r.id); }
+                            open => { root.open-instance(r.id); root.tab = 0; root.page = 4; }
                         }
                     }
+                }
+            }
+            // instance page
+            PageSlot {
+                shown: root.page == 4;
+                VerticalLayout {
+                    padding: Tokens.s5;
+                    spacing: Tokens.s3;
+                    HorizontalLayout {
+                        spacing: Tokens.s3;
+                        KButton { text: "back"; clicked => { root.page = 0; } }
+                        Heading { text: root.d-name; vertical-alignment: center; }
+                        Rectangle { horizontal-stretch: 1; }
+                        KButton { text: "play"; primary: true; clicked => { root.play-detail(); } }
+                    }
+                    Label { text: root.d-info; }
+                    HorizontalLayout {
+                        Tab { text: "overview"; active: root.tab == 0; clicked => { root.tab = 0; } }
+                        Tab { text: "mods"; active: root.tab == 1; clicked => { root.tab = 1; } }
+                        Tab { text: "worlds"; active: root.tab == 2; clicked => { root.tab = 2; } }
+                        Tab { text: "logs"; active: root.tab == 3; clicked => { root.tab = 3; } }
+                        Rectangle { horizontal-stretch: 1; }
+                    }
+                    Rectangle { height: 1px; background: Tokens.line; }
+                    if root.tab == 0: Body { text: "Versions, loaders and settings are edited with the CLI for now (kokomc instance --help)."; color: Tokens.ink2; }
+                    if root.tab == 1: Flickable { VerticalLayout { alignment: start; for m in root.d-mods: RowItem { data: m; } if root.d-mods.length == 0: Label { text: "no mods"; } } }
+                    if root.tab == 2: Flickable { VerticalLayout { alignment: start; for m in root.d-worlds: RowItem { data: m; } if root.d-worlds.length == 0: Label { text: "no worlds yet"; } } }
+                    if root.tab == 3: Flickable { Text { text: root.d-log == "" ? "no log yet" : root.d-log; color: Tokens.ink2; font-family: Tokens.font; font-size: Tokens.t-sm; wrap: no-wrap; } }
+                }
+            }
+            // java
+            PageSlot {
+                shown: root.page == 5;
+                VerticalLayout {
+                    padding: Tokens.s5;
+                    spacing: Tokens.s3;
+                    alignment: start;
+                    Heading { text: "java"; }
+                    Label { text: "Runtimes kokomc downloaded itself. Install more with: kokomc java install 21"; wrap: word-wrap; }
+                    for j in root.javas: RowItem { data: j; }
+                    if root.javas.length == 0: Label { text: "none yet, kokomc fetches the right one on first launch"; }
                 }
             }
             // accounts
@@ -272,6 +371,45 @@ export component AppWindow inherits Window {
     }
 
     Toast { text: root.toast-text; shown: root.toast-shown; container-height: root.height; x: (root.width - self.width) / 2; }
+
+    // command palette
+    Rectangle {
+        visible: root.pal-open;
+        background: Tokens.scrim;
+        TouchArea { clicked => { root.pal-open = false; } }
+        Rectangle {
+            y: 80px;
+            width: 460px;
+            x: (parent.width - self.width) / 2;
+            height: min(340px, 52px + root.palette-items.length * 30px);
+            background: Tokens.surface;
+            border-width: 1px;
+            border-color: Tokens.line;
+            TouchArea { }
+            VerticalLayout {
+                padding: Tokens.s2;
+                spacing: Tokens.s1;
+                pal-edit := LineEdit {
+                    placeholder-text: "type a command";
+                    font-size: Tokens.t-base;
+                    edited(t) => { root.pal-sel = 0; root.palette-query(t); }
+                    accepted => { root.pal-open = false; root.palette-run(root.pal-sel); }
+                    key-pressed(e) => {
+                        if (e.text == Key.DownArrow) { root.pal-sel = min(root.pal-sel + 1, root.palette-items.length - 1); return accept; }
+                        if (e.text == Key.UpArrow) { root.pal-sel = max(root.pal-sel - 1, 0); return accept; }
+                        if (e.text == Key.Escape) { root.pal-open = false; return accept; }
+                        reject
+                    }
+                }
+                for it[i] in root.palette-items: Rectangle {
+                    height: 26px;
+                    background: i == root.pal-sel ? Tokens.surface2 : transparent;
+                    Text { x: Tokens.s2; text: it; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-base; vertical-alignment: center; }
+                    TouchArea { clicked => { root.pal-open = false; root.palette-run(i); } }
+                }
+            }
+        }
+    }
 
     // splash
     Rectangle {
