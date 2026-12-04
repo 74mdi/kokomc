@@ -1,12 +1,17 @@
 #![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used, clippy::panic))]
 //! kokomc core: launcher logic with no UI.
 
+pub mod accounts;
+pub mod auth;
 pub mod crashes;
 pub mod download;
+pub mod forge;
+pub mod install;
 pub mod instance;
 pub mod java;
 pub mod java_manager;
 pub mod launch;
+pub mod launcher;
 pub mod layout;
 pub mod log4shell;
 pub mod meta;

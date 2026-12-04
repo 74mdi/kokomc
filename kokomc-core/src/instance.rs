@@ -21,8 +21,6 @@ pub enum LoaderKind {
     LegacyFabric,
     /// Fabric for Beta 1.7.3 (Babric project).
     Babric,
-    /// LiteLoader, Minecraft 1.5.2 to 1.12.2 (tweaker over launchwrapper).
-    LiteLoader,
 }
 
 impl LoaderKind {
@@ -31,7 +29,6 @@ impl LoaderKind {
     pub fn modrinth_slug(self) -> String {
         match self {
             LoaderKind::LegacyFabric | LoaderKind::Babric => "fabric".into(),
-            LoaderKind::LiteLoader => "liteloader".into(),
             k => k.label().to_lowercase(),
         }
     }
@@ -45,7 +42,6 @@ impl LoaderKind {
             LoaderKind::Neoforge => "NeoForge",
             LoaderKind::LegacyFabric => "Legacy Fabric",
             LoaderKind::Babric => "Babric",
-            LoaderKind::LiteLoader => "LiteLoader",
         }
     }
 }
