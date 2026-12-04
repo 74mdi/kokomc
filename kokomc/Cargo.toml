@@ -29,5 +29,12 @@ slint-build = "=1.19.1"
 default = []
 gpu = ["slint/renderer-femtovg"]
 
-[lints]
-workspace = true
+# Not `workspace = true`: Slint's generated code needs `allow(unsafe_code)`, which `forbid` rejects.
+# Our own code has no unsafe; `deny` keeps it that way.
+[lints.rust]
+unsafe_code = "deny"
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
