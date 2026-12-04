@@ -138,6 +138,7 @@ export component Toggle inherits Rectangle {
 export component Toast inherits Rectangle {
     in property <string> text;
     in property <bool> shown;
+    in property <length> container-height;
     width: 360px;
     height: 40px;
     background: Tokens.surface2;
@@ -145,7 +146,7 @@ export component Toast inherits Rectangle {
     border-color: Tokens.line;
     border-radius: Tokens.r-md;
     opacity: shown ? 1 : 0;
-    y: shown ? parent.height - self.height - Tokens.s4 : parent.height;
+    y: shown ? container-height - self.height - Tokens.s4 : container-height;
     animate opacity { duration: Tokens.d-ui; easing: Tokens.e-out; }
     animate y { duration: Tokens.d-ui; easing: Tokens.e-out; }
     Text {
