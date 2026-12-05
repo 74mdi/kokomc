@@ -199,6 +199,7 @@ pub async fn prepare(
     inst: &Instance,
     account: Account,
     join_server: Option<String>,
+    join_world: Option<String>,
     on_progress: Option<OnProgress>,
 ) -> Result<Ready, CoreError> {
     let cfg = &inst.config;
@@ -305,6 +306,7 @@ pub async fn prepare(
         launcher_version: env!("CARGO_PKG_VERSION").into(),
         logging_config,
         join_server,
+        join_world,
         legacy_assets_dir: prepared.legacy_assets_dir.clone(),
     };
     let mut command = crate::launch::command::build(&spec, &Env::current())

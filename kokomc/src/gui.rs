@@ -570,6 +570,34 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
     {
         let weak = w.as_weak();
         let layout = layout.clone();
+        let cur = cur_for_save.clone();
+        w.on_play_world(move |world| {
+            let Some(w) = weak.upgrade() else { return };
+            let id = cur.borrow().clone();
+            if id.is_empty() {
+                return;
+            }
+            let exe = match std::env::current_exe() {
+                Ok(e) => e,
+                Err(e) => return toast(&w, &e.to_string()),
+            };
+            match std::process::Command::new(exe)
+                .arg("--data-dir")
+                .arg(layout.root())
+                .arg("launch")
+                .arg(&id)
+                .arg("--world")
+                .arg(world.as_str())
+                .spawn()
+            {
+                Ok(_) => toast(&w, &format!("starting into world {world}")),
+                Err(e) => toast(&w, &e.to_string()),
+            }
+        });
+    }
+    {
+        let weak = w.as_weak();
+        let layout = layout.clone();
         w.on_play(move |id| {
             let Some(w) = weak.upgrade() else { return };
             let exe = match std::env::current_exe() {

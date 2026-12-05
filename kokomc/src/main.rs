@@ -470,6 +470,9 @@ enum Cmd {
         /// Join this server on start: an address, or a name or position from `kokomc server-list`.
         #[arg(long)]
         server: Option<String>,
+        /// Open this world on start (the saves folder name, Minecraft 1.20 and later).
+        #[arg(long)]
+        world: Option<String>,
         /// Do everything except start the game, and print the final command line (token hidden), the
         /// environment and any warnings. Downloads what is missing, like a real launch.
         #[arg(long)]
@@ -1638,9 +1641,10 @@ async fn run(cli: Cli) -> R<()> {
         Cmd::Launch {
             name,
             server,
+            world,
             print_command,
             json,
-        } => launch(&layout, &settings, &name, server, print_command, json).await?,
+        } => launch(&layout, &settings, &name, server, world, print_command, json).await?,
         Cmd::LaunchOptions {
             instance,
             tools,
@@ -2646,6 +2650,7 @@ async fn launch(
     settings: &Settings,
     name: &str,
     server: Option<String>,
+    world: Option<String>,
     print_command: bool,
     json: bool,
 ) -> R<()> {
@@ -2780,7 +2785,7 @@ async fn launch(
             eprintln!("downloaded {}/{} files", p.files_done, p.files_total);
         }
     });
-    let ready = launcher::prepare(layout, &installer, &inst, account, server, Some(cb)).await?;
+    let ready = launcher::prepare(layout, &installer, &inst, account, server, world, Some(cb)).await?;
     eprintln!(
         "Java {} at {}",
         ready.java.version,

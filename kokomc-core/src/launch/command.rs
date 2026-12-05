@@ -39,6 +39,8 @@ pub struct LaunchSpec {
     pub logging_config: Option<PathBuf>,
     /// `host` or `host:port` to join on start.
     pub join_server: Option<String>,
+    /// World folder name to open on start (quick play singleplayer, Minecraft 1.20 and later).
+    pub join_world: Option<String>,
     /// Where a legacy version wants its assets, when the asset index says `map_to_resources` or `virtual`.
     pub legacy_assets_dir: Option<PathBuf>,
 }
@@ -125,11 +127,13 @@ pub fn build(spec: &LaunchSpec, host: &Env) -> Result<LaunchCommand, LaunchError
         spec.width.is_some() && spec.height.is_some(),
     );
     let quick = spec.join_server.is_some();
+    let quick_sp = spec.join_world.is_some();
     env = env
         // quickPlayPath is only for the official launcher's log; we never fill it, so leave it out
         // instead of passing the literal "${quickPlayPath}". Joining uses quickPlayMultiplayer.
         .with_feature("has_quick_plays_support", false)
-        .with_feature("is_quick_play_multiplayer", quick);
+        .with_feature("is_quick_play_multiplayer", quick)
+        .with_feature("is_quick_play_singleplayer", quick_sp);
 
     let cp = spec
         .classpath
@@ -174,6 +178,9 @@ pub fn build(spec: &LaunchSpec, host: &Env) -> Result<LaunchCommand, LaunchError
     }
     if let Some(s) = &spec.join_server {
         vars.insert("quickPlayMultiplayer", s.clone());
+    }
+    if let Some(w) = &spec.join_world {
+        vars.insert("quickPlaySingleplayer", w.clone());
     }
 
     let mut jvm: Vec<String> = Vec::new();
@@ -316,6 +323,7 @@ mod tests {
             launcher_version: "0.1.0".into(),
             logging_config: None,
             join_server: None,
+            join_world: None,
             legacy_assets_dir: None,
         }
     }
@@ -323,7 +331,8 @@ mod tests {
     const MODERN: &str = r#"{"id":"1.21.4","mainClass":"net.minecraft.client.main.Main","assets":"19","type":"release",
       "arguments":{"game":["--username","${auth_player_name}","--uuid","${auth_uuid}","--accessToken","${auth_access_token}","--assetsDir","${assets_root}",
           {"rules":[{"action":"allow","features":{"has_custom_resolution":true}}],"value":["--width","${resolution_width}","--height","${resolution_height}"]},
-          {"rules":[{"action":"allow","features":{"is_quick_play_multiplayer":true}}],"value":["--quickPlayMultiplayer","${quickPlayMultiplayer}"]}],
+          {"rules":[{"action":"allow","features":{"is_quick_play_multiplayer":true}}],"value":["--quickPlayMultiplayer","${quickPlayMultiplayer}"]},
+          {"rules":[{"action":"allow","features":{"is_quick_play_singleplayer":true}}],"value":["--quickPlaySingleplayer","${quickPlaySingleplayer}"]}],
         "jvm":["-Djava.library.path=${natives_directory}","-cp","${classpath}"]},
       "logging":{"client":{"argument":"-Dlog4j.configurationFile=${path}","file":{"id":"c.xml","sha1":"s","size":1,"url":"u"}}}}"#;
 
@@ -361,6 +370,17 @@ mod tests {
         assert!(j.contains("--quickPlayMultiplayer play.example.org:25570"));
         assert!(!j.contains("quickPlayPath"));
         assert!(j.contains("-Dlog4j.configurationFile=/cfg/c.xml"));
+    }
+
+    #[test]
+    fn quick_play_singleplayer() {
+        let mut s = spec(MODERN);
+        s.join_world = Some("New World".into());
+        let c = build(&s, &host()).unwrap();
+        let j = c.args.join(" ");
+        assert!(j.contains("--quickPlaySingleplayer New World"));
+        assert!(!j.contains("quickPlayMultiplayer"));
+        assert!(!j.contains("quickPlayPath"));
     }
 
     const LEGACY: &str = r#"{"id":"1.8.9","mainClass":"net.minecraft.client.main.Main","assets":"1.8","type":"release",
