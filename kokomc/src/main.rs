@@ -1,6 +1,7 @@
 //! `kokomc`: command line and window.
 
 mod gui;
+mod presence;
 
 use clap::{CommandFactory, Parser, Subcommand};
 use kokomc_core::accounts::{AccountRecord, Accounts, SecretStore};

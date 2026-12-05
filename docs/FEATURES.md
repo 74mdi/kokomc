@@ -23,12 +23,12 @@ Status column for kokomc: PORT (keep), MERGE (keep, simplified), DROP (see Dropp
 | 14 | Instance shortcut (Linux .desktop) | `instance shortcut` | none | shortcut.rs 2 unit | PORT |
 | 15 | Fabric, Quilt, LegacyFabric install | `create --loader` | Create | qa phase 2 | PORT |
 | 16 | Forge, NeoForge install (installer jar) | `create --loader` | Create | forge.rs 10 unit; qa phase 2 | PORT |
-| 17 | LiteLoader (1.5.2 to 1.12.2) | `create --loader` | Create | liteloader.rs 3 unit | DROP |
+| 17 | LiteLoader (1.5.2 to 1.12.2) | `create --loader` | Create | liteloader.rs 3 unit | PORT (restored) |
 | 18 | Mods folder: list, enable, disable, duplicates, jar metadata, dependency check | `mods list/enable/disable/deps` | Mods tab | mods.rs 6 unit | PORT |
 | 19 | Modrinth: search, add with dependencies, verify by hash | `mods search/add/verify` | Mod browser | modrinth.rs 2 unit; tests/modrinth_verify.rs | PORT |
 | 20 | CurseForge (needs API key) | `mods cf-search/cf-add` | Mod browser | curseforge.rs 5 unit | PORT (key-gated, mock-tested only) |
 | 21 | Safe mod updates with snapshot and undo | `mods update/undo` | Mods tab | modupdate.rs 1 unit | PORT |
-| 22 | Mod loadouts | `mods loadouts` | none | loadouts.rs 1 unit | DROP (snapshots cover it) |
+| 22 | Mod loadouts | `mods loadouts` | none | loadouts.rs 1 unit | PORT (restored) |
 | 23 | Mod bisect | `mods bisect` | none | bisect.rs 2 unit | PORT |
 | 24 | Optimized profile (Sodium, Lithium ...) | `optimize`, `optimize-list` | Mods tab | optimize.rs 2 unit | PORT |
 | 25 | .mrpack import and export | `import`, `export` | Modpack browser | mrpack.rs 5 unit; qa phase 4 | PORT |
@@ -40,11 +40,11 @@ Status column for kokomc: PORT (keep), MERGE (keep, simplified), DROP (see Dropp
 | 31 | Screenshots list | `screenshots` | Worlds tab | none | PORT |
 | 32 | Server list editor (servers.dat, NBT) | `server-list ...` | Servers tab | serverlist.rs 1, nbt.rs 2 unit | PORT |
 | 33 | Server ping | `ping` | Servers tab | servers.rs 4 unit | PORT |
-| 34 | Local server (vanilla, Paper, Fabric) and Geyser | `local-server ...` | none | localserver.rs 1, geyser.rs 1 unit | DROP (not a launcher job) |
+| 34 | Local server (vanilla, Paper, Fabric) and Geyser | `local-server ...` | none | localserver.rs 1, geyser.rs 1 unit | PORT (restored) |
 | 35 | Bedrock on Linux via mcpelauncher: import APK, builds, use, update, launch, doctor | `bedrock-*` | Play (Bedrock instance) | bedrock.rs 14 unit; no real APK ever tested | PORT (smaller) |
 | 36 | Bedrock worlds and packs (list, backup, export, import, enable) | `bedrock-world`, `bedrock-pack` | Worlds/Packs tabs | bedrock_worlds 2, bedrock_packs 2, bedrock_content 3 unit | PORT |
 | 37 | Bedrock options, controllers | `bedrock-options`, `bedrock-controllers` | Options tab | bedrock_options 4, bedrock_pads 3 unit | MERGE |
-| 38 | Windows official Bedrock locate/start | `bedrock-official` | none | bedrock_official.rs 2 unit; no Windows machine | DROP (untestable here) |
+| 38 | Windows official Bedrock locate/start | `bedrock-official` | none | bedrock_official.rs 2 unit; no Windows machine | PORT (restored, UNTESTED on Windows) |
 | 39 | Launch helpers: gamemode, MangoHud, PRIME, X11 fallback | `launch-options` | Options tab | wrappers.rs 6 unit | PORT |
 | 40 | JVM presets | `jvm-preset` | Options tab | none found | MERGE with tune |
 | 41 | Heap size suggestion | internal | Options tab | tune.rs 4 unit | PORT |
@@ -52,14 +52,14 @@ Status column for kokomc: PORT (keep), MERGE (keep, simplified), DROP (see Dropp
 | 43 | Self-update with SHA-256 check and rollback | `update [--apply]` | Settings (check, auto) | update.rs 3 unit; qa p5-update-* (fake feed) | PORT |
 | 44 | koko:// links | `uri` | desktop | uri.rs 2 unit | PORT |
 | 45 | Settings (toml) | n/a | Settings page | settings.rs 3 unit | PORT |
-| 46 | Lockfile (pin and verify) | `lock [--verify]` | none | lockfile.rs 1 unit | DROP (no user need shown) |
-| 47 | Sync options.txt between instances | `sync-options` | none | optsync.rs 2 unit | DROP |
+| 46 | Lockfile (pin and verify) | `lock [--verify]` | none | lockfile.rs 1 unit | PORT (restored as kokomc.lock.json) |
+| 47 | Sync options.txt between instances | `sync-options` | none | optsync.rs 2 unit | PORT (restored) |
 | 48 | Disk clean | `clean [--apply]` | none | clean.rs 1 unit | PORT |
 | 49 | Network activity log | `activity` | none | none found | PORT (privacy feature) |
-| 50 | Log share to mclo.gs (opt-in) | `logs-share` | none | share.rs 3 unit | DROP (third-party upload) |
+| 50 | Log share to mclo.gs (opt-in) | `logs-share` | none | share.rs 3 unit | PORT (restored, still strictly opt-in: nothing uploads without --yes) |
 | 51 | Crash report bundle with redaction | `crash-report` | none | export.rs 1 unit | PORT |
-| 52 | Desktop notifications | `notify-test` | background | notify.rs 2 unit | DROP |
-| 53 | Discord rich presence | none | background | none | DROP (extra dependency, privacy) |
+| 52 | Desktop notifications | `notify-test` | background | notify.rs 2 unit | PORT (restored, notify-send/osascript/powershell, no new dependency) |
+| 53 | Discord rich presence | none | background | none | PORT (restored, settings fields already present; needs discord app id, off by default) |
 | 54 | Shell completions | `completions` | none | generated | PORT |
 | 55 | First-run setup | `setup` | Setup page | setup.rs 1 unit | PORT |
 | 56 | Command palette (Ctrl+K) | n/a | palette | none (GUI) | PORT |
@@ -73,14 +73,9 @@ Status column for kokomc: PORT (keep), MERGE (keep, simplified), DROP (see Dropp
 - Windows and macOS: build in CI only, never run by a person.
 - 1.19-quilt, 1.16.4-forge 35.1.4, 1.7.2-forge, 1.7.9-legacyfabric: fail upstream, recorded in the old QA report. Not koko defects, but they stay known issues.
 
-## Dropped (proposed, one line each)
-- LiteLoader: 1.5.2 to 1.12.2 only, tiny user base, extra loader path to maintain.
-- Mod loadouts: snapshot and undo already cover switching mod sets.
-- Local server and Geyser: running servers is not what a launcher is for.
-- Windows official Bedrock helper: no Windows machine to test it, so it could not be proven.
-- Lockfile: no user need shown, one unit test only.
-- Options sync: niche, one-off.
-- Log sharing to mclo.gs: a third-party upload for a feature the crash bundle already covers.
-- Desktop notifications and Discord presence: extra surface and a dependency for little value.
-
-These drops are my judgment from the code. The user's brief lists no feature to keep that I dropped, but any of them can be restored.
+## Dropped
+Nothing. The user's call on 2026-12-05: port every feature of the old app, including the eight
+I had proposed to drop (LiteLoader, loadouts, local server + Geyser, the Windows official
+Bedrock helper, the lockfile, options sync, mclo.gs share, notifications + Discord presence).
+All are back, each with its unit tests, marked UNTESTED where no machine here can exercise it
+(Windows Bedrock helper, real Discord presence, a real notify-send desktop).
