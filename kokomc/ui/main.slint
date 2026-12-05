@@ -7,6 +7,7 @@ import { KButton, KInput, NavItem, Label, Heading, Body, Toggle, Toast } from "c
 
 export struct InstanceRow { id: string, name: string, mc: string, loader: string, played: string }
 export struct Row { a: string, b: string, c: string }
+export struct ModRow { a: string, b: string, c: string, file: string }
 export struct AccountRow { uuid: string, name: string, kind: string, active: bool }
 
 component InstanceCard inherits Rectangle {
@@ -109,7 +110,8 @@ export component AppWindow inherits Window {
     in property <string> home-sub;
     callback save-detail(string, string);
     callback filter-changed(string);
-    in property <[Row]> d-mods;
+    in property <[ModRow]> d-mods;
+    in property <string> mods-status: "";
     in property <[Row]> d-worlds;
     in property <[Row]> javas;
     in property <[string]> palette-items;
@@ -155,6 +157,8 @@ export component AppWindow inherits Window {
 
     callback play(string);
     callback play-world(string);
+    callback mod-toggled(string);
+    callback mods-update();
     callback play-detail();
     callback create-instance(string, string, string);
     callback add-offline(string);
@@ -268,7 +272,16 @@ export component AppWindow inherits Window {
                     }
                     Rectangle { height: 1px; background: Tokens.line; }
                     if root.tab == 0: VerticalLayout { alignment: start; for o in root.d-overview: Rectangle { height: 28px; HorizontalLayout { padding-left: Tokens.s2; spacing: Tokens.s3; Text { text: o.a; color: Tokens.ink3; font-family: Tokens.font; font-size: Tokens.t-sm; vertical-alignment: center; width: 110px; } Text { text: o.b; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-base; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; } } Rectangle { y: parent.height - 1px; height: 1px; background: Tokens.line; } } Rectangle { height: Tokens.s3; } Label { text: "rename and memory"; } HorizontalLayout { spacing: Tokens.s2; ed-name := KInput { text <=> root.d-edit-name; placeholder-text: "name"; accepted => { root.save-detail(root.d-edit-name, root.d-edit-mem); } } ed-mem := KInput { text <=> root.d-edit-mem; placeholder-text: "max memory MB"; width: 150px; accepted => { root.save-detail(root.d-edit-name, root.d-edit-mem); } } KButton { text: "save"; enabled: root.d-edit-name != ""; clicked => { root.save-detail(root.d-edit-name, root.d-edit-mem); } } } Label { text: "versions and loaders: kokomc instance --help"; } }
-                    if root.tab == 1: Flickable { vertical-stretch: 1; VerticalLayout { alignment: start; for m in root.d-mods: RowItem { data: m; } if root.d-mods.length == 0: Label { text: "no mods"; } } }
+                    if root.tab == 1: VerticalLayout {
+                        alignment: start;
+                        HorizontalLayout {
+                            spacing: Tokens.s2;
+                            padding-bottom: Tokens.s2;
+                            KButton { text: "check updates"; clicked => { root.mods-update(); } }
+                            Label { text: root.mods-status; vertical-alignment: center; }
+                        }
+                        Flickable { vertical-stretch: 1; VerticalLayout { alignment: start; for m in root.d-mods: Rectangle { height: 40px; border-width: 1px; border-color: Tokens.line; background: Tokens.surface; HorizontalLayout { padding-left: Tokens.s3; padding-right: Tokens.s2; alignment: space-between; Text { text: m.a + (m.b == "" ? "" : "  " + m.b); color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-base; vertical-alignment: center; } KButton { y: 4px; height: 32px; text: m.c; clicked => { root.mod-toggled(m.file); } } } } if root.d-mods.length == 0: Label { text: "no mods"; } } }
+                    }
                     if root.tab == 2: Flickable { vertical-stretch: 1; VerticalLayout { alignment: start; for m in root.d-worlds: Rectangle { height: 40px; border-width: 1px; border-color: Tokens.line; background: Tokens.surface; HorizontalLayout { padding-left: Tokens.s3; padding-right: Tokens.s2; alignment: space-between; Text { text: m.a + (m.c == "" ? "" : "   " + m.c); color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-base; vertical-alignment: center; } KButton { y: 4px; height: 32px; text: "play"; clicked => { root.play-world(m.a); } } } } if root.d-worlds.length == 0: Label { text: "no worlds yet"; } } }
                     if root.tab == 3: Flickable { vertical-stretch: 1; Text { text: root.d-log == "" ? "no log yet" : root.d-log; color: Tokens.ink2; font-family: Tokens.font; font-size: Tokens.t-sm; wrap: no-wrap; } }
                 }
