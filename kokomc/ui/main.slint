@@ -297,9 +297,8 @@ export component AppWindow inherits Window {
                     HorizontalLayout {
                         spacing: Tokens.s3;
                         Heading { text: "instances"; vertical-alignment: center; }
-                        Label { text: root.home-sub; vertical-alignment: center; }
-                        Rectangle { horizontal-stretch: 1; }
-                        KInput { width: 180px; placeholder-text: "filter"; edited(t) => { root.filter-changed(t); } }
+                        Label { text: root.home-sub; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
+                        KInput { width: 140px; placeholder-text: "filter"; edited(t) => { root.filter-changed(t); } }
                         KButton { text: "new instance"; primary: true; clicked => { root.new-open = true; } }
                     }
                     if root.instances.length == 0: Body {
@@ -805,7 +804,7 @@ export component AppWindow inherits Window {
                 HorizontalLayout {
                     spacing: Tokens.s2;
                     KButton { text: "download selected"; primary: true; clicked => { root.browse-download(); } }
-                    Label { text: root.browse-status; vertical-alignment: center; horizontal-stretch: 1; }
+                    Label { text: root.browse-status; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
                 }
             }
             // details pane over the sheet
