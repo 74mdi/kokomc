@@ -1467,6 +1467,11 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                                             } else {
                                                 "crashed".into()
                                             };
+                                            r.c = if ok {
+                                                SharedString::new()
+                                            } else {
+                                                "see logs tab".into()
+                                            };
                                             m.set_row_data(0, r);
                                         }
                                     }
