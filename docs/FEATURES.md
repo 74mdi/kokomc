@@ -23,7 +23,7 @@ Status column for kokomc: PORT (keep), MERGE (keep, simplified), DROP (see Dropp
 | 14 | Instance shortcut (Linux .desktop) | `instance shortcut` | none | shortcut.rs 2 unit | PORT |
 | 15 | Fabric, Quilt, LegacyFabric install | `create --loader` | Create | qa phase 2 | PORT |
 | 16 | Forge, NeoForge install (installer jar) | `create --loader` | Create | forge.rs 10 unit; qa phase 2 | PORT |
-| 17 | LiteLoader (1.5.2 to 1.12.2) | `create --loader` | Create | liteloader.rs 3 unit | PORT (restored) |
+| 17 | LiteLoader (1.5.2 to 1.12.2) | `create --loader` | none (no liteloader tab in the new-instance sheet) | liteloader.rs 3 unit | PORT (restored, CLI only) |
 | 18 | Mods folder: list, enable, disable, duplicates, jar metadata, dependency check | `mods list/enable/disable/deps` | Mods tab | mods.rs 6 unit | PORT |
 | 19 | Modrinth: search, add with dependencies, verify by hash | `mods search/add/verify` | Mod browser | modrinth.rs 2 unit; tests/modrinth_verify.rs | PORT |
 | 20 | CurseForge (needs API key) | `mods cf-search/cf-add` | Mod browser | curseforge.rs 5 unit | PORT (key-gated, mock-tested only) |
@@ -58,13 +58,35 @@ Status column for kokomc: PORT (keep), MERGE (keep, simplified), DROP (see Dropp
 | 49 | Network activity log | `activity` | none | none found | PORT (privacy feature) |
 | 50 | Log share to mclo.gs (opt-in) | `logs-share` | none | share.rs 3 unit | PORT (restored, still strictly opt-in: nothing uploads without --yes) |
 | 51 | Crash report bundle with redaction | `crash-report` | none | export.rs 1 unit | PORT |
-| 52 | Desktop notifications | `notify-test` | background | notify.rs 2 unit | PORT (restored, notify-send/osascript/powershell, no new dependency) |
-| 53 | Discord rich presence | none | background | none | PORT (restored, settings fields already present; needs discord app id, off by default) |
+| 52 | Desktop notifications | `notify-test` | none (not wired to launches yet) | notify.rs 2 unit | PORT (restored, notify-send/osascript/powershell, no new dependency) |
+| 53 | Discord rich presence | none | settings toggle + lazy start on launch | presence.rs 1 unit (frame layout); real Discord untested | PORT (restored, hand-written IPC, off by default, needs own app id) |
 | 54 | Shell completions | `completions` | none | generated | PORT |
 | 55 | First-run setup | `setup` | Setup page | setup.rs 1 unit | PORT |
 | 56 | Command palette (Ctrl+K) | n/a | palette | none (GUI) | PORT |
 | 57 | Keyboard navigation | n/a | all | none (GUI) | PORT |
 | 58 | Installer scripts, site | n/a | n/a | test-install.sh 31 checks | PORT (scripts only; site stays in old repo) |
+
+## Restored features: which surfaces actually exist (2026-12-05)
+
+The 8 features the user asked to restore. CLI means the command works and is in
+the every-command audit (83/83 clean). GUI means a visible control exists.
+Test means automated coverage; "unit" = core unit test, nothing end-to-end.
+
+| feature | CLI | GUI | test | honest status |
+| --- | --- | --- | --- | --- |
+| LiteLoader | `create --loader liteloader` | none (no sheet tab) | 3 unit (version resolve) | works on CLI; real LiteLoader game launch untested |
+| mod loadouts | `mods loadouts save/apply/list/delete` | none | 1 unit | CLI only |
+| local server + Geyser | `local-server setup/run/geyser/list` | none | localserver 1, geyser 1 unit | CLI only; a real server run downloads jars, untested end-to-end |
+| Windows official Bedrock | `bedrock-official` | none | 2 unit | UNTESTED: no Windows machine |
+| lockfile | `lock [--verify]` | none | 1 unit + edge test (drift names changed/removed mods) | CLI only |
+| options sync | `sync-options` | none | 2 unit | CLI only |
+| mclo.gs log share | `logs-share` (opt-in, shows redacted text, --yes uploads) | none | 3 unit | CLI only; real upload untested (we do not upload without asking) |
+| desktop notifications | `notify-test` | none, and NOT wired to launch completion | 2 unit | only the test command works; notify-send presence on a real desktop untested |
+| Discord rich presence | none | settings toggle + app id, lazy start on game launch | 1 unit (IPC frame layout) | hand-written IPC, real Discord handshake untested |
+
+None of these is full GUI or runtime parity; they are restored code paths,
+mostly CLI-only, as the table says. GUI surfaces for loadouts, lockfile,
+options sync, log share and local server are not built.
 
 ## Claimed but not proven
 - Bedrock launch: never tested with a real APK (no APK available). Code and unit tests only.
