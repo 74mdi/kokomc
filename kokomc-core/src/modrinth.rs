@@ -248,6 +248,26 @@ impl Modrinth {
         self.plan(project, None, mc, installed).await
     }
 
+    /// The primary file of the newest release of a project, any Minecraft
+    /// version. Used for modpacks, whose file is the .mrpack archive itself.
+    pub async fn plan_file(&self, project: &str) -> Result<Planned, CoreError> {
+        let list = self.versions(project, None, None).await?;
+        let version = pick_version(list)
+            .ok_or_else(|| CoreError::NotFound(format!("no release of {project}")))?;
+        let file = version
+            .primary_file()
+            .ok_or_else(|| CoreError::NotFound(format!("{} has no files", version.id)))?;
+        Ok(Planned {
+            project_id: version.project_id.clone(),
+            version_id: version.id.clone(),
+            filename: file.filename.clone(),
+            url: file.url.clone(),
+            sha1: file.hashes.sha1.clone(),
+            sha512: file.hashes.sha512.clone(),
+            is_dependency: false,
+        })
+    }
+
     async fn plan(
         &self,
         project: &str,
