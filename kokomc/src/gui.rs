@@ -114,6 +114,12 @@ fn palette_entries(layout: &Layout, q: &str) -> Vec<String> {
 }
 
 pub fn run(layout: Layout) -> Result<(), String> {
+    let w = build(layout)?;
+    w.run().map_err(|e| e.to_string())
+}
+
+/// Build the window and wire every callback. Split from `run` so tests can drive it headless.
+pub fn build(layout: Layout) -> Result<AppWindow, String> {
     let layout = Rc::new(layout);
     let settings = Settings::load(&layout.settings_file()).unwrap_or_default();
     let w = AppWindow::new().map_err(|e| e.to_string())?;
@@ -360,7 +366,7 @@ pub fn run(layout: Layout) -> Result<(), String> {
             });
         });
     }
-    w.run().map_err(|e| e.to_string())
+    Ok(w)
 }
 
 fn check_text() -> (String, String, String) {
@@ -380,3 +386,6 @@ fn check_text() -> (String, String, String) {
         Err(e) => (e.to_string(), String::new(), String::new()),
     }
 }
+
+#[cfg(test)]
+mod tests;
