@@ -422,7 +422,8 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             let new_name = format!("{} copy", i.config.name);
             match i.duplicate(&layout.instances(), &new_name) {
                 Ok(n) => {
-                    refresh(&w, &layout, "");
+                    let rows: Vec<InstanceRow> = instance_rows(&layout);
+                    w.set_instances(ModelRc::from(Rc::new(VecModel::from(rows))));
                     toast(&w, &format!("duplicated as {}", n.config.name));
                 }
                 Err(e) => toast(&w, &e.to_string()),
