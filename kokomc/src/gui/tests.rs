@@ -155,6 +155,26 @@ fn unicode_instance_name_creates_cleanly() {
     assert_eq!(w.get_instances().row_count(), 1);
 }
 
+// Regression: the GUI thread lives inside the app's #[tokio::main] runtime,
+// and a no-network create (vanilla with a named version) must not build and
+// drop a runtime of its own there: tokio forbids dropping a runtime inside
+// another runtime's context, which was the user-reported create crash.
+#[test]
+fn vanilla_create_inside_tokio_context_does_not_panic() {
+    let rt = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .unwrap();
+    rt.block_on(async {
+        let d = std::env::temp_dir().join(format!("kokomc-guitest-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        let layout = Layout::new(d.clone());
+        let r = create_instance(&layout, "Test", "1.21.1", "vanilla");
+        assert!(r.is_ok(), "{r:?}");
+        let _ = std::fs::remove_dir_all(&d);
+    });
+}
+
 // Slint's platform and components are bound to one thread, so every check runs from this one test.
 #[test]
 fn gui_suite() {

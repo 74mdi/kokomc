@@ -27,4 +27,5 @@ lto = "fat"
 codegen-units = 1
 strip = true
 opt-level = "z"
-panic = "abort"
+# panic must stay "unwind": create_guarded catches panics to keep the GUI
+# alive, and unwind is what makes that work.
