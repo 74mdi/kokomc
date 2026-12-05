@@ -23,10 +23,9 @@ fn inline(text: &str) -> String {
     let mut chars = text.chars().peekable();
     while let Some(c) = chars.next() {
         match c {
-            // [text](url) and ![alt](url) keep their visible text.
-            '!' if chars.peek() == Some(&'[') => {
-                chars.next();
-            }
+            // [text](url) and ![alt](url) keep their visible text. The !
+            // is dropped and the [ branch below does the rest.
+            '!' => {}
             '[' => {
                 let mut label = String::new();
                 let mut depth = 1;
@@ -110,17 +109,11 @@ pub fn to_lines(md: &str) -> Vec<MdLine> {
             (LineKind::Plain, t)
         };
         let text = inline(rest);
-        if text.is_empty() && kind == LineKind::Plain {
-            // Collapse blank runs.
-            if matches!(out.last(), Some(l) if l.text.is_empty()) || out.is_empty() {
-                continue;
-            }
+        // Blank lines only separate; they are not rendered.
+        if text.is_empty() {
+            continue;
         }
         out.push(MdLine { kind, text });
-    }
-    // No trailing blank.
-    while matches!(out.last(), Some(l) if l.text.is_empty()) {
-        out.pop();
     }
     out
 }
@@ -145,6 +138,6 @@ mod tests {
     #[test]
     fn images_and_html_drop_cleanly() {
         let ls = to_lines("![alt](img.png) text <br> more");
-        assert_eq!(ls[0].text, "text  more");
+        assert_eq!(ls[0].text, "alt text  more");
     }
 }
