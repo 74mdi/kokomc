@@ -2822,10 +2822,12 @@ version = "0.1.0"
 dependencies = [
  "clap",
  "clap_complete",
+ "i-slint-backend-testing",
  "kokomc-core",
  "serde_json",
  "slint",
  "slint-build",
+ "tempfile",
  "tokio",
 ]
 
