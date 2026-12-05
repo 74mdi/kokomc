@@ -788,7 +788,8 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
         let weak = w.as_weak();
         w.on_browse_toggle(move |i| {
             let Some(w) = weak.upgrade() else { return };
-            if let Some(m) = w.get_browse_results().as_any().downcast_ref::<VecModel<BrowseRow>>() {
+            let model = w.get_browse_results();
+            if let Some(m) = model.as_any().downcast_ref::<VecModel<BrowseRow>>() {
                 if let Some(mut row) = m.iter().nth(i as usize) {
                     row.selected = !row.selected;
                     m.set_row_data(i as usize, row);
@@ -801,11 +802,12 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
         let layout = layout.clone();
         w.on_browse_info(move |i| {
             let Some(w) = weak.upgrade() else { return };
-            let Some(m) = w.get_browse_results().as_any().downcast_ref::<VecModel<BrowseRow>>() else { return };
+            let model = w.get_browse_results();
+            let Some(m) = model.as_any().downcast_ref::<VecModel<BrowseRow>>() else { return };
             let Some(row) = m.iter().nth(i as usize) else { return };
             let slug = row.slug.to_string();
             let title = row.title.to_string();
-            drop(m);
+            drop(model);
             let exe = match std::env::current_exe() { Ok(e) => e, Err(_) => return };
             let root = layout.root().to_path_buf();
             let weak2 = w.as_weak();
