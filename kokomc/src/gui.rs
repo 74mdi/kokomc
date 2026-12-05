@@ -187,7 +187,15 @@ fn palette_entries(layout: &Layout, q: &str) -> Vec<String> {
 }
 
 pub fn run(layout: Layout) -> Result<(), String> {
+    let t0 = std::time::Instant::now();
     let w = build(layout)?;
+    if std::env::var_os("KOKOMC_TIMING").is_some() {
+        eprintln!("timing: build {} ms", t0.elapsed().as_millis());
+    }
+    w.show().map_err(|e| e.to_string())?;
+    if std::env::var_os("KOKOMC_TIMING").is_some() {
+        eprintln!("timing: shown {} ms", t0.elapsed().as_millis());
+    }
     w.run().map_err(|e| e.to_string())
 }
 
@@ -195,7 +203,11 @@ pub fn run(layout: Layout) -> Result<(), String> {
 pub fn build(layout: Layout) -> Result<AppWindow, String> {
     let layout = Rc::new(layout);
     let settings = Settings::load(&layout.settings_file()).unwrap_or_default();
+    let t_new = std::time::Instant::now();
     let w = AppWindow::new().map_err(|e| e.to_string())?;
+    if std::env::var_os("KOKOMC_TIMING").is_some() {
+        eprintln!("timing: AppWindow::new {} ms", t_new.elapsed().as_millis());
+    }
     w.set_version(env!("CARGO_PKG_VERSION").into());
     w.set_check_updates(settings.check_launcher_updates);
     w.set_auto_update(settings.auto_update_koko);
