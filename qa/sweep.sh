@@ -40,7 +40,14 @@ while read -r V LD LV; do
   if [ $reached -eq 1 ]; then
     sleep 20
     kill -0 $LP 2>/dev/null && alive=1
-    scrot -o "$OUT/$ID.png" && shot="\"$ID.png\""
+    scrot -o "$OUT/$ID.png"
+    # the red Mojang loading screen is not a main menu: wait up to 2 more minutes for it to go
+    for k in $(seq 1 24); do
+      [ "$(python3 "$(dirname "$0")/splashcheck.py" "$OUT/$ID.png")" = "0.00" ] && break
+      sleep 5; scrot -o "$OUT/$ID.png"
+    done
+    [ "$(python3 "$(dirname "$0")/splashcheck.py" "$OUT/$ID.png")" = "0.00" ] && shot="\"$ID.png\"" || { reached=0; mv "$OUT/$ID.png" "$OUT/$ID-fail.png"; }
+    kill -0 $LP 2>/dev/null && alive=1 || alive=0
   else
     scrot -o "$OUT/$ID-fail.png"
   fi
