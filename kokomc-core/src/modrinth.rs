@@ -29,7 +29,7 @@ pub struct Hit {
 }
 
 /// A project page: the short description plus the long readme `body` (markdown).
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct Project {
     pub title: String,
     #[serde(default)]
