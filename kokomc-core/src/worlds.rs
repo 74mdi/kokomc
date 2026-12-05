@@ -56,6 +56,19 @@ pub fn list_worlds(inst: &Instance) -> Vec<World> {
     out
 }
 
+/// Delete a world. The name must be a plain folder name, so no path tricks.
+pub fn delete_world(inst: &Instance, folder: &str) -> Result<(), CoreError> {
+    if folder.is_empty() || folder.contains(['/', '\\']) || folder.starts_with('.') {
+        return Err(CoreError::Invalid("bad world folder name".into()));
+    }
+    let dir = inst.game_dir().join("saves").join(folder);
+    if !dir.is_dir() {
+        return Err(CoreError::NotFound(format!("world {folder}")));
+    }
+    fs::remove_dir_all(&dir)?;
+    Ok(())
+}
+
 /// Newest first.
 pub fn list_screenshots(inst: &Instance) -> Vec<Screenshot> {
     let dir = inst.game_dir().join("screenshots");
