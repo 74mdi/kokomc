@@ -2971,11 +2971,12 @@ async fn launch(
     let (tx, mut rx) = mpsc::unbounded_channel();
     let proc = kokomc_core::launch::spawn(&ready.command, &ready.env, tx)?;
     let mut log = String::new();
+    let mut exit_code: Option<i32> = None;
     loop {
         tokio::select! {
             e = rx.recv() => match e {
                 Some(Event::Line { text, .. }) => { println!("{text}"); log.push_str(&text); log.push('\n'); }
-                Some(Event::Exited { code }) => { eprintln!("game exited with {code:?}"); break; }
+                Some(Event::Exited { code }) => { eprintln!("game exited with {code:?}"); exit_code = code; break; }
                 None => break,
             },
             _ = tokio::signal::ctrl_c() => { eprintln!("stopping the game"); proc.stop(std::time::Duration::from_secs(10)).await; }
@@ -2985,7 +2986,12 @@ async fn launch(
     for h in kokomc_core::launch::analyze(&log) {
         eprintln!("\n{}\n  {}", h.title, h.advice);
     }
-    Ok(())
+    // A crashed game must fail the command too: the GUI reads this exit
+    // status to show the crash dialog instead of reporting "finished".
+    match exit_code {
+        Some(0) | None => Ok(()),
+        Some(c) => Err(kokomc_core::CoreError::Invalid(format!("the game exited with code {c}"))),
+    }
 }
 
 fn kind_name(k: kokomc_core::accounts::AccountKind) -> &'static str {
