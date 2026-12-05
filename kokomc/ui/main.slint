@@ -680,7 +680,7 @@ export component AppWindow inherits Window {
                 padding: Tokens.s4;
                 spacing: Tokens.s3;
                 Heading { text: "the game stopped"; }
-                Flickable { vertical-stretch: 1; Label { text: root.crash-text; wrap: word-wrap; } }
+                Flickable { vertical-stretch: 1; Label { width: parent.width; text: root.crash-text; wrap: word-wrap; } }
                 HorizontalLayout {
                     spacing: Tokens.s2;
                     alignment: end;
