@@ -680,7 +680,6 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
         });
     }
     {
-        let weak = w.as_weak();
         let layout = layout.clone();
         // Custom title bar (no-frame window): minimize, maximize, close and
         // drag. Slint 1.19 has set_minimized/set_maximized but no window
