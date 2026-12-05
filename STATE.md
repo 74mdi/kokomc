@@ -144,3 +144,9 @@ NOT TESTED list in qa/REPORT.md draft notes + last parent report. Old repo ~/kl 
 - Tag re-push procedure (works): delete remote tag via token extraheader push :refs/tags/0.0.2, local git tag -d, retag, push. Token: same as /tmp/pushkokomc.sh uses.
 - Verified via API: 0.0.1 release still live (11 assets) — parent asked after a website agent saw an empty releases page (transient).
 - NEXT: poll run 47545685903 (curl api.github.com/repos/74mdi/kokomc/actions/runs/47545685903/jobs). If a job fails, read job log (needs Authorization: Bearer token from /home/sandbox/.vault/github-token-koko-ca78e6/password). When green: verify release assets via releases API, report link to parent, update wake prompt to post-release phase, delete STATE.md.
+
+## 17:49Z — installer CI fixes x2, third tag push building
+- Installer attempt 1: makensis not on PATH after choco install -> full path "/c/Program Files (x86)/NSIS/makensis.exe".
+- Installer attempt 2: Git Bash MSYS path conversion ate /DVERSION=0.0.2 into C:/Program Files/Git/DVERSION=0.0.2 -> MSYS_NO_PATHCONV=1 prefix.
+- Active CI run: https://github.com/74mdi/kokomc/actions/runs/47550070791 (tag 0.0.2 on commit with both installer fixes). All other jobs were green twice already; only the installer step kept failing, so watch windows-installer then release.
+- NEXT (unchanged): run green -> verify release assets via releases API -> report link to parent -> update wake prompt to post-release -> delete STATE.md. If windows-installer fails again, read its job log with the Bearer token.
