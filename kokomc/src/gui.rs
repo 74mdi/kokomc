@@ -855,16 +855,43 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
         w.on_browse_download(move || {
             let Some(w) = weak.upgrade() else { return };
             let kind_i = w.get_browse_kind();
-            if kind_i == 3 {
-                w.set_browse_status("modpacks install as new instances: download the .mrpack and use import zip (direct install is planned)".into());
-                return;
-            }
             let slugs: Vec<String> = w.get_browse_results().iter()
                 .filter(|r| r.selected)
                 .map(|r| r.slug.to_string())
                 .collect();
             if slugs.is_empty() {
                 w.set_browse_status("nothing selected".into());
+                return;
+            }
+            if kind_i == 3 {
+                // Modpacks become NEW instances through the pack-install command.
+                let exe = match std::env::current_exe() { Ok(e) => e, Err(_) => return };
+                let root = layout.root().to_path_buf();
+                let weak2 = w.as_weak();
+                w.set_browse_status(format!("installing {} pack(s)...", slugs.len()).into());
+                let root2 = root.clone();
+                std::thread::spawn(move || {
+                    for slug in &slugs {
+                        let out = std::process::Command::new(&exe)
+                            .arg("--data-dir").arg(&root)
+                            .arg("mods").arg("pack-install").arg(slug)
+                            .output();
+                        let msg = match out {
+                            Ok(o) if o.status.success() => String::from_utf8_lossy(&o.stdout)
+                                .lines().next().unwrap_or("imported").to_string(),
+                            Ok(o) => String::from_utf8_lossy(&o.stderr)
+                                .lines().last().unwrap_or("failed").to_string(),
+                            Err(e) => e.to_string(),
+                        };
+                        let root3 = root2.clone();
+                        let _ = weak2.upgrade_in_event_loop(move |w| {
+                            w.set_browse_status(msg.clone().into());
+                            let rows: Vec<InstanceRow> =
+                                instance_rows(&kokomc_core::layout::Layout::new(&root3));
+                            w.set_instances(ModelRc::from(Rc::new(VecModel::from(rows))));
+                        });
+                    }
+                });
                 return;
             }
             let id = cur.borrow().clone();

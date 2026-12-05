@@ -731,6 +731,10 @@ enum ModsCmd {
         #[arg(long)]
         json: bool,
     },
+    /// Install a Modrinth modpack as a NEW instance (downloads the .mrpack and imports it).
+    PackInstall {
+        project: String,
+    },
     /// Install one or more Modrinth projects and the libraries they need. Required dependencies come from each version's declared metadata.
     Add {
         instance: String,
@@ -2572,6 +2576,24 @@ async fn mods(layout: &Layout, settings: &Settings, cmd: ModsCmd) -> R<()> {
                     );
                 }
             }
+        }
+        ModsCmd::PackInstall { project } => {
+            let dl = downloader(settings)?;
+            let m = kokomc_core::modrinth::Modrinth::new(dl.clone());
+            let p = m.plan_file(&project).await?;
+            let tmp = std::env::temp_dir().join(format!("kokomc-pack-{}", p.version_id));
+            std::fs::create_dir_all(&tmp)?;
+            eprintln!("downloading {}", p.filename);
+            dl.run(vec![p.job(&tmp)], None).await?;
+            let inst =
+                kokomc_core::mrpack::import(&tmp.join(&p.filename), &layout.instances(), &dl, None)
+                    .await?;
+            println!(
+                "imported as {} ({} {})",
+                inst.id,
+                inst.config.mc_version,
+                inst.config.loader.kind.label()
+            );
         }
         ModsCmd::Info { project, json } => {
             let m = kokomc_core::modrinth::Modrinth::new(downloader(settings)?);
