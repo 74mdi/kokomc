@@ -373,7 +373,6 @@ mod tests {
     }
 }
 
-
 /// Windows only: keep a spawned helper from opening a console window
 /// (CREATE_NO_WINDOW). A no-op elsewhere. The GUI is a windows-subsystem
 /// program, so without this every console-subsystem child (java.exe most
