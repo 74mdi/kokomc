@@ -127,7 +127,7 @@ impl Backend {
     /// Same, with the game's own data (worlds, options) kept in `data_dir` instead of the
     /// shared mcpelauncher folder.
     pub fn command_with(&self, game_dir: &Path, data_dir: Option<&Path>) -> Command {
-        let mut c = Command::new(self.client());
+        let mut c = crate::platform::with_no_window(Command::new(self.client()));
         self.apply_env(&mut c);
         c.arg("-dg").arg(game_dir);
         if let Some(d) = data_dir {
@@ -198,7 +198,7 @@ async fn extract_into(
     let staging = data_dir.join("bedrock").join("game.new");
     let _ = tokio::fs::remove_dir_all(&staging).await;
     tokio::fs::create_dir_all(&staging).await?;
-    let mut cmd = tokio::process::Command::new(backend.extract_bin());
+    let mut cmd = crate::platform::with_no_window_tokio(tokio::process::Command::new(backend.extract_bin()));
     if let Backend::Bundled(root) | Backend::Managed(root) = backend {
         cmd.env("LD_LIBRARY_PATH", root.join("usr/lib"));
     }
@@ -374,7 +374,7 @@ pub fn launch_command(
     } else {
         let mut parts = helpers.prefix.clone();
         let first = parts.remove(0);
-        let mut w = Command::new(first);
+        let mut w = crate::platform::with_no_window(Command::new(first));
         w.args(parts).arg(cmd.get_program()).args(cmd.get_args());
         for (k, v) in cmd.get_envs() {
             match v {
@@ -507,7 +507,7 @@ pub fn with_wrapper(cmd: Command, wrapper: &str) -> Command {
     let Some(first) = words.next() else {
         return cmd;
     };
-    let mut w = Command::new(first);
+    let mut w = crate::platform::with_no_window(Command::new(first));
     w.args(words).arg(cmd.get_program()).args(cmd.get_args());
     for (k, v) in cmd.get_envs() {
         match v {
@@ -665,7 +665,7 @@ pub async fn install(
     let scratch = bedrock_dir.join("unpack");
     let _ = tokio::fs::remove_dir_all(&scratch).await;
     tokio::fs::create_dir_all(&scratch).await?;
-    let out = tokio::process::Command::new(&archive)
+    let out = crate::platform::with_no_window_tokio(tokio::process::Command::new(&archive))
         .arg("--appimage-extract")
         .current_dir(&scratch)
         .output()
@@ -896,7 +896,7 @@ async fn stage_and_swap(
     let _ = tokio::fs::remove_dir_all(scratch).await;
     let _ = tokio::fs::remove_dir_all(staging).await;
     tokio::fs::create_dir_all(scratch).await?;
-    let out = tokio::process::Command::new(archive)
+    let out = crate::platform::with_no_window_tokio(tokio::process::Command::new(archive))
         .arg("--appimage-extract")
         .current_dir(scratch)
         .output()
@@ -912,7 +912,7 @@ async fn stage_and_swap(
     let probe = Backend::Managed(staging.to_path_buf());
     // `--version` prints the build even without a display, then exits
     // non-zero while it fails to open one, so judge by what it says.
-    let ok = tokio::process::Command::new(probe.client())
+    let ok = crate::platform::with_no_window_tokio(tokio::process::Command::new(probe.client()))
         .arg("--version")
         .env("LD_LIBRARY_PATH", staging.join("usr/lib"))
         .output()
@@ -1006,7 +1006,7 @@ mod tests {
             .unwrap();
         let dl = Downloader::new(4, "kokomc-ci").unwrap();
         let b = rt.block_on(install(t.path(), &dl, None)).unwrap();
-        let out = std::process::Command::new(b.client())
+        let out = crate::platform::with_no_window(std::process::Command::new(b.client()))
             .arg("--version")
             .env(
                 "LD_LIBRARY_PATH",

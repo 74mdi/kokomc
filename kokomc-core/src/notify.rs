@@ -53,7 +53,7 @@ pub fn send(title: &str, body: &str) -> bool {
     let Some((prog, args)) = command_for(std::env::consts::OS, title, body) else {
         return false;
     };
-    Command::new(prog)
+    crate::platform::with_no_window(Command::new(prog))
         .args(args)
         .stdin(Stdio::null())
         .stdout(Stdio::null())

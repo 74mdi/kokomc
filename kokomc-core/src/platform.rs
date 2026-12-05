@@ -372,3 +372,39 @@ mod tests {
         assert!(!data_dir().as_os_str().is_empty());
     }
 }
+
+
+/// Windows only: keep a spawned helper from opening a console window
+/// (CREATE_NO_WINDOW). A no-op elsewhere. The GUI is a windows-subsystem
+/// program, so without this every console-subsystem child (java.exe most
+/// visibly) would pop a terminal.
+pub fn no_window(c: &mut std::process::Command) -> &mut std::process::Command {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        c.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    }
+    c
+}
+
+/// Same as [`no_window`] for async spawns.
+pub fn no_window_tokio(c: &mut tokio::process::Command) -> &mut tokio::process::Command {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        c.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    }
+    c
+}
+
+/// `no_window` as an expression wrapper.
+pub fn with_no_window(mut c: std::process::Command) -> std::process::Command {
+    no_window(&mut c);
+    c
+}
+
+/// `no_window_tokio` as an expression wrapper.
+pub fn with_no_window_tokio(mut c: tokio::process::Command) -> tokio::process::Command {
+    no_window_tokio(&mut c);
+    c
+}

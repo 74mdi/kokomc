@@ -592,13 +592,13 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
         });
     }
     w.on_open_url(|u| {
-        let _ = std::process::Command::new(if cfg!(target_os = "macos") {
+        let _ = kokomc_core::platform::with_no_window(std::process::Command::new(if cfg!(target_os = "macos") {
             "open"
         } else if cfg!(windows) {
             "explorer"
         } else {
             "xdg-open"
-        })
+        }))
         .arg(u.as_str())
         .spawn();
     });
@@ -824,7 +824,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                 Ok(e) => e,
                 Err(e) => return toast(&w, &e.to_string()),
             };
-            match std::process::Command::new(exe)
+            match kokomc_core::platform::with_no_window(std::process::Command::new(exe))
                 .arg("--data-dir")
                 .arg(layout.root())
                 .arg("launch")
@@ -921,7 +921,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             let weak2 = w.as_weak();
             let root = layout.root().to_path_buf();
             std::thread::spawn(move || {
-                let out = std::process::Command::new(exe)
+                let out = kokomc_core::platform::with_no_window(std::process::Command::new(exe))
                     .arg("--data-dir")
                     .arg(&root)
                     .arg("mods")
@@ -969,7 +969,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
         loader: Option<&str>,
         mc: Option<&str>,
     ) -> Result<Vec<serde_json::Value>, String> {
-        let mut cmd = std::process::Command::new(exe);
+        let mut cmd = kokomc_core::platform::with_no_window(std::process::Command::new(exe));
         cmd.arg("--data-dir")
             .arg(root)
             .arg("mods")
@@ -1090,7 +1090,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             let weak2 = w.as_weak();
             w.set_detail_title((title.clone() + "  (loading)").into());
             std::thread::spawn(move || {
-                let out = std::process::Command::new(&exe)
+                let out = kokomc_core::platform::with_no_window(std::process::Command::new(&exe))
                     .arg("--data-dir")
                     .arg(&root)
                     .arg("mods")
@@ -1160,7 +1160,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                 let root2 = root.clone();
                 std::thread::spawn(move || {
                     for slug in &slugs {
-                        let out = std::process::Command::new(&exe)
+                        let out = kokomc_core::platform::with_no_window(std::process::Command::new(&exe))
                             .arg("--data-dir")
                             .arg(&root)
                             .arg("mods")
@@ -1203,7 +1203,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             let weak2 = w.as_weak();
             w.set_browse_status(format!("downloading {n}...").into());
             std::thread::spawn(move || {
-                let mut cmd = std::process::Command::new(&exe);
+                let mut cmd = kokomc_core::platform::with_no_window(std::process::Command::new(&exe));
                 cmd.arg("--data-dir")
                     .arg(&root)
                     .arg("mods")
@@ -1262,7 +1262,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             let Some(w) = weak.upgrade() else { return };
             // Native picker without a new dependency: zenity or kdialog when present.
             let picked = ["zenity", "kdialog"].iter().find_map(|p| {
-                let out = std::process::Command::new(p)
+                let out = kokomc_core::platform::with_no_window(std::process::Command::new(p))
                     .args(if *p == "zenity" {
                         vec!["--file-selection", "--title=import a zip, mrpack or jar"]
                     } else {
@@ -1298,7 +1298,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             std::thread::spawn(move || {
                 let is_pack = path.ends_with(".mrpack") || path.ends_with(".zip");
                 let out = if is_pack {
-                    std::process::Command::new(&exe)
+                    kokomc_core::platform::with_no_window(std::process::Command::new(&exe))
                         .arg("--data-dir")
                         .arg(&root)
                         .arg("import")
@@ -1369,7 +1369,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                 Ok(e) => e,
                 Err(e) => return toast(&w, &e.to_string()),
             };
-            let child = std::process::Command::new(exe)
+            let child = kokomc_core::platform::with_no_window(std::process::Command::new(exe))
                 .arg("--data-dir")
                 .arg(layout.root())
                 .arg("launch")
