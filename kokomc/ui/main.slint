@@ -9,6 +9,7 @@ export struct InstanceRow { id: string, name: string, mc: string, loader: string
 export struct Row { a: string, b: string, c: string }
 export struct ModRow { a: string, b: string, c: string, file: string }
 export struct AccountRow { uuid: string, name: string, kind: string, active: bool }
+export struct BrowseRow { slug: string, title: string, desc: string, downloads: string, selected: bool }
 
 component InstanceCard inherits Rectangle {
     in property <InstanceRow> data;
@@ -114,6 +115,17 @@ export component AppWindow inherits Window {
     callback duplicate-instance();
     callback filter-changed(string);
     in property <[ModRow]> d-mods;
+    in-out property <bool> browse-open: false;
+    in-out property <int> browse-kind: 0;
+    in property <[BrowseRow]> browse-results: [];
+    in property <string> browse-status: "";
+    in property <string> detail-title: "";
+    in property <[Row]> detail-lines: [];
+    callback browse-search(string);
+    callback browse-toggle(int);
+    callback browse-info(int);
+    callback browse-download();
+    callback import-zip();
     in property <[image]> d-shots;
     in property <string> mods-status: "";
     in property <[Row]> d-worlds;
@@ -286,11 +298,13 @@ export component AppWindow inherits Window {
                             spacing: Tokens.s2;
                             padding-bottom: Tokens.s2;
                             KButton { text: "check updates"; clicked => { root.mods-update(); } }
+                            KButton { text: "get mods"; primary: true; clicked => { root.browse-open = true; root.browse-search(""); } }
+                            KButton { text: "import zip"; clicked => { root.import-zip(); } }
                             Label { text: root.mods-status; vertical-alignment: center; }
                         }
-                        Flickable { vertical-stretch: 1; VerticalLayout { alignment: start; for m in root.d-mods: Rectangle { height: 40px; border-width: 1px; border-color: Tokens.line; background: Tokens.surface; HorizontalLayout { padding-left: Tokens.s3; padding-right: Tokens.s2; alignment: space-between; Text { text: m.a + (m.b == "" ? "" : "  " + m.b); color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-base; vertical-alignment: center; } KButton { y: 4px; height: 32px; text: m.c; clicked => { root.mod-toggled(m.file); } } } } if root.d-mods.length == 0: Label { text: "no mods"; } } }
+                        Flickable { vertical-stretch: 1; VerticalLayout { alignment: start; for m in root.d-mods: Rectangle { height: 40px; border-width: 1px; border-color: Tokens.line; background: Tokens.surface; HorizontalLayout { padding-left: Tokens.s3; padding-right: Tokens.s2; padding-top: 4px; padding-bottom: 4px; spacing: Tokens.s2; Image { source: @image-url("icons/mod.svg"); width: 16px; height: 16px; } Text { text: m.a + (m.b == "" ? "" : "  " + m.b); horizontal-stretch: 1; overflow: elide; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-base; vertical-alignment: center; } KButton { text: m.c; clicked => { root.mod-toggled(m.file); } } } } if root.d-mods.length == 0: Label { text: "no mods"; } } }
                     }
-                    if root.tab == 2: Flickable { vertical-stretch: 1; VerticalLayout { alignment: start; for m in root.d-worlds: Rectangle { height: 40px; border-width: 1px; border-color: Tokens.line; background: Tokens.surface; HorizontalLayout { padding-left: Tokens.s3; padding-right: Tokens.s2; padding-top: 4px; padding-bottom: 4px; spacing: Tokens.s2; Text { text: m.a + (m.c == "" ? "" : "   " + m.c); color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-base; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; } KButton { text: "play"; clicked => { root.play-world(m.a); } } KButton { text: "backup"; clicked => { root.world-backup(m.a); } } KButton { text: root.world-confirm == m.a ? "sure?" : "delete"; clicked => { if (root.world-confirm == m.a) { root.world-confirm = ""; root.world-delete(m.a); } else { root.world-confirm = m.a; } } } } } if root.d-worlds.length == 0: Label { text: "no worlds yet"; } } }
+                    if root.tab == 2: Flickable { vertical-stretch: 1; VerticalLayout { alignment: start; for m in root.d-worlds: Rectangle { height: 40px; border-width: 1px; border-color: Tokens.line; background: Tokens.surface; HorizontalLayout { padding-left: Tokens.s3; padding-right: Tokens.s2; padding-top: 4px; padding-bottom: 4px; spacing: Tokens.s2; Image { source: @image-url("icons/world.svg"); width: 16px; height: 16px; } Text { text: m.a + (m.c == "" ? "" : "   " + m.c); color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-base; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; } KButton { text: "play"; clicked => { root.play-world(m.a); } } KButton { text: "backup"; clicked => { root.world-backup(m.a); } } KButton { text: root.world-confirm == m.a ? "sure?" : "delete"; clicked => { if (root.world-confirm == m.a) { root.world-confirm = ""; root.world-delete(m.a); } else { root.world-confirm = m.a; } } } } } if root.d-worlds.length == 0: Label { text: "no worlds yet"; } } }
                     if root.tab == 3: Flickable { vertical-stretch: 1; Text { text: root.d-log == "" ? "no log yet" : root.d-log; color: Tokens.ink2; font-family: Tokens.font; font-size: Tokens.t-sm; wrap: no-wrap; } }
                     if root.tab == 4: Flickable { vertical-stretch: 1; VerticalLayout { alignment: start; spacing: Tokens.s2; for img in root.d-shots: Image { source: img; height: 220px; image-fit: contain; horizontal-alignment: left; } if root.d-shots.length == 0: Label { text: "no screenshots yet"; } } }
                 }
@@ -654,6 +668,122 @@ export component AppWindow inherits Window {
                     background: i == root.pal-sel ? Tokens.surface2 : transparent;
                     Text { x: Tokens.s2; text: it; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-base; vertical-alignment: center; }
                     TouchArea { clicked => { root.pal-open = false; root.palette-run(i); } }
+                }
+            }
+        }
+    }
+
+    // get-content browser sheet
+    Rectangle {
+        visible: root.browse-open;
+        background: Tokens.scrim;
+        TouchArea { clicked => { root.browse-open = false; root.detail-title = ""; } }
+        Rectangle {
+            width: 640px;
+            height: 480px;
+            background: Tokens.surface;
+            border-width: 1px;
+            border-color: Tokens.line;
+            TouchArea { }
+            VerticalLayout {
+                padding: Tokens.s4;
+                spacing: Tokens.s3;
+                HorizontalLayout {
+                    spacing: Tokens.s2;
+                    Heading { text: root.browse-kind == 0 ? "get mods" : root.browse-kind == 1 ? "get shaders" : root.browse-kind == 2 ? "get resource packs" : "get modpacks"; horizontal-stretch: 1; }
+                    KButton { text: "import zip"; clicked => { root.import-zip(); } }
+                    KButton { text: "close"; clicked => { root.browse-open = false; root.detail-title = ""; } }
+                }
+                HorizontalLayout {
+                    spacing: Tokens.s2;
+                    Tab { text: "mods"; active: root.browse-kind == 0; clicked => { root.browse-kind = 0; root.browse-search(""); } }
+                    Tab { text: "shaders"; active: root.browse-kind == 1; clicked => { root.browse-kind = 1; root.browse-search(""); } }
+                    Tab { text: "resource packs"; active: root.browse-kind == 2; clicked => { root.browse-kind = 2; root.browse-search(""); } }
+                    Tab { text: "modpacks"; active: root.browse-kind == 3; clicked => { root.browse-kind = 3; root.browse-search(""); } }
+                }
+                HorizontalLayout {
+                    spacing: Tokens.s2;
+                    q := KInput { placeholder-text: "search"; accepted => { root.browse-search(q.text); } }
+                    KButton { text: "search"; clicked => { root.browse-search(q.text); } }
+                }
+                Flickable {
+                    vertical-stretch: 1;
+                    VerticalLayout {
+                        alignment: start;
+                        spacing: Tokens.s2;
+                        for r[i] in root.browse-results: Rectangle {
+                            height: 52px;
+                            border-width: 1px;
+                            border-color: r.selected ? Tokens.accent : Tokens.line;
+                            background: Tokens.surface;
+                            HorizontalLayout {
+                                padding: Tokens.s2;
+                                spacing: Tokens.s3;
+                                Rectangle {
+                                    width: 16px;
+                                    height: 16px;
+                                    border-width: 1px;
+                                    border-color: r.selected ? Tokens.accent : Tokens.ink3;
+                                    background: r.selected ? Tokens.accent : transparent;
+                                    TouchArea { clicked => { root.browse-toggle(i); } mouse-cursor: pointer; }
+                                }
+                                Image {
+                                    source: root.browse-kind == 1 ? @image-url("icons/shader.svg") : root.browse-kind == 2 ? @image-url("icons/pack.svg") : root.browse-kind == 3 ? @image-url("icons/modpack.svg") : @image-url("icons/mod.svg");
+                                    width: 18px;
+                                    height: 18px;
+                                }
+                                VerticalLayout {
+                                    spacing: 2px;
+                                    horizontal-stretch: 1;
+                                    alignment: center;
+                                    Text { text: r.title + "   " + r.downloads; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-base; overflow: elide; }
+                                    Text { text: r.desc; color: Tokens.ink3; font-family: Tokens.font; font-size: Tokens.t-sm; overflow: elide; }
+                                }
+                                KButton { text: "details"; clicked => { root.browse-info(i); } }
+                            }
+                        }
+                        if root.browse-results.length == 0: Label { text: root.browse-status == "" ? "type to search, or press search for the top of the category" : root.browse-status; }
+                    }
+                }
+                HorizontalLayout {
+                    spacing: Tokens.s2;
+                    KButton { text: "download selected"; primary: true; clicked => { root.browse-download(); } }
+                    Label { text: root.browse-status; vertical-alignment: center; horizontal-stretch: 1; }
+                }
+            }
+            // details pane over the sheet
+            Rectangle {
+                visible: root.detail-title != "";
+                x: parent.width - self.width;
+                width: 420px;
+                height: parent.height;
+                background: Tokens.surface2;
+                border-width: 1px;
+                border-color: Tokens.line;
+                TouchArea { }
+                VerticalLayout {
+                    padding: Tokens.s3;
+                    spacing: Tokens.s2;
+                    HorizontalLayout {
+                        spacing: Tokens.s2;
+                        Heading { text: root.detail-title; horizontal-stretch: 1; }
+                        KButton { text: "close"; clicked => { root.detail-title = ""; } }
+                    }
+                    Flickable {
+                        vertical-stretch: 1;
+                        VerticalLayout {
+                            alignment: start;
+                            spacing: 2px;
+                            for l in root.detail-lines: Text {
+                                text: l.a == "b" ? "- " + l.b : l.b;
+                                color: l.a == "h" ? Tokens.ink : Tokens.ink2;
+                                font-family: Tokens.font;
+                                font-size: l.a == "h" ? Tokens.t-base : Tokens.t-sm;
+                                font-weight: l.a == "h" ? 700 : 400;
+                                wrap: word-wrap;
+                            }
+                        }
+                    }
                 }
             }
         }

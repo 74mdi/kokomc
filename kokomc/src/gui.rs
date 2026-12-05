@@ -734,6 +734,239 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             });
         });
     }
+    // ---- get-content browser ----
+    fn kind_name(k: i32) -> &'static str {
+        match k {
+            1 => "shader",
+            2 => "resourcepack",
+            _ => "mod",
+        }
+    }
+    fn cli_search(exe: &std::path::Path, root: &std::path::Path, q: &str, kind: &str) -> Result<Vec<serde_json::Value>, String> {
+        let out = std::process::Command::new(exe)
+            .arg("--data-dir").arg(root)
+            .arg("mods").arg("search").arg(q)
+            .arg("--kind").arg(kind)
+            .arg("--json")
+            .output()
+            .map_err(|e| e.to_string())?;
+        if !out.status.success() {
+            return Err(String::from_utf8_lossy(&out.stderr).lines().next().unwrap_or("search failed").to_string());
+        }
+        serde_json::from_slice(&out.stdout).map_err(|e| e.to_string())
+    }
+    {
+        let weak = w.as_weak();
+        let layout = layout.clone();
+        w.on_browse_search(move |q| {
+            let Some(w) = weak.upgrade() else { return };
+            w.set_browse_status("searching...".into());
+            let kind = kind_name(w.get_browse_kind()).to_string();
+            let exe = match std::env::current_exe() { Ok(e) => e, Err(_) => return };
+            let root = layout.root().to_path_buf();
+            let weak2 = w.as_weak();
+            std::thread::spawn(move || {
+                let r = cli_search(&exe, &root, &q, &kind);
+                let _ = weak2.upgrade_in_event_loop(move |w| match r {
+                    Ok(hits) => {
+                        let rows: Vec<BrowseRow> = hits.iter().map(|h| BrowseRow {
+                            slug: h["slug"].as_str().unwrap_or("").into(),
+                            title: h["title"].as_str().unwrap_or("").into(),
+                            desc: h["description"].as_str().unwrap_or("").into(),
+                            downloads: format!("{}", h["downloads"].as_u64().unwrap_or(0)).into(),
+                            selected: false,
+                        }).collect();
+                        w.set_browse_status(format!("{} results", rows.len()).into());
+                        w.set_browse_results(ModelRc::from(Rc::new(VecModel::from(rows))));
+                    }
+                    Err(e) => w.set_browse_status(e.into()),
+                });
+            });
+        });
+    }
+    {
+        let weak = w.as_weak();
+        w.on_browse_toggle(move |i| {
+            let Some(w) = weak.upgrade() else { return };
+            if let Some(m) = w.get_browse_results().as_any().downcast_ref::<VecModel<BrowseRow>>() {
+                if let Some(mut row) = m.iter().nth(i as usize) {
+                    row.selected = !row.selected;
+                    m.set_row_data(i as usize, row);
+                }
+            }
+        });
+    }
+    {
+        let weak = w.as_weak();
+        let layout = layout.clone();
+        w.on_browse_info(move |i| {
+            let Some(w) = weak.upgrade() else { return };
+            let Some(m) = w.get_browse_results().as_any().downcast_ref::<VecModel<BrowseRow>>() else { return };
+            let Some(row) = m.iter().nth(i as usize) else { return };
+            let slug = row.slug.to_string();
+            let title = row.title.to_string();
+            drop(m);
+            let exe = match std::env::current_exe() { Ok(e) => e, Err(_) => return };
+            let root = layout.root().to_path_buf();
+            let weak2 = w.as_weak();
+            w.set_detail_title((title.clone() + "  (loading)").into());
+            std::thread::spawn(move || {
+                let out = std::process::Command::new(&exe)
+                    .arg("--data-dir").arg(&root)
+                    .arg("mods").arg("info").arg(&slug).arg("--json")
+                    .output();
+                let _ = weak2.upgrade_in_event_loop(move |w| {
+                    match out {
+                        Ok(o) if o.status.success() => {
+                            let v: serde_json::Value = match serde_json::from_slice(&o.stdout) {
+                                Ok(v) => v,
+                                Err(e) => { w.set_detail_title(format!("{title}  ({e})").into()); return; }
+                            };
+                            let body = v["body"].as_str().unwrap_or("");
+                            let lines: Vec<Row> = crate::markdown::to_lines(body)
+                                .into_iter()
+                                .take(400)
+                                .map(|l| Row {
+                                    a: match l.kind {
+                                        crate::markdown::LineKind::Heading => "h".into(),
+                                        crate::markdown::LineKind::Bullet => "b".into(),
+                                        crate::markdown::LineKind::Code => "c".into(),
+                                        crate::markdown::LineKind::Plain => "".into(),
+                                    },
+                                    b: l.text.into(),
+                                    c: "".into(),
+                                })
+                                .collect();
+                            w.set_detail_lines(ModelRc::from(Rc::new(VecModel::from(lines))));
+                            w.set_detail_title(title.into());
+                        }
+                        _ => w.set_detail_title(format!("{title}  (could not load details)").into()),
+                    }
+                });
+            });
+        });
+    }
+    {
+        let weak = w.as_weak();
+        let layout = layout.clone();
+        let cur = cur_for_save.clone();
+        w.on_browse_download(move || {
+            let Some(w) = weak.upgrade() else { return };
+            let kind_i = w.get_browse_kind();
+            if kind_i == 3 {
+                w.set_browse_status("modpacks install as new instances: download the .mrpack and use import zip (direct install is planned)".into());
+                return;
+            }
+            let slugs: Vec<String> = w.get_browse_results().iter()
+                .filter(|r| r.selected)
+                .map(|r| r.slug.to_string())
+                .collect();
+            if slugs.is_empty() {
+                w.set_browse_status("nothing selected".into());
+                return;
+            }
+            let id = cur.borrow().clone();
+            if id.is_empty() { return; }
+            let exe = match std::env::current_exe() { Ok(e) => e, Err(_) => return };
+            let root = layout.root().to_path_buf();
+            let kind = kind_name(kind_i).to_string();
+            let n = slugs.len();
+            let weak2 = w.as_weak();
+            w.set_browse_status(format!("downloading {n}...").into());
+            std::thread::spawn(move || {
+                let mut cmd = std::process::Command::new(&exe);
+                cmd.arg("--data-dir").arg(&root)
+                    .arg("mods").arg("add").arg(&id)
+                    .arg("--kind").arg(&kind)
+                    .args(&slugs)
+                    .stdout(std::process::Stdio::piped())
+                    .stderr(std::process::Stdio::piped());
+                let mut child = match cmd.spawn() {
+                    Ok(c) => c,
+                    Err(e) => { let _ = weak2.upgrade_in_event_loop(move |w| w.set_browse_status(e.to_string().into())); return; }
+                };
+                // Stream stdout lines into the status line as they arrive.
+                use std::io::BufRead;
+                let mut last = String::new();
+                let mut done = 0usize;
+                if let Some(out) = child.stdout.take() {
+                    for line in std::io::BufReader::new(out).lines() {
+                        let Ok(line) = line else { break };
+                        if line.starts_with("installed ") { done += 1; }
+                        last = line;
+                        let msg = format!("{last}  ({done} installed)");
+                        let _ = weak2.upgrade_in_event_loop(move |w| w.set_browse_status(msg.clone().into()));
+                    }
+                }
+                let status = child.wait().map(|s| s.success()).unwrap_or(false);
+                let _ = weak2.upgrade_in_event_loop(move |w| {
+                    w.set_browse_status(if status { format!("done: {last}") } else { format!("failed: {last}") }.into());
+                });
+            });
+        });
+    }
+    {
+        let weak = w.as_weak();
+        let layout = layout.clone();
+        let cur = cur_for_save.clone();
+        w.on_import_zip(move || {
+            let Some(w) = weak.upgrade() else { return };
+            // Native picker without a new dependency: zenity or kdialog when present.
+            let picked = ["zenity", "kdialog"].iter().find_map(|p| {
+                let out = std::process::Command::new(p)
+                    .args(if *p == "zenity" {
+                        vec!["--file-selection", "--title=import a zip, mrpack or jar"]
+                    } else {
+                        vec!["--getopenfilename", ".", "*.zip *.mrpack *.jar"]
+                    })
+                    .output()
+                    .ok()?;
+                if out.status.success() {
+                    let s = String::from_utf8_lossy(&out.stdout).trim().to_string();
+                    if s.is_empty() { None } else { Some(s) }
+                } else { None }
+            });
+            let Some(path) = picked else {
+                toast(&w, "no file picker (zenity/kdialog); use: kokomc import PATH");
+                return;
+            };
+            let id = cur.borrow().clone();
+            let exe = match std::env::current_exe() { Ok(e) => e, Err(_) => return };
+            let root = layout.root().to_path_buf();
+            let weak2 = w.as_weak();
+            std::thread::spawn(move || {
+                let is_pack = path.ends_with(".mrpack") || path.ends_with(".zip");
+                let out = if is_pack {
+                    std::process::Command::new(&exe)
+                        .arg("--data-dir").arg(&root)
+                        .arg("import").arg(&path)
+                        .output()
+                } else if !id.is_empty() {
+                    // A jar: add it straight to the open instance's mods folder.
+                    let msg = Ok(kokomc_core::layout::Layout::new(&root))
+                        .and_then(|l| kokomc_core::instance::Instance::load(&l.instances().join(&id)))
+                        .and_then(|i| {
+                            let dst = i.mods_dir();
+                            std::fs::create_dir_all(&dst)?;
+                            let name = std::path::Path::new(&path).file_name().unwrap_or_default().to_os_string();
+                            std::fs::copy(&path, dst.join(name)).map(|_| ())
+                            .map_err(kokomc_core::CoreError::from)
+                        })
+                        .map(|_| "copied into the mods folder".to_string());
+                    let _ = weak2.upgrade_in_event_loop(move |w| match msg {
+                        Ok(m) => toast(&w, &m),
+                        Err(e) => toast(&w, &e.to_string()),
+                    });
+                    return;
+                } else { return };
+                let _ = weak2.upgrade_in_event_loop(move |w| match out {
+                    Ok(o) if o.status.success() => toast(&w, "imported"),
+                    Ok(o) => toast(&w, &String::from_utf8_lossy(&o.stderr).lines().next().unwrap_or("import failed").to_string()),
+                    Err(e) => toast(&w, &e.to_string()),
+                });
+            });
+        });
+    }
     {
         let weak = w.as_weak();
         let layout = layout.clone();
