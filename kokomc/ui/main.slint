@@ -368,18 +368,12 @@ export component AppWindow inherits Window {
                         HorizontalLayout {
                             padding-left: Tokens.s3;
                             padding-right: Tokens.s2;
-                            alignment: space-between;
-                            Text { text: a.name + "  (" + a.kind + ")"; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-base; vertical-alignment: center; }
-                            Rectangle {
-                                height: 40px;
-                                HorizontalLayout {
-                                    y: 4px;
-                                    height: 32px;
-                                    spacing: Tokens.s2;
-                                    KButton { text: a.active ? "active" : "use"; enabled: !a.active; clicked => { root.use-account(a.name); } }
-                                    KButton { text: "remove"; enabled: !a.active; clicked => { root.remove-account(a.uuid); } }
-                                }
-                            }
+                            padding-top: 4px;
+                            padding-bottom: 4px;
+                            spacing: Tokens.s2;
+                            Text { text: a.name + "  (" + a.kind + ")"; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-base; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
+                            KButton { text: a.active ? "active" : "use"; enabled: !a.active; clicked => { root.use-account(a.name); } }
+                            KButton { text: "remove"; enabled: !a.active; clicked => { root.remove-account(a.uuid); } }
                         }
                     }
                     HorizontalLayout {
