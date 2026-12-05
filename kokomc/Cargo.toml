@@ -21,6 +21,10 @@ tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time"
 # slint: the UI toolkit. Software renderer by default (smallest memory, no GPU needed);
 # `gpu` switches the renderer to FemtoVG. Pinned to the current stable release.
 slint = { version = "=1.19.1", default-features = false, features = ["std", "backend-winit", "renderer-software", "compat-1-2"] }
+# image: decode mod icons. png/jpeg/webp decoders are already in the tree
+# (slint's own image dep + image-webp via resvg), so this adds no new crate,
+# only turns features on for the shared copy. Modrinth icons are often webp.
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp"] }
 
 [dev-dependencies]
 i-slint-backend-testing = "=1.19.1"
