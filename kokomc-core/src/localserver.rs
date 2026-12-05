@@ -182,3 +182,31 @@ mod tests {
         assert_eq!(run_args(2048)[0], "-Xmx2048M");
     }
 }
+
+/// The Java major version a Minecraft server of version `mc` needs (1.20.5+ -> 21, 1.18+ -> 17, 1.17 -> 16, older -> 8).
+pub fn server_java_major(mc: &str) -> u32 {
+    let mut p = mc.split('.').skip(1).map(|x| x.parse::<u32>().unwrap_or(0));
+    let (minor, patch) = (p.next().unwrap_or(0), p.next().unwrap_or(0));
+    if minor > 20 || (minor == 20 && patch >= 5) {
+        21
+    } else if minor >= 18 {
+        17
+    } else if minor == 17 {
+        16
+    } else {
+        8
+    }
+}
+
+#[cfg(test)]
+mod java_major_tests {
+    #[test]
+    fn majors() {
+        assert_eq!(super::server_java_major("1.20.6"), 21);
+        assert_eq!(super::server_java_major("1.20.4"), 17);
+        assert_eq!(super::server_java_major("1.18.2"), 17);
+        assert_eq!(super::server_java_major("1.17.1"), 16);
+        assert_eq!(super::server_java_major("1.16.5"), 8);
+        assert_eq!(super::server_java_major("1.12.2"), 8);
+    }
+}

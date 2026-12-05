@@ -729,6 +729,7 @@ fn loader_kind(s: &str) -> R<LoaderKind> {
         "neoforge" => LoaderKind::Neoforge,
         "legacy-fabric" | "legacyfabric" => LoaderKind::LegacyFabric,
         "babric" => LoaderKind::Babric,
+        "liteloader" => LoaderKind::LiteLoader,
         other => return Err(format!("unknown loader {other}").into()),
     })
 }
