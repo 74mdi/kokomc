@@ -67,6 +67,14 @@ fn detail(w: &AppWindow, layout: &Layout, id: &str) {
         return toast(w, "could not open instance");
     };
     w.set_d_name(i.config.name.clone().into());
+    w.set_d_edit_name(i.config.name.clone().into());
+    w.set_d_edit_mem(
+        i.config
+            .max_mem_mb
+            .map(|m| m.to_string())
+            .unwrap_or_default()
+            .into(),
+    );
     w.set_d_info(
         format!(
             "{}  {}  {}",
@@ -267,6 +275,14 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
     w.set_instances(ModelRc::from(inst.clone()));
     w.set_accounts(ModelRc::from(accts.clone()));
 
+    {
+        let n = inst.row_count();
+        let acct = accts
+            .row_data(0)
+            .map(|a| a.name.to_string())
+            .unwrap_or_else(|| "no account".into());
+        w.set_home_sub(format!("{n} total, account: {acct}").into());
+    }
     w.set_javas(ModelRc::from(Rc::new(VecModel::from(java_rows(&layout)))));
     w.set_first_run(accts.row_count() == 0 && inst.row_count() == 0);
     {
@@ -286,6 +302,70 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             .collect();
         w.set_builds(ModelRc::from(Rc::new(VecModel::from(rows))));
     }
+    let cur_for_save = Rc::new(std::cell::RefCell::new(String::new()));
+    let all_rows = Rc::new(std::cell::RefCell::new(String::new()));
+    {
+        let weak = w.as_weak();
+        let layout = layout.clone();
+        let filter = all_rows.clone();
+        let refresh = move |w: &AppWindow, layout: &Layout, q: &str| {
+            let q = q.to_lowercase();
+            let rows: Vec<InstanceRow> = instance_rows(layout)
+                .into_iter()
+                .filter(|r| {
+                    q.is_empty()
+                        || r.name.to_lowercase().contains(&q)
+                        || r.mc.to_lowercase().contains(&q)
+                        || r.loader.to_lowercase().contains(&q)
+                })
+                .collect();
+            if let Some(m) = w
+                .get_instances()
+                .as_any()
+                .downcast_ref::<VecModel<InstanceRow>>()
+            {
+                m.set_vec(rows);
+            }
+        };
+        let refresh = Rc::new(refresh);
+        {
+            let weak = weak.clone();
+            let layout = layout.clone();
+            let refresh = refresh.clone();
+            w.on_filter_changed(move |t| {
+                *filter.borrow_mut() = t.to_string();
+                if let Some(w) = weak.upgrade() {
+                    refresh(&w, &layout, t.as_str());
+                }
+            });
+        }
+        let cur2 = cur_for_save.clone();
+        w.on_save_detail(move |name, mem| {
+            let Some(w) = weak.upgrade() else { return };
+            let id = cur2.borrow().clone();
+            let Ok(mut i) = Instance::load(&layout.instances().join(&id)) else {
+                return toast(&w, "could not open instance");
+            };
+            let mem = mem.trim();
+            if !mem.is_empty() && mem.parse::<u32>().map(|m| m < 512).unwrap_or(true) {
+                return toast(&w, "memory must be a number of MB, 512 or more");
+            }
+            i.config.name = name.trim().to_string();
+            i.config.max_mem_mb = if mem.is_empty() {
+                None
+            } else {
+                mem.parse().ok()
+            };
+            match i.save() {
+                Ok(()) => {
+                    refresh(&w, &layout, "");
+                    detail(&w, &layout, &id);
+                    toast(&w, "saved");
+                }
+                Err(e) => toast(&w, &format!("could not save: {e}")),
+            }
+        });
+    }
     w.on_open_url(|u| {
         let _ = std::process::Command::new(if cfg!(target_os = "macos") {
             "open"
@@ -299,7 +379,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
     });
     let activity: Rc<VecModel<Row>> = Rc::new(VecModel::default());
     w.set_activity(ModelRc::from(activity.clone()));
-    let cur = Rc::new(std::cell::RefCell::new(String::new()));
+    let cur = cur_for_save.clone();
     {
         let weak = w.as_weak();
         let layout = layout.clone();
