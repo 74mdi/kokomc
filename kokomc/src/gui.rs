@@ -266,6 +266,20 @@ fn detail(w: &AppWindow, layout: &Layout, id: &str) {
 
 /// Make an instance. Empty `mc` means the newest release; a loader other than vanilla gets
 /// its newest stable version. Runs on a worker thread because it may need the network.
+/// A panic inside instance creation used to kill the whole app. Turn it into
+/// an error toast; the panic hook has already written logs/panics.log.
+fn create_guarded(layout: &Layout, name: &str, mc: &str, loader: &str) -> Result<String, String> {
+    match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        create_instance(layout, name, mc, loader)
+    })) {
+        Ok(r) => r,
+        Err(_) => Err(
+            "kokomc hit an internal bug creating that instance; details are in logs/panics.log in the data folder"
+                .to_string(),
+        ),
+    }
+}
+
 fn create_instance(layout: &Layout, name: &str, mc: &str, loader: &str) -> Result<String, String> {
     use kokomc_core::instance::LoaderKind;
     let settings = Settings::load(&layout.settings_file()).unwrap_or_default();
@@ -620,7 +634,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             let layout = (*layout).clone();
             // Vanilla with a named version needs no network: do it right here.
             if loader == "vanilla" && !mc.trim().is_empty() {
-                match create_instance(&layout, &name, &mc, &loader) {
+                match create_guarded(&layout, &name, &mc, &loader) {
                     Ok(label) => {
                         if let Some(m) = w
                             .get_instances()
@@ -638,7 +652,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             toast(&w, "creating instance");
             let weak = w.as_weak();
             std::thread::spawn(move || {
-                let res = create_instance(&layout, &name, &mc, &loader);
+                let res = create_guarded(&layout, &name, &mc, &loader);
                 let _ = weak.upgrade_in_event_loop(move |w| match res {
                     Ok(label) => {
                         if let Some(m) = w
