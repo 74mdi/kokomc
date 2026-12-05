@@ -296,6 +296,13 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
     w.set_def_min_mem(settings.default_min_mem_mb.to_string().into());
     w.set_def_max_mem(settings.default_max_mem_mb.to_string().into());
     w.set_dl_concurrency(settings.download_concurrency.to_string().into());
+    // Discord status while a game runs: strictly best effort, off unless the user opted in
+    // and gave their own Discord application id. Started lazily so the setting applies
+    // without a restart.
+    let presence: Rc<std::cell::RefCell<Option<std::sync::mpsc::Sender<crate::presence::Cmd>>>> =
+        Rc::new(std::cell::RefCell::new(None));
+    w.set_discord_presence(settings.discord_presence);
+    w.set_discord_app_id(settings.discord_app_id.clone().into());
     let inst = Rc::new(VecModel::from(instance_rows(&layout)));
     let accts = Rc::new(VecModel::from(account_rows(&layout)));
     w.set_instances(ModelRc::from(inst.clone()));
@@ -598,8 +605,24 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
     {
         let weak = w.as_weak();
         let layout = layout.clone();
+        let presence = presence.clone();
         w.on_play(move |id| {
             let Some(w) = weak.upgrade() else { return };
+            {
+                let s = Settings::load(&layout.settings_file()).unwrap_or_default();
+                let mut slot = presence.borrow_mut();
+                if slot.is_none() && s.discord_presence && !s.discord_app_id.trim().is_empty() {
+                    *slot = Some(crate::presence::spawn());
+                }
+                if s.discord_presence {
+                    if let Some(tx) = slot.as_ref() {
+                        let _ = tx.send(crate::presence::Cmd::Start {
+                            app_id: s.discord_app_id.clone(),
+                            instance: id.to_string(),
+                        });
+                    }
+                }
+            }
             let exe = match std::env::current_exe() {
                 Ok(e) => e,
                 Err(e) => return toast(&w, &e.to_string()),
@@ -625,9 +648,13 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                         );
                     }
                     let weak = w.as_weak();
+                    let presence_tx = presence.borrow().clone();
                     let (tx, rx) = std::sync::mpsc::channel();
                     std::thread::spawn(move || {
                         let _ = c.wait();
+                        if let Some(p) = &presence_tx {
+                            let _ = p.send(crate::presence::Cmd::Stop);
+                        }
                         let _ = tx.send(());
                     });
                     let timer = Rc::new(slint::Timer::default());
@@ -669,6 +696,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                 "auto_update_koko" => s.auto_update_koko = value,
                 "reduce_motion" => s.reduce_motion = value,
                 "offline_mode" => s.offline_mode = value,
+                "discord_presence" => s.discord_presence = value,
                 _ => return,
             }
             let _ = s.save(&path);
@@ -682,6 +710,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             match key.as_str() {
                 "jvm_preset" => s.jvm_preset = value.to_string(),
                 "on_game_launch" => s.on_game_launch = value.to_string(),
+                "discord_app_id" => s.discord_app_id = value.to_string(),
                 _ => return,
             }
             let _ = s.save(&path);

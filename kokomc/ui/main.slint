@@ -146,6 +146,8 @@ export component AppWindow inherits Window {
     in-out property <string> def-min-mem: "512";
     in-out property <string> def-max-mem: "4096";
     in-out property <string> dl-concurrency: "12";
+    in-out property <bool> discord-presence: false;
+    in-out property <string> discord-app-id: "";
     in-out property <bool> new-open: false;
     in-out property <int> new-loader: 0;
 
@@ -382,6 +384,13 @@ export component AppWindow inherits Window {
                     Toggle { text: "dark theme"; checked <=> root.dark; }
                     Toggle { text: "reduce motion"; checked <=> root.reduce-motion; toggled(v) => { root.setting-changed("reduce_motion", v); } }
                     Toggle { text: "offline mode (no network at all)"; checked <=> root.offline-mode; toggled(v) => { root.setting-changed("offline_mode", v); } }
+                    Toggle { text: "Discord status while playing"; checked <=> root.discord-presence; toggled(v) => { root.setting-changed("discord_presence", v); } }
+                    HorizontalLayout {
+                        spacing: Tokens.s3;
+                        Label { text: "discord app id (your own, from discord.com/developers)"; vertical-alignment: center; }
+                        KInput { width: 180px; text <=> root.discord-app-id; }
+                        KButton { text: "save"; clicked => { root.setting-str-changed("discord_app_id", root.discord-app-id); } }
+                    }
                     Toggle { text: "check for kokomc updates"; checked <=> root.check-updates; toggled(v) => { root.setting-changed("check_launcher_updates", v); } }
                     Toggle { text: "install updates automatically"; checked <=> root.auto-update; toggled(v) => { root.setting-changed("auto_update_koko", v); } }
                     Label { text: "new instances"; padding-top: Tokens.s2; }

@@ -13,6 +13,8 @@ path = "src/main.rs"
 
 [dependencies]
 kokomc-core = { path = "../kokomc-core" }
+# Discord status while a game runs (opt-in, needs the user's own Discord app id).
+discord-rich-presence = "0.2"
 # clap: the CLI tree; clap_complete generates shell completions from the same tree.
 clap = { version = "4", features = ["derive"] }
 clap_complete = "4"
