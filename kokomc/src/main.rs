@@ -718,12 +718,20 @@ enum ModsCmd {
         mc: Option<String>,
         #[arg(long)]
         loader: Option<String>,
+        /// What to look for: mod (default), resourcepack, shader or modpack.
+        #[arg(long, default_value = "mod")]
+        kind: String,
+        #[arg(long)]
+        json: bool,
     },
     /// Install one or more Modrinth projects and the libraries they need. Required dependencies come from each version's declared metadata.
     Add {
         instance: String,
         #[arg(required = true, num_args = 1..)]
         projects: Vec<String>,
+        /// What is being installed: mod (default, needs a mod loader), resourcepack or shader (no loader needed).
+        #[arg(long, default_value = "mod")]
+        kind: String,
     },
     /// Show which Modrinth mods have newer versions. Add --apply to update (a snapshot is taken first).
     Update {
@@ -2529,21 +2537,39 @@ async fn mods(layout: &Layout, settings: &Settings, cmd: ModsCmd) -> R<()> {
                 }
             }
         }
-        ModsCmd::Search { query, mc, loader } => {
+        ModsCmd::Search {
+            query,
+            mc,
+            loader,
+            kind,
+            json,
+        } => {
+            if !["mod", "resourcepack", "shader", "modpack"].contains(&kind.as_str()) {
+                return Err(format!("unknown kind {kind}: mod, resourcepack, shader or modpack").into());
+            }
             let m = kokomc_core::modrinth::Modrinth::new(downloader(settings)?);
-            let r = m
-                .search(&query, "mod", loader.as_deref(), mc.as_deref(), 0, 10)
-                .await?;
-            for h in r.hits {
+            // Only mods filter by loader; other content has no loader builds.
+            let lf = if kind == "mod" { loader.as_deref() } else { None };
+            let r = m.search(&query, &kind, lf, mc.as_deref(), 0, 10).await?;
+            if json {
                 println!(
-                    "{:<24} {:<28} {:>10} downloads  {}",
-                    h.slug, h.title, h.downloads, h.description
+                    "{}",
+                    serde_json::to_string(&r.hits).map_err(|e| e.to_string())?
                 );
+            } else {
+                for h in r.hits {
+                    println!(
+                        "{:<24} {:<28} {:>10} downloads  {}",
+                        h.slug, h.title, h.downloads, h.description
+                    );
+                }
             }
         }
-        ModsCmd::Add { instance, projects } => {
-            add_modrinth(layout, settings, &instance, &projects).await?
-        }
+        ModsCmd::Add {
+            instance,
+            projects,
+            kind,
+        } => add_modrinth(layout, settings, &instance, &projects, &kind).await?,
     }
     Ok(())
 }
@@ -2553,26 +2579,47 @@ async fn add_modrinth(
     settings: &Settings,
     instance: &str,
     projects: &[String],
+    kind: &str,
 ) -> R<()> {
     let inst = find(layout, instance)?;
-    let loader = match inst.config.loader.kind {
-        LoaderKind::Vanilla => return Err("this instance has no mod loader".into()),
-        k => k.modrinth_slug(),
+    // Mods need a loader and land in mods/. Resource packs and shaders need
+    // no loader and land in their own game-dir folders.
+    let (loader, target) = match kind {
+        "mod" => (
+            Some(match inst.config.loader.kind {
+                LoaderKind::Vanilla => return Err("this instance has no mod loader".into()),
+                k => k.modrinth_slug(),
+            }),
+            inst.mods_dir(),
+        ),
+        "resourcepack" => (None, inst.game_dir().join("resourcepacks")),
+        "shader" => (None, inst.game_dir().join("shaderpacks")),
+        other => {
+            return Err(format!("unknown kind {other}: mod, resourcepack or shader").into());
+        }
     };
+    std::fs::create_dir_all(&target)?;
     let dl = downloader(settings)?;
     let m = kokomc_core::modrinth::Modrinth::new(dl.clone());
     let mut have: std::collections::BTreeSet<String> = Default::default();
     for project in projects {
-        let plan = m
-            .plan_install(project, &loader, &inst.config.mc_version, &have)
-            .await?;
+        let plan = match &loader {
+            Some(l) => {
+                m.plan_install(project, l, &inst.config.mc_version, &have)
+                    .await?
+            }
+            None => {
+                m.plan_content(project, &inst.config.mc_version, &have)
+                    .await?
+            }
+        };
         let mut jobs = Vec::new();
         let mut skipped = Vec::new();
         for p in &plan {
-            if inst.mods_dir().join(&p.filename).is_file() {
+            if target.join(&p.filename).is_file() {
                 skipped.push(p.filename.clone());
             } else {
-                jobs.push(p.job(&inst.mods_dir()));
+                jobs.push(p.job(&target));
             }
         }
         dl.run(jobs, None).await?;
@@ -2594,15 +2641,16 @@ async fn add_modrinth(
         }
     }
     // Some mods only declare Fabric API in their jar, not on Modrinth. Read the installed jars
-    // and fetch what they say they need, a few rounds deep.
-    for _ in 0..3 {
+    // and fetch what they say they need, a few rounds deep. Mods only.
+    let mod_loader = loader.clone().unwrap_or_default();
+    for _ in 0..if loader.is_some() { 3 } else { 0 } {
         let local = kokomc_core::mods::list(&inst.mods_dir());
         let mut wanted: Vec<String> = Vec::new();
         for issue in kokomc_core::mods::deps_check(&local) {
             if let kokomc_core::mods::DepIssue::Missing { id, .. } = issue {
                 let slug = match id.as_str() {
                     "fabric" | "fabric-api" | "fabric-api-base" => {
-                        if loader == "quilt" {
+                        if loader.as_deref() == Some("quilt") {
                             "qsl".to_string()
                         } else {
                             "fabric-api".to_string()
@@ -2621,7 +2669,7 @@ async fn add_modrinth(
         let mut got_any = false;
         for slug in wanted {
             let Ok(plan) = m
-                .plan_install(&slug, &loader, &inst.config.mc_version, &have)
+                .plan_install(&slug, &mod_loader, &inst.config.mc_version, &have)
                 .await
             else {
                 println!("still missing: {slug} (not found on Modrinth for this version)");
