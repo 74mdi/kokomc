@@ -112,7 +112,9 @@ export component Toggle inherits Rectangle {
         Rectangle {
             width: 36px;
             height: 18px;
-            y: (parent.height - self.height) / 2;
+            y: 0px;
+        height: parent.height;
+        vertical-alignment: center;
             border-radius: Tokens.r-sm;
             border-width: 1px;
             border-color: Tokens.line;
@@ -191,7 +193,9 @@ export component KInput inherits Rectangle {
     }
     ti := TextInput {
         x: Tokens.s3;
-        y: (parent.height - self.height) / 2;
+        y: 0px;
+        height: parent.height;
+        vertical-alignment: center;
         width: parent.width - 2 * Tokens.s3;
         color: Tokens.ink;
         font-family: Tokens.font;
