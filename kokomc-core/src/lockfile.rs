@@ -27,7 +27,7 @@ pub struct Lockfile {
 }
 
 pub fn path(inst: &Instance) -> PathBuf {
-    inst.dir.join("koko.lock.json")
+    inst.dir.join("kokomc.lock.json")
 }
 
 fn sha1_of(p: &std::path::Path) -> Result<String, CoreError> {
@@ -81,7 +81,7 @@ pub fn read(inst: &Instance) -> Result<Option<Lockfile>, CoreError> {
     match fs::read_to_string(path(inst)) {
         Ok(s) => serde_json::from_str(&s)
             .map(Some)
-            .map_err(|e| CoreError::Invalid(format!("koko.lock.json: {e}"))),
+            .map_err(|e| CoreError::Invalid(format!("kokomc.lock.json: {e}"))),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
         Err(e) => Err(e.into()),
     }
