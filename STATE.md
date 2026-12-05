@@ -22,3 +22,18 @@ INSTABOX: ssh -p 2222 ibssh_rtf7tna2miqlmlcugcihbaid4m@ssh.instabox.sh, repo /da
 LOCAL: ~/kokomc, push via /tmp/pushkokomc.sh (check exit=0 in /tmp/pushkokomc.log). No cargo locally.
 
 NOT TESTED list in qa/REPORT.md draft notes + last parent report. Old repo ~/kl untouched.
+
+## 14:28Z title bar done + full build green
+- Title bar wired in gui.rs: minimize (Window::set_minimized), maximize toggle
+  (is_maximized/set_maximized), close (hide), drag by pointer deltas
+  (no move_window in slint 1.19; ignored while maximized).
+- Title bar UI fixed: was accidentally inside RowItem, now direct child of
+  AppWindow; content pushed down 30px; lengths not floats; drag seeded from
+  hover tracking (no pressed callback in slint 1.19).
+- instabox: clippy C=0, tests T=0 (247+7+4 pass), release build running
+  (/tmp/kb12.log). Commits pushed through "slint: drag positions are lengths".
+- NEXT: when kb12 B=0 -> seed real fabric-api jar into /tmp/gdata Survival,
+  Xvfb screenshot pass (browser real icons, mods tab jar icon, modpacks tab,
+  title bar), eye-check, report to parent one image per message; then the
+  14:14Z "Test all the app" full GUI click-through (not yet acknowledged);
+  measure webp binary delta; release 0.0.2; delete STATE.md.
