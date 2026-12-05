@@ -1,4 +1,4 @@
-# KOKOMC state — 2026-12-05 13:14Z
+# KOKOMC state — 2026-12-05 14:08Z
 
 NOW: verifying REAL per-item icons (user ask 11:41Z: each mod's own icon from Modrinth / installed jar, cached on disk, plain fallback).
 - Implemented + pushed (commits through "fmt"): mods.rs read_icon pack.png fallback (+test); gui.rs mod_icon/cache_project_icons/cached_image; Row/ModRow/BrowseRow gained icon: image; slint rows show real icon when width>0 else generic glyph; browse worker downloads icon_url -> <data>/cache/icons/mr-<project_id>.<ext>.
@@ -10,7 +10,12 @@ DONE SINCE: docs/PERFORMANCE.md + docs/BUILDING.md written; qa/REPORT.md updated
 
 RELEASE DONE: 0.0.1 pre-release live at https://github.com/74mdi/kokomc/releases/tag/0.0.1 — verified via API: 11 assets (AppImage, deb, rpm, flatpak, windows zip, mac tar.gz, linux binary, SHA256SUMS). Tag 0.0.1 on c591d00. Reported to parent 13:13Z.
 
-REMAINING: (1) icons screenshot report (after 14:12Z on instabox, one-shot wake 14:13Z); (2) main.rs split (compile-check on instabox); (3) gate linux-packages + flatpak CI jobs to tags only (branch pushes currently build all packages every time); (4) GPU measure documented unmeasured in PERFORMANCE.md; (5) delete STATE.md.
+REMAINING:
+(1) COMPILE ROUND on instabox (14:13Z wake): commits 86ed221 (crash hardening: panics.log hook, create_guarded catch_unwind, unicode regression test, NSIS installer+CI), f59a8b8 (webp icons via image crate, no new deps), c11c56b (browser: modpacks kind bug fix + instance loader/mc filter), and title-bar/first-run commits are UNBUILT. Run clippy+tests+build; fix what breaks.
+(2) TITLE BAR Rust side: win-minimize/win-maximize/win-close/win-drag callbacks declared in slint but NOT wired in gui.rs. Check slint 1.19.1 Window API on instabox (grep ~/.cargo/registry/src/*/slint-1.19.1/api/window.rs or slint-1.19.1/src/api/window.rs for set_minimized/set_maximized/move_window; fallback for drag: none — report if missing). Also check no-frame renders right (screenshot).
+(3) SCREENSHOTS owed to parent: real icons in browser (search "sodium" on fabric instance, wait for icon cache), mods tab with real jar icon (seed real fabric-api jar via CLI into /tmp/gdata Survival), modpacks tab showing real modpacks, title bar.
+(4) CRASH: real cause unknown (Windows-only, user has 0.0.1). panics.log + toast now capture it; ask user for panics.log after next build. NSIS installer untested until next tag.
+(5) main.rs split; delete STATE.md; release 0.0.2 when title bar + fixes verified (installer included).
 
 INSTABOX: ssh -p 2222 ibssh_rtf7tna2miqlmlcugcihbaid4m@ssh.instabox.sh, repo /data/home/kokomc (git pull before builds). Shared box, load high — use nohup + poll logs, never foreground long cargo. cargo fmt ONLY on instabox: after fmt, scp /tmp/fmt.patch back, git apply locally, commit, push, then instabox checkout+pull. Never run concurrent cargo (file lock stalls); pgrep -af cargo before starting one.
 
