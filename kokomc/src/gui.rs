@@ -1458,7 +1458,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                                     {
                                         if m.row_count() > 0 {
                                             let mut r = m.row_data(0).unwrap_or_default();
-                                            r.b = "finished".into();
+                                            r.b = if ok { "finished".into() } else { "crashed".into() };
                                             m.set_row_data(0, r);
                                         }
                                     }
