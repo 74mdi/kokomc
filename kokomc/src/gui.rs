@@ -75,6 +75,8 @@ fn detail(w: &AppWindow, layout: &Layout, id: &str) {
     };
     w.set_d_name(i.config.name.clone().into());
     w.set_d_edit_name(i.config.name.clone().into());
+    w.set_d_edit_java(i.config.java_path.clone().into());
+    w.set_d_edit_notes(i.config.notes.clone().into());
     w.set_d_edit_mem(
         i.config
             .max_mem_mb
@@ -374,7 +376,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             });
         }
         let cur2 = cur_for_save.clone();
-        w.on_save_detail(move |name, mem| {
+        w.on_save_detail(move |name, mem, java, notes| {
             let Some(w) = weak.upgrade() else { return };
             let id = cur2.borrow().clone();
             let Ok(mut i) = Instance::load(&layout.instances().join(&id)) else {
@@ -390,6 +392,8 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             } else {
                 mem.parse().ok()
             };
+            i.config.java_path = java.trim().to_string();
+            i.config.notes = notes.trim().to_string();
             match i.save() {
                 Ok(()) => {
                     refresh(&w, &layout, "");
@@ -397,6 +401,24 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                     toast(&w, "saved");
                 }
                 Err(e) => toast(&w, &format!("could not save: {e}")),
+            }
+        });
+    }
+    {
+        let weak = w.as_weak();
+        let layout = layout.clone();
+        let cur = cur_for_save.clone();
+        w.on_duplicate_instance(move || {
+            let Some(w) = weak.upgrade() else { return };
+            let id = cur.borrow().clone();
+            let Ok(i) = Instance::load(&layout.instances().join(&id)) else { return };
+            let new_name = format!("{} copy", i.config.name);
+            match i.duplicate(&layout.instances(), &new_name) {
+                Ok(n) => {
+                    refresh(&w, &layout, "");
+                    toast(&w, &format!("duplicated as {}", n.config.name));
+                }
+                Err(e) => toast(&w, &e.to_string()),
             }
         });
     }
