@@ -1,3 +1,4 @@
+#![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 //! Headless GUI tests on Slint's testing backend: every page renders, the main flow works
 //! through the real callbacks and the real core, and every control has an accessible label.
 

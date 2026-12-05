@@ -8,7 +8,13 @@ use kokomc_core::Layout;
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 use std::rc::Rc;
 
-slint::include_modules!();
+// The Slint compiler output unwraps internally; that code cannot change, so it gets its own module.
+#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+mod slint_out {
+    slint::include_modules!();
+}
+#[allow(unused_imports)]
+use slint_out::*;
 
 fn played(secs: u64) -> String {
     let m = secs / 60;
