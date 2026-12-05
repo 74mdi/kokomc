@@ -6,10 +6,10 @@ import { KLogo } from "logo.slint";
 import { KButton, KInput, NavItem, Label, Heading, Body, Toggle, Toast } from "components.slint";
 
 export struct InstanceRow { id: string, name: string, mc: string, loader: string, played: string }
-export struct Row { a: string, b: string, c: string }
-export struct ModRow { a: string, b: string, c: string, file: string }
+export struct Row { a: string, b: string, c: string, icon: image }
+export struct ModRow { a: string, b: string, c: string, file: string, icon: image }
 export struct AccountRow { uuid: string, name: string, kind: string, active: bool }
-export struct BrowseRow { slug: string, title: string, desc: string, downloads: string, selected: bool }
+export struct BrowseRow { slug: string, title: string, desc: string, downloads: string, selected: bool, icon: image }
 
 component InstanceCard inherits Rectangle {
     in property <InstanceRow> data;
@@ -302,9 +302,9 @@ export component AppWindow inherits Window {
                             KButton { text: "import zip"; clicked => { root.import-zip(); } }
                             Label { text: root.mods-status; vertical-alignment: center; }
                         }
-                        Flickable { vertical-stretch: 1; VerticalLayout { alignment: start; for m in root.d-mods: Rectangle { height: 40px; border-width: 1px; border-color: Tokens.line; background: Tokens.surface; HorizontalLayout { padding-left: Tokens.s3; padding-right: Tokens.s2; padding-top: 4px; padding-bottom: 4px; spacing: Tokens.s2; Image { source: @image-url("icons/mod.svg"); width: 16px; height: 16px; } Text { text: m.a + (m.b == "" ? "" : "  " + m.b); horizontal-stretch: 1; overflow: elide; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-base; vertical-alignment: center; } KButton { text: m.c; clicked => { root.mod-toggled(m.file); } } } } if root.d-mods.length == 0: Label { text: "no mods"; } } }
+                        Flickable { vertical-stretch: 1; VerticalLayout { alignment: start; for m in root.d-mods: Rectangle { height: 40px; border-width: 1px; border-color: Tokens.line; background: Tokens.surface; HorizontalLayout { padding-left: Tokens.s3; padding-right: Tokens.s2; padding-top: 4px; padding-bottom: 4px; spacing: Tokens.s2; Image { source: m.icon.width > 0 ? m.icon : @image-url("icons/mod.svg"); width: 16px; height: 16px; image-fit: contain; } Text { text: m.a + (m.b == "" ? "" : "  " + m.b); horizontal-stretch: 1; overflow: elide; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-base; vertical-alignment: center; } KButton { text: m.c; clicked => { root.mod-toggled(m.file); } } } } if root.d-mods.length == 0: Label { text: "no mods"; } } }
                     }
-                    if root.tab == 2: Flickable { vertical-stretch: 1; VerticalLayout { alignment: start; for m in root.d-worlds: Rectangle { height: 40px; border-width: 1px; border-color: Tokens.line; background: Tokens.surface; HorizontalLayout { padding-left: Tokens.s3; padding-right: Tokens.s2; padding-top: 4px; padding-bottom: 4px; spacing: Tokens.s2; Image { source: @image-url("icons/world.svg"); width: 16px; height: 16px; } Text { text: m.a + (m.c == "" ? "" : "   " + m.c); color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-base; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; } KButton { text: "play"; clicked => { root.play-world(m.a); } } KButton { text: "backup"; clicked => { root.world-backup(m.a); } } KButton { text: root.world-confirm == m.a ? "sure?" : "delete"; clicked => { if (root.world-confirm == m.a) { root.world-confirm = ""; root.world-delete(m.a); } else { root.world-confirm = m.a; } } } } } if root.d-worlds.length == 0: Label { text: "no worlds yet"; } } }
+                    if root.tab == 2: Flickable { vertical-stretch: 1; VerticalLayout { alignment: start; for m in root.d-worlds: Rectangle { height: 40px; border-width: 1px; border-color: Tokens.line; background: Tokens.surface; HorizontalLayout { padding-left: Tokens.s3; padding-right: Tokens.s2; padding-top: 4px; padding-bottom: 4px; spacing: Tokens.s2; Image { source: m.icon.width > 0 ? m.icon : @image-url("icons/world.svg"); width: 16px; height: 16px; image-fit: contain; } Text { text: m.a + (m.c == "" ? "" : "   " + m.c); color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-base; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; } KButton { text: "play"; clicked => { root.play-world(m.a); } } KButton { text: "backup"; clicked => { root.world-backup(m.a); } } KButton { text: root.world-confirm == m.a ? "sure?" : "delete"; clicked => { if (root.world-confirm == m.a) { root.world-confirm = ""; root.world-delete(m.a); } else { root.world-confirm = m.a; } } } } } if root.d-worlds.length == 0: Label { text: "no worlds yet"; } } }
                     if root.tab == 3: Flickable { vertical-stretch: 1; Text { text: root.d-log == "" ? "no log yet" : root.d-log; color: Tokens.ink2; font-family: Tokens.font; font-size: Tokens.t-sm; wrap: no-wrap; } }
                     if root.tab == 4: Flickable { vertical-stretch: 1; VerticalLayout { alignment: start; spacing: Tokens.s2; for img in root.d-shots: Image { source: img; height: 220px; image-fit: contain; horizontal-alignment: left; } if root.d-shots.length == 0: Label { text: "no screenshots yet"; } } }
                 }
@@ -728,7 +728,7 @@ export component AppWindow inherits Window {
                                     TouchArea { clicked => { root.browse-toggle(i); } mouse-cursor: pointer; }
                                 }
                                 Image {
-                                    source: root.browse-kind == 1 ? @image-url("icons/shader.svg") : root.browse-kind == 2 ? @image-url("icons/pack.svg") : root.browse-kind == 3 ? @image-url("icons/modpack.svg") : @image-url("icons/mod.svg");
+                                    source: r.icon.width > 0 ? r.icon : (root.browse-kind == 1 ? @image-url("icons/shader.svg") : root.browse-kind == 2 ? @image-url("icons/pack.svg") : root.browse-kind == 3 ? @image-url("icons/modpack.svg") : @image-url("icons/mod.svg"));
                                     width: 18px;
                                     height: 18px;
                                 }
