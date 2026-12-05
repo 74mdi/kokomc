@@ -310,21 +310,33 @@ fn create_instance(layout: &Layout, name: &str, mc: &str, loader: &str) -> Resul
         "neoforge" => LoaderKind::Neoforge,
         _ => LoaderKind::Vanilla,
     };
-    let rt = tokio::runtime::Builder::new_current_thread()
-        .enable_all()
-        .build()
+    // Only network work needs a runtime. Building one unconditionally and
+    // dropping it here panics: the GUI thread lives inside the app's
+    // #[tokio::main] context, and tokio forbids dropping a runtime inside
+    // another runtime's context.
+    let needs_net = mc.trim().is_empty() || kind != LoaderKind::Vanilla;
+    let inst = if needs_net {
+        let rt = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .map_err(|e| e.to_string())?;
+        let dl = kokomc_core::download::Downloader::new(
+            settings.download_concurrency,
+            concat!(
+                "kokomc/",
+                env!("CARGO_PKG_VERSION"),
+                " (https://github.com/74mdi/kokomc)"
+            ),
+        )
         .map_err(|e| e.to_string())?;
-    let dl = kokomc_core::download::Downloader::new(
-        settings.download_concurrency,
-        concat!(
-            "kokomc/",
-            env!("CARGO_PKG_VERSION"),
-            " (https://github.com/74mdi/kokomc)"
-        ),
-    )
-    .map_err(|e| e.to_string())?;
-    let inst = kokomc_core::install::Installer::new(layout.clone(), dl);
+        Some((rt, kokomc_core::install::Installer::new(layout.clone(), dl)))
+    } else {
+        None
+    };
     let mc = if mc.trim().is_empty() {
+        let Some((rt, inst)) = &inst else {
+            return Err("internal: missing installer".into());
+        };
         let m = rt.block_on(inst.manifest()).map_err(|e| e.to_string())?;
         m.latest.release
     } else {
@@ -333,6 +345,9 @@ fn create_instance(layout: &Layout, name: &str, mc: &str, loader: &str) -> Resul
     let version = if kind == LoaderKind::Vanilla {
         String::new()
     } else {
+        let Some((rt, inst)) = &inst else {
+            return Err("internal: missing installer".into());
+        };
         rt.block_on(inst.loader_versions(kind, &mc))
             .map_err(|e| e.to_string())?
             .into_iter()
