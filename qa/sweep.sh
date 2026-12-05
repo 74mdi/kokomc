@@ -24,10 +24,16 @@ while read -r V LD LV; do
   L="$OUT/$ID.log"; : > "$L"
   setsid $BIN launch s > "$L" 2>&1 & LP=$!
   GL="$DATA/instances/s/minecraft/logs/latest.log"
-  reached=0
+  reached=0; seen=0
   for i in $(seq 1 120); do          # up to 10 minutes including downloads
     sleep 5
     if grep -qE "$MARK" "$L" "$GL" 2>/dev/null; then reached=1; break; fi
+    # Old versions log nothing useful: accept a mapped Minecraft window whose screenshot is
+    # clearly not blank (a solid frame compresses far below 50 KB). Screenshots are eye-checked later.
+    if xdotool search --name '^Minecraft' >/dev/null 2>&1; then
+      seen=$((seen+1))
+      if [ $seen -ge 6 ]; then scrot -o /tmp/sweep-probe.png; [ "$(stat -c %s /tmp/sweep-probe.png)" -gt 50000 ] && { reached=1; break; }; fi
+    fi
     kill -0 $LP 2>/dev/null || break
   done
   alive=0; shot=null
