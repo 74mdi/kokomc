@@ -34,3 +34,4 @@ Run: CLEAN REWRITE + RELEASE: KOKOMC. Started 2026-12-04 22:36Z. OLD_REPO is rea
 - 23:39Z GUI builds on instabox (E0453 fixed), screenshots via /tmp/gshot.sh. TODO: opaque splash, card/button padding, window fill, remaining screens.
 - 23:42Z user: work ~12h non stop (until ~11:40Z Dec 5), GUI polish first, hourly progress w/ screenshots. Done: sharp corners, button sizing, grid, about. Next: instance page, wizard, palette, java, bedrock, downloads, update dialog, headless tests.
 - 23:58Z instance page/java/palette/KInput done. TODO: input vcenter check, first-run, bedrock, downloads, update dialog, headless tests, wizard.
+- 00:12Z wizard, bedrock, activity, update dialog done+screenshotted. TODO: headless tests (slint testing backend), a11y KInput role on ti, reduce motion, replace overview placeholder, parity matrix, launch sweep.
