@@ -117,7 +117,7 @@ jobs:
         run: |
           choco install nsis -y --no-progress
           cp target/release/kokomc.exe kokomc.exe
-          makensis /DVERSION=$VERSION packaging/windows/installer.nsi
+          "/c/Program Files (x86)/NSIS/makensis.exe" /DVERSION=$VERSION packaging/windows/installer.nsi
           mkdir dist && mv kokomc-$VERSION-setup.exe dist/
           cd dist && sha256sum * > SHA256SUMS-windows-installer.txt
       - uses: actions/upload-artifact@v4
