@@ -20,6 +20,7 @@ while read -r V LD LV; do
   grep -q "\"id\":\"$ID\"" "$OUT/results.jsonl" 2>/dev/null && continue
   rm -rf "$DATA/instances" "$DATA/crash-seen"; T0=$SECONDS
   if [ -z "$LD" ]; then $BIN create s --mc "$V" >/dev/null 2>&1; else $BIN create s --mc "$V" --loader "$LD" --loader-version "$LV" >/dev/null 2>&1; fi
+  mkdir -p "$DATA/instances/s/minecraft"; echo "onboardAccessibility:false" > "$DATA/instances/s/minecraft/options.txt"   # skip the narrator welcome overlay
   L="$OUT/$ID.log"; : > "$L"
   setsid $BIN launch s > "$L" 2>&1 & LP=$!
   GL="$DATA/instances/s/minecraft/logs/latest.log"
