@@ -137,3 +137,10 @@ NOT TESTED list in qa/REPORT.md draft notes + last parent report. Old repo ~/kl 
 - Clippy C=0, tests T=0, release kb23 B=0 (all at 16:47Z).
 - PUSHED: version bump 0.0.2 (Cargo.toml + ci.yml VERSION) + RELEASE_NOTES.md rewritten for 0.0.2.
 - REMAINING (next run): git tag 0.0.2 && push tag via the manual token command; watch CI (build/linux-packages/flatpak/windows-installer/release jobs); verify release assets + report link; update wake prompt to post-release phase; delete STATE.md.
+
+## 17:11Z — 0.0.2 tag pushed, CI building (2nd attempt)
+- Tag 0.0.2 (on commit incl. fmt + unsafe-scoping fixes) pushed 17:04Z. Active CI run: https://github.com/74mdi/kokomc/actions/runs/47545685903 — audit+test green, matrix builds (linux/windows/macos) in progress at handoff. After builds: linux-packages, flatpak, windows-installer, then release job publishes the pre-release from RELEASE_NOTES.md.
+- First CI attempt failed: (1) cargo fmt --check (python-patched code never fmt'd — now fmt-verified before every push); (2) windows build: crate denies unsafe, AttachConsole FFI is unsafe -> one scoped #[allow(unsafe_code)] fn attach_parent_console_for_cli in main.rs, documented; removed unused CommandExt import in no_window_tokio (tokio has inherent creation_flags on Windows).
+- Tag re-push procedure (works): delete remote tag via token extraheader push :refs/tags/0.0.2, local git tag -d, retag, push. Token: same as /tmp/pushkokomc.sh uses.
+- Verified via API: 0.0.1 release still live (11 assets) — parent asked after a website agent saw an empty releases page (transient).
+- NEXT: poll run 47545685903 (curl api.github.com/repos/74mdi/kokomc/actions/runs/47545685903/jobs). If a job fails, read job log (needs Authorization: Bearer token from /home/sandbox/.vault/github-token-koko-ca78e6/password). When green: verify release assets via releases API, report link to parent, update wake prompt to post-release phase, delete STATE.md.
