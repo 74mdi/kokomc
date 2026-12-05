@@ -170,6 +170,7 @@ export component Toast inherits Rectangle {
 export component KInput inherits Rectangle {
     in-out property <string> text <=> ti.text;
     in property <string> placeholder-text;
+    in property <InputType> input-type: text;
     callback edited(string);
     callback accepted();
     callback key-pressed(KeyEvent) -> EventResult;
@@ -200,6 +201,7 @@ export component KInput inherits Rectangle {
         font-family: Tokens.font;
         font-size: Tokens.t-base;
         single-line: true;
+        input-type: root.input-type;
         accessible-role: text-input;
         accessible-label: root.placeholder-text != "" ? root.placeholder-text : "text field";
         selection-background-color: Tokens.accent;
