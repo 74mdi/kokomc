@@ -100,9 +100,9 @@ export component AppWindow inherits Window {
     callback win-minimize();
     callback win-maximize();
     callback win-close();
-    callback win-drag-by(float, float);
-    in-out property <float> win-drag-x;
-    in-out property <float> win-drag-y;
+    callback win-drag-by(length, length);
+    in-out property <length> win-drag-x;
+    in-out property <length> win-drag-y;
 
     in property <[InstanceRow]> instances;
     in property <[AccountRow]> accounts;
