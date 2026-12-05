@@ -3,13 +3,55 @@
 
 use super::*;
 use i_slint_backend_testing::{ElementHandle, ElementQuery};
+use slint::Model;
+
+use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType};
+use slint::platform::{Platform, WindowAdapter};
+use std::sync::atomic::{AtomicU64, Ordering};
+
+static NOW_MS: AtomicU64 = AtomicU64::new(0);
+
+/// Headless platform: one software-rendered window and a clock the tests advance by hand.
+struct TestPlatform(Rc<MinimalSoftwareWindow>);
+
+impl Platform for TestPlatform {
+    fn create_window_adapter(&self) -> Result<Rc<dyn WindowAdapter>, slint::PlatformError> {
+        Ok(self.0.clone())
+    }
+    fn duration_since_start(&self) -> std::time::Duration {
+        std::time::Duration::from_millis(NOW_MS.load(Ordering::SeqCst))
+    }
+}
+
+thread_local! {
+    static WIN: Rc<MinimalSoftwareWindow> = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
+}
+
+fn advance(ms: u64) {
+    NOW_MS.fetch_add(ms, Ordering::SeqCst);
+    slint::platform::update_timers_and_animations();
+}
+
+fn render() -> slint::SharedPixelBuffer<slint::Rgba8Pixel> {
+    let win = WIN.with(|w| w.clone());
+    let mut buf = slint::SharedPixelBuffer::<slint::Rgba8Pixel>::new(1024, 700);
+    win.draw_if_needed(|r| {
+        r.render(buf.make_mut_slice(), 1024);
+    });
+    buf
+}
 
 fn window() -> (tempfile::TempDir, AppWindow) {
     static INIT: std::sync::Once = std::sync::Once::new();
-    INIT.call_once(i_slint_backend_testing::init_integration_test_with_mock_time);
+    INIT.call_once(|| {
+        let win = WIN.with(|w| w.clone());
+        let _ = slint::platform::set_platform(Box::new(TestPlatform(win)));
+    });
     let dir = tempfile::tempdir().unwrap();
     let w = build(Layout::new(dir.path().join("data"))).unwrap();
     w.window().set_size(slint::PhysicalSize::new(1024, 700));
+    w.show().unwrap();
+    advance(3000);
     (dir, w)
 }
 
@@ -47,14 +89,8 @@ fn every_page_renders_and_is_not_blank() {
     let out = std::env::var("KOKOMC_SNAP_OUT").ok();
     for page in [0, 1, 2, 3, 4, 5, 6, 7] {
         w.set_page(page);
-        w.set_splash(0.0);
-        i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_secs(2));
-        let snap = w.window().take_snapshot();
-        let Ok(snap) = snap else {
-            // The testing backend may not support pixels; the callback tests above still run.
-            eprintln!("snapshot unsupported on this backend");
-            return;
-        };
+        advance(1500);
+        let snap = render();
         let px = snap.as_slice();
         let first = px[0];
         assert!(px.iter().any(|p| *p != first), "page {page} rendered blank");
