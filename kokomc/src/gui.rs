@@ -651,6 +651,51 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
     {
         let weak = w.as_weak();
         let layout = layout.clone();
+        // Custom title bar (no-frame window): minimize, maximize, close and
+        // drag. Slint 1.19 has set_minimized/set_maximized but no window
+        // move, so dragging applies pointer deltas to the window position.
+        w.on_win_minimize({
+            let weak = w.as_weak();
+            move || {
+                if let Some(w) = weak.upgrade() {
+                    w.window().set_minimized(true);
+                }
+            }
+        });
+        w.on_win_maximize({
+            let weak = w.as_weak();
+            move || {
+                if let Some(w) = weak.upgrade() {
+                    let win = w.window();
+                    win.set_maximized(!win.is_maximized());
+                }
+            }
+        });
+        w.on_win_close({
+            let weak = w.as_weak();
+            move || {
+                if let Some(w) = weak.upgrade() {
+                    let _ = w.hide();
+                }
+            }
+        });
+        w.on_win_drag_by({
+            let weak = w.as_weak();
+            move |dx, dy| {
+                if let Some(w) = weak.upgrade() {
+                    let win = w.window();
+                    if win.is_maximized() {
+                        return;
+                    }
+                    let sf = win.scale_factor();
+                    let p = win.position();
+                    win.set_position(slint::PhysicalPosition::new(
+                        p.x + (dx * sf) as i32,
+                        p.y + (dy * sf) as i32,
+                    ));
+                }
+            }
+        });
         w.on_first_run_done({
             let layout = layout.clone();
             move || {
