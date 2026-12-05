@@ -483,7 +483,7 @@ export component AppWindow inherits Window {
                             spacing: Tokens.s2;
                             alignment: end;
                             KButton { text: "skip"; clicked => { root.first-run = false; } }
-                            KButton { text: "create"; primary: true; enabled: wi.text != "" && wv.text != ""; clicked => { root.create-instance(wi.text, wv.text); root.first-run = false; } }
+                            KButton { text: "create"; primary: true; enabled: wi.text != "" && wv.text != ""; clicked => { root.create-instance(wi.text, wv.text, "vanilla"); root.first-run = false; } }
                         }
                     }
                 }
