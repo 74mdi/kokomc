@@ -2849,7 +2849,13 @@ async fn launch(
     let last = Arc::new(std::sync::atomic::AtomicUsize::new(0));
     let l2 = last.clone();
     let cb: kokomc_core::download::OnProgress = Arc::new(move |p| {
-        let step = p.files_done / 100;
+        // Piped (GUI) gets every file, a terminal gets every 100.
+        use std::io::IsTerminal;
+        let step = if std::io::stderr().is_terminal() {
+            p.files_done / 100
+        } else {
+            p.files_done
+        };
         if l2.swap(step, std::sync::atomic::Ordering::Relaxed) != step {
             eprintln!("downloaded {}/{} files", p.files_done, p.files_total);
         }
