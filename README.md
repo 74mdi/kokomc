@@ -4,7 +4,7 @@ A small, fast Minecraft launcher with a Slint window and a full command line. Re
 
 Koko Launcher by 7amdi (https://7amdi.is-a.dev), inspired by Prism Launcher.
 
-**Status: v0.1.0 pre-release.** Only Linux x86_64 has been run on a real machine. Windows and macOS builds come from CI and are untested. Read [qa/REPORT.md](qa/REPORT.md) for what was and was not tested.
+**Status: 0.0.1 pre-release.** Only Linux x86_64 has been run on a real machine. Windows and macOS builds come from CI and are untested. Read [qa/REPORT.md](qa/REPORT.md) for what was and was not tested.
 
 ## What it does
 
@@ -16,6 +16,16 @@ Koko Launcher by 7amdi (https://7amdi.is-a.dev), inspired by Prism Launcher.
 - Every GUI feature is also a command, and `--json` is available for scripting.
 
 The full list is in [docs/FEATURES.md](docs/FEATURES.md) and the code layout in [docs/LAYOUT.md](docs/LAYOUT.md).
+
+## Download
+
+Pre-release packages are on the
+[releases page](https://github.com/74mdi/kokomc/releases): Linux
+(AppImage, deb, rpm, Flatpak via `packaging/flatpak/dev.is_a._7amdi.kokomc.yml`),
+Windows and macOS, with SHA-256 checksums. The Linux packages are built by
+`scripts/make-packages.sh` (deb, rpm, AppImage) and the Flatpak manifest in
+`packaging/`. Only the Linux build has run on a real machine; see
+[qa/REPORT.md](qa/REPORT.md).
 
 ## Use
 

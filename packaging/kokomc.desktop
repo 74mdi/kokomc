@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=kokomc
+Comment=A small fast Minecraft launcher
+Exec=kokomc
+Icon=kokomc
+Terminal=false
+Categories=Game;
+Keywords=minecraft;launcher;
