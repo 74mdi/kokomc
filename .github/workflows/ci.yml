@@ -2,8 +2,11 @@ name: ci
 on:
   push:
     branches: [main]
-    tags: ["v*"]
+    tags: ["v*", "0.*"]
   pull_request:
+
+env:
+  VERSION: 0.0.1
 
 jobs:
   audit:
@@ -41,26 +44,77 @@ jobs:
         shell: bash
         run: |
           mkdir dist
-          cp target/release/kokomc${{ matrix.ext }} dist/kokomc-${{ matrix.name }}${{ matrix.ext }}
+          if [ "${{ runner.os }}" = "Windows" ]; then
+            7z a dist/kokomc-${{ matrix.name }}.zip ./target/release/kokomc${{ matrix.ext }}
+          elif [ "${{ runner.os }}" = "macOS" ]; then
+            tar czf dist/kokomc-${{ matrix.name }}.tar.gz -C target/release kokomc
+          else
+            cp target/release/kokomc dist/kokomc-${{ matrix.name }}
+          fi
           cd dist && (sha256sum * 2>/dev/null || shasum -a 256 *) > SHA256SUMS-${{ matrix.name }}.txt
       - uses: actions/upload-artifact@v4
         with:
           name: kokomc-${{ matrix.name }}
           path: dist/*
 
-  release:
-    if: startsWith(github.ref, 'refs/tags/v')
+  linux-packages:
     needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y libfontconfig1-dev libxkbcommon-dev libx11-dev rpm wget
+      - run: cargo build --release -p kokomc
+      - name: deb, rpm, AppImage (scripts/make-packages.sh)
+        run: scripts/make-packages.sh "$VERSION"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kokomc-linux-packages
+          path: dist/*
+
+  flatpak:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: kokomc-linux-x86_64
+          path: dl
+      - name: Install flatpak tooling and runtime
+        run: |
+          sudo apt-get update && sudo apt-get install -y flatpak flatpak-builder
+          sudo flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
+          sudo flatpak install -y --noninteractive flathub org.freedesktop.Platform//23.08 org.freedesktop.Sdk//23.08
+      - name: Build the flatpak bundle (packaging/flatpak/dev.is_a._7amdi.kokomc.yml)
+        run: |
+          cp dl/kokomc-linux-x86_64 packaging/flatpak/kokomc
+          chmod +x packaging/flatpak/kokomc
+          cp packaging/kokomc.desktop assets/icon-256.png packaging/flatpak/
+          sudo flatpak-builder --force-clean --repo=repo build-dir packaging/flatpak/dev.is_a._7amdi.kokomc.yml
+          mkdir dist
+          sudo flatpak build-bundle repo "dist/kokomc-${{ env.VERSION }}.flatpak" dev.is_a._7amdi.kokomc
+          sudo chown -R "$USER" dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kokomc-flatpak
+          path: dist/*
+
+  release:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+    needs: [build, linux-packages, flatpak]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           path: dist
           merge-multiple: true
+      - name: Merge checksums
+        run: cat dist/SHA256SUMS-*.txt > dist/SHA256SUMS.txt || true
       - uses: softprops/action-gh-release@v2
         with:
           prerelease: true
           files: dist/*
-          body: "Pre-release. Only the Linux x86_64 build is tested on a real machine; see qa/REPORT.md for exactly what was and was not tested."
+          body_path: RELEASE_NOTES.md
