@@ -114,6 +114,7 @@ export component AppWindow inherits Window {
     callback duplicate-instance();
     callback filter-changed(string);
     in property <[ModRow]> d-mods;
+    in property <[image]> d-shots;
     in property <string> mods-status: "";
     in property <[Row]> d-worlds;
     in property <[Row]> javas;
@@ -274,6 +275,7 @@ export component AppWindow inherits Window {
                         Tab { text: "mods"; active: root.tab == 1; clicked => { root.tab = 1; } }
                         Tab { text: "worlds"; active: root.tab == 2; clicked => { root.tab = 2; } }
                         Tab { text: "logs"; active: root.tab == 3; clicked => { root.tab = 3; } }
+                        Tab { text: "shots"; active: root.tab == 4; clicked => { root.tab = 4; } }
                         Rectangle { horizontal-stretch: 1; }
                     }
                     Rectangle { height: 1px; background: Tokens.line; }
@@ -290,6 +292,7 @@ export component AppWindow inherits Window {
                     }
                     if root.tab == 2: Flickable { vertical-stretch: 1; VerticalLayout { alignment: start; for m in root.d-worlds: Rectangle { height: 40px; border-width: 1px; border-color: Tokens.line; background: Tokens.surface; HorizontalLayout { padding-left: Tokens.s3; padding-right: Tokens.s2; alignment: space-between; Text { text: m.a + (m.c == "" ? "" : "   " + m.c); color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-base; vertical-alignment: center; } Rectangle { height: 40px; HorizontalLayout { y: 4px; height: 32px; spacing: Tokens.s2; KButton { text: "play"; clicked => { root.play-world(m.a); } } KButton { text: "backup"; clicked => { root.world-backup(m.a); } } KButton { text: root.world-confirm == m.a ? "sure?" : "delete"; clicked => { if (root.world-confirm == m.a) { root.world-confirm = ""; root.world-delete(m.a); } else { root.world-confirm = m.a; } } } } } } } if root.d-worlds.length == 0: Label { text: "no worlds yet"; } } }
                     if root.tab == 3: Flickable { vertical-stretch: 1; Text { text: root.d-log == "" ? "no log yet" : root.d-log; color: Tokens.ink2; font-family: Tokens.font; font-size: Tokens.t-sm; wrap: no-wrap; } }
+                    if root.tab == 4: Flickable { vertical-stretch: 1; VerticalLayout { alignment: start; spacing: Tokens.s2; for img in root.d-shots: Image { source: img; height: 220px; image-fit: contain; horizontal-alignment: left; } if root.d-shots.length == 0: Label { text: "no screenshots yet"; } } }
                 }
             }
             // java
