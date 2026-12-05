@@ -72,8 +72,30 @@ fn toast(w: &AppWindow, text: &str) {
 /// Real per-item icons: the jar's own embedded icon or the downloaded
 /// project icon, cached under <root>/cache/icons. An item with no icon gets
 /// an empty image; the UI then shows the plain fallback glyph.
+/// Decode an icon file. Slint's own loader has no webp, and Modrinth icons
+/// are often webp, so all icon decode goes through the image crate (png,
+/// jpeg and webp are all already in the dependency tree via slint/resvg).
 fn cached_image(path: &std::path::Path) -> slint::Image {
-    slint::Image::load_from_path(path).unwrap_or_default()
+    let Ok(bytes) = std::fs::read(path) else {
+        return slint::Image::default();
+    };
+    image_from_bytes(&bytes)
+}
+
+fn image_from_bytes(bytes: &[u8]) -> slint::Image {
+    let Ok(img) = image::load_from_memory(bytes) else {
+        return slint::Image::default();
+    };
+    let rgba = img.to_rgba8();
+    let (w, h) = rgba.dimensions();
+    if w == 0 || h == 0 {
+        return slint::Image::default();
+    }
+    slint::Image::from_rgba8(slint::SharedPixelBuffer::<slint::Rgba8Pixel>::clone_from_slice(
+        rgba.as_raw(),
+        w,
+        h,
+    ))
 }
 
 fn mod_icon(cache: &std::path::Path, jar: &std::path::Path) -> slint::Image {
@@ -92,7 +114,7 @@ fn mod_icon(cache: &std::path::Path, jar: &std::path::Path) -> slint::Image {
             return slint::Image::default();
         }
     }
-    cached_image(&out)
+    image_from_bytes(&bytes)
 }
 
 /// Download each hit's project icon into the cache. Small files, one at a
