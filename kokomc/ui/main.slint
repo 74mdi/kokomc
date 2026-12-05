@@ -7,7 +7,7 @@ import { KButton, KInput, NavItem, Label, Heading, Body, Toggle, Toast } from "c
 
 export struct InstanceRow { id: string, name: string, mc: string, loader: string, played: string }
 export struct Row { a: string, b: string, c: string }
-export struct AccountRow { name: string, kind: string, active: bool }
+export struct AccountRow { uuid: string, name: string, kind: string, active: bool }
 
 component InstanceCard inherits Rectangle {
     in property <InstanceRow> data;
@@ -140,6 +140,12 @@ export component AppWindow inherits Window {
     in-out property <bool> reduce-motion <=> Tokens.reduce-motion;
     in-out property <bool> check-updates: true;
     in-out property <bool> auto-update: true;
+    in-out property <bool> offline-mode: false;
+    in-out property <int> jvm-preset: 0;
+    in-out property <int> launch-behavior: 0;
+    in-out property <string> def-min-mem: "512";
+    in-out property <string> def-max-mem: "4096";
+    in-out property <string> dl-concurrency: "12";
     in-out property <bool> new-open: false;
     in-out property <int> new-loader: 0;
 
@@ -148,8 +154,11 @@ export component AppWindow inherits Window {
     callback create-instance(string, string, string);
     callback add-offline(string);
     callback use-account(string);
+    callback remove-account(string);
     callback check-update-now();
     callback setting-changed(string, bool);
+    callback setting-str-changed(string, string);
+    callback setting-num-changed(string, float);
 
     forward-focus: keys;
     keys := FocusScope {
@@ -334,7 +343,16 @@ export component AppWindow inherits Window {
                             padding-right: Tokens.s2;
                             alignment: space-between;
                             Text { text: a.name + "  (" + a.kind + ")"; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-base; vertical-alignment: center; }
-                            KButton { y: 4px; height: 32px; text: a.active ? "active" : "use"; enabled: !a.active; clicked => { root.use-account(a.name); } }
+                            Rectangle {
+                                height: 40px;
+                                HorizontalLayout {
+                                    y: 4px;
+                                    height: 32px;
+                                    spacing: Tokens.s2;
+                                    KButton { text: a.active ? "active" : "use"; enabled: !a.active; clicked => { root.use-account(a.name); } }
+                                    KButton { text: "remove"; enabled: !a.active; clicked => { root.remove-account(a.uuid); } }
+                                }
+                            }
                         }
                     }
                     HorizontalLayout {
@@ -362,8 +380,38 @@ export component AppWindow inherits Window {
                     Heading { text: "settings"; }
                     Toggle { text: "dark theme"; checked <=> root.dark; }
                     Toggle { text: "reduce motion"; checked <=> root.reduce-motion; toggled(v) => { root.setting-changed("reduce_motion", v); } }
+                    Toggle { text: "offline mode (no network at all)"; checked <=> root.offline-mode; toggled(v) => { root.setting-changed("offline_mode", v); } }
                     Toggle { text: "check for kokomc updates"; checked <=> root.check-updates; toggled(v) => { root.setting-changed("check_launcher_updates", v); } }
                     Toggle { text: "install updates automatically"; checked <=> root.auto-update; toggled(v) => { root.setting-changed("auto_update_koko", v); } }
+                    Label { text: "new instances"; padding-top: Tokens.s2; }
+                    HorizontalLayout {
+                        spacing: Tokens.s3;
+                        Label { text: "memory MB"; vertical-alignment: center; }
+                        min-edit := KInput { width: 72px; text <=> root.def-min-mem; input-type: number; }
+                        Label { text: "to"; vertical-alignment: center; }
+                        max-edit := KInput { width: 80px; text <=> root.def-max-mem; input-type: number; }
+                        KButton { text: "save"; clicked => { root.setting-num-changed("default_min_mem_mb", root.def-min-mem.to-float()); root.setting-num-changed("default_max_mem_mb", root.def-max-mem.to-float()); } }
+                    }
+                    HorizontalLayout {
+                        spacing: Tokens.s3;
+                        Label { text: "jvm preset"; vertical-alignment: center; }
+                        Tab { text: "vanilla"; active: root.jvm-preset == 0; clicked => { root.jvm-preset = 0; root.setting-str-changed("jvm_preset", "vanilla"); } }
+                        Tab { text: "performance"; active: root.jvm-preset == 1; clicked => { root.jvm-preset = 1; root.setting-str-changed("jvm_preset", "performance"); } }
+                        Tab { text: "modded"; active: root.jvm-preset == 2; clicked => { root.jvm-preset = 2; root.setting-str-changed("jvm_preset", "modded"); } }
+                    }
+                    HorizontalLayout {
+                        spacing: Tokens.s3;
+                        Label { text: "when the game starts"; vertical-alignment: center; }
+                        Tab { text: "keep open"; active: root.launch-behavior == 0; clicked => { root.launch-behavior = 0; root.setting-str-changed("on_game_launch", "keep"); } }
+                        Tab { text: "minimize"; active: root.launch-behavior == 1; clicked => { root.launch-behavior = 1; root.setting-str-changed("on_game_launch", "minimize"); } }
+                        Tab { text: "close"; active: root.launch-behavior == 2; clicked => { root.launch-behavior = 2; root.setting-str-changed("on_game_launch", "close"); } }
+                    }
+                    HorizontalLayout {
+                        spacing: Tokens.s3;
+                        Label { text: "downloads at once"; vertical-alignment: center; }
+                        KInput { width: 56px; text <=> root.dl-concurrency; input-type: number; }
+                        KButton { text: "save"; clicked => { root.setting-num-changed("download_concurrency", root.dl-concurrency.to-float()); } }
+                    }
                     HorizontalLayout {
                         spacing: Tokens.s3;
                         padding-top: Tokens.s2;

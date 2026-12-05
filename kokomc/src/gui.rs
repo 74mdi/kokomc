@@ -40,6 +40,7 @@ fn account_rows(layout: &Layout) -> Vec<AccountRow> {
     a.accounts
         .iter()
         .map(|r| AccountRow {
+            uuid: r.uuid.clone().into(),
             name: r.name.clone().into(),
             kind: match r.kind {
                 AccountKind::Offline => "offline",
@@ -275,6 +276,20 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
     w.set_check_updates(settings.check_launcher_updates);
     w.set_auto_update(settings.auto_update_koko);
     w.set_reduce_motion(settings.reduce_motion);
+    w.set_offline_mode(settings.offline_mode);
+    w.set_jvm_preset(match settings.jvm_preset.as_str() {
+        "performance" => 1,
+        "modded" => 2,
+        _ => 0,
+    });
+    w.set_launch_behavior(match settings.on_game_launch.as_str() {
+        "minimize" => 1,
+        "close" => 2,
+        _ => 0,
+    });
+    w.set_def_min_mem(settings.default_min_mem_mb.to_string().into());
+    w.set_def_max_mem(settings.default_max_mem_mb.to_string().into());
+    w.set_dl_concurrency(settings.download_concurrency.to_string().into());
     let inst = Rc::new(VecModel::from(instance_rows(&layout)));
     let accts = Rc::new(VecModel::from(account_rows(&layout)));
     w.set_instances(ModelRc::from(inst.clone()));
@@ -619,9 +634,62 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                 "check_launcher_updates" => s.check_launcher_updates = value,
                 "auto_update_koko" => s.auto_update_koko = value,
                 "reduce_motion" => s.reduce_motion = value,
+                "offline_mode" => s.offline_mode = value,
                 _ => return,
             }
             let _ = s.save(&path);
+        });
+    }
+    {
+        let layout = layout.clone();
+        w.on_setting_str_changed(move |key, value| {
+            let path = layout.settings_file();
+            let mut s = Settings::load(&path).unwrap_or_default();
+            match key.as_str() {
+                "jvm_preset" => s.jvm_preset = value.to_string(),
+                "on_game_launch" => s.on_game_launch = value.to_string(),
+                _ => return,
+            }
+            let _ = s.save(&path);
+        });
+    }
+    {
+        let layout = layout.clone();
+        w.on_setting_num_changed(move |key, value| {
+            let path = layout.settings_file();
+            let mut s = Settings::load(&path).unwrap_or_default();
+            let n = value.max(0.0) as u32;
+            match key.as_str() {
+                "default_min_mem_mb" => {
+                    s.default_min_mem_mb = n.clamp(128, s.default_max_mem_mb.max(128))
+                }
+                "default_max_mem_mb" => {
+                    s.default_max_mem_mb = n.max(s.default_min_mem_mb).max(512)
+                }
+                "download_concurrency" => s.download_concurrency = (n as usize).clamp(1, 32),
+                _ => return,
+            }
+            let _ = s.save(&path);
+        });
+    }
+    {
+        let weak = w.as_weak();
+        let layout = layout.clone();
+        let accts = accts.clone();
+        w.on_remove_account(move |uuid| {
+            let Some(w) = weak.upgrade() else { return };
+            let path = layout.accounts_file();
+            let res = Accounts::load(&path).and_then(|mut a| {
+                a.remove(uuid.as_str(), &kokomc_core::platform::Keychain)?;
+                a.save(&path)
+            });
+            match res {
+                Ok(()) => {
+                    accts.set_vec(account_rows(&layout));
+                    toast(&w, "account removed");
+                }
+                Err(e) => toast(&w, &e.to_string()),
+            }
         });
     }
     {
