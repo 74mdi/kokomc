@@ -592,13 +592,15 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
         });
     }
     w.on_open_url(|u| {
-        let _ = kokomc_core::platform::with_no_window(std::process::Command::new(if cfg!(target_os = "macos") {
-            "open"
-        } else if cfg!(windows) {
-            "explorer"
-        } else {
-            "xdg-open"
-        }))
+        let _ = kokomc_core::platform::with_no_window(std::process::Command::new(
+            if cfg!(target_os = "macos") {
+                "open"
+            } else if cfg!(windows) {
+                "explorer"
+            } else {
+                "xdg-open"
+            },
+        ))
         .arg(u.as_str())
         .spawn();
     });
@@ -1160,13 +1162,14 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                 let root2 = root.clone();
                 std::thread::spawn(move || {
                     for slug in &slugs {
-                        let out = kokomc_core::platform::with_no_window(std::process::Command::new(&exe))
-                            .arg("--data-dir")
-                            .arg(&root)
-                            .arg("mods")
-                            .arg("pack-install")
-                            .arg(slug)
-                            .output();
+                        let out =
+                            kokomc_core::platform::with_no_window(std::process::Command::new(&exe))
+                                .arg("--data-dir")
+                                .arg(&root)
+                                .arg("mods")
+                                .arg("pack-install")
+                                .arg(slug)
+                                .output();
                         let msg = match out {
                             Ok(o) if o.status.success() => String::from_utf8_lossy(&o.stdout)
                                 .lines()
@@ -1203,7 +1206,8 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             let weak2 = w.as_weak();
             w.set_browse_status(format!("downloading {n}...").into());
             std::thread::spawn(move || {
-                let mut cmd = kokomc_core::platform::with_no_window(std::process::Command::new(&exe));
+                let mut cmd =
+                    kokomc_core::platform::with_no_window(std::process::Command::new(&exe));
                 cmd.arg("--data-dir")
                     .arg(&root)
                     .arg("mods")
@@ -1458,7 +1462,11 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                                     {
                                         if m.row_count() > 0 {
                                             let mut r = m.row_data(0).unwrap_or_default();
-                                            r.b = if ok { "finished".into() } else { "crashed".into() };
+                                            r.b = if ok {
+                                                "finished".into()
+                                            } else {
+                                                "crashed".into()
+                                            };
                                             m.set_row_data(0, r);
                                         }
                                     }

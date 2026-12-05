@@ -3012,8 +3012,12 @@ async fn launch(
     match exit_code {
         Some(0) => Ok(()),
         None if stopping => Ok(()),
-        Some(c) => Err(kokomc_core::CoreError::Invalid(format!("the game exited with code {c}")).into()),
-        None => Err(kokomc_core::CoreError::Invalid("the game was killed by a signal".to_string()).into()),
+        Some(c) => {
+            Err(kokomc_core::CoreError::Invalid(format!("the game exited with code {c}")).into())
+        }
+        None => Err(
+            kokomc_core::CoreError::Invalid("the game was killed by a signal".to_string()).into(),
+        ),
     }
 }
 
@@ -3767,10 +3771,11 @@ async fn local_server(layout: &Layout, settings: &Settings, cmd: LocalServerCmd)
                 java.major,
                 java.path.display()
             );
-            let status = kokomc_core::platform::with_no_window(std::process::Command::new(&java.path))
-                .args(ls::run_args(memory))
-                .current_dir(&dir)
-                .status()?;
+            let status =
+                kokomc_core::platform::with_no_window(std::process::Command::new(&java.path))
+                    .args(ls::run_args(memory))
+                    .current_dir(&dir)
+                    .status()?;
             println!("server stopped ({status})");
         }
         LocalServerCmd::List => {

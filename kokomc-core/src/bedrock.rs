@@ -198,7 +198,8 @@ async fn extract_into(
     let staging = data_dir.join("bedrock").join("game.new");
     let _ = tokio::fs::remove_dir_all(&staging).await;
     tokio::fs::create_dir_all(&staging).await?;
-    let mut cmd = crate::platform::with_no_window_tokio(tokio::process::Command::new(backend.extract_bin()));
+    let mut cmd =
+        crate::platform::with_no_window_tokio(tokio::process::Command::new(backend.extract_bin()));
     if let Backend::Bundled(root) | Backend::Managed(root) = backend {
         cmd.env("LD_LIBRARY_PATH", root.join("usr/lib"));
     }
