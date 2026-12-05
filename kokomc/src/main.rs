@@ -2371,6 +2371,56 @@ async fn add_modrinth(
             }
         }
     }
+    // Some mods only declare Fabric API in their jar, not on Modrinth. Read the installed jars
+    // and fetch what they say they need, a few rounds deep.
+    for _ in 0..3 {
+        let local = kokomc_core::mods::list(&inst.mods_dir());
+        let mut wanted: Vec<String> = Vec::new();
+        for issue in kokomc_core::mods::deps_check(&local) {
+            if let kokomc_core::mods::DepIssue::Missing { id, .. } = issue {
+                let slug = match id.as_str() {
+                    "fabric" | "fabric-api" | "fabric-api-base" => {
+                        if loader == "quilt" {
+                            "qsl".to_string()
+                        } else {
+                            "fabric-api".to_string()
+                        }
+                    }
+                    other => other.to_string(),
+                };
+                if !wanted.contains(&slug) {
+                    wanted.push(slug);
+                }
+            }
+        }
+        if wanted.is_empty() {
+            break;
+        }
+        let mut got_any = false;
+        for slug in wanted {
+            let Ok(plan) = m
+                .plan_install(&slug, &loader, &inst.config.mc_version, &have)
+                .await
+            else {
+                println!("still missing: {slug} (not found on Modrinth for this version)");
+                continue;
+            };
+            let jobs: Vec<_> = plan
+                .iter()
+                .filter(|p| !inst.mods_dir().join(&p.filename).is_file())
+                .map(|p| p.job(&inst.mods_dir()))
+                .collect();
+            got_any |= !jobs.is_empty();
+            dl.run(jobs, None).await?;
+            for p in &plan {
+                have.insert(p.project_id.clone());
+                println!("installed {} (required by an installed mod)", p.filename);
+            }
+        }
+        if !got_any {
+            break;
+        }
+    }
     Ok(())
 }
 

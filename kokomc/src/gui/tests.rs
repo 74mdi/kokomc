@@ -67,7 +67,11 @@ fn flow_offline_account_then_instance_then_palette() {
     w.invoke_create_instance("Survival".into(), "1.21.1".into());
     assert_eq!(w.get_instances().row_count(), 1);
     w.invoke_palette_query("surv".into());
-    let items: Vec<String> = w.get_palette_items().iter().map(|s| s.to_string()).collect();
+    let items: Vec<String> = w
+        .get_palette_items()
+        .iter()
+        .map(|s| s.to_string())
+        .collect();
     assert_eq!(items, vec!["open Survival", "play Survival"]);
     w.invoke_palette_run(0);
     assert_eq!(w.get_page(), 4);
@@ -120,7 +124,10 @@ fn every_button_and_tab_has_a_label() {
         i_slint_backend_testing::AccessibleRole::Tab,
         i_slint_backend_testing::AccessibleRole::Checkbox,
     ] {
-        let found = ElementQuery::from_root(&w).match_descendants().match_accessible_role(role).find_all();
+        let found = ElementQuery::from_root(&w)
+            .match_descendants()
+            .match_accessible_role(role)
+            .find_all();
         for e in found {
             let l = e.accessible_label().unwrap_or_default();
             assert!(!l.is_empty(), "unlabelled {role:?}");
@@ -131,7 +138,9 @@ fn every_button_and_tab_has_a_label() {
 fn nav_click_changes_page() {
     let (_d, w) = window();
     w.set_first_run(false);
-    let h = ElementHandle::find_by_accessible_label(&w, "java").next().unwrap();
+    let h = ElementHandle::find_by_accessible_label(&w, "java")
+        .next()
+        .unwrap();
     h.invoke_accessible_default_action();
     assert_eq!(w.get_page(), 5);
 }

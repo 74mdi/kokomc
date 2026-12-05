@@ -67,11 +67,23 @@ fn detail(w: &AppWindow, layout: &Layout, id: &str) {
         return toast(w, "could not open instance");
     };
     w.set_d_name(i.config.name.clone().into());
-    w.set_d_info(format!("{}  {}  {}", i.config.mc_version, i.config.loader.kind.label(), played(i.config.play_time_secs)).into());
+    w.set_d_info(
+        format!(
+            "{}  {}  {}",
+            i.config.mc_version,
+            i.config.loader.kind.label(),
+            played(i.config.play_time_secs)
+        )
+        .into(),
+    );
     let mods: Vec<Row> = kokomc_core::mods::list(&i.mods_dir())
         .into_iter()
         .map(|m| Row {
-            a: if m.meta.name.is_empty() { m.file_name.clone().into() } else { m.meta.name.clone().into() },
+            a: if m.meta.name.is_empty() {
+                m.file_name.clone().into()
+            } else {
+                m.meta.name.clone().into()
+            },
             b: m.meta.version.clone().into(),
             c: if m.enabled { "on" } else { "off" }.into(),
         })
@@ -79,7 +91,11 @@ fn detail(w: &AppWindow, layout: &Layout, id: &str) {
     w.set_d_mods(ModelRc::from(Rc::new(VecModel::from(mods))));
     let worlds: Vec<Row> = kokomc_core::worlds::list_worlds(&i)
         .into_iter()
-        .map(|x| Row { a: x.folder.into(), b: SharedString::new(), c: format!("{} MB", x.size_bytes / 1_000_000).into() })
+        .map(|x| Row {
+            a: x.folder.into(),
+            b: SharedString::new(),
+            c: format!("{} MB", x.size_bytes / 1_000_000).into(),
+        })
         .collect();
     w.set_d_worlds(ModelRc::from(Rc::new(VecModel::from(worlds))));
     let log = kokomc_core::logs::list_logs(&i)
@@ -94,23 +110,40 @@ fn java_rows(layout: &Layout) -> Vec<Row> {
         .into_iter()
         .map(|m| Row {
             a: m.id.into(),
-            b: if m.used_by.is_empty() { "unused".to_string() } else { m.used_by.join(", ") }.into(),
+            b: if m.used_by.is_empty() {
+                "unused".to_string()
+            } else {
+                m.used_by.join(", ")
+            }
+            .into(),
             c: format!("{} MB", m.size_bytes / 1_000_000).into(),
         })
         .collect()
 }
 
 fn palette_entries(layout: &Layout, q: &str) -> Vec<String> {
-    let mut all: Vec<String> = ["go to instances", "go to accounts", "go to java", "go to settings", "go to about", "go to bedrock", "go to activity", "new instance"]
-        .iter()
-        .map(|s| s.to_string())
-        .collect();
+    let mut all: Vec<String> = [
+        "go to instances",
+        "go to accounts",
+        "go to java",
+        "go to settings",
+        "go to about",
+        "go to bedrock",
+        "go to activity",
+        "new instance",
+    ]
+    .iter()
+    .map(|s| s.to_string())
+    .collect();
     for i in Instance::list(&layout.instances()).into_iter().flatten() {
         all.push(format!("open {}", i.config.name));
         all.push(format!("play {}", i.config.name));
     }
     let q = q.to_lowercase();
-    all.into_iter().filter(|s| s.to_lowercase().contains(&q)).take(8).collect()
+    all.into_iter()
+        .filter(|s| s.to_lowercase().contains(&q))
+        .take(8)
+        .collect()
 }
 
 pub fn run(layout: Layout) -> Result<(), String> {
@@ -143,12 +176,24 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
         w.set_bedrock_info(info.into());
         let rows: Vec<Row> = kokomc_core::bedrock::list_games(&data)
             .into_iter()
-            .map(|b| Row { a: b.label.into(), b: b.id.into(), c: SharedString::new() })
+            .map(|b| Row {
+                a: b.label.into(),
+                b: b.id.into(),
+                c: SharedString::new(),
+            })
             .collect();
         w.set_builds(ModelRc::from(Rc::new(VecModel::from(rows))));
     }
     w.on_open_url(|u| {
-        let _ = std::process::Command::new(if cfg!(target_os = "macos") { "open" } else if cfg!(windows) { "explorer" } else { "xdg-open" }).arg(u.as_str()).spawn();
+        let _ = std::process::Command::new(if cfg!(target_os = "macos") {
+            "open"
+        } else if cfg!(windows) {
+            "explorer"
+        } else {
+            "xdg-open"
+        })
+        .arg(u.as_str())
+        .spawn();
     });
     let activity: Rc<VecModel<Row>> = Rc::new(VecModel::default());
     w.set_activity(ModelRc::from(activity.clone()));
@@ -178,7 +223,10 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
         let layout = layout.clone();
         w.on_palette_query(move |q| {
             if let Some(w) = weak.upgrade() {
-                let items: Vec<SharedString> = palette_entries(&layout, q.as_str()).into_iter().map(Into::into).collect();
+                let items: Vec<SharedString> = palette_entries(&layout, q.as_str())
+                    .into_iter()
+                    .map(Into::into)
+                    .collect();
                 w.set_palette_items(ModelRc::from(Rc::new(VecModel::from(items))));
             }
         });
@@ -191,7 +239,9 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             let Some(w) = weak.upgrade() else { return };
             let items = palette_entries(&layout, "");
             let shown: Vec<SharedString> = w.get_palette_items().iter().collect();
-            let Some(cmd) = shown.get(idx as usize).map(|s| s.to_string()) else { return };
+            let Some(cmd) = shown.get(idx as usize).map(|s| s.to_string()) else {
+                return;
+            };
             let _ = items;
             match cmd.as_str() {
                 "go to instances" => w.set_page(0),
@@ -204,7 +254,10 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                 "new instance" => w.set_new_open(true),
                 other => {
                     let (verb, name) = other.split_once(' ').unwrap_or(("", ""));
-                    let found = Instance::list(&layout.instances()).into_iter().flatten().find(|i| i.config.name == name);
+                    let found = Instance::list(&layout.instances())
+                        .into_iter()
+                        .flatten()
+                        .find(|i| i.config.name == name);
                     if let Some(i) = found {
                         if verb == "play" {
                             w.invoke_play(i.id.clone().into());
@@ -298,7 +351,14 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                     w.set_running_id(id.clone());
                     let model = w.get_activity();
                     if let Some(m) = model.as_any().downcast_ref::<VecModel<Row>>() {
-                        m.insert(0, Row { a: format!("launch {id}").into(), b: "running".into(), c: SharedString::new() });
+                        m.insert(
+                            0,
+                            Row {
+                                a: format!("launch {id}").into(),
+                                b: "running".into(),
+                                c: SharedString::new(),
+                            },
+                        );
                     }
                     let weak = w.as_weak();
                     let (tx, rx) = std::sync::mpsc::channel();
@@ -315,7 +375,9 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                             if rx.try_recv().is_ok() {
                                 if let Some(w) = weak.upgrade() {
                                     w.set_running_id(SharedString::new());
-                                    if let Some(m) = w.get_activity().as_any().downcast_ref::<VecModel<Row>>() {
+                                    if let Some(m) =
+                                        w.get_activity().as_any().downcast_ref::<VecModel<Row>>()
+                                    {
                                         if m.row_count() > 0 {
                                             let mut r = m.row_data(0).unwrap_or_default();
                                             r.b = "finished".into();
@@ -374,7 +436,11 @@ fn check_text() -> (String, String, String) {
         .enable_all()
         .build()
     else {
-        return ("could not start the check".into(), String::new(), String::new());
+        return (
+            "could not start the check".into(),
+            String::new(),
+            String::new(),
+        );
     };
     let dl = match kokomc_core::download::Downloader::new(1, "kokomc-gui") {
         Ok(d) => d,
