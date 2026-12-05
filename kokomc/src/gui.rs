@@ -881,6 +881,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
         match k {
             1 => "shader",
             2 => "resourcepack",
+            3 => "modpack",
             _ => "mod",
         }
     }
@@ -889,18 +890,25 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
         root: &std::path::Path,
         q: &str,
         kind: &str,
+        loader: Option<&str>,
+        mc: Option<&str>,
     ) -> Result<Vec<serde_json::Value>, String> {
-        let out = std::process::Command::new(exe)
-            .arg("--data-dir")
+        let mut cmd = std::process::Command::new(exe);
+        cmd.arg("--data-dir")
             .arg(root)
             .arg("mods")
             .arg("search")
             .arg(q)
             .arg("--kind")
             .arg(kind)
-            .arg("--json")
-            .output()
-            .map_err(|e| e.to_string())?;
+            .arg("--json");
+        if let Some(l) = loader {
+            cmd.arg("--loader").arg(l);
+        }
+        if let Some(v) = mc {
+            cmd.arg("--mc").arg(v);
+        }
+        let out = cmd.output().map_err(|e| e.to_string())?;
         if !out.status.success() {
             return Err(String::from_utf8_lossy(&out.stderr)
                 .lines()
@@ -913,6 +921,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
     {
         let weak = w.as_weak();
         let layout = layout.clone();
+        let cur = cur_for_save.clone();
         w.on_browse_search(move |q| {
             let Some(w) = weak.upgrade() else { return };
             w.set_browse_status("searching...".into());
@@ -922,9 +931,24 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                 Err(_) => return,
             };
             let root = layout.root().to_path_buf();
+            // Filter by the open instance: its loader (mods only) and its
+            // Minecraft version, like Prism does.
+            let (loader, mc) = Instance::load(&layout.instances().join(cur.borrow().as_str()))
+                .map(|i| {
+                    let l = match i.config.loader.kind {
+                        kokomc_core::instance::LoaderKind::Fabric => Some("fabric"),
+                        kokomc_core::instance::LoaderKind::Quilt => Some("quilt"),
+                        kokomc_core::instance::LoaderKind::Forge => Some("forge"),
+                        kokomc_core::instance::LoaderKind::Neoforge => Some("neoforge"),
+                        kokomc_core::instance::LoaderKind::LiteLoader => Some("liteloader"),
+                        _ => None,
+                    };
+                    (l.map(|s| s.to_string()), Some(i.config.mc_version))
+                })
+                .unwrap_or((None, None));
             let weak2 = w.as_weak();
             std::thread::spawn(move || {
-                let r = cli_search(&exe, &root, &q, &kind);
+                let r = cli_search(&exe, &root, &q, &kind, loader.as_deref(), mc.as_deref());
                 let icons = r.as_ref().ok().map(|hits| cache_project_icons(&root, hits));
                 let _ = weak2.upgrade_in_event_loop(move |w| match r {
                     Ok(hits) => {
