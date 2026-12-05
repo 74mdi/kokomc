@@ -21,5 +21,5 @@ panic = "deny"
 lto = "fat"
 codegen-units = 1
 strip = true
-opt-level = "s"
+opt-level = "z"
 panic = "abort"
