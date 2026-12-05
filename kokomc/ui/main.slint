@@ -59,6 +59,7 @@ component Tab inherits Rectangle {
     callback clicked;
     accessible-role: tab;
     accessible-label: root.text;
+    accessible-action-default => { root.clicked(); }
     height: 30px;
     width: lbl.preferred-width + 2 * Tokens.s3;
     lbl := Text { text: root.text; color: active ? Tokens.ink : ta.has-hover ? Tokens.ink : Tokens.ink2; font-family: Tokens.font; font-size: Tokens.t-base; horizontal-alignment: center; vertical-alignment: center; animate color { duration: Tokens.d-hover; } }

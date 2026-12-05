@@ -50,6 +50,7 @@ export component NavItem inherits Rectangle {
     callback clicked;
     accessible-role: tab;
     accessible-label: root.text;
+    accessible-action-default => { root.clicked(); }
     height: Tokens.z-row;
     background: active ? Tokens.surface2 : ta.has-hover ? Tokens.surface : transparent;
     animate background { duration: Tokens.d-hover; easing: Tokens.e-out; }
