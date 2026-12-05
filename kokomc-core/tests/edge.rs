@@ -1,5 +1,6 @@
 //! Edge-case tests: odd names, corrupt files, read-only folders.
 //! Every case must fail with a clean error, never a panic.
+#![allow(clippy::unwrap_used, clippy::expect_used)]
 
 use kokomc_core::instance::{Instance, InstanceConfig, Loader, LoaderKind};
 use kokomc_core::lockfile;
