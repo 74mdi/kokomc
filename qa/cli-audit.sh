@@ -88,21 +88,21 @@ run "sync-options (missing)" sync-options nope nope2
 run "ping (bad host)" ping nonexistent.invalid
 run "worlds" worlds "$INST"
 run "worlds (missing)" worlds nope
-run "server-list list" server-list list "$INST"
-run "server-list add" server-list add "$INST" test.local "Test"
-run "server-list list 2" server-list list "$INST"
-run "server-list remove" server-list remove "$INST" test.local
+run "server-list list" server-list "$INST" list
+run "server-list add" server-list "$INST" add test.local "Test"
+run "server-list list 2" server-list "$INST" list
+run "server-list remove" server-list "$INST" remove Test
 run "backup-list" backup-list "$INST"
 run "backup (no worlds)" backup "$INST" "NoWorld"
 run "restore (missing)" restore "$INST" nope.zip
-run "backup-auto" backup-auto --every-hours 24
+run "backup-auto" backup-auto "$INST" --every-hours 24
 run "backup-prune" backup-prune "$INST" "NoWorld" --keep 3
 run "screenshots" screenshots "$INST"
 run "mods list" mods list "$INST"
-run "mods loadouts list" mods loadouts list "$INST"
-run "mods loadouts save" mods loadouts save "$INST" empty
-run "mods loadouts apply" mods loadouts apply "$INST" empty
-run "mods loadouts delete" mods loadouts delete "$INST" empty
+run "mods loadouts list" mods loadouts "$INST" list
+run "mods loadouts save" mods loadouts "$INST" save empty
+run "mods loadouts apply" mods loadouts "$INST" apply empty
+run "mods loadouts delete" mods loadouts "$INST" delete empty
 run "clean" clean
 run "activity" activity
 run "uri (bogus)" uri "koko://bogus"
@@ -113,7 +113,7 @@ run "setup" setup
 run "export (vanilla)" export "$INST" /tmp/audit-export.mrpack
 run "crash-report" crash-report "$INST" /tmp/audit-crash.zip
 run "components" components "$INST"
-run "logs list" logs list "$INST"
+run "logs list" logs "$INST" --list
 run "analyze" analyze "$INST"
 rm -f /tmp/audit-export.mrpack /tmp/audit-crash.zip
 
