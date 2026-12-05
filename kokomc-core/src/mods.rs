@@ -198,12 +198,13 @@ fn icon_entry_name(z: &mut zip::ZipArchive<fs::File>) -> Option<String> {
 }
 
 /// The icon image embedded in the jar, if the metadata points at one and the
-/// entry is there and under 1 MiB. `None` means the jar carries no icon: the
-/// caller shows the mod name without an image rather than inventing one.
+/// entry is there and under 1 MiB. Jars with no declared icon and plain
+/// packs fall back to `pack.png`. `None` means the file carries no icon:
+/// the caller shows the item name without an image rather than inventing one.
 pub fn read_icon(jar: &Path) -> Option<Vec<u8>> {
     let file = fs::File::open(jar).ok()?;
     let mut z = zip::ZipArchive::new(file).ok()?;
-    let name = icon_entry_name(&mut z)?;
+    let name = icon_entry_name(&mut z).unwrap_or_else(|| "pack.png".to_string());
     let mut f = z.by_name(&name).ok()?;
     if f.size() > 1024 * 1024 {
         return None;
@@ -345,6 +346,15 @@ mod tests {
             z.write_all(d.as_bytes()).unwrap();
         }
         z.finish().unwrap();
+    }
+
+    #[test]
+    fn falls_back_to_pack_png() {
+        let d = tempfile::tempdir().unwrap();
+        jar(&d.path().join("p.zip"), &[("pack.png", "PACK_ICON")]);
+        assert_eq!(read_icon(&d.path().join("p.zip")), Some(b"PACK_ICON".to_vec()));
+        jar(&d.path().join("n.jar"), &[("fabric.mod.json", r#"{"schemaVersion":1,"id":"x"}"#)]);
+        assert_eq!(read_icon(&d.path().join("n.jar")), None);
     }
 
     #[test]

@@ -69,6 +69,74 @@ fn toast(w: &AppWindow, text: &str) {
     });
 }
 
+/// Real per-item icons: the jar's own embedded icon or the downloaded
+/// project icon, cached under <root>/cache/icons. An item with no icon gets
+/// an empty image; the UI then shows the plain fallback glyph.
+fn cached_image(path: &std::path::Path) -> slint::Image {
+    slint::Image::load_from_path(path).unwrap_or_default()
+}
+
+fn mod_icon(cache: &std::path::Path, jar: &std::path::Path) -> slint::Image {
+    let Some(bytes) = kokomc_core::mods::read_icon(jar) else {
+        return slint::Image::default();
+    };
+    let stem = jar
+        .file_name()
+        .and_then(|s| s.to_str())
+        .unwrap_or("mod")
+        .replace('/', "_");
+    let out = cache.join(format!("{stem}.png"));
+    if !out.is_file() {
+        let _ = std::fs::create_dir_all(cache);
+        if std::fs::write(&out, &bytes).is_err() {
+            return slint::Image::default();
+        }
+    }
+    cached_image(&out)
+}
+
+/// Download each hit's project icon into the cache. Small files, one at a
+/// time; any failure just leaves that row on the plain fallback.
+fn cache_project_icons(root: &std::path::Path, hits: &[serde_json::Value]) -> Vec<Option<std::path::PathBuf>> {
+    let cache = root.join("cache").join("icons");
+    let _ = std::fs::create_dir_all(&cache);
+    let paths: Vec<Option<std::path::PathBuf>> = hits
+        .iter()
+        .map(|h| {
+            let url = h["icon_url"].as_str()?;
+            let pid = h["project_id"].as_str().unwrap_or("x");
+            let ext = url
+                .rsplit(['.', '/'])
+                .next()
+                .filter(|e| matches!(*e, "png" | "jpg" | "jpeg" | "webp" | "gif"))
+                .unwrap_or("png");
+            Some(cache.join(format!("mr-{pid}.{ext}")))
+        })
+        .collect();
+    let missing: Vec<kokomc_core::download::Job> = hits
+        .iter()
+        .zip(&paths)
+        .filter_map(|(h, p)| {
+            let (Some(url), Some(dest)) = (h["icon_url"].as_str(), p) else { return None };
+            if dest.is_file() {
+                None
+            } else {
+                Some(kokomc_core::download::Job::new(url, dest))
+            }
+        })
+        .collect();
+    if !missing.is_empty() {
+        if let Ok(rt) = tokio::runtime::Builder::new_current_thread().enable_all().build() {
+            if let Ok(dl) = kokomc_core::download::Downloader::new(4, "kokomc/0.1") {
+                for job in missing {
+                    let _ = rt.block_on(dl.run(vec![job], None));
+                }
+            }
+        }
+    }
+    paths
+}
+
 fn detail(w: &AppWindow, layout: &Layout, id: &str) {
     let Ok(i) = Instance::load(&layout.instances().join(id)) else {
         return toast(w, "could not open instance");
@@ -99,6 +167,7 @@ fn detail(w: &AppWindow, layout: &Layout, id: &str) {
         a: k.into(),
         b: v.into(),
         c: SharedString::new(),
+        icon: slint::Image::default(),
     };
     let mem = match (i.config.min_mem_mb, i.config.max_mem_mb) {
         (Some(a), Some(b)) => format!("{a} to {b} MB"),
@@ -149,6 +218,7 @@ fn detail(w: &AppWindow, layout: &Layout, id: &str) {
             b: m.meta.version.clone().into(),
             c: if m.enabled { "on" } else { "off" }.into(),
             file: m.file_name.clone().into(),
+            icon: mod_icon(&layout.cache().join("icons"), &i.mods_dir().join(&m.file_name)),
         })
         .collect();
     w.set_d_mods(ModelRc::from(Rc::new(VecModel::from(mods))));
@@ -158,6 +228,10 @@ fn detail(w: &AppWindow, layout: &Layout, id: &str) {
             a: x.folder.into(),
             b: SharedString::new(),
             c: format!("{} MB", x.size_bytes / 1_000_000).into(),
+            icon: {
+                let p = x.path.join("icon.png");
+                if p.is_file() { cached_image(&p) } else { slint::Image::default() }
+            },
         })
         .collect();
     w.set_d_worlds(ModelRc::from(Rc::new(VecModel::from(worlds))));
@@ -237,6 +311,7 @@ fn java_rows(layout: &Layout) -> Vec<Row> {
             }
             .into(),
             c: format!("{} MB", m.size_bytes / 1_000_000).into(),
+            icon: slint::Image::default(),
         })
         .collect()
 }
@@ -341,6 +416,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                 a: b.label.into(),
                 b: b.id.into(),
                 c: SharedString::new(),
+                icon: slint::Image::default(),
             })
             .collect();
         w.set_builds(ModelRc::from(Rc::new(VecModel::from(rows))));
@@ -767,14 +843,17 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             let weak2 = w.as_weak();
             std::thread::spawn(move || {
                 let r = cli_search(&exe, &root, &q, &kind);
+                let icons = r.as_ref().ok().map(|hits| cache_project_icons(&root, hits));
                 let _ = weak2.upgrade_in_event_loop(move |w| match r {
                     Ok(hits) => {
-                        let rows: Vec<BrowseRow> = hits.iter().map(|h| BrowseRow {
+                        let icons = icons.unwrap_or_default();
+                        let rows: Vec<BrowseRow> = hits.iter().enumerate().map(|(n, h)| BrowseRow {
                             slug: h["slug"].as_str().unwrap_or("").into(),
                             title: h["title"].as_str().unwrap_or("").into(),
                             desc: h["description"].as_str().unwrap_or("").into(),
                             downloads: format!("{}", h["downloads"].as_u64().unwrap_or(0)).into(),
                             selected: false,
+                            icon: icons.get(n).and_then(|p| p.as_ref()).map(|p| cached_image(p)).unwrap_or_default(),
                         }).collect();
                         w.set_browse_status(format!("{} results", rows.len()).into());
                         w.set_browse_results(ModelRc::from(Rc::new(VecModel::from(rows))));
@@ -837,6 +916,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                                     },
                                     b: l.text.into(),
                                     c: "".into(),
+                                    icon: slint::Image::default(),
                                 })
                                 .collect();
                             w.set_detail_lines(ModelRc::from(Rc::new(VecModel::from(lines))));
@@ -1055,6 +1135,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                                 a: format!("launch {id}").into(),
                                 b: "running".into(),
                                 c: SharedString::new(),
+                                icon: slint::Image::default(),
                             },
                         );
                     }
