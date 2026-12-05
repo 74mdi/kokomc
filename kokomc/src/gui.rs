@@ -161,6 +161,13 @@ fn detail(w: &AppWindow, layout: &Layout, id: &str) {
         })
         .collect();
     w.set_d_worlds(ModelRc::from(Rc::new(VecModel::from(worlds))));
+    // Screenshot gallery: the newest 12, loaded on open. Images stay out of RAM until then.
+    let shots: Vec<slint::Image> = kokomc_core::worlds::list_screenshots(&i)
+        .into_iter()
+        .take(12)
+        .filter_map(|s| slint::Image::load_from_path(&s.path).ok())
+        .collect();
+    w.set_d_shots(ModelRc::from(Rc::new(VecModel::from(shots))));
     let log = kokomc_core::logs::list_logs(&i)
         .first()
         .and_then(|l| kokomc_core::logs::read_log_tail(&l.path, 64_000, 200).ok())
