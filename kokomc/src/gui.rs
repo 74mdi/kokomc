@@ -145,6 +145,56 @@ fn detail(w: &AppWindow, layout: &Layout, id: &str) {
     w.set_d_log(log.into());
 }
 
+/// Make an instance. Empty `mc` means the newest release; a loader other than vanilla gets
+/// its newest stable version. Runs on a worker thread because it may need the network.
+fn create_instance(layout: &Layout, name: &str, mc: &str, loader: &str) -> Result<String, String> {
+    use kokomc_core::instance::LoaderKind;
+    let settings = Settings::load(&layout.settings_file()).unwrap_or_default();
+    let kind = match loader {
+        "fabric" => LoaderKind::Fabric,
+        "quilt" => LoaderKind::Quilt,
+        "forge" => LoaderKind::Forge,
+        "neoforge" => LoaderKind::Neoforge,
+        _ => LoaderKind::Vanilla,
+    };
+    let rt = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .map_err(|e| e.to_string())?;
+    let dl = kokomc_core::download::Downloader::new(
+        settings.download_concurrency,
+        concat!(
+            "kokomc/",
+            env!("CARGO_PKG_VERSION"),
+            " (https://github.com/74mdi/kokomc)"
+        ),
+    )
+    .map_err(|e| e.to_string())?;
+    let inst = kokomc_core::install::Installer::new(layout.clone(), dl);
+    let mc = if mc.trim().is_empty() {
+        let m = rt.block_on(inst.manifest()).map_err(|e| e.to_string())?;
+        m.latest.release
+    } else {
+        mc.trim().to_string()
+    };
+    let version = if kind == LoaderKind::Vanilla {
+        String::new()
+    } else {
+        rt.block_on(inst.loader_versions(kind, &mc))
+            .map_err(|e| e.to_string())?
+            .into_iter()
+            .find(|(_, stable)| *stable)
+            .map(|(v, _)| v)
+            .ok_or_else(|| format!("no stable {} for Minecraft {mc}", kind.label()))?
+    };
+    let mut cfg = InstanceConfig::new(name, &mc, Loader { kind, version });
+    cfg.min_mem_mb = Some(settings.default_min_mem_mb);
+    cfg.max_mem_mb = Some(settings.default_max_mem_mb);
+    cfg.jvm_args = kokomc_core::launcher::preset_args(&settings.jvm_preset);
+    Instance::create(&layout.instances(), cfg).map_err(|e| e.to_string())?;
+    Ok(format!("{name} ({mc} {})", kind.label()))
+}
+
 fn java_rows(layout: &Layout) -> Vec<Row> {
     kokomc_core::java_manager::list_managed(layout)
         .into_iter()
@@ -327,17 +377,45 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
     {
         let weak = w.as_weak();
         let layout = layout.clone();
-        let inst = inst.clone();
-        w.on_create_instance(move |name, mc| {
+        w.on_create_instance(move |name, mc, loader| {
             let Some(w) = weak.upgrade() else { return };
-            let cfg = InstanceConfig::new(name.as_str(), mc.as_str(), Loader::default());
-            match Instance::create(&layout.instances(), cfg) {
-                Ok(_) => {
-                    inst.set_vec(instance_rows(&layout));
-                    toast(&w, "instance created");
+            let (name, mc, loader) = (name.to_string(), mc.to_string(), loader.to_string());
+            let layout = (*layout).clone();
+            // Vanilla with a named version needs no network: do it right here.
+            if loader == "vanilla" && !mc.trim().is_empty() {
+                match create_instance(&layout, &name, &mc, &loader) {
+                    Ok(label) => {
+                        if let Some(m) = w
+                            .get_instances()
+                            .as_any()
+                            .downcast_ref::<VecModel<InstanceRow>>()
+                        {
+                            m.set_vec(instance_rows(&layout));
+                        }
+                        toast(&w, &format!("created {label}"));
+                    }
+                    Err(e) => toast(&w, &format!("could not create: {e}")),
                 }
-                Err(e) => toast(&w, &format!("could not create: {e}")),
+                return;
             }
+            toast(&w, "creating instance");
+            let weak = w.as_weak();
+            std::thread::spawn(move || {
+                let res = create_instance(&layout, &name, &mc, &loader);
+                let _ = weak.upgrade_in_event_loop(move |w| match res {
+                    Ok(label) => {
+                        if let Some(m) = w
+                            .get_instances()
+                            .as_any()
+                            .downcast_ref::<VecModel<InstanceRow>>()
+                        {
+                            m.set_vec(instance_rows(&layout));
+                        }
+                        toast(&w, &format!("created {label}"));
+                    }
+                    Err(e) => toast(&w, &format!("could not create: {e}")),
+                });
+            });
         });
     }
     {

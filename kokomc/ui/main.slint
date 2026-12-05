@@ -136,10 +136,11 @@ export component AppWindow inherits Window {
     in-out property <bool> check-updates: true;
     in-out property <bool> auto-update: true;
     in-out property <bool> new-open: false;
+    in-out property <int> new-loader: 0;
 
     callback play(string);
     callback play-detail();
-    callback create-instance(string, string);
+    callback create-instance(string, string, string);
     callback add-offline(string);
     callback use-account(string);
     callback check-update-now();
@@ -398,19 +399,27 @@ export component AppWindow inherits Window {
         background: Tokens.scrim;
         TouchArea { clicked => { root.new-open = false; } }
         Rectangle {
-            width: 380px;
-            height: 220px;
+            width: 420px;
+            height: 258px;
             background: Tokens.surface;
             border-width: 1px;
             border-color: Tokens.line;
-            border-radius: Tokens.r-lg;
             TouchArea { }
             VerticalLayout {
                 padding: Tokens.s4;
                 spacing: Tokens.s3;
                 Heading { text: "new instance"; }
-                nm := KInput { placeholder-text: "name"; }
-                mcv := KInput { placeholder-text: "Minecraft version, e.g. 1.21.1"; }
+                nm := KInput { placeholder-text: "name"; accepted => { if (nm.text != "") { root.create-instance(nm.text, mcv.text, root.new-loader == 1 ? "fabric" : root.new-loader == 2 ? "quilt" : root.new-loader == 3 ? "forge" : root.new-loader == 4 ? "neoforge" : "vanilla"); root.new-open = false; nm.text = ""; mcv.text = ""; root.new-loader = 0; } } }
+                mcv := KInput { placeholder-text: "Minecraft version (empty = newest release)"; }
+                Label { text: "loader"; }
+                HorizontalLayout {
+                    Tab { text: "vanilla"; active: root.new-loader == 0; clicked => { root.new-loader = 0; } }
+                    Tab { text: "fabric"; active: root.new-loader == 1; clicked => { root.new-loader = 1; } }
+                    Tab { text: "quilt"; active: root.new-loader == 2; clicked => { root.new-loader = 2; } }
+                    Tab { text: "forge"; active: root.new-loader == 3; clicked => { root.new-loader = 3; } }
+                    Tab { text: "neoforge"; active: root.new-loader == 4; clicked => { root.new-loader = 4; } }
+                    Rectangle { horizontal-stretch: 1; }
+                }
                 HorizontalLayout {
                     spacing: Tokens.s2;
                     alignment: end;
@@ -418,8 +427,11 @@ export component AppWindow inherits Window {
                     KButton {
                         text: "create";
                         primary: true;
-                        enabled: nm.text != "" && mcv.text != "";
-                        clicked => { root.create-instance(nm.text, mcv.text); root.new-open = false; nm.text = ""; mcv.text = ""; }
+                        enabled: nm.text != "";
+                        clicked => {
+                            root.create-instance(nm.text, mcv.text, root.new-loader == 1 ? "fabric" : root.new-loader == 2 ? "quilt" : root.new-loader == 3 ? "forge" : root.new-loader == 4 ? "neoforge" : "vanilla");
+                            root.new-open = false; nm.text = ""; mcv.text = ""; root.new-loader = 0;
+                        }
                     }
                 }
             }

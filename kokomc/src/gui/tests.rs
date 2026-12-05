@@ -64,7 +64,7 @@ fn flow_offline_account_then_instance_then_palette() {
     let (_d, w) = window();
     w.invoke_add_offline("Steve".into());
     assert_eq!(w.get_accounts().row_count(), 1);
-    w.invoke_create_instance("Survival".into(), "1.21.1".into());
+    w.invoke_create_instance("Survival".into(), "1.21.1".into(), "vanilla".into());
     assert_eq!(w.get_instances().row_count(), 1);
     w.invoke_palette_query("surv".into());
     let items: Vec<String> = w
@@ -89,7 +89,7 @@ fn every_page_renders_and_is_not_blank() {
     let (_d, w) = window();
     w.set_first_run(false);
     w.invoke_add_offline("Steve".into());
-    w.invoke_create_instance("Survival".into(), "1.21.1".into());
+    w.invoke_create_instance("Survival".into(), "1.21.1".into(), "vanilla".into());
     let out = std::env::var("KOKOMC_SNAP_OUT").ok();
     for page in [0, 1, 2, 3, 4, 5, 6, 7] {
         w.set_page(page);
@@ -118,7 +118,7 @@ fn every_button_and_tab_has_a_label() {
     let (_d, w) = window();
     w.set_first_run(false);
     w.invoke_add_offline("Steve".into());
-    w.invoke_create_instance("Survival".into(), "1.21.1".into());
+    w.invoke_create_instance("Survival".into(), "1.21.1".into(), "vanilla".into());
     for role in [
         i_slint_backend_testing::AccessibleRole::Button,
         i_slint_backend_testing::AccessibleRole::Tab,
