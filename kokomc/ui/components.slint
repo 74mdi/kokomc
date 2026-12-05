@@ -112,9 +112,7 @@ export component Toggle inherits Rectangle {
         Rectangle {
             width: 36px;
             height: 18px;
-            y: 0px;
-        height: parent.height;
-        vertical-alignment: center;
+            y: (parent.height - self.height) / 2;
             border-radius: Tokens.r-sm;
             border-width: 1px;
             border-color: Tokens.line;
