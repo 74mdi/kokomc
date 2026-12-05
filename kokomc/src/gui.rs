@@ -39,6 +39,25 @@ fn instance_rows(layout: &Layout) -> Vec<InstanceRow> {
         .collect()
 }
 
+/// Refresh the instance list and its "n total, account: x" subtitle together;
+/// setting one without the other leaves the home page lying.
+fn set_instance_list(w: &AppWindow, layout: &Layout) {
+    let rows = instance_rows(layout);
+    let n = rows.len();
+    let acct = account_rows(layout)
+        .first()
+        .map(|a| a.name.to_string())
+        .unwrap_or_else(|| "no account".into());
+    if let Some(m) = w
+        .get_instances()
+        .as_any()
+        .downcast_ref::<VecModel<InstanceRow>>()
+    {
+        m.set_vec(rows);
+    }
+    w.set_home_sub(format!("{n} total, account: {acct}").into());
+}
+
 fn account_rows(layout: &Layout) -> Vec<AccountRow> {
     let Ok(a) = Accounts::load(&layout.accounts_file()) else {
         return Vec::new();
@@ -729,13 +748,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             if loader == "vanilla" && !mc.trim().is_empty() {
                 match create_guarded(&layout, &name, &mc, &loader) {
                     Ok(label) => {
-                        if let Some(m) = w
-                            .get_instances()
-                            .as_any()
-                            .downcast_ref::<VecModel<InstanceRow>>()
-                        {
-                            m.set_vec(instance_rows(&layout));
-                        }
+                        set_instance_list(&w, &layout);
                         toast(&w, &format!("created {label}"));
                     }
                     Err(e) => toast(&w, &format!("could not create: {e}")),
@@ -748,13 +761,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                 let res = create_guarded(&layout, &name, &mc, &loader);
                 let _ = weak.upgrade_in_event_loop(move |w| match res {
                     Ok(label) => {
-                        if let Some(m) = w
-                            .get_instances()
-                            .as_any()
-                            .downcast_ref::<VecModel<InstanceRow>>()
-                        {
-                            m.set_vec(instance_rows(&layout));
-                        }
+                        set_instance_list(&w, &layout);
                         toast(&w, &format!("created {label}"));
                     }
                     Err(e) => toast(&w, &format!("could not create: {e}")),
