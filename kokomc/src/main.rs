@@ -2990,7 +2990,7 @@ async fn launch(
     // status to show the crash dialog instead of reporting "finished".
     match exit_code {
         Some(0) | None => Ok(()),
-        Some(c) => Err(kokomc_core::CoreError::Invalid(format!("the game exited with code {c}"))),
+        Some(c) => Err(kokomc_core::CoreError::Invalid(format!("the game exited with code {c}")).into()),
     }
 }
 
