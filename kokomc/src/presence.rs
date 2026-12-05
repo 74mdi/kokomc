@@ -35,7 +35,11 @@ fn connect() -> Option<Ipc> {
         #[cfg(windows)]
         {
             let path = format!(r"\\.\pipe\discord-ipc-{n}");
-            if let Ok(f) = std::fs::OpenOptions::new().read(true).write(true).open(&path) {
+            if let Ok(f) = std::fs::OpenOptions::new()
+                .read(true)
+                .write(true)
+                .open(&path)
+            {
                 return Some(Ipc(Box::new(f)));
             }
         }

@@ -36,7 +36,12 @@ fn non_ascii_instance_names_roundtrip() {
 #[test]
 fn names_with_shell_and_path_metachars_are_contained() {
     let t = tempfile::tempdir().unwrap();
-    for name in ["a;b$(id)`id`", "dots/../escape", "trail space ", "UPPER lower 123"] {
+    for name in [
+        "a;b$(id)`id`",
+        "dots/../escape",
+        "trail space ",
+        "UPPER lower 123",
+    ] {
         let i = Instance::create(t.path(), cfg(name)).unwrap();
         // The folder must live directly under the instances root.
         assert_eq!(i.dir.parent().unwrap(), t.path());
@@ -103,8 +108,14 @@ fn lockfile_verify_reports_changes() {
     fs::remove_file(mods.join("b.jar")).unwrap();
     let d = lockfile::drift(&i, &stored).unwrap();
     let text = d.join("\n").to_lowercase();
-    assert!(text.contains("a.jar"), "drift must name the changed mod: {text}");
-    assert!(text.contains("b.jar"), "drift must name the removed mod: {text}");
+    assert!(
+        text.contains("a.jar"),
+        "drift must name the changed mod: {text}"
+    );
+    assert!(
+        text.contains("b.jar"),
+        "drift must name the removed mod: {text}"
+    );
 }
 
 #[test]
@@ -116,7 +127,10 @@ fn world_backup_roundtrip_with_unicode_name() {
     fs::create_dir_all(&w).unwrap();
     fs::write(w.join("level.dat"), b"level").unwrap();
     fs::write(w.join("data.bin"), b"x".repeat(1000)).unwrap();
-    let names: Vec<String> = worlds::list_worlds(&i).into_iter().map(|x| x.folder).collect();
+    let names: Vec<String> = worlds::list_worlds(&i)
+        .into_iter()
+        .map(|x| x.folder)
+        .collect();
     assert_eq!(names, vec!["Île flottante"]);
     let zip = worlds::backup_world(&i, "Île flottante").unwrap();
     assert!(zip.is_file());

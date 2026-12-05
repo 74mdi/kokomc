@@ -97,7 +97,10 @@ fn mod_icon(cache: &std::path::Path, jar: &std::path::Path) -> slint::Image {
 
 /// Download each hit's project icon into the cache. Small files, one at a
 /// time; any failure just leaves that row on the plain fallback.
-fn cache_project_icons(root: &std::path::Path, hits: &[serde_json::Value]) -> Vec<Option<std::path::PathBuf>> {
+fn cache_project_icons(
+    root: &std::path::Path,
+    hits: &[serde_json::Value],
+) -> Vec<Option<std::path::PathBuf>> {
     let cache = root.join("cache").join("icons");
     let _ = std::fs::create_dir_all(&cache);
     let paths: Vec<Option<std::path::PathBuf>> = hits
@@ -117,7 +120,9 @@ fn cache_project_icons(root: &std::path::Path, hits: &[serde_json::Value]) -> Ve
         .iter()
         .zip(&paths)
         .filter_map(|(h, p)| {
-            let (Some(url), Some(dest)) = (h["icon_url"].as_str(), p) else { return None };
+            let (Some(url), Some(dest)) = (h["icon_url"].as_str(), p) else {
+                return None;
+            };
             if dest.is_file() {
                 None
             } else {
@@ -126,7 +131,10 @@ fn cache_project_icons(root: &std::path::Path, hits: &[serde_json::Value]) -> Ve
         })
         .collect();
     if !missing.is_empty() {
-        if let Ok(rt) = tokio::runtime::Builder::new_current_thread().enable_all().build() {
+        if let Ok(rt) = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+        {
             if let Ok(dl) = kokomc_core::download::Downloader::new(4, "kokomc/0.1") {
                 for job in missing {
                     let _ = rt.block_on(dl.run(vec![job], None));
@@ -218,7 +226,10 @@ fn detail(w: &AppWindow, layout: &Layout, id: &str) {
             b: m.meta.version.clone().into(),
             c: if m.enabled { "on" } else { "off" }.into(),
             file: m.file_name.clone().into(),
-            icon: mod_icon(&layout.cache().join("icons"), &i.mods_dir().join(&m.file_name)),
+            icon: mod_icon(
+                &layout.cache().join("icons"),
+                &i.mods_dir().join(&m.file_name),
+            ),
         })
         .collect();
     w.set_d_mods(ModelRc::from(Rc::new(VecModel::from(mods))));
@@ -230,7 +241,11 @@ fn detail(w: &AppWindow, layout: &Layout, id: &str) {
             c: format!("{} MB", x.size_bytes / 1_000_000).into(),
             icon: {
                 let p = x.path.join("icon.png");
-                if p.is_file() { cached_image(&p) } else { slint::Image::default() }
+                if p.is_file() {
+                    cached_image(&p)
+                } else {
+                    slint::Image::default()
+                }
             },
         })
         .collect();
@@ -494,7 +509,9 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
         w.on_duplicate_instance(move || {
             let Some(w) = weak.upgrade() else { return };
             let id = cur.borrow().clone();
-            let Ok(i) = Instance::load(&layout.instances().join(&id)) else { return };
+            let Ok(i) = Instance::load(&layout.instances().join(&id)) else {
+                return;
+            };
             let new_name = format!("{} copy", i.config.name);
             match i.duplicate(&layout.instances(), &new_name) {
                 Ok(n) => {
@@ -716,7 +733,9 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
         w.on_world_backup(move |folder| {
             let Some(w) = weak.upgrade() else { return };
             let id = cur.borrow().clone();
-            let Ok(i) = Instance::load(&layout.instances().join(&id)) else { return };
+            let Ok(i) = Instance::load(&layout.instances().join(&id)) else {
+                return;
+            };
             match kokomc_core::worlds::backup_world(&i, folder.as_str()) {
                 Ok(p) => toast(&w, &format!("backed up to {}", p.display())),
                 Err(e) => toast(&w, &e.to_string()),
@@ -730,7 +749,9 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
         w.on_world_delete(move |folder| {
             let Some(w) = weak.upgrade() else { return };
             let id = cur.borrow().clone();
-            let Ok(i) = Instance::load(&layout.instances().join(&id)) else { return };
+            let Ok(i) = Instance::load(&layout.instances().join(&id)) else {
+                return;
+            };
             match kokomc_core::worlds::delete_world(&i, folder.as_str()) {
                 Ok(()) => {
                     toast(&w, "world deleted");
@@ -747,14 +768,23 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
         w.on_mod_toggled(move |file| {
             let Some(w) = weak.upgrade() else { return };
             let id = cur.borrow().clone();
-            let Ok(i) = Instance::load(&layout.instances().join(&id)) else { return };
+            let Ok(i) = Instance::load(&layout.instances().join(&id)) else {
+                return;
+            };
             let list = kokomc_core::mods::list(&i.mods_dir());
             let Some(m) = list.iter().find(|m| m.file_name == file.as_str()) else {
                 return;
             };
             match kokomc_core::mods::set_enabled(m, !m.enabled) {
                 Ok(_) => {
-                    toast(&w, if m.enabled { "mod disabled" } else { "mod enabled" });
+                    toast(
+                        &w,
+                        if m.enabled {
+                            "mod disabled"
+                        } else {
+                            "mod enabled"
+                        },
+                    );
                     detail(&w, &layout, &id);
                 }
                 Err(e) => toast(&w, &e.to_string()),
@@ -818,16 +848,29 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             _ => "mod",
         }
     }
-    fn cli_search(exe: &std::path::Path, root: &std::path::Path, q: &str, kind: &str) -> Result<Vec<serde_json::Value>, String> {
+    fn cli_search(
+        exe: &std::path::Path,
+        root: &std::path::Path,
+        q: &str,
+        kind: &str,
+    ) -> Result<Vec<serde_json::Value>, String> {
         let out = std::process::Command::new(exe)
-            .arg("--data-dir").arg(root)
-            .arg("mods").arg("search").arg(q)
-            .arg("--kind").arg(kind)
+            .arg("--data-dir")
+            .arg(root)
+            .arg("mods")
+            .arg("search")
+            .arg(q)
+            .arg("--kind")
+            .arg(kind)
             .arg("--json")
             .output()
             .map_err(|e| e.to_string())?;
         if !out.status.success() {
-            return Err(String::from_utf8_lossy(&out.stderr).lines().next().unwrap_or("search failed").to_string());
+            return Err(String::from_utf8_lossy(&out.stderr)
+                .lines()
+                .next()
+                .unwrap_or("search failed")
+                .to_string());
         }
         serde_json::from_slice(&out.stdout).map_err(|e| e.to_string())
     }
@@ -838,7 +881,10 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             let Some(w) = weak.upgrade() else { return };
             w.set_browse_status("searching...".into());
             let kind = kind_name(w.get_browse_kind()).to_string();
-            let exe = match std::env::current_exe() { Ok(e) => e, Err(_) => return };
+            let exe = match std::env::current_exe() {
+                Ok(e) => e,
+                Err(_) => return,
+            };
             let root = layout.root().to_path_buf();
             let weak2 = w.as_weak();
             std::thread::spawn(move || {
@@ -847,14 +893,23 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                 let _ = weak2.upgrade_in_event_loop(move |w| match r {
                     Ok(hits) => {
                         let icons = icons.unwrap_or_default();
-                        let rows: Vec<BrowseRow> = hits.iter().enumerate().map(|(n, h)| BrowseRow {
-                            slug: h["slug"].as_str().unwrap_or("").into(),
-                            title: h["title"].as_str().unwrap_or("").into(),
-                            desc: h["description"].as_str().unwrap_or("").into(),
-                            downloads: format!("{}", h["downloads"].as_u64().unwrap_or(0)).into(),
-                            selected: false,
-                            icon: icons.get(n).and_then(|p| p.as_ref()).map(|p| cached_image(p)).unwrap_or_default(),
-                        }).collect();
+                        let rows: Vec<BrowseRow> = hits
+                            .iter()
+                            .enumerate()
+                            .map(|(n, h)| BrowseRow {
+                                slug: h["slug"].as_str().unwrap_or("").into(),
+                                title: h["title"].as_str().unwrap_or("").into(),
+                                desc: h["description"].as_str().unwrap_or("").into(),
+                                downloads: format!("{}", h["downloads"].as_u64().unwrap_or(0))
+                                    .into(),
+                                selected: false,
+                                icon: icons
+                                    .get(n)
+                                    .and_then(|p| p.as_ref())
+                                    .map(|p| cached_image(p))
+                                    .unwrap_or_default(),
+                            })
+                            .collect();
                         w.set_browse_status(format!("{} results", rows.len()).into());
                         w.set_browse_results(ModelRc::from(Rc::new(VecModel::from(rows))));
                     }
@@ -882,48 +937,60 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
         w.on_browse_info(move |i| {
             let Some(w) = weak.upgrade() else { return };
             let model = w.get_browse_results();
-            let Some(m) = model.as_any().downcast_ref::<VecModel<BrowseRow>>() else { return };
-            let Some(row) = m.iter().nth(i as usize) else { return };
+            let Some(m) = model.as_any().downcast_ref::<VecModel<BrowseRow>>() else {
+                return;
+            };
+            let Some(row) = m.iter().nth(i as usize) else {
+                return;
+            };
             let slug = row.slug.to_string();
             let title = row.title.to_string();
             drop(model);
-            let exe = match std::env::current_exe() { Ok(e) => e, Err(_) => return };
+            let exe = match std::env::current_exe() {
+                Ok(e) => e,
+                Err(_) => return,
+            };
             let root = layout.root().to_path_buf();
             let weak2 = w.as_weak();
             w.set_detail_title((title.clone() + "  (loading)").into());
             std::thread::spawn(move || {
                 let out = std::process::Command::new(&exe)
-                    .arg("--data-dir").arg(&root)
-                    .arg("mods").arg("info").arg(&slug).arg("--json")
+                    .arg("--data-dir")
+                    .arg(&root)
+                    .arg("mods")
+                    .arg("info")
+                    .arg(&slug)
+                    .arg("--json")
                     .output();
-                let _ = weak2.upgrade_in_event_loop(move |w| {
-                    match out {
-                        Ok(o) if o.status.success() => {
-                            let v: serde_json::Value = match serde_json::from_slice(&o.stdout) {
-                                Ok(v) => v,
-                                Err(e) => { w.set_detail_title(format!("{title}  ({e})").into()); return; }
-                            };
-                            let body = v["body"].as_str().unwrap_or("");
-                            let lines: Vec<Row> = crate::markdown::to_lines(body)
-                                .into_iter()
-                                .take(400)
-                                .map(|l| Row {
-                                    a: match l.kind {
-                                        crate::markdown::LineKind::Heading => "h".into(),
-                                        crate::markdown::LineKind::Bullet => "b".into(),
-                                        crate::markdown::LineKind::Code => "c".into(),
-                                        crate::markdown::LineKind::Plain => "".into(),
-                                    },
-                                    b: l.text.into(),
-                                    c: "".into(),
-                                    icon: slint::Image::default(),
-                                })
-                                .collect();
-                            w.set_detail_lines(ModelRc::from(Rc::new(VecModel::from(lines))));
-                            w.set_detail_title(title.into());
-                        }
-                        _ => w.set_detail_title(format!("{title}  (could not load details)").into()),
+                let _ = weak2.upgrade_in_event_loop(move |w| match out {
+                    Ok(o) if o.status.success() => {
+                        let v: serde_json::Value = match serde_json::from_slice(&o.stdout) {
+                            Ok(v) => v,
+                            Err(e) => {
+                                w.set_detail_title(format!("{title}  ({e})").into());
+                                return;
+                            }
+                        };
+                        let body = v["body"].as_str().unwrap_or("");
+                        let lines: Vec<Row> = crate::markdown::to_lines(body)
+                            .into_iter()
+                            .take(400)
+                            .map(|l| Row {
+                                a: match l.kind {
+                                    crate::markdown::LineKind::Heading => "h".into(),
+                                    crate::markdown::LineKind::Bullet => "b".into(),
+                                    crate::markdown::LineKind::Code => "c".into(),
+                                    crate::markdown::LineKind::Plain => "".into(),
+                                },
+                                b: l.text.into(),
+                                c: "".into(),
+                                icon: slint::Image::default(),
+                            })
+                            .collect();
+                        w.set_detail_lines(ModelRc::from(Rc::new(VecModel::from(lines))));
+                        w.set_detail_title(title.into());
                     }
+                    _ => w.set_detail_title(format!("{title}  (could not load details)").into()),
                 });
             });
         });
@@ -935,7 +1002,9 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
         w.on_browse_download(move || {
             let Some(w) = weak.upgrade() else { return };
             let kind_i = w.get_browse_kind();
-            let slugs: Vec<String> = w.get_browse_results().iter()
+            let slugs: Vec<String> = w
+                .get_browse_results()
+                .iter()
                 .filter(|r| r.selected)
                 .map(|r| r.slug.to_string())
                 .collect();
@@ -945,7 +1014,10 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             }
             if kind_i == 3 {
                 // Modpacks become NEW instances through the pack-install command.
-                let exe = match std::env::current_exe() { Ok(e) => e, Err(_) => return };
+                let exe = match std::env::current_exe() {
+                    Ok(e) => e,
+                    Err(_) => return,
+                };
                 let root = layout.root().to_path_buf();
                 let weak2 = w.as_weak();
                 w.set_browse_status(format!("installing {} pack(s)...", slugs.len()).into());
@@ -953,14 +1025,23 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                 std::thread::spawn(move || {
                     for slug in &slugs {
                         let out = std::process::Command::new(&exe)
-                            .arg("--data-dir").arg(&root)
-                            .arg("mods").arg("pack-install").arg(slug)
+                            .arg("--data-dir")
+                            .arg(&root)
+                            .arg("mods")
+                            .arg("pack-install")
+                            .arg(slug)
                             .output();
                         let msg = match out {
                             Ok(o) if o.status.success() => String::from_utf8_lossy(&o.stdout)
-                                .lines().next().unwrap_or("imported").to_string(),
+                                .lines()
+                                .next()
+                                .unwrap_or("imported")
+                                .to_string(),
                             Ok(o) => String::from_utf8_lossy(&o.stderr)
-                                .lines().last().unwrap_or("failed").to_string(),
+                                .lines()
+                                .last()
+                                .unwrap_or("failed")
+                                .to_string(),
                             Err(e) => e.to_string(),
                         };
                         let root3 = root2.clone();
@@ -975,8 +1056,13 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                 return;
             }
             let id = cur.borrow().clone();
-            if id.is_empty() { return; }
-            let exe = match std::env::current_exe() { Ok(e) => e, Err(_) => return };
+            if id.is_empty() {
+                return;
+            }
+            let exe = match std::env::current_exe() {
+                Ok(e) => e,
+                Err(_) => return,
+            };
             let root = layout.root().to_path_buf();
             let kind = kind_name(kind_i).to_string();
             let n = slugs.len();
@@ -984,15 +1070,24 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             w.set_browse_status(format!("downloading {n}...").into());
             std::thread::spawn(move || {
                 let mut cmd = std::process::Command::new(&exe);
-                cmd.arg("--data-dir").arg(&root)
-                    .arg("mods").arg("add").arg(&id)
-                    .arg("--kind").arg(&kind)
+                cmd.arg("--data-dir")
+                    .arg(&root)
+                    .arg("mods")
+                    .arg("add")
+                    .arg(&id)
+                    .arg("--kind")
+                    .arg(&kind)
                     .args(&slugs)
                     .stdout(std::process::Stdio::piped())
                     .stderr(std::process::Stdio::piped());
                 let mut child = match cmd.spawn() {
                     Ok(c) => c,
-                    Err(e) => { let _ = weak2.upgrade_in_event_loop(move |w| w.set_browse_status(e.to_string().into())); return; }
+                    Err(e) => {
+                        let _ = weak2.upgrade_in_event_loop(move |w| {
+                            w.set_browse_status(e.to_string().into())
+                        });
+                        return;
+                    }
                 };
                 // Stream stdout lines into the status line as they arrive.
                 use std::io::BufRead;
@@ -1001,15 +1096,26 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                 if let Some(out) = child.stdout.take() {
                     for line in std::io::BufReader::new(out).lines() {
                         let Ok(line) = line else { break };
-                        if line.starts_with("installed ") { done += 1; }
+                        if line.starts_with("installed ") {
+                            done += 1;
+                        }
                         last = line;
                         let msg = format!("{last}  ({done} installed)");
-                        let _ = weak2.upgrade_in_event_loop(move |w| w.set_browse_status(msg.clone().into()));
+                        let _ = weak2.upgrade_in_event_loop(move |w| {
+                            w.set_browse_status(msg.clone().into())
+                        });
                     }
                 }
                 let status = child.wait().map(|s| s.success()).unwrap_or(false);
                 let _ = weak2.upgrade_in_event_loop(move |w| {
-                    w.set_browse_status(if status { format!("done: {last}") } else { format!("failed: {last}") }.into());
+                    w.set_browse_status(
+                        if status {
+                            format!("done: {last}")
+                        } else {
+                            format!("failed: {last}")
+                        }
+                        .into(),
+                    );
                 });
             });
         });
@@ -1032,34 +1138,54 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                     .ok()?;
                 if out.status.success() {
                     let s = String::from_utf8_lossy(&out.stdout).trim().to_string();
-                    if s.is_empty() { None } else { Some(s) }
-                } else { None }
+                    if s.is_empty() {
+                        None
+                    } else {
+                        Some(s)
+                    }
+                } else {
+                    None
+                }
             });
             let Some(path) = picked else {
-                toast(&w, "no file picker (zenity/kdialog); use: kokomc import PATH");
+                toast(
+                    &w,
+                    "no file picker (zenity/kdialog); use: kokomc import PATH",
+                );
                 return;
             };
             let id = cur.borrow().clone();
-            let exe = match std::env::current_exe() { Ok(e) => e, Err(_) => return };
+            let exe = match std::env::current_exe() {
+                Ok(e) => e,
+                Err(_) => return,
+            };
             let root = layout.root().to_path_buf();
             let weak2 = w.as_weak();
             std::thread::spawn(move || {
                 let is_pack = path.ends_with(".mrpack") || path.ends_with(".zip");
                 let out = if is_pack {
                     std::process::Command::new(&exe)
-                        .arg("--data-dir").arg(&root)
-                        .arg("import").arg(&path)
+                        .arg("--data-dir")
+                        .arg(&root)
+                        .arg("import")
+                        .arg(&path)
                         .output()
                 } else if !id.is_empty() {
                     // A jar: add it straight to the open instance's mods folder.
                     let msg = Ok(kokomc_core::layout::Layout::new(&root))
-                        .and_then(|l| kokomc_core::instance::Instance::load(&l.instances().join(&id)))
+                        .and_then(|l| {
+                            kokomc_core::instance::Instance::load(&l.instances().join(&id))
+                        })
                         .and_then(|i| {
                             let dst = i.mods_dir();
                             std::fs::create_dir_all(&dst)?;
-                            let name = std::path::Path::new(&path).file_name().unwrap_or_default().to_os_string();
-                            std::fs::copy(&path, dst.join(name)).map(|_| ())
-                            .map_err(kokomc_core::CoreError::from)
+                            let name = std::path::Path::new(&path)
+                                .file_name()
+                                .unwrap_or_default()
+                                .to_os_string();
+                            std::fs::copy(&path, dst.join(name))
+                                .map(|_| ())
+                                .map_err(kokomc_core::CoreError::from)
                         })
                         .map(|_| "copied into the mods folder".to_string());
                     let _ = weak2.upgrade_in_event_loop(move |w| match msg {
@@ -1067,10 +1193,18 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                         Err(e) => toast(&w, &e.to_string()),
                     });
                     return;
-                } else { return };
+                } else {
+                    return;
+                };
                 let _ = weak2.upgrade_in_event_loop(move |w| match out {
                     Ok(o) if o.status.success() => toast(&w, "imported"),
-                    Ok(o) => toast(&w, String::from_utf8_lossy(&o.stderr).lines().next().unwrap_or("import failed")),
+                    Ok(o) => toast(
+                        &w,
+                        String::from_utf8_lossy(&o.stderr)
+                            .lines()
+                            .next()
+                            .unwrap_or("import failed"),
+                    ),
                     Err(e) => toast(&w, &e.to_string()),
                 });
             });
@@ -1245,9 +1379,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                 "default_min_mem_mb" => {
                     s.default_min_mem_mb = n.clamp(128, s.default_max_mem_mb.max(128))
                 }
-                "default_max_mem_mb" => {
-                    s.default_max_mem_mb = n.max(s.default_min_mem_mb).max(512)
-                }
+                "default_max_mem_mb" => s.default_max_mem_mb = n.max(s.default_min_mem_mb).max(512),
                 "download_concurrency" => s.download_concurrency = (n as usize).clamp(1, 32),
                 _ => return,
             }

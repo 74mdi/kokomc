@@ -3,9 +3,9 @@
 //! Downloads the latest official builds from download.geysermc.org with the SHA-256 the API
 //! publishes, into `plugins/`. Floodgate has no Fabric build, so this is Paper only.
 
+use crate::download::Downloader;
 use crate::localserver::ServerJar;
 use crate::CoreError;
-use crate::download::Downloader;
 
 pub const API: &str = "https://download.geysermc.org/v2/projects";
 

@@ -232,7 +232,10 @@ impl Installer {
                 .ok_or_else(|| CoreError::Config("bad liteloader snapshot metadata".into()))?;
             self.dl
                 .run(
-                    vec![crate::download::Job::new(ll::jar_url(&build.version, &stem), &jar)],
+                    vec![crate::download::Job::new(
+                        ll::jar_url(&build.version, &stem),
+                        &jar,
+                    )],
                     None,
                 )
                 .await

@@ -1,8 +1,8 @@
 //! Opt-in log sharing. Nothing here runs unless the user asks for it, the text is redacted
 //! first, and the CLI shows exactly what would be sent before it sends anything.
 
-use crate::CoreError;
 use crate::download::Downloader;
+use crate::CoreError;
 
 pub const ENDPOINT: &str = "https://api.mclo.gs/1/log";
 /// mclo.gs accepts at most 10 MiB or 25k lines; stay well under both.

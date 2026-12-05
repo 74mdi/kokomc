@@ -2,8 +2,8 @@
 //! Fabric, then run it. The Mojang EULA is never accepted for the user: `eula.txt` is only written
 //! when the user passes `--accept-eula` after reading it.
 
-use crate::CoreError;
 use crate::download::{Downloader, Job};
+use crate::CoreError;
 use std::path::{Path, PathBuf};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
