@@ -1,3 +1,6 @@
+# prebuilt binary: no debuginfo subpackage
+%global debug_package %{nil}
+
 Name:           kokomc
 Version:        %{ver}
 Release:        1%{?dist}
