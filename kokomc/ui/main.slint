@@ -76,55 +76,11 @@ component RowItem inherits Rectangle {
     background: ta.has-hover ? Tokens.surface : transparent;
     animate background { duration: Tokens.d-hover; }
     ta := TouchArea { }
-    VerticalLayout {
-        // custom top bar: the OS title bar is off (no-frame).
-        Rectangle {
-            height: 30px;
-            background: Tokens.surface2;
-            HorizontalLayout {
-                padding-left: Tokens.s2;
-                padding-right: Tokens.s2;
-                spacing: Tokens.s2;
-                Image {
-                    source: @image-url("../../assets/icon-256.png");
-                    width: 16px;
-                    height: 16px;
-                    y: (parent.height - 16px) / 2;
-                }
-                Text {
-                    text: "kokomc";
-                    color: Tokens.ink3;
-                    font-family: Tokens.font;
-                    font-size: Tokens.t-base;
-                    vertical-alignment: center;
-                }
-                Rectangle {
-                    horizontal-stretch: 1;
-                    TouchArea {
-                        // No move_window in slint 1.19: drag by deltas and
-                        // let the Rust side move the window.
-                        pressed => { root.win-drag-x = self.mouse-x; root.win-drag-y = self.mouse-y; }
-                        moved => {
-                            if (self.pressed) {
-                                root.win-drag-by(self.mouse-x - root.win-drag-x, self.mouse-y - root.win-drag-y);
-                                root.win-drag-x = self.mouse-x;
-                                root.win-drag-y = self.mouse-y;
-                            }
-                        }
-                        double-clicked => { root.win-maximize(); }
-                    }
-                }
-                KButton { text: "min"; clicked => { root.win-minimize(); } }
-                KButton { text: "max"; clicked => { root.win-maximize(); } }
-                KButton { text: "close"; clicked => { root.win-close(); } }
-            }
-        }
-        HorizontalLayout {
-            padding-left: Tokens.s2; padding-right: Tokens.s2; spacing: Tokens.s3;
-            Text { text: data.a; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-base; vertical-alignment: center; overflow: elide; horizontal-stretch: 2; }
-            Text { text: data.b; color: root.bc; font-family: Tokens.font; font-size: Tokens.t-sm; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
-            Text { text: data.c; color: Tokens.ink3; font-family: Tokens.font; font-size: Tokens.t-sm; vertical-alignment: center; horizontal-alignment: right; min-width: 70px; }
-        }
+    HorizontalLayout {
+        padding-left: Tokens.s2; padding-right: Tokens.s2; spacing: Tokens.s3;
+        Text { text: data.a; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-base; vertical-alignment: center; overflow: elide; horizontal-stretch: 2; }
+        Text { text: data.b; color: root.bc; font-family: Tokens.font; font-size: Tokens.t-sm; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
+        Text { text: data.c; color: Tokens.ink3; font-family: Tokens.font; font-size: Tokens.t-sm; vertical-alignment: center; horizontal-alignment: right; min-width: 70px; }
     }
     Rectangle { y: parent.height - 1px; height: 1px; background: Tokens.line; }
 }
@@ -255,7 +211,55 @@ export component AppWindow inherits Window {
         }
     }
 
+    // custom top bar: the OS title bar is off (no-frame). Slint 1.19 has no
+    // move_window, so the drag area reports pointer deltas and Rust moves the
+    // window; the last pointer position is tracked while hovering.
+    Rectangle {
+        x: 0; y: 0;
+        width: 100%;
+        height: 30px;
+        background: Tokens.surface2;
+        HorizontalLayout {
+            padding-left: Tokens.s2;
+            padding-right: Tokens.s2;
+            spacing: Tokens.s2;
+            Image {
+                source: @image-url("../../assets/icon-256.png");
+                width: 16px;
+                height: 16px;
+                y: (parent.height - 16px) / 2;
+            }
+            Text {
+                text: "kokomc";
+                color: Tokens.ink3;
+                font-family: Tokens.font;
+                font-size: Tokens.t-base;
+                vertical-alignment: center;
+            }
+            Rectangle {
+                horizontal-stretch: 1;
+                TouchArea {
+                    moved => {
+                        if (self.pressed) {
+                            root.win-drag-by(self.mouse-x - root.win-drag-x, self.mouse-y - root.win-drag-y);
+                        }
+                        root.win-drag-x = self.mouse-x;
+                        root.win-drag-y = self.mouse-y;
+                    }
+                    double-clicked => { root.win-maximize(); }
+                }
+            }
+            KButton { text: "min"; clicked => { root.win-minimize(); } }
+            KButton { text: "max"; clicked => { root.win-maximize(); } }
+            KButton { text: "close"; clicked => { root.win-close(); } }
+        }
+        Rectangle { y: parent.height - 1px; height: 1px; width: 100%; background: Tokens.line; }
+    }
+
     HorizontalLayout {
+        y: 30px;
+        width: 100%;
+        height: parent.height - 30px;
         // left rail
         Rectangle {
             width: 180px;

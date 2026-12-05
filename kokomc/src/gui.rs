@@ -91,11 +91,9 @@ fn image_from_bytes(bytes: &[u8]) -> slint::Image {
     if w == 0 || h == 0 {
         return slint::Image::default();
     }
-    slint::Image::from_rgba8(slint::SharedPixelBuffer::<slint::Rgba8Pixel>::clone_from_slice(
-        rgba.as_raw(),
-        w,
-        h,
-    ))
+    slint::Image::from_rgba8(
+        slint::SharedPixelBuffer::<slint::Rgba8Pixel>::clone_from_slice(rgba.as_raw(), w, h),
+    )
 }
 
 fn mod_icon(cache: &std::path::Path, jar: &std::path::Path) -> slint::Image {
