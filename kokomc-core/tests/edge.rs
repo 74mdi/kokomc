@@ -43,7 +43,7 @@ fn names_with_shell_and_path_metachars_are_contained() {
         assert!(Instance::load(&i.dir).is_ok());
     }
     // Nothing may have escaped the instances root.
-    assert!(t.path().join("escape").exists() == false);
+    assert!(!t.path().join("escape").exists());
 }
 
 #[test]
