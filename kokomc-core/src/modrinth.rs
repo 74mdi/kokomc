@@ -9,7 +9,7 @@ use std::path::Path;
 
 pub const API: &str = "https://api.modrinth.com/v2";
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct Hit {
     pub project_id: String,
     pub slug: String,
@@ -234,6 +234,27 @@ impl Modrinth {
         mc: &str,
         installed: &BTreeSet<String>,
     ) -> Result<Vec<Planned>, CoreError> {
+        self.plan(project, Some(loader), mc, installed).await
+    }
+
+    /// Like plan_install, but for content that has no loader (resource packs,
+    /// shaders): no loader filter, so every build for the Minecraft version matches.
+    pub async fn plan_content(
+        &self,
+        project: &str,
+        mc: &str,
+        installed: &BTreeSet<String>,
+    ) -> Result<Vec<Planned>, CoreError> {
+        self.plan(project, None, mc, installed).await
+    }
+
+    async fn plan(
+        &self,
+        project: &str,
+        loader: Option<&str>,
+        mc: &str,
+        installed: &BTreeSet<String>,
+    ) -> Result<Vec<Planned>, CoreError> {
         let mut out: Vec<Planned> = Vec::new();
         let mut seen: BTreeSet<String> = installed.clone();
         let mut queue: Vec<(String, Option<String>, bool)> =
@@ -242,12 +263,13 @@ impl Modrinth {
             let version = match version_id {
                 Some(id) => self.version_by_id(&id).await?,
                 None => {
-                    let list = self.versions(&proj, Some(loader), Some(mc)).await?;
+                    let list = self.versions(&proj, loader, Some(mc)).await?;
                     // Newest release first, then beta, then alpha. Modrinth lists newest first.
                     pick_version(list).ok_or_else(|| {
-                        CoreError::NotFound(format!(
-                            "no {loader} build of {proj} for Minecraft {mc}"
-                        ))
+                        CoreError::NotFound(match loader {
+                            Some(l) => format!("no {l} build of {proj} for Minecraft {mc}"),
+                            None => format!("no build of {proj} for Minecraft {mc}"),
+                        })
                     })?
                 }
             };
