@@ -37,3 +37,22 @@ NOT TESTED list in qa/REPORT.md draft notes + last parent report. Old repo ~/kl 
   title bar), eye-check, report to parent one image per message; then the
   14:14Z "Test all the app" full GUI click-through (not yet acknowledged);
   measure webp binary delta; release 0.0.2; delete STATE.md.
+
+## 14:39Z screenshots sent + window-shrink investigated
+- Sent parent 4 shots: title bar, mods-tab jar icons, browser Modrinth icons,
+  modpacks tab (bug fix verified live). "Test all the app" acknowledged.
+- Modpack install TESTED end-to-end under Xvfb: Cobblemon pack downloaded and
+  imported as new instance (~30s), status line showed progress.
+- Window-shrink scare: after xdotool windowsize to 1024x700 the window later
+  reverted to 760x700/760x640 during downloads. Root cause: Xvfb has no WM,
+  winit keeps its own size record and re-asserts it after external XResizeWindow.
+  At the natural size (no xdotool resize) the window NEVER shrinks through the
+  same flows. Headless artifact, not an app bug. Not chasing.
+- instabox /tmp filled during Cobblemon test (2G tmpfs): cleaned koko-smoke,
+  appimage_extracted, asan, old gshots, both cobblemon test instances.
+  NOTE: pkill -f "release/kokomc" self-matches the remote bash -c wrapper and
+  kills the ssh session; use pkill -f "release/kokom[c]".
+- NEXT: finish GUI test pass (create instance flow, first-run wizard on fresh
+  data dir, play-button launch [Old school 1.8.9, small download], settings/
+  accounts/about pages, min/max/close buttons, toast), per-screen pass/fail
+  report, then release 0.0.2, delete STATE.md.
