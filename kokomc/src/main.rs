@@ -943,6 +943,7 @@ async fn run(cli: Cli) -> R<()> {
                     &settings,
                     &instance,
                     std::slice::from_ref(&project),
+                    "mod",
                 )
                 .await?
             }
