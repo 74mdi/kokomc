@@ -3,7 +3,7 @@
 use crate::download::{Downloader, Hash, Job};
 use crate::util::urlenc;
 use crate::CoreError;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
