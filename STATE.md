@@ -93,3 +93,21 @@ NOT TESTED list in qa/REPORT.md draft notes + last parent report. Old repo ~/kl 
   subtitle after create in one shot; continue GUI pass (play-button launch,
   remaining pages, min/max/close click test); then release 0.0.2; delete
   STATE.md. kb15 build (B=0) + kt15 (T=0) were for the crash fix commit.
+
+## 15:25Z play-button launch tested + exit-code bug fixed
+- Play launch TESTED end-to-end under Xvfb (Survival Fabric 1.21.1): activity
+  row "launch survival / running" with live progress bar; downloaded
+  client+libraries+fabric+~800MB assets; game process actually started
+  (fabric loader log) and died scanning my FAKE stub jei jar (corrupt zip
+  from seeding, removed; only real fabric-api+sodium remain).
+- REAL BUG FIXED: game exit code was printed but never propagated, so a
+  crashed game exited the CLI 0 and the GUI showed "finished", no crash
+  dialog. Now launch returns Err on non-zero game exit; activity row says
+  "crashed"; GUI crash_report dialog fires (GUI side already handled
+  ok=false). Pushed, building in kb17.
+- Minor: activity row detail text ("starting the game") stays after finish.
+- NEXT: when kb17 B=0, relaunch Survival -> expect mod scan to pass, game to
+  die on headless GL (environmental), launcher to show CRASHED + crash
+  dialog (verifies the fix end-to-end). Screenshot crash dialog. Then
+  remaining pages (accounts/java/bedrock/settings/about), min/max/close
+  click test, new-instance sheet via Ctrl+N + typing. Then release 0.0.2.
