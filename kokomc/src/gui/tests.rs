@@ -5,20 +5,19 @@ use super::*;
 use i_slint_backend_testing::{ElementHandle, ElementQuery};
 
 fn window() -> (tempfile::TempDir, AppWindow) {
-    i_slint_backend_testing::init_integration_test_with_mock_time();
+    static INIT: std::sync::Once = std::sync::Once::new();
+    INIT.call_once(i_slint_backend_testing::init_integration_test_with_mock_time);
     let dir = tempfile::tempdir().unwrap();
     let w = build(Layout::new(dir.path().join("data"))).unwrap();
     w.window().set_size(slint::PhysicalSize::new(1024, 700));
     (dir, w)
 }
 
-#[test]
 fn first_run_shows_for_empty_data_dir() {
     let (_d, w) = window();
     assert!(w.get_first_run());
 }
 
-#[test]
 fn flow_offline_account_then_instance_then_palette() {
     let (_d, w) = window();
     w.invoke_add_offline("Steve".into());
@@ -33,7 +32,6 @@ fn flow_offline_account_then_instance_then_palette() {
     assert_eq!(w.get_d_name(), "Survival");
 }
 
-#[test]
 fn settings_toggle_persists() {
     let (d, w) = window();
     w.invoke_setting_changed("reduce_motion".into(), true);
@@ -41,7 +39,6 @@ fn settings_toggle_persists() {
     assert!(s.reduce_motion);
 }
 
-#[test]
 fn every_page_renders_and_is_not_blank() {
     let (_d, w) = window();
     w.set_first_run(false);
@@ -77,7 +74,6 @@ fn image_bytes(b: &slint::SharedPixelBuffer<slint::Rgba8Pixel>) -> Vec<u8> {
     v
 }
 
-#[test]
 fn every_button_and_tab_has_a_label() {
     let (_d, w) = window();
     w.set_first_run(false);
@@ -96,11 +92,21 @@ fn every_button_and_tab_has_a_label() {
     }
 }
 
-#[test]
 fn nav_click_changes_page() {
     let (_d, w) = window();
     w.set_first_run(false);
     let h = ElementHandle::find_by_accessible_label(&w, "java").next().unwrap();
     h.invoke_accessible_default_action();
     assert_eq!(w.get_page(), 5);
+}
+
+// Slint's platform and components are bound to one thread, so every check runs from this one test.
+#[test]
+fn gui_suite() {
+    first_run_shows_for_empty_data_dir();
+    flow_offline_account_then_instance_then_palette();
+    settings_toggle_persists();
+    every_page_renders_and_is_not_blank();
+    every_button_and_tab_has_a_label();
+    nav_click_changes_page();
 }
