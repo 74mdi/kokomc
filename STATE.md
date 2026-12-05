@@ -56,3 +56,18 @@ NOT TESTED list in qa/REPORT.md draft notes + last parent report. Old repo ~/kl 
   data dir, play-button launch [Old school 1.8.9, small download], settings/
   accounts/about pages, min/max/close buttons, toast), per-screen pass/fail
   report, then release 0.0.2, delete STATE.md.
+
+## 14:42Z first-run + shrink verdict
+- First-run wizard page 1 renders on fresh data dir (tested); typing into
+  slint TextInput does NOT work under Xvfb/xdotool (XTEST keys not delivered;
+  click focus works, border shows). Typing = can't-test-here, headless quirk.
+- setup_done persistence TESTED: seeded settings.toml with setup_done=true at
+  data root (layout.settings_file() = <data>/settings.toml, NOT s/) -> wizard
+  skipped, empty-state guidance shows. Wizard appears without it. Fix works.
+- Cosmetic issues to fix: (1) at 760px min width the instances header clips
+  the "new instance" button; (2) browser status line overlaps "download
+  selected" on long messages at min width.
+- NEXT: fix those two cosmetic issues; continue GUI pass (create instance,
+  play-button launch on Old school 1.8.9, settings/accounts/about/java/
+  bedrock/activity pages, min/max/close click test, wizard page 2 skip click
+  needs typing workaround or accept as untestable); then release 0.0.2.
