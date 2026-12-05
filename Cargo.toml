@@ -17,6 +17,11 @@ unwrap_used = "deny"
 expect_used = "deny"
 panic = "deny"
 
+# Full debug info makes the GUI test binaries ~470 MB each and OOMs small linkers;
+# line tables keep backtraces readable at a fraction of the size.
+[profile.dev]
+debug = "line-tables-only"
+
 [profile.release]
 lto = "fat"
 codegen-units = 1
