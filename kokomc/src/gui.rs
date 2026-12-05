@@ -584,8 +584,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             let new_name = format!("{} copy", i.config.name);
             match i.duplicate(&layout.instances(), &new_name) {
                 Ok(n) => {
-                    let rows: Vec<InstanceRow> = instance_rows(&layout);
-                    w.set_instances(ModelRc::from(Rc::new(VecModel::from(rows))));
+                    set_instance_list(&w, &layout);
                     toast(&w, &format!("duplicated as {}", n.config.name));
                 }
                 Err(e) => toast(&w, &e.to_string()),
@@ -1185,9 +1184,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                         let root3 = root2.clone();
                         let _ = weak2.upgrade_in_event_loop(move |w| {
                             w.set_browse_status(msg.clone().into());
-                            let rows: Vec<InstanceRow> =
-                                instance_rows(&kokomc_core::layout::Layout::new(&root3));
-                            w.set_instances(ModelRc::from(Rc::new(VecModel::from(rows))));
+                            set_instance_list(&w, &kokomc_core::layout::Layout::new(&root3));
                         });
                     }
                 });
