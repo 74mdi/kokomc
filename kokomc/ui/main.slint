@@ -119,7 +119,7 @@ export component AppWindow inherits Window {
     in-out property <int> browse-kind: 0;
     in property <[BrowseRow]> browse-results: [];
     in property <string> browse-status: "";
-    in property <string> detail-title: "";
+    in-out property <string> detail-title: "";
     in property <[Row]> detail-lines: [];
     callback browse-search(string);
     callback browse-toggle(int);
