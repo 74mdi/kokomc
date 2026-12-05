@@ -453,7 +453,8 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
         w.set_home_sub(format!("{n} total, account: {acct}").into());
     }
     w.set_javas(ModelRc::from(Rc::new(VecModel::from(java_rows(&layout)))));
-    w.set_first_run(accts.row_count() == 0 && inst.row_count() == 0);
+    // setup_done sticks across launches: skipping the wizard is forever.
+    w.set_first_run(!settings.setup_done && accts.row_count() == 0 && inst.row_count() == 0);
     {
         let data = layout.root().to_path_buf();
         let info = match kokomc_core::bedrock::detect(&data) {
@@ -644,6 +645,18 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                         }
                     }
                 }
+            }
+        });
+    }
+    {
+        let weak = w.as_weak();
+        let layout = layout.clone();
+        w.on_first_run_done({
+            let layout = layout.clone();
+            move || {
+                let mut st = Settings::load(&layout.settings_file()).unwrap_or_default();
+                st.setup_done = true;
+                let _ = st.save(&layout.settings_file());
             }
         });
     }
