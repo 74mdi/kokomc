@@ -1,0 +1,46 @@
+# kokomc
+
+A small, fast Minecraft launcher with a Slint window and a full command line. Rewrite of Koko Launcher.
+
+Koko Launcher by 7amdi (https://7amdi.is-a.dev), inspired by Prism Launcher.
+
+**Status: v0.1.0 pre-release.** Only Linux x86_64 has been run on a real machine. Windows and macOS builds come from CI and are untested. Read [qa/REPORT.md](qa/REPORT.md) for what was and was not tested.
+
+## What it does
+
+- Offline accounts first, Microsoft sign-in optional.
+- Java editions: vanilla and Fabric, Quilt, Forge, NeoForge. Managed Java runtimes.
+- Mods and modpacks from Modrinth, `.mrpack` import and export, CurseForge with your own API key.
+- Worlds, backups, servers list, logs and a crash analyzer.
+- Bedrock on Linux through mcpelauncher. You import your own APK, kokomc never downloads the game.
+- Every GUI feature is also a command, and `--json` is available for scripting.
+
+The full list is in [docs/FEATURES.md](docs/FEATURES.md) and the code layout in [docs/LAYOUT.md](docs/LAYOUT.md).
+
+## Use
+
+    kokomc                      # open the window
+    kokomc --help               # every command
+    kokomc account add-offline Steve
+    kokomc create demo --mc 1.21.1 --loader fabric --loader-version 0.20.1
+    kokomc mods add demo sodium
+    kokomc launch demo
+
+## Build
+
+    cargo build --release -p kokomc              # software renderer (default)
+    cargo build --release -p kokomc --features gpu   # FemtoVG renderer
+
+On Linux you need the fontconfig and xkbcommon development packages.
+
+## Checks
+
+- `cargo test --workspace` runs the unit tests and the headless GUI test.
+- `tests/parity.sh` compares the launch plan with the old Koko Launcher.
+- `qa/sweep.sh` launches real games under Xvfb and Mesa. Results are in `qa/results/`.
+- `qa/measure.sh` measures startup, idle memory and binary size, see [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
+- `scripts/audit-files.sh` fails when a tracked file is not referenced.
+
+## Licence
+
+MIT for kokomc. Font and Slint terms are in [docs/LICENSING.md](docs/LICENSING.md); the font licence is `assets/OFL.txt`.
