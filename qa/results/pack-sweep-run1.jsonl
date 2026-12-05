@@ -1,0 +1,6 @@
+{"id":"pack-cobblemon-fabric","result":"fail","menu_reached":0,"alive_20s":1,"crashed":0,"secs":474,"shot":null}
+{"id":"pack-create_plus","result":"pass","menu_reached":1,"alive_20s":1,"crashed":0,"secs":310,"shot":"pack-create_plus.png"}
+{"id":"pack-fabulously-optimized","result":"fail","menu_reached":0,"alive_20s":1,"crashed":0,"secs":381,"shot":null}
+{"id":"pack-fps","result":"fail","menu_reached":0,"alive_20s":0,"crashed":0,"secs":8,"shot":null}
+{"id":"pack-vanilla-perfected","result":"fail","menu_reached":0,"alive_20s":1,"crashed":0,"secs":380,"shot":null}
+SWEEP-DONE
