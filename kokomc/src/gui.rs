@@ -136,9 +136,9 @@ fn detail(w: &AppWindow, layout: &Layout, id: &str) {
         ),
     ];
     w.set_d_overview(ModelRc::from(Rc::new(VecModel::from(overview))));
-    let mods: Vec<Row> = mod_list
+    let mods: Vec<ModRow> = mod_list
         .into_iter()
-        .map(|m| Row {
+        .map(|m| ModRow {
             a: if m.meta.name.is_empty() {
                 m.file_name.clone().into()
             } else {
@@ -146,6 +146,7 @@ fn detail(w: &AppWindow, layout: &Layout, id: &str) {
             },
             b: m.meta.version.clone().into(),
             c: if m.enabled { "on" } else { "off" }.into(),
+            file: m.file_name.clone().into(),
         })
         .collect();
     w.set_d_mods(ModelRc::from(Rc::new(VecModel::from(mods))));
@@ -600,6 +601,75 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                 Ok(_) => toast(&w, &format!("starting into world {world}")),
                 Err(e) => toast(&w, &e.to_string()),
             }
+        });
+    }
+    {
+        let weak = w.as_weak();
+        let layout = layout.clone();
+        let cur = cur_for_save.clone();
+        w.on_mod_toggled(move |file| {
+            let Some(w) = weak.upgrade() else { return };
+            let id = cur.borrow().clone();
+            let Ok(i) = Instance::load(&layout.instances().join(&id)) else { return };
+            let list = kokomc_core::mods::list(&i.mods_dir());
+            let Some(m) = list.iter().find(|m| m.file_name == file.as_str()) else {
+                return;
+            };
+            match kokomc_core::mods::set_enabled(m, !m.enabled) {
+                Ok(_) => {
+                    toast(&w, if m.enabled { "mod disabled" } else { "mod enabled" });
+                    detail(&w, &layout, &id);
+                }
+                Err(e) => toast(&w, &e.to_string()),
+            }
+        });
+    }
+    {
+        let weak = w.as_weak();
+        let layout = layout.clone();
+        let cur = cur_for_save.clone();
+        w.on_mods_update(move || {
+            let Some(w) = weak.upgrade() else { return };
+            let id = cur.borrow().clone();
+            if id.is_empty() {
+                return;
+            }
+            w.set_mods_status("checking...".into());
+            let exe = match std::env::current_exe() {
+                Ok(e) => e,
+                Err(e) => return toast(&w, &e.to_string()),
+            };
+            let weak2 = w.as_weak();
+            std::thread::spawn(move || {
+                let out = std::process::Command::new(exe)
+                    .arg("--data-dir")
+                    .arg(layout.root())
+                    .arg("mods")
+                    .arg("update")
+                    .arg(&id)
+                    .output();
+                let text = match out {
+                    Ok(o) => {
+                        let stdout = String::from_utf8_lossy(&o.stdout);
+                        let stderr = String::from_utf8_lossy(&o.stderr);
+                        let first = stdout
+                            .lines()
+                            .chain(stderr.lines())
+                            .take(2)
+                            .collect::<Vec<_>>()
+                            .join("; ");
+                        if first.is_empty() {
+                            "no answer".to_string()
+                        } else {
+                            first
+                        }
+                    }
+                    Err(e) => e.to_string(),
+                };
+                let _ = weak2.upgrade_in_event_loop(move |w| {
+                    w.set_mods_status(text.into());
+                });
+            });
         });
     }
     {
