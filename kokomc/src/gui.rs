@@ -1070,7 +1070,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                 } else { return };
                 let _ = weak2.upgrade_in_event_loop(move |w| match out {
                     Ok(o) if o.status.success() => toast(&w, "imported"),
-                    Ok(o) => toast(&w, &String::from_utf8_lossy(&o.stderr).lines().next().unwrap_or("import failed").to_string()),
+                    Ok(o) => toast(&w, String::from_utf8_lossy(&o.stderr).lines().next().unwrap_or("import failed")),
                     Err(e) => toast(&w, &e.to_string()),
                 });
             });
