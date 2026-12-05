@@ -121,7 +121,12 @@ fn detail(w: &AppWindow, layout: &Layout, id: &str) {
         ),
         kv("mods", mod_list.len().to_string()),
         kv("worlds", n_worlds.to_string()),
-        kv("played", played(i.config.play_time_secs)),
+        kv(
+            "played",
+            played(i.config.play_time_secs)
+                .trim_start_matches("played ")
+                .to_string(),
+        ),
     ];
     w.set_d_overview(ModelRc::from(Rc::new(VecModel::from(overview))));
     let mods: Vec<Row> = mod_list
