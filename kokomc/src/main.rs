@@ -2972,6 +2972,7 @@ async fn launch(
     let proc = kokomc_core::launch::spawn(&ready.command, &ready.env, tx)?;
     let mut log = String::new();
     let mut exit_code: Option<i32> = None;
+    let mut stopping = false;
     loop {
         tokio::select! {
             e = rx.recv() => match e {
@@ -2979,7 +2980,7 @@ async fn launch(
                 Some(Event::Exited { code }) => { eprintln!("game exited with {code:?}"); exit_code = code; break; }
                 None => break,
             },
-            _ = tokio::signal::ctrl_c() => { eprintln!("stopping the game"); proc.stop(std::time::Duration::from_secs(10)).await; }
+            _ = tokio::signal::ctrl_c() => { eprintln!("stopping the game"); stopping = true; proc.stop(std::time::Duration::from_secs(10)).await; }
         }
     }
     inst.record_played(started, kokomc_core::instance::now())?;
@@ -2987,10 +2988,14 @@ async fn launch(
         eprintln!("\n{}\n  {}", h.title, h.advice);
     }
     // A crashed game must fail the command too: the GUI reads this exit
-    // status to show the crash dialog instead of reporting "finished".
+    // status to show the crash dialog instead of reporting "finished". A
+    // signal death (OOM killer, kill -9) reports no code and is also a
+    // crash, unless the user asked to stop the game themselves.
     match exit_code {
-        Some(0) | None => Ok(()),
+        Some(0) => Ok(()),
+        None if stopping => Ok(()),
         Some(c) => Err(kokomc_core::CoreError::Invalid(format!("the game exited with code {c}")).into()),
+        None => Err(kokomc_core::CoreError::Invalid("the game was killed by a signal".to_string()).into()),
     }
 }
 
