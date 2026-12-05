@@ -80,7 +80,7 @@ jobs:
         with:
           name: kokomc-linux-x86_64
           path: dl
-      - name: Install flatpak tooling and runtime (per-user: sudo flatpak-builder cannot read the runner home)
+      - name: Install flatpak tooling and runtime per-user (sudo flatpak-builder cannot read the runner home)
         run: |
           sudo apt-get update && sudo apt-get install -y flatpak flatpak-builder
           flatpak remote-add --user --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
