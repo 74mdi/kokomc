@@ -1,41 +1,36 @@
-# STATE
+# kokomc rewrite state (2026-12-05, ~10:45 UTC)
 
-Run: CLEAN REWRITE + RELEASE: KOKOMC. Started 2026-12-04 22:36Z. OLD_REPO is read-only reference at ~/kl (never modify for this run).
-
-## Settings in effect
-- UI_TOOLKIT: UNDECIDED. Main prompt says iced; a later override says Slint. Waiting for the user to confirm. Toolkit-independent work only until then.
+UI toolkit: Slint 1.19.1 (user-chosen). Software renderer default; GPU optional behind --features gpu.
 
 ## Done
-- Phase A: old repo read (structure, CLI surface, modules, deps, tests, known issues). docs/FEATURES.md written (draft, test column filled from module test counts).
-- Phase B: docs/LAYOUT.md written (target crate and file list). Nothing copied yet.
+- Phases A (features), B (layout), C (all slices), most of D and E. See qa/REPORT.md.
+- Sweeps: vanilla 103/103, loaders 26/26, mods 27/27, modpacks 5/5 (qa/results/).
+- Perf: idle 20-21 MB RSS (old 24), startup ~100-190 ms (tie), binary 17.2 MB opt-z (old GUI 15.5 + CLI 8.3), clean build 15m52 (old 15m20).
+- ALL old-app features ported, including the 8 once proposed as drops (user 2026-12-05): LiteLoader
+  (create --loader liteloader), loadouts, local-server + Geyser, bedrock-official (UNTESTED, Windows
+  only), lockfile (kokomc.lock.json), sync-options, logs-share (opt-in), notify-test, Discord presence
+  (hand-written IPC, no crate). FEATURES.md says "Dropped: nothing".
+- New features beyond the old app: quick play (--world + GUI worlds play button), GUI crash dialog
+  with pattern analysis, mods tab enable/disable + check-updates, worlds backup + two-step delete,
+  screenshot gallery tab, overview editors (rename, memory, java path, notes) + duplicate button,
+  accounts remove, settings page (offline mode, jvm preset, launch behavior, memory, concurrency,
+  Discord), home filter + subtitle, new-instance sheet with loader tabs.
+- Validation: clippy --workspace --all-targets -D warnings PASS; 248 tests PASS (pre-GUI-gallery).
+- Infra: scripts/audit-files.sh, .github/workflows/ci.yml (unverified on GitHub), README, LICENSE (MIT),
+  docs/{FEATURES,LAYOUT,LICENSING}.md, line-tables-only debug profile.
 
-## Next
-1. Wait for toolkit confirmation.
-2. Phase C slices 1-4 (meta, download, java, launch) are toolkit-independent and may start once LAYOUT is accepted.
-3. Baseline numbers of the old app (release GUI on instabox) for docs/PERFORMANCE.md.
+## In flight / next
+1. instabox rebuild + clippy + tests on latest commits (mods/worlds/gallery/editors).
+2. Screenshots of new screens (mods, worlds, crash dialog, settings, accounts) + eye-check + report.
+3. Edge tests: offline, interrupted download, full disk, spaces/non-ASCII, read-only, self-update
+   rollback, every-CLI-command audit, keyboard traversal/reduce-motion/snapshot tests.
+4. main.rs split (~3.5k lines) into src/cli/*.rs.
+5. GPU renderer measure; docs/PERFORMANCE.md + BUILDING.md; final qa/REPORT.md.
+6. Delete this file before release; tag v0.1.0; verify CI on GitHub.
 
-## Failed / open
-- Nothing yet.
-
-## Progress log
-- 22:38Z slice 1 (meta) done: 14 tests. slice 2 (download) done: 31 tests total. Pushed to github.com/74mdi/kokomc main.
-- 22:43Z core now has: meta, download, java, java_manager, layout, instance (LiteLoader removed), settings, tune, wrappers, shortcut, launch/*, crashes, log4shell, accounts, auth, forge, install, launcher. 125 tests pass, clippy clean. Pushed.
-- Next: mods (modrinth, curseforge, mods, modupdate, bisect, optimize), packs (mrpack, prism, ftb, modpack), worlds, servers/nbt/serverlist, bedrock, update/uri, doctor/clean/export, platform (keyring+dirs), then CLI, then Slint GUI.
-- 22:46Z slice 1-11 core logic ported: all modules in docs/LAYOUT.md except `service` glue. 223 tests pass, clippy clean. Identity renamed: binary kokomc, env KOKOMC_*, kokomc:// links, repo 74mdi/kokomc, data dir "kokomc".
-- Known dup deps: digest 0.10 vs 0.11 (keyring and md-5 pull 0.10). Not removable without dropping keyring. Document in PERFORMANCE/BUILDING.
-- Still to port: Slice 12 CLI (per-group files, --json on all), Slice 13 Slint GUI. Then trim pass (core is 16.6k lines, goal smaller: merge crashes.rs into launch/crash.rs, jvm presets, drop dead code), Phase D, E, F.
-- Dropped so far in code: LiteLoader. Not copied: loadouts, localserver, geyser, lockfile, optsync, share, notify, bedrock_official, presence.
-- 22:53Z CLI ported as one file (kokomc/src/main.rs, 3.3k lines) with dropped commands removed; builds, smoke OK (account add-offline, accounts, doctor). TODO: split main.rs into src/cli/*.rs per group, add --json audit (every command), remove settings.notifications leftovers.
-- 22:55Z first parity run (1.20.1 vanilla, --print-command, real downloads, sandbox Java 17 temurin): old and new plans are IDENTICAL except brand (koko-launcher vs kokomc) and launcher version, which are expected. tests/parity.sh now normalises those two. Only 1 version done. Matrix still to run on instabox: 1.8.9, 1.12.2, 1.16.5, 1.21.1, 26.1.2, fabric 1.20.1, forge 1.20.1, neoforge 1.21.1.
-- NEXT: Slint GUI (kokomc/ui/*.slint, src/gui). Build GUI on instabox (2GB sandbox OOMs on link). Then trim pass, then Phase D sweep on instabox, E measure, F release.
-- 23:09Z GUI scaffold committed (tokens generator, KLogo animated from rectangles, components, screens: splash, instances, new-instance sheet, accounts, settings with update toggles, about with AboutSlint). NOT built/verified yet. Build box: instabox ~/kokomc (cloned, libfontconfig1-dev etc installed), log /tmp/kmc-build.log on instabox. The 2GB sandbox cannot build the GUI (needs fontconfig dev headers; RUST_FONTCONFIG_DLOPEN does not work with fontique).
-- Remaining screens: first-run wizard, instance page (overview/versions/mods/worlds/logs/settings), Java manager, Bedrock page, downloads panel, command palette, update dialog. Plus snapshot tests with Slint testing backend, renderer comparison (software vs femtovg) into docs/PERFORMANCE.md.
-- 23:31Z instabox /data filled up (20G) and killed the GUI build; freed 4.5G (old kl-target, qa-data, gradle, npm, docker images). Rebuild running, log instabox /tmp/kmc-dbg.log. Wake: check log for BUILD-DONE, fix Slint compile errors, screenshot under Xvfb.
-- 23:39Z GUI builds on instabox (E0453 fixed), screenshots via /tmp/gshot.sh. TODO: opaque splash, card/button padding, window fill, remaining screens.
-- 23:42Z user: work ~12h non stop (until ~11:40Z Dec 5), GUI polish first, hourly progress w/ screenshots. Done: sharp corners, button sizing, grid, about. Next: instance page, wizard, palette, java, bedrock, downloads, update dialog, headless tests.
-- 23:58Z instance page/java/palette/KInput done. TODO: input vcenter check, first-run, bedrock, downloads, update dialog, headless tests, wizard.
-- 00:12Z wizard, bedrock, activity, update dialog done+screenshotted. TODO: headless tests (slint testing backend), a11y KInput role on ti, reduce motion, replace overview placeholder, parity matrix, launch sweep.
-- 00:28Z headless gui tests pass (gui_suite, software test platform). TODO: reference snapshot diff, overview tab, kb traversal, parity matrix, launch sweep, perf.
-- 01:00Z parity matrix 8/8 OK (plan only). qa/sweep.sh written. instabox: cargo clean done (8G free), release build running -> /tmp/kmc-rel.log (BUILD-DONE marker). NEXT: when built, `cd ~/kokomc && setsid nohup qa/sweep.sh /data/home/rel-list.txt > /tmp/sweep.log 2>&1 &` on instabox (rel-list = 103 release versions), check first row by eye (first check how `launch` relays game log / marker), then fabric/forge/neoforge + mods/modpacks. Then perf measurement vs old release.
-- 01:13Z release binary built on instabox (18.6MB, 17m27s build: too slow, consider lto=thin). Full vanilla sweep started: instabox qa/sweep.sh /data/home/rel-list.txt /data/home/ksweep-out (results.jsonl, resumable; restart same cmd if dead; never pkill -f from ssh cmdline). Probe 1.21.1 pass (eye-checked).
-- 01:27Z sweep restarted with visual fallback (old versions log nothing; 1.0 was a FALSE FAIL, menu was fine). Control scripts on instabox: /tmp/stopsweep.sh /tmp/startsweep.sh (copies in workspace /tmp; recreate if lost). Next check: results.jsonl + eye-check shots via contact sheet.
+## Rules still in force
+- Old repo ~/kl is reference only, never modify. English only. Offline accounts first-class.
+- No Ely.by/authlib-injector/skin servers. Bedrock never downloads the game.
+- Honest labels: tested / unit-tested / compile-only / untested. "Dont ask do what the best."
+- Never relaunch the old master sweep. kokomc's own qa/sweep.sh is allowed.
+- Push via /tmp/pushkokomc.sh (vault token). instabox builds via ssh -p 2222 (see history).
