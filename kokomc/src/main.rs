@@ -1,6 +1,7 @@
 //! `kokomc`: command line and window.
 
 mod gui;
+mod markdown;
 mod presence;
 
 use clap::{CommandFactory, Parser, Subcommand};
@@ -721,6 +722,12 @@ enum ModsCmd {
         /// What to look for: mod (default), resourcepack, shader or modpack.
         #[arg(long, default_value = "mod")]
         kind: String,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Show one Modrinth project: the short description and the long readme body (markdown).
+    Info {
+        project: String,
         #[arg(long)]
         json: bool,
     },
@@ -2563,6 +2570,18 @@ async fn mods(layout: &Layout, settings: &Settings, cmd: ModsCmd) -> R<()> {
                         h.slug, h.title, h.downloads, h.description
                     );
                 }
+            }
+        }
+        ModsCmd::Info { project, json } => {
+            let m = kokomc_core::modrinth::Modrinth::new(downloader(settings)?);
+            let p = m.project(&project).await?;
+            if json {
+                println!("{}", serde_json::to_string(&p).map_err(|e| e.to_string())?);
+            } else {
+                println!("{} - {}", p.title, p.description);
+                println!("{} downloads, {} followers", p.downloads, p.followers);
+                println!();
+                println!("{}", p.body);
             }
         }
         ModsCmd::Add {
