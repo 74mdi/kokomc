@@ -101,7 +101,16 @@ component RowItem inherits Rectangle {
                 Rectangle {
                     horizontal-stretch: 1;
                     TouchArea {
-                        pressed => { root.win-drag(); }
+                        // No move_window in slint 1.19: drag by deltas and
+                        // let the Rust side move the window.
+                        pressed => { root.win-drag-x = self.mouse-x; root.win-drag-y = self.mouse-y; }
+                        moved => {
+                            if (self.pressed) {
+                                root.win-drag-by(self.mouse-x - root.win-drag-x, self.mouse-y - root.win-drag-y);
+                                root.win-drag-x = self.mouse-x;
+                                root.win-drag-y = self.mouse-y;
+                            }
+                        }
                         double-clicked => { root.win-maximize(); }
                     }
                 }
@@ -135,7 +144,9 @@ export component AppWindow inherits Window {
     callback win-minimize();
     callback win-maximize();
     callback win-close();
-    callback win-drag();
+    callback win-drag-by(float, float);
+    in-out property <float> win-drag-x;
+    in-out property <float> win-drag-y;
 
     in property <[InstanceRow]> instances;
     in property <[AccountRow]> accounts;
