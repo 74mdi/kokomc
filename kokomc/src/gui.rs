@@ -76,7 +76,47 @@ fn detail(w: &AppWindow, layout: &Layout, id: &str) {
         )
         .into(),
     );
-    let mods: Vec<Row> = kokomc_core::mods::list(&i.mods_dir())
+    let mod_list = kokomc_core::mods::list(&i.mods_dir());
+    let n_worlds = kokomc_core::worlds::list_worlds(&i).len();
+    let kv = |k: &str, v: String| Row {
+        a: k.into(),
+        b: v.into(),
+        c: SharedString::new(),
+    };
+    let mem = match (i.config.min_mem_mb, i.config.max_mem_mb) {
+        (Some(a), Some(b)) => format!("{a} to {b} MB"),
+        (None, Some(b)) => format!("up to {b} MB"),
+        _ => "automatic".to_string(),
+    };
+    let overview = vec![
+        kv("minecraft", i.config.mc_version.clone()),
+        kv(
+            "loader",
+            if i.config.loader.version.is_empty() {
+                i.config.loader.kind.label().to_string()
+            } else {
+                format!(
+                    "{} {}",
+                    i.config.loader.kind.label(),
+                    i.config.loader.version
+                )
+            },
+        ),
+        kv("memory", mem),
+        kv(
+            "java",
+            if i.config.java_path.is_empty() {
+                "automatic".to_string()
+            } else {
+                i.config.java_path.clone()
+            },
+        ),
+        kv("mods", mod_list.len().to_string()),
+        kv("worlds", n_worlds.to_string()),
+        kv("played", played(i.config.play_time_secs)),
+    ];
+    w.set_d_overview(ModelRc::from(Rc::new(VecModel::from(overview))));
+    let mods: Vec<Row> = mod_list
         .into_iter()
         .map(|m| Row {
             a: if m.meta.name.is_empty() {

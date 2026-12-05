@@ -200,6 +200,8 @@ export component KInput inherits Rectangle {
         font-family: Tokens.font;
         font-size: Tokens.t-base;
         single-line: true;
+        accessible-role: text-input;
+        accessible-label: root.placeholder-text != "" ? root.placeholder-text : "text field";
         selection-background-color: Tokens.accent;
         selection-foreground-color: Tokens.on-accent;
         edited => { root.edited(self.text); }
