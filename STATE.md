@@ -71,3 +71,25 @@ NOT TESTED list in qa/REPORT.md draft notes + last parent report. Old repo ~/kl 
   play-button launch on Old school 1.8.9, settings/accounts/about/java/
   bedrock/activity pages, min/max/close click test, wizard page 2 skip click
   needs typing workaround or accept as untestable); then release 0.0.2.
+
+## 15:15Z CREATE CRASH SOLVED
+- Root cause (two stacked): (1) release profile had panic="abort", making
+  create_guarded's catch_unwind dead code in every shipped build; (2)
+  create_instance built its own tokio runtime on the GUI thread even for
+  no-network creates, and tokio aborts when a runtime drops inside the app's
+  #[tokio::main] context. Reproduced via wizard create click-path: release
+  aborted (black window), debug survived with toast (guard works there).
+- Fix pushed: panic="abort" removed; runtime built only when network needed;
+  regression test vanilla_create_inside_tokio_context_does_not_panic.
+- VERIFIED on fresh release binary: wizard create click-path creates
+  "Minecraft 1.21.1 Vanilla", app stays alive, settings.toml written.
+  Release binary now 20.0MB (unwind tables).
+- Bonus in same shot: min-width header fixes verified at 760px. Found+fixed
+  stale "0 total" subtitle: set_instance_list helper now refreshes list+sub
+  together at all three mutation paths (create x2, duplicate, pack install).
+- Typing under Xvfb SOLVED: xdotool windowfocus (XSetInputFocus) makes
+  xdotool type land in slint TextInputs. Retracts earlier "can't type".
+- NEXT: instabox pull+clippy+test+build the subtitle commits; re-verify
+  subtitle after create in one shot; continue GUI pass (play-button launch,
+  remaining pages, min/max/close click test); then release 0.0.2; delete
+  STATE.md. kb15 build (B=0) + kt15 (T=0) were for the crash fix commit.
