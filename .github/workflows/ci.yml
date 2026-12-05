@@ -111,14 +111,14 @@ jobs:
         shell: bash
         run: |
           magick assets/icon-256.png -define icon:auto-resize=64,48,32,16 assets/icon.ico
-          magick -size 164x314 xc:'#111110' \( assets/icon-256.png -resize 96x96 \) -gravity center -geometry +0-40 -composite -fill '#8fb4e8' -pointsize 22 -gravity center -annotate +0+70 'kokomc' packaging/windows/welcome.bmp
+          magick -size 164x314 xc:'#111110' \( assets/icon-256.png -resize 96x96 \) -gravity center -geometry +0-40 -composite -fill '#8fb4e8' -pointsize 22 -gravity center -annotate +0+70 'kokomc' bmp3:packaging/windows/welcome.bmp
       - name: Build installer (packaging/windows/installer.nsi)
         shell: bash
         run: |
           choco install nsis -y --no-progress
           cp target/release/kokomc.exe kokomc.exe
           MSYS_NO_PATHCONV=1 "/c/Program Files (x86)/NSIS/makensis.exe" /DVERSION=$VERSION packaging/windows/installer.nsi
-          mkdir dist && mv kokomc-$VERSION-setup.exe dist/
+          mkdir dist && mv packaging/windows/kokomc-$VERSION-setup.exe dist/
           cd dist && sha256sum * > SHA256SUMS-windows-installer.txt
       - uses: actions/upload-artifact@v4
         with:
