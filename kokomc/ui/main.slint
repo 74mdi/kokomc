@@ -417,7 +417,7 @@ export component AppWindow inherits Window {
                     }
                     Toggle { text: "check for kokomc updates"; checked <=> root.check-updates; toggled(v) => { root.setting-changed("check_launcher_updates", v); } }
                     Toggle { text: "install updates automatically"; checked <=> root.auto-update; toggled(v) => { root.setting-changed("auto_update_koko", v); } }
-                    Label { text: "new instances"; padding-top: Tokens.s2; }
+                    Rectangle { height: Tokens.s2; } Label { text: "new instances"; }
                     HorizontalLayout {
                         spacing: Tokens.s3;
                         Label { text: "memory MB"; vertical-alignment: center; }
