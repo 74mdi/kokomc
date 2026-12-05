@@ -104,6 +104,11 @@ export component AppWindow inherits Window {
     in property <string> d-info;
     in property <string> d-log;
     in property <[Row]> d-overview;
+    in-out property <string> d-edit-name;
+    in-out property <string> d-edit-mem;
+    in property <string> home-sub;
+    callback save-detail(string, string);
+    callback filter-changed(string);
     in property <[Row]> d-mods;
     in property <[Row]> d-worlds;
     in property <[Row]> javas;
@@ -196,8 +201,11 @@ export component AppWindow inherits Window {
                     padding: Tokens.s5;
                     spacing: Tokens.s4;
                     HorizontalLayout {
-                        Heading { text: "instances"; }
+                        spacing: Tokens.s3;
+                        Heading { text: "instances"; vertical-alignment: center; }
+                        Label { text: root.home-sub; vertical-alignment: center; }
                         Rectangle { horizontal-stretch: 1; }
+                        KInput { width: 180px; placeholder-text: "filter"; edited(t) => { root.filter-changed(t); } }
                         KButton { text: "new instance"; primary: true; clicked => { root.new-open = true; } }
                     }
                     if root.instances.length == 0: Body {
@@ -218,6 +226,8 @@ export component AppWindow inherits Window {
                             open => { root.open-instance(r.id); root.tab = 0; root.page = 4; }
                         }
                     }
+                    Rectangle { vertical-stretch: 1; }
+                    Label { text: "Ctrl+K command palette    Ctrl+N new instance    Ctrl+1..5 pages"; color: Tokens.ink3; }
                 }
             }
             // instance page
@@ -243,7 +253,7 @@ export component AppWindow inherits Window {
                         Rectangle { horizontal-stretch: 1; }
                     }
                     Rectangle { height: 1px; background: Tokens.line; }
-                    if root.tab == 0: VerticalLayout { alignment: start; for o in root.d-overview: Rectangle { height: 28px; HorizontalLayout { padding-left: Tokens.s2; spacing: Tokens.s3; Text { text: o.a; color: Tokens.ink3; font-family: Tokens.font; font-size: Tokens.t-sm; vertical-alignment: center; width: 110px; } Text { text: o.b; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-base; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; } } Rectangle { y: parent.height - 1px; height: 1px; background: Tokens.line; } } Label { text: "Edit versions, loaders and memory with: kokomc instance --help"; } }
+                    if root.tab == 0: VerticalLayout { alignment: start; for o in root.d-overview: Rectangle { height: 28px; HorizontalLayout { padding-left: Tokens.s2; spacing: Tokens.s3; Text { text: o.a; color: Tokens.ink3; font-family: Tokens.font; font-size: Tokens.t-sm; vertical-alignment: center; width: 110px; } Text { text: o.b; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-base; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; } } Rectangle { y: parent.height - 1px; height: 1px; background: Tokens.line; } } Rectangle { height: Tokens.s3; } Label { text: "rename and memory"; } HorizontalLayout { spacing: Tokens.s2; ed-name := KInput { text <=> root.d-edit-name; placeholder-text: "name"; accepted => { root.save-detail(root.d-edit-name, root.d-edit-mem); } } ed-mem := KInput { text <=> root.d-edit-mem; placeholder-text: "max memory MB"; width: 150px; accepted => { root.save-detail(root.d-edit-name, root.d-edit-mem); } } KButton { text: "save"; enabled: root.d-edit-name != ""; clicked => { root.save-detail(root.d-edit-name, root.d-edit-mem); } } } Label { text: "versions and loaders: kokomc instance --help"; } }
                     if root.tab == 1: Flickable { vertical-stretch: 1; VerticalLayout { alignment: start; for m in root.d-mods: RowItem { data: m; } if root.d-mods.length == 0: Label { text: "no mods"; } } }
                     if root.tab == 2: Flickable { vertical-stretch: 1; VerticalLayout { alignment: start; for m in root.d-worlds: RowItem { data: m; } if root.d-worlds.length == 0: Label { text: "no worlds yet"; } } }
                     if root.tab == 3: Flickable { vertical-stretch: 1; Text { text: root.d-log == "" ? "no log yet" : root.d-log; color: Tokens.ink2; font-family: Tokens.font; font-size: Tokens.t-sm; wrap: no-wrap; } }
