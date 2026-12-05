@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://7amdi.is-a.dev/kokomc/sitemap.xml
