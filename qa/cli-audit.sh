@@ -28,15 +28,15 @@ run() { # run <label> <args...>
 # seed: one offline account, one vanilla instance (config only, no download)
 "$B" account add-offline Auditor >/dev/null 2>&1
 "$B" create "Audit Box" --mc 1.21.1 >/dev/null 2>&1
-INST=$("$B" list --plain 2>/dev/null | head -1 | awk '{print $1}')
+INST=$("$B" list 2>/dev/null | awk 'NF{print $1; exit}')
 [ -z "$INST" ] && INST=audit-box
 
 run "credits" credits
 run "doctor" doctor
 run "list" list
-run "list --plain" list --plain
+
 run "versions" versions
-run "versions --mc 1.21.1" versions --mc 1.21.1
+run "versions --snapshots" versions --snapshots
 run "create (dup id)" create "Audit Box" --mc 1.21.1
 run "create (bad mc)" create "Nope" --mc 9.9.9
 run "login --help only" login --help
@@ -45,10 +45,10 @@ run "bedrock-games" bedrock-games
 run "bedrock-use (no inst)" bedrock-use nope build
 run "bedrock-remove (none)" bedrock-remove nope
 run "bedrock-update --help" bedrock-update --help
-run "skin (offline acct)" skin
+run "skin show (offline acct)" skin show
 run "optimize (no inst)" optimize nope
-run "optimize-list" optimize-list
-run "bedrock-options list" bedrock-options list nope
+run "optimize-list fabric" optimize-list fabric
+run "bedrock-options --known" bedrock-options --known
 run "jvm-preset list" jvm-preset list
 run "jvm-preset apply (no inst)" jvm-preset apply nope performance
 run "java-runtime list" java-runtime list
@@ -65,13 +65,13 @@ run "instance delete" instance delete "Audit Copy 2"
 run "instance shortcut" instance shortcut "$INST"
 run "account list" account list
 run "account add-offline (dup)" account add-offline Auditor
-run "account switch" account switch Auditor
+run "account use" account use Auditor
 run "account rename" account rename Auditor Auditor2
-run "account switch back" account switch Auditor2
+run "account use back" account use Auditor2
 run "account remove (active)" account remove Auditor2
 run "launch (missing inst)" launch nope
 run "java" java
-run "launch-options show" launch-options show "$INST"
+run "launch-options" launch-options "$INST"
 run "update (check only)" update
 run "completions bash" completions bash
 run "completions zsh" completions zsh
@@ -82,15 +82,15 @@ run "local-server list" local-server list
 run "logs-share (no file)" logs-share nope
 run "notify-test" notify-test
 run "bedrock-official" bedrock-official
-run "lock pin" lock pin "$INST"
-run "lock check" lock check "$INST"
+run "lock pin" lock "$INST"
+run "lock verify" lock "$INST" --verify
 run "sync-options (missing)" sync-options nope nope2
 run "ping (bad host)" ping nonexistent.invalid
 run "worlds" worlds "$INST"
 run "worlds (missing)" worlds nope
-run "server-list list" server-list "$INST" list
+run "server-list list" server-list "$INST"
 run "server-list add" server-list "$INST" add test.local "Test"
-run "server-list list 2" server-list "$INST" list
+run "server-list list 2" server-list "$INST"
 run "server-list remove" server-list "$INST" remove Test
 run "backup-list" backup-list "$INST"
 run "backup (no worlds)" backup "$INST" "NoWorld"
@@ -107,7 +107,7 @@ run "clean" clean
 run "activity" activity
 run "uri (bogus)" uri "koko://bogus"
 run "import (missing)" import /nonexistent
-run "pack-update (no inst)" pack-update nope
+run "pack-update (no pack)" pack-update "$INST" nopack
 run "pack-rollback --list" pack-rollback --list "$INST"
 run "setup" setup
 run "export (vanilla)" export "$INST" /tmp/audit-export.mrpack
