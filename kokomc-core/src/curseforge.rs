@@ -24,7 +24,10 @@ pub fn loader_type(kind: LoaderKind) -> Option<u32> {
         LoaderKind::Fabric => Some(4),
         LoaderKind::Quilt => Some(5),
         LoaderKind::Neoforge => Some(6),
-        LoaderKind::Vanilla | LoaderKind::LegacyFabric | LoaderKind::Babric | LoaderKind::LiteLoader => None,
+        LoaderKind::Vanilla
+        | LoaderKind::LegacyFabric
+        | LoaderKind::Babric
+        | LoaderKind::LiteLoader => None,
     }
 }
 

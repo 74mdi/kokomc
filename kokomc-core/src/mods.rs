@@ -352,8 +352,14 @@ mod tests {
     fn falls_back_to_pack_png() {
         let d = tempfile::tempdir().unwrap();
         jar(&d.path().join("p.zip"), &[("pack.png", "PACK_ICON")]);
-        assert_eq!(read_icon(&d.path().join("p.zip")), Some(b"PACK_ICON".to_vec()));
-        jar(&d.path().join("n.jar"), &[("fabric.mod.json", r#"{"schemaVersion":1,"id":"x"}"#)]);
+        assert_eq!(
+            read_icon(&d.path().join("p.zip")),
+            Some(b"PACK_ICON".to_vec())
+        );
+        jar(
+            &d.path().join("n.jar"),
+            &[("fabric.mod.json", r#"{"schemaVersion":1,"id":"x"}"#)],
+        );
         assert_eq!(read_icon(&d.path().join("n.jar")), None);
     }
 

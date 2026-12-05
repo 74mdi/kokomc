@@ -732,9 +732,7 @@ enum ModsCmd {
         json: bool,
     },
     /// Install a Modrinth modpack as a NEW instance (downloads the .mrpack and imports it).
-    PackInstall {
-        project: String,
-    },
+    PackInstall { project: String },
     /// Install one or more Modrinth projects and the libraries they need. Required dependencies come from each version's declared metadata.
     Add {
         instance: String,
@@ -1665,7 +1663,18 @@ async fn run(cli: Cli) -> R<()> {
             world,
             print_command,
             json,
-        } => launch(&layout, &settings, &name, server, world, print_command, json).await?,
+        } => {
+            launch(
+                &layout,
+                &settings,
+                &name,
+                server,
+                world,
+                print_command,
+                json,
+            )
+            .await?
+        }
         Cmd::LaunchOptions {
             instance,
             tools,
@@ -2557,11 +2566,17 @@ async fn mods(layout: &Layout, settings: &Settings, cmd: ModsCmd) -> R<()> {
             json,
         } => {
             if !["mod", "resourcepack", "shader", "modpack"].contains(&kind.as_str()) {
-                return Err(format!("unknown kind {kind}: mod, resourcepack, shader or modpack").into());
+                return Err(
+                    format!("unknown kind {kind}: mod, resourcepack, shader or modpack").into(),
+                );
             }
             let m = kokomc_core::modrinth::Modrinth::new(downloader(settings)?);
             // Only mods filter by loader; other content has no loader builds.
-            let lf = if kind == "mod" { loader.as_deref() } else { None };
+            let lf = if kind == "mod" {
+                loader.as_deref()
+            } else {
+                None
+            };
             let r = m.search(&query, &kind, lf, mc.as_deref(), 0, 10).await?;
             if json {
                 println!(
@@ -2882,7 +2897,8 @@ async fn launch(
             eprintln!("downloaded {}/{} files", p.files_done, p.files_total);
         }
     });
-    let ready = launcher::prepare(layout, &installer, &inst, account, server, world, Some(cb)).await?;
+    let ready =
+        launcher::prepare(layout, &installer, &inst, account, server, world, Some(cb)).await?;
     eprintln!(
         "Java {} at {}",
         ready.java.version,
@@ -3659,8 +3675,9 @@ async fn local_server(layout: &Layout, settings: &Settings, cmd: LocalServerCmd)
                 ("geyser", "spigot", "Geyser-Spigot.jar"),
                 ("floodgate", "spigot", "floodgate-spigot.jar"),
             ] {
-                let jar = kokomc_core::geyser::resolve(&d, kokomc_core::geyser::API, project, platform)
-                    .await?;
+                let jar =
+                    kokomc_core::geyser::resolve(&d, kokomc_core::geyser::API, project, platform)
+                        .await?;
                 let mut job = kokomc_core::download::Job::new(&jar.url, plugins.join(file));
                 if let Some(h) = &jar.sha256 {
                     job.hash = Some(kokomc_core::download::Hash::Sha256(h.clone()));

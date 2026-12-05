@@ -125,13 +125,40 @@ mod tests {
     #[test]
     fn headings_bullets_code() {
         let ls = to_lines("# Title\n\n- **one** thing\n- [two](https://x)\n\n```\ncode `line`\n```\n\nplain **bold** and `code`");
-        assert_eq!(ls[0], MdLine { kind: LineKind::Heading, text: "Title".into() });
-        assert_eq!(ls[1], MdLine { kind: LineKind::Bullet, text: "one thing".into() });
-        assert_eq!(ls[2], MdLine { kind: LineKind::Bullet, text: "two".into() });
-        assert_eq!(ls[3], MdLine { kind: LineKind::Code, text: "code `line`".into() });
+        assert_eq!(
+            ls[0],
+            MdLine {
+                kind: LineKind::Heading,
+                text: "Title".into()
+            }
+        );
+        assert_eq!(
+            ls[1],
+            MdLine {
+                kind: LineKind::Bullet,
+                text: "one thing".into()
+            }
+        );
+        assert_eq!(
+            ls[2],
+            MdLine {
+                kind: LineKind::Bullet,
+                text: "two".into()
+            }
+        );
+        assert_eq!(
+            ls[3],
+            MdLine {
+                kind: LineKind::Code,
+                text: "code `line`".into()
+            }
+        );
         assert_eq!(
             ls[4],
-            MdLine { kind: LineKind::Plain, text: "plain bold and code".into() }
+            MdLine {
+                kind: LineKind::Plain,
+                text: "plain bold and code".into()
+            }
         );
     }
 

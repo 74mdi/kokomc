@@ -1,8 +1,8 @@
 //! LiteLoader (Minecraft 1.5.2 to 1.12.2): a tweaker on top of the old launchwrapper.
 //! Versions come from dl.liteloader.com; the jar comes from the project's snapshot maven.
 
-use crate::CoreError;
 use crate::meta::VersionJson;
+use crate::CoreError;
 
 pub const VERSIONS_URL: &str = "https://dl.liteloader.com/versions/versions.json";
 const SNAPSHOT_REPO: &str = "https://repo.mumfrey.com/content/repositories/snapshots";
