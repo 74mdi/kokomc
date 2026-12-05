@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Print the share of sampled pixels that look like the red Mojang loading screen.
+"""Print the share of sampled pixels that are the grey of Minecraft menu buttons (menu present when >= 0.01).
+A loading screen, a fade-in or a bare panorama scores about 0.
 Pure standard library PNG reader (8-bit RGB/RGBA, as scrot writes). Used by qa/sweep.sh so a
 loading screen is never counted as a reached main menu."""
 import struct, sys, zlib
@@ -22,8 +23,8 @@ for y in range(h):
             pa, pb, pc = abs(b - c), abs(a - c), abs(a + b - 2 * c)
             row[i] = (row[i] + (a if pa <= pb and pa <= pc else b if pb <= pc else c)) & 255
     prev = row
-    if y % 16 == 0:
-        for x in range(0, w, 16):
+    if y % 8 == 0:
+        for x in range(0, w, 8):
             r, g, bl = row[x * bpp:x * bpp + 3]; tot += 1
-            if r > 200 and g < 90 and bl < 100: red += 1
-print("%.2f" % (red / tot))
+            if abs(int(r) - int(g)) < 6 and abs(int(g) - int(bl)) < 6 and 105 <= r <= 135: red += 1
+print("%.4f" % (red / tot)); sys.exit(0 if red / tot >= 0.01 else 1)
