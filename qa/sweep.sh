@@ -1,6 +1,6 @@
 #!/bin/bash
 # Real launch sweep for kokomc under Xvfb + Mesa software GL.
-# usage: qa/sweep.sh LIST [OUT]   LIST lines: "VERSION" or "VERSION LOADER LOADER_VERSION"
+# usage: qa/sweep.sh LIST [OUT]   LIST lines: "VERSION" or "VERSION LOADER LOADER_VERSION [MODRINTH_SLUG]"
 # A pass means: the game reached its main menu (log marker), stayed alive 20 more seconds,
 # and left no crash report. Every row also keeps a screenshot so a human can eye-check it.
 # Resumable: rows already in OUT/results.jsonl are skipped.
@@ -14,12 +14,13 @@ pgrep -f "Xvfb :95" >/dev/null || { Xvfb :95 -screen 0 1024x768x24 >/dev/null 2>
 export KOKOMC_DATA_DIR=$DATA
 $BIN account add-offline Steve >/dev/null 2>&1
 MARK='Created:|Sound engine|Backend library|OpenAL initialized|Loading Minecraft|Reloading ResourceManager|atlas'
-while read -r V LD LV; do
+while read -r V LD LV MOD; do
   [ -z "$V" ] && continue
-  ID="${LD:-vanilla}-$V"
+  ID="${LD:-vanilla}-$V${MOD:+-$MOD}"
   grep -q "\"id\":\"$ID\"" "$OUT/results.jsonl" 2>/dev/null && continue
   rm -rf "$DATA/instances" "$DATA/crash-seen"; T0=$SECONDS
   if [ -z "$LD" ]; then $BIN create s --mc "$V" >/dev/null 2>&1; else $BIN create s --mc "$V" --loader "$LD" --loader-version "$LV" >/dev/null 2>&1; fi
+  [ -n "$MOD" ] && { $BIN mods add s "$MOD" > "$OUT/$ID.mods.txt" 2>&1 || echo "mod install failed" >> "$OUT/$ID.mods.txt"; }
   mkdir -p "$DATA/instances/s/minecraft"; echo "onboardAccessibility:false" > "$DATA/instances/s/minecraft/options.txt"   # skip the narrator welcome overlay
   L="$OUT/$ID.log"; : > "$L"
   setsid $BIN launch s > "$L" 2>&1 & LP=$!
