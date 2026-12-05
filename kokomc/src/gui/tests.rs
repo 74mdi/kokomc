@@ -32,9 +32,9 @@ fn advance(ms: u64) {
     slint::platform::update_timers_and_animations();
 }
 
-fn render() -> slint::SharedPixelBuffer<slint::Rgba8Pixel> {
+fn render() -> slint::SharedPixelBuffer<slint::Rgb8Pixel> {
     let win = WIN.with(|w| w.clone());
-    let mut buf = slint::SharedPixelBuffer::<slint::Rgba8Pixel>::new(1024, 700);
+    let mut buf = slint::SharedPixelBuffer::<slint::Rgb8Pixel>::new(1024, 700);
     win.draw_if_needed(|r| {
         r.render(buf.make_mut_slice(), 1024);
     });
@@ -102,7 +102,7 @@ fn every_page_renders_and_is_not_blank() {
     }
 }
 
-fn image_bytes(b: &slint::SharedPixelBuffer<slint::Rgba8Pixel>) -> Vec<u8> {
+fn image_bytes(b: &slint::SharedPixelBuffer<slint::Rgb8Pixel>) -> Vec<u8> {
     let mut v = format!("P6\n{} {}\n255\n", b.width(), b.height()).into_bytes();
     for p in b.as_slice() {
         v.extend_from_slice(&[p.r, p.g, p.b]);
