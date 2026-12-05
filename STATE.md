@@ -1,4 +1,4 @@
-# KOKOMC state — 2026-12-05 12:01Z
+# KOKOMC state — 2026-12-05 12:05Z
 
 NOW: verifying REAL per-item icons (user ask 11:41Z: each mod's own icon from Modrinth / installed jar, cached on disk, plain fallback).
 - Implemented + pushed (commits through "fmt"): mods.rs read_icon pack.png fallback (+test); gui.rs mod_icon/cache_project_icons/cached_image; Row/ModRow/BrowseRow gained icon: image; slint rows show real icon when width>0 else generic glyph; browse worker downloads icon_url -> <data>/cache/icons/mr-<project_id>.<ext>.
@@ -6,7 +6,9 @@ NOW: verifying REAL per-item icons (user ask 11:41Z: each mod's own icon from Mo
 - PENDING: release build running on instabox (log /tmp/kb9.log). When B=0: run /tmp/gshot13.sh (Xvfb :97, release binary, seeds /tmp/gdata) -> check /tmp/gshots13/1-modstab.png for "get mods" button coords (~260,150), then click it, type "sodium" in search field, wait ~4s for icon downloads, scrot the browser; ALSO make the mods tab show a real jar icon: seed /tmp/gdata/instances/*/minecraft/mods with a REAL fabric jar that has an embedded icon (download fabric-api jar via CLI mods add) instead of the fake text jars.
 - Eye-check screenshots, send ONE image to parent with tested/not-tested, then remove STATE.md content down to remaining release items.
 
-REMAINING BEFORE v0.1.0: (1) icons screenshot report; (2) main.rs split; (3) GPU measure; (4) docs/PERFORMANCE.md + BUILDING.md; (5) finalize qa/REPORT.md; (6) delete STATE.md; (7) tag v0.1.0 pre-release with checksums; (8) verify GitHub CI.
+DONE SINCE: docs/PERFORMANCE.md + docs/BUILDING.md written; qa/REPORT.md updated to current truth (247+7 tests, 83/83 CLI audit row, new feature rows, known issues, top-10 next steps filled). INSTABOX IN COOLDOWN UNTIL 14:11:58Z — release build was killed mid-compile; one-shot wake at 14:13Z resumes. Recurring wake updated: hold quietly before 14:12Z unless local-only work remains.
+
+REMAINING BEFORE v0.1.0: (1) icons screenshot report (after 14:12Z); (2) main.rs split (compile-check on instabox); (3) GPU measure (needs real GPU — document as unmeasured); (4) delete STATE.md; (5) tag v0.1.0 pre-release with checksums; (6) verify GitHub CI.
 
 INSTABOX: ssh -p 2222 ibssh_rtf7tna2miqlmlcugcihbaid4m@ssh.instabox.sh, repo /data/home/kokomc (git pull before builds). Shared box, load high — use nohup + poll logs, never foreground long cargo. cargo fmt ONLY on instabox: after fmt, scp /tmp/fmt.patch back, git apply locally, commit, push, then instabox checkout+pull. Never run concurrent cargo (file lock stalls); pgrep -af cargo before starting one.
 
