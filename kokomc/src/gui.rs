@@ -999,9 +999,26 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                 .arg(layout.root())
                 .arg("launch")
                 .arg(id.as_str())
+                .stdout(std::process::Stdio::null())
+                .stderr(std::process::Stdio::piped())
                 .spawn();
             match child {
                 Ok(mut c) => {
+                    // Stream the CLI's download progress into the activity row.
+                    let (ptx, prx) = std::sync::mpsc::channel::<String>();
+                    if let Some(err) = c.stderr.take() {
+                        std::thread::spawn(move || {
+                            use std::io::BufRead;
+                            for line in std::io::BufReader::new(err).lines() {
+                                let Ok(line) = line else { break };
+                                if line.starts_with("downloaded ") {
+                                    let _ = ptx.send(line);
+                                } else if line.starts_with("Java ") {
+                                    let _ = ptx.send("starting the game".to_string());
+                                }
+                            }
+                        });
+                    }
                     w.set_running_id(id.clone());
                     let model = w.get_activity();
                     if let Some(m) = model.as_any().downcast_ref::<VecModel<Row>>() {
@@ -1032,6 +1049,28 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                         slint::TimerMode::Repeated,
                         std::time::Duration::from_millis(500),
                         move || {
+                            // Drain progress lines into the launch row's detail column.
+                            let mut progressed = false;
+                            while let Ok(p) = prx.try_recv() {
+                                progressed = true;
+                                if let Some(w) = weak.upgrade() {
+                                    if let Some(m) =
+                                        w.get_activity().as_any().downcast_ref::<VecModel<Row>>()
+                                    {
+                                        let want = format!("launch {id2}");
+                                        for i in 0..m.row_count() {
+                                            if let Some(mut r) = m.row_data(i) {
+                                                if r.a == want {
+                                                    r.c = p.clone().into();
+                                                    m.set_row_data(i, r);
+                                                    break;
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            let _ = progressed;
                             if let Ok(ok) = rx.try_recv() {
                                 if let Some(w) = weak.upgrade() {
                                     w.set_running_id(SharedString::new());
