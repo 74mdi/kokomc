@@ -868,6 +868,25 @@ async fn main() {
         if msg.contains("Broken pipe") {
             std::process::exit(0);
         }
+        // A GUI panic has no console to print to, so it must land in a file
+        // the user can find and send back.
+        let dir = std::env::var("KOKOMC_DATA_DIR")
+            .map(std::path::PathBuf::from)
+            .unwrap_or_else(|_| kokomc_core::platform::data_dir())
+            .join("logs");
+        let _ = std::fs::create_dir_all(&dir);
+        let when = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_secs())
+            .unwrap_or(0);
+        if let Ok(mut f) = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(dir.join("panics.log"))
+        {
+            use std::io::Write;
+            let _ = writeln!(f, "[{when}] {msg}");
+        }
         default_hook(info);
     }));
     if std::env::args().nth(1).as_deref() == Some("--credits") {

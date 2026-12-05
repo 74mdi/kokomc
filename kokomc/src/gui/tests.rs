@@ -146,6 +146,15 @@ fn nav_click_changes_page() {
     assert_eq!(w.get_page(), 5);
 }
 
+// Regression: a unicode-only instance name goes through slug's "instance"
+// fallback and must create cleanly, never panic (user-reported create crash).
+fn unicode_instance_name_creates_cleanly() {
+    let (_d, w) = window();
+    w.invoke_add_offline("Steve".into());
+    w.invoke_create_instance("نمط حياة".into(), "1.21.1".into(), "vanilla".into());
+    assert_eq!(w.get_instances().row_count(), 1);
+}
+
 // Slint's platform and components are bound to one thread, so every check runs from this one test.
 #[test]
 fn gui_suite() {
@@ -155,4 +164,5 @@ fn gui_suite() {
     every_page_renders_and_is_not_blank();
     every_button_and_tab_has_a_label();
     nav_click_changes_page();
+    unicode_instance_name_creates_cleanly();
 }
