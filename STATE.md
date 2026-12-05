@@ -130,3 +130,10 @@ NOT TESTED list in qa/REPORT.md draft notes + last parent report. Old repo ~/kl 
 - Logs-tab blank: CLI reads the same log fine (kokomc logs survival) — pure Slint rendering. Take 1 (Label width: parent.width in Flickable) still blank. Take 2 (16:26Z push): VerticalLayout inside Flickable, exactly matching working tabs 1/2/4. Building in kb23 chain (clippy C=0 done; tests compiling at handoff).
 - 0.0.2 PREPPED locally: RELEASE_NOTES.md rewritten for 0.0.2 (uncommitted). Still to do: bump Cargo.toml workspace version 0.0.1 -> 0.0.2 and ci.yml env VERSION -> 0.0.2, commit, verify logs tab visually on kb23 binary (script /tmp/gshot44.sh, shot /tmp/gshots15/67-*), then git tag 0.0.2 + push tag (manual token command), watch CI, update wake prompt to post-release phase, delete STATE.md.
 - CI releases via tag push: softprops/action-gh-release, prerelease: true, body from RELEASE_NOTES.md.
+
+## 16:49Z — logs tab VERIFIED fixed; 0.0.2 staged, tag push remaining
+- Logs tab renders the real game log now (VerticalLayout-in-Flickable pattern; shot /tmp/gshots15/66-logs-fixed_000.png, local /tmp/67-logs-vl.png, sent to parent). GUI pass 100% done, all findings fixed+verified.
+- Windows no-console code compiles for msvc target (standalone rustc probe; full workspace check impossible here due to aws-lc-sys needing MSVC - CI windows runner covers it).
+- Clippy C=0, tests T=0, release kb23 B=0 (all at 16:47Z).
+- PUSHED: version bump 0.0.2 (Cargo.toml + ci.yml VERSION) + RELEASE_NOTES.md rewritten for 0.0.2.
+- REMAINING (next run): git tag 0.0.2 && push tag via the manual token command; watch CI (build/linux-packages/flatpak/windows-installer/release jobs); verify release assets + report link; update wake prompt to post-release phase; delete STATE.md.
