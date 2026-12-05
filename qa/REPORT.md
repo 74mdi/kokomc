@@ -6,7 +6,7 @@ Written by the agent that built kokomc, not by a person. Everything here was run
 
 | | Koko Launcher 0.3.2 (old) | kokomc (new) |
 |---|---|---|
-| Files in git | 14,479 | see docs/PERFORMANCE.md |
+| Files in git | 14,479 | 112 |
 | Toolkit | iced | Slint 1.19.1 |
 
 The full performance table, with how each number was taken, is in docs/PERFORMANCE.md.
@@ -30,8 +30,9 @@ Honest history of the sweep: the first run reported 103 of 103 but 14 rows were 
 
 ## Unit and headless tests
 
-- kokomc-core: 227 unit tests, clippy and fmt clean.
+- kokomc-core: 247 unit tests plus 7 edge-case tests (`kokomc-core/tests/edge.rs`: odd names, corrupt files, read-only folders; every case must fail with a clean error, never a panic). Clippy and fmt clean.
 - GUI: one headless test (`kokomc/src/gui/tests.rs`) with a software-rendered test platform. It checks the first-run flag, creating an offline account and an instance, the palette, opening the instance page, settings persistence, that all 8 pages render non-blank, and that every button, tab and checkbox has an accessible label.
+- CLI audit: `qa/cli-audit.sh` drives all 83 commands; 83 of 83 give the documented output shape and exit code.
 
 ## Features
 
@@ -46,7 +47,11 @@ Honest history of the sweep: the first run reported 103 of 103 but 14 rows were 
 | Worlds, backups, servers list | unit tests only | |
 | Bedrock | UNTESTED | needs the user's own APK |
 | Self-update and koko:// links | unit tests only | update dialog never shown live |
-| CLI with --json | partly checked | a full --json audit of every command is not done |
+| CLI with --json | PASS | `qa/cli-audit.sh`: 83 of 83 commands, including every --json variant |
+| Get-mods browser (search, multi-select download, details pane) | PASS on Linux | live Modrinth: selected jars, a shader and a resource pack landed in the right dirs; details pane renders project readmes through the built-in markdown renderer (unit-tested) |
+| Modpack direct install from the browser | compile-verified only | runtime path not exercised |
+| Real per-item icons | unit-tested (jar icon reading), GUI visual check pending | Modrinth project icons cached on disk; jar-embedded icons; world icon.png; plain glyph fallback |
+| Download progress bar | compile-verified only | CLI prints per-file progress when piped; GUI shows it in the activity row |
 | GUI screens | built, screenshot-checked under Xvfb | keyboard-only traversal, reduce-motion test and reference-image diffs not done |
 
 ## NOT tested
@@ -56,9 +61,8 @@ Windows, macOS, arm64, a real GPU, the GPU renderer (`--features gpu`), Microsof
 ## Known issues
 
 - Fabulously Optimized and Vanilla Perfected built for Minecraft 26.3 showed "No supported graphics backend" under Xvfb and Mesa. Plain vanilla 26.3 starts there. Cause not confirmed, so the 1.21.1 builds of those packs were tested instead.
-- `kokomc/src/main.rs` is one 3.3k-line file; splitting it into `src/cli/*.rs` is not done.
-- Overview, mods, worlds and logs tabs of the instance page are not screenshot-checked with real data.
-- The downloads panel is an activity list, not a live install progress view.
+- `kokomc/src/main.rs` is one ~3.6k-line file; splitting it into `src/cli/*.rs` is not done.
+- The mods tab shows the launch progress stream in the activity row; it is a status line, not a per-file bar.
 
 ## Licence decision
 
@@ -66,8 +70,20 @@ kokomc is MIT. Slint is used under its Royalty-free 2.0 license, with the AboutS
 
 ## iced features not reproduced
 
-To be listed in the final report.
+None. Every feature of the old app exists in kokomc. The 8 that were nearly
+dropped in the rewrite were restored instead and are listed in
+docs/FEATURES.md with the surfaces each one actually has (most are CLI-first
+with a GUI entry point).
 
 ## Top 10 next steps
 
-To be listed in the final report.
+1. Visual check of the real per-item icons in the GUI (code landed, screenshot pending).
+2. Split `kokomc/src/main.rs` into `src/cli/*.rs`.
+3. Exercise the GUI play button against a real install.
+4. Measure the GPU renderer on a machine with a real GPU.
+5. Run the GUI on Windows and macOS (CI builds exist, nobody has run them).
+6. Microsoft sign-in against a real account.
+7. CurseForge path with a real API key.
+8. Bedrock with a user-imported APK.
+9. Live self-update and rollback against a real release.
+10. Keyboard-only traversal and reduce-motion audit of the GUI.
