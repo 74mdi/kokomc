@@ -111,3 +111,9 @@ NOT TESTED list in qa/REPORT.md draft notes + last parent report. Old repo ~/kl 
   dialog (verifies the fix end-to-end). Screenshot crash dialog. Then
   remaining pages (accounts/java/bedrock/settings/about), min/max/close
   click test, new-instance sheet via Ctrl+N + typing. Then release 0.0.2.
+
+## 15:40Z — Play test: game boots to title screen (full PASS); signal-kill gap fixed
+- Release binary launched Minecraft 1.21.1 (Survival, Fabric + fabric-api + sodium) to the real title screen in Xvfb/llvmpipe. Screenshot 32-crash.png sent to parent. Play flow = PASS end-to-end.
+- Gap found: SIGKILL'd game (OOM-style) reported code None -> GUI said "finished", no crash dialog. Fixed: None code = crash unless user-initiated stop (stopping flag in ctrl_c arm). Pushed (clippy/tests on instabox pass: kc19 C=0, kt19 T=0). Release rebuild kb19 still running at handoff.
+- NEXT (in order): 1) confirm kb19 B=0 and re-run kill test on new binary -> expect "crashed" + crash dialog (screenshot to parent). 2) Finish GUI pass: accounts/java/bedrock/settings/about pages, min/max/close clicks, Ctrl+N new-instance sheet + typing, wizard page 2 skip, details pane. 3) Update wake prompt to 0.0.2 phase, then release 0.0.2 (Windows NSIS installer ships untested), then delete STATE.md.
+- Xvfb GUI scripts: /tmp/gshot34.sh (launch+play), /tmp/gshot35.sh (kill java + shots); shots in /tmp/gshots14/. Test data: /tmp/gdata (assets pre-downloaded, /tmp tmpfs 54% used).
