@@ -390,7 +390,7 @@ pub fn no_window(c: &mut std::process::Command) -> &mut std::process::Command {
 pub fn no_window_tokio(c: &mut tokio::process::Command) -> &mut tokio::process::Command {
     #[cfg(windows)]
     {
-        use std::os::windows::process::CommandExt;
+        // tokio's Command has an inherent creation_flags on Windows, no trait import.
         c.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
     }
     c

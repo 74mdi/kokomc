@@ -865,20 +865,29 @@ fn downloader(settings: &Settings) -> R<Downloader> {
     )?)
 }
 
+/// Windows only: a GUI-subsystem binary has no console, so CLI use would
+/// print into the void. When started with arguments, borrow the caller's
+/// terminal. This is the one allowed unsafe in this crate: AttachConsole is
+/// only available as an FFI call, the crate lints deny unsafe by default,
+/// and a raw extern avoids a new dependency for one API call.
+#[cfg(windows)]
+#[allow(unsafe_code)]
+fn attach_parent_console_for_cli() {
+    if std::env::args_os().len() > 1 {
+        extern "C" {
+            fn AttachConsole(pid: u32) -> i32;
+        }
+        unsafe { AttachConsole(u32::MAX) }; // ATTACH_PARENT_PROCESS
+    }
+}
+
 #[tokio::main]
 async fn main() {
     // A GUI-subsystem binary has no console. When it is run from a terminal
     // with arguments (CLI mode), borrow that terminal so output stays
     // readable; with no arguments (GUI launch) nothing opens.
     #[cfg(windows)]
-    {
-        if std::env::args_os().len() > 1 {
-            extern "C" {
-                fn AttachConsole(pid: u32) -> i32;
-            }
-            unsafe { AttachConsole(u32::MAX) }; // ATTACH_PARENT_PROCESS
-        }
-    }
+    attach_parent_console_for_cli();
     // `kokomc ... | head` closes stdout early; leave quietly instead of printing a panic.
     let default_hook = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
