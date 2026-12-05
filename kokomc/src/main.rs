@@ -1,5 +1,11 @@
 //! `kokomc`: command line and window.
 
+// On Windows a release build is a GUI-subsystem program: launching it never
+// opens a console window (the user reported a terminal behind the app on
+// Windows). Debug builds keep the console so logs stay visible while
+// developing.
+#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+
 mod gui;
 mod markdown;
 mod presence;
@@ -861,6 +867,18 @@ fn downloader(settings: &Settings) -> R<Downloader> {
 
 #[tokio::main]
 async fn main() {
+    // A GUI-subsystem binary has no console. When it is run from a terminal
+    // with arguments (CLI mode), borrow that terminal so output stays
+    // readable; with no arguments (GUI launch) nothing opens.
+    #[cfg(windows)]
+    {
+        if std::env::args_os().len() > 1 {
+            extern "C" {
+                fn AttachConsole(pid: u32) -> i32;
+            }
+            unsafe { AttachConsole(u32::MAX) }; // ATTACH_PARENT_PROCESS
+        }
+    }
     // `kokomc ... | head` closes stdout early; leave quietly instead of printing a panic.
     let default_hook = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
@@ -3749,7 +3767,7 @@ async fn local_server(layout: &Layout, settings: &Settings, cmd: LocalServerCmd)
                 java.major,
                 java.path.display()
             );
-            let status = std::process::Command::new(&java.path)
+            let status = kokomc_core::platform::with_no_window(std::process::Command::new(&java.path))
                 .args(ls::run_args(memory))
                 .current_dir(&dir)
                 .status()?;

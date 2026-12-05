@@ -42,7 +42,7 @@ fn exe_name() -> &'static str {
 
 /// Run `java -version` and read the result. Returns None when it does not run or times out.
 pub async fn probe(path: &Path, managed: bool) -> Option<JavaInstall> {
-    let mut cmd = tokio::process::Command::new(path);
+    let mut cmd = crate::platform::with_no_window_tokio(tokio::process::Command::new(path));
     cmd.arg("-version")
         .stdin(std::process::Stdio::null())
         .kill_on_drop(true);

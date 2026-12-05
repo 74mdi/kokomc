@@ -39,7 +39,7 @@ pub fn spawn(
     env: &HashMap<String, String>,
     events: mpsc::UnboundedSender<Event>,
 ) -> std::io::Result<GameProcess> {
-    let mut c = Command::new(&cmd.program);
+    let mut c = crate::platform::with_no_window_tokio(Command::new(&cmd.program));
     c.args(&cmd.args)
         .current_dir(&cmd.cwd)
         .envs(env)
@@ -107,7 +107,7 @@ async fn pump<R: tokio::io::AsyncRead + Unpin>(
 async fn terminate(pid: Option<u32>, child: &mut tokio::process::Child) {
     // No unsafe code here, so SIGTERM goes through kill(1).
     if let Some(pid) = pid {
-        let ok = Command::new("kill")
+        let ok = crate::platform::with_no_window_tokio(Command::new("kill"))
             .arg("-TERM")
             .arg(pid.to_string())
             .status()
