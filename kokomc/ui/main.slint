@@ -103,6 +103,7 @@ export component AppWindow inherits Window {
     in property <string> d-name;
     in property <string> d-info;
     in property <string> d-log;
+    in property <[Row]> d-overview;
     in property <[Row]> d-mods;
     in property <[Row]> d-worlds;
     in property <[Row]> javas;
@@ -241,7 +242,7 @@ export component AppWindow inherits Window {
                         Rectangle { horizontal-stretch: 1; }
                     }
                     Rectangle { height: 1px; background: Tokens.line; }
-                    if root.tab == 0: Body { text: "Versions, loaders and settings are edited with the CLI for now (kokomc instance --help)."; color: Tokens.ink2; }
+                    if root.tab == 0: VerticalLayout { alignment: start; for o in root.d-overview: Rectangle { height: 28px; HorizontalLayout { padding-left: Tokens.s2; spacing: Tokens.s3; Text { text: o.a; color: Tokens.ink3; font-family: Tokens.font; font-size: Tokens.t-sm; vertical-alignment: center; width: 110px; } Text { text: o.b; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-base; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; } } Rectangle { y: parent.height - 1px; height: 1px; background: Tokens.line; } } Label { text: "Edit versions, loaders and memory with: kokomc instance --help"; } }
                     if root.tab == 1: Flickable { vertical-stretch: 1; VerticalLayout { alignment: start; for m in root.d-mods: RowItem { data: m; } if root.d-mods.length == 0: Label { text: "no mods"; } } }
                     if root.tab == 2: Flickable { vertical-stretch: 1; VerticalLayout { alignment: start; for m in root.d-worlds: RowItem { data: m; } if root.d-worlds.length == 0: Label { text: "no worlds yet"; } } }
                     if root.tab == 3: Flickable { vertical-stretch: 1; Text { text: root.d-log == "" ? "no log yet" : root.d-log; color: Tokens.ink2; font-family: Tokens.font; font-size: Tokens.t-sm; wrap: no-wrap; } }
