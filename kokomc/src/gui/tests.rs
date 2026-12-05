@@ -5,7 +5,7 @@ use super::*;
 use i_slint_backend_testing::{ElementHandle, ElementQuery};
 
 fn window() -> (tempfile::TempDir, AppWindow) {
-    i_slint_backend_testing::init_no_event_loop();
+    i_slint_backend_testing::init_integration_test_with_mock_time();
     let dir = tempfile::tempdir().unwrap();
     let w = build(Layout::new(dir.path().join("data"))).unwrap();
     w.window().set_size(slint::PhysicalSize::new(1024, 700));
@@ -51,7 +51,7 @@ fn every_page_renders_and_is_not_blank() {
     for page in [0, 1, 2, 3, 4, 5, 6, 7] {
         w.set_page(page);
         w.set_splash(0.0);
-        i_slint_backend_testing::mock_elapsed_time(2000);
+        i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_secs(2));
         let snap = w.window().take_snapshot();
         let Ok(snap) = snap else {
             // The testing backend may not support pixels; the callback tests above still run.
