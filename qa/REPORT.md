@@ -1,0 +1,73 @@
+# kokomc v0.1.0 QA report
+
+Written by the agent that built kokomc, not by a person. Everything here was run on one Linux x86_64 machine (4 cores, 8 GB, Mesa software GL, Xvfb) unless it says otherwise. A pass is the weakest claim that fits the evidence; the Evidence column says which.
+
+## Size, old against new
+
+| | Koko Launcher 0.3.2 (old) | kokomc (new) |
+|---|---|---|
+| Files in git | 14,479 | see docs/PERFORMANCE.md |
+| Toolkit | iced | Slint 1.19.1 |
+
+The full performance table, with how each number was taken, is in docs/PERFORMANCE.md.
+
+## Launch sweep (real games, Xvfb, Mesa software GL, offline account)
+
+A pass means: the main menu was reached with its buttons visible in the screenshot, the game stayed alive 20 s after that, and no crash report was written. Raw rows: `qa/results/vanilla-sweep.jsonl`, `qa/results/loader-sweep.jsonl`, `qa/results/mod-sweep.jsonl`, `qa/results/pack-sweep-run1.jsonl`, `qa/results/pack-sweep-run2.jsonl`.
+
+| Set | Result | Evidence |
+|---|---|---|
+| Vanilla release versions 1.0 to 26.3 | 103 of 103 pass | automatic menu-button check on every screenshot, about 45 eye-checked |
+| Loaders: Fabric 10, Quilt 3, Forge 9, NeoForge 4 | 26 of 26 pass | button check on all, 6 eye-checked, loader named on the title screen |
+| Mods on Fabric 1.21.1 (27 popular mods, one each) | 27 of 27 pass | button check on all, 6 eye-checked |
+| Modpacks: Fabulously Optimized 6.5.0, Vanilla Perfected, FPS, Create Plus (NeoForge), Cobblemon | 5 of 5 | Cobblemon has its own menu so it is a manual pass by eye |
+
+Honest history of the sweep: the first run reported 103 of 103 but 14 rows were the red Mojang loading screen and 7 more were fade-ins or the white loading screen. The check was tightened (`qa/splashcheck.py`) and those rows were re-run. One mod set (Jade, JourneyMap, EMI) failed because `mods add` did not install Fabric API; that was a real bug, fixed, and the three now pass. One pack row failed once with "no instance named s" and passed on a re-run; I could not reproduce it.
+
+## Parity with the old app
+
+`tests/parity.sh` compares the launch plan (`--print-command`) of the old and the new binary. 8 of 8 identical: vanilla 1.8.9, 1.12.2, 1.16.5, 1.21.1, 26.1.2; Fabric 1.20.1; Forge 1.20.1; NeoForge 1.21.1. No game was started by the parity script. It only compares the planned command line.
+
+## Unit and headless tests
+
+- kokomc-core: 227 unit tests, clippy and fmt clean.
+- GUI: one headless test (`kokomc/src/gui/tests.rs`) with a software-rendered test platform. It checks the first-run flag, creating an offline account and an instance, the palette, opening the instance page, settings persistence, that all 8 pages render non-blank, and that every button, tab and checkbox has an accessible label.
+
+## Features
+
+| Area | Status | Evidence |
+|---|---|---|
+| Versions, download, Java, launch | PASS | unit tests, parity, the sweep |
+| Offline accounts | PASS | unit tests, headless GUI test, sweep |
+| Microsoft sign-in | UNTESTED | needs a real account |
+| Instances, loaders | PASS | unit tests, sweep |
+| Mods (Modrinth), packs (.mrpack) | PASS | unit tests, sweep |
+| CurseForge | UNTESTED | needs an API key |
+| Worlds, backups, servers list | unit tests only | |
+| Bedrock | UNTESTED | needs the user's own APK |
+| Self-update and koko:// links | unit tests only | update dialog never shown live |
+| CLI with --json | partly checked | a full --json audit of every command is not done |
+| GUI screens | built, screenshot-checked under Xvfb | keyboard-only traversal, reduce-motion test and reference-image diffs not done |
+
+## NOT tested
+
+Windows, macOS, arm64, a real GPU, the GPU renderer (`--features gpu`), Microsoft sign-in, CurseForge, Bedrock with a real APK, sound, the GUI play button driving a real launch, full disk, interrupted downloads, read-only folders, self-update and rollback on a real release.
+
+## Known issues
+
+- Fabulously Optimized and Vanilla Perfected built for Minecraft 26.3 showed "No supported graphics backend" under Xvfb and Mesa. Plain vanilla 26.3 starts there. Cause not confirmed, so the 1.21.1 builds of those packs were tested instead.
+- `kokomc/src/main.rs` is one 3.3k-line file; splitting it into `src/cli/*.rs` is not done.
+- Overview, mods, worlds and logs tabs of the instance page are not screenshot-checked with real data.
+- The downloads panel is an activity list, not a live install progress view.
+
+## Licence decision
+
+kokomc is MIT. Slint is used under its Royalty-free 2.0 license, with the AboutSlint badge in About. This is the agent's default and the owner's call. See docs/LICENSING.md.
+
+## iced features not reproduced
+
+To be listed in the final report.
+
+## Top 10 next steps
+
+To be listed in the final report.
