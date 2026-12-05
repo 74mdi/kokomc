@@ -237,7 +237,7 @@ pub fn export(inst: &Instance, out: &Path, version_id: &str) -> Result<(), CoreE
         LoaderKind::Quilt => Some("quilt-loader"),
         LoaderKind::Forge => Some("forge"),
         LoaderKind::Neoforge => Some("neoforge"),
-        LoaderKind::Vanilla | LoaderKind::LegacyFabric | LoaderKind::Babric => None,
+        LoaderKind::Vanilla | LoaderKind::LegacyFabric | LoaderKind::Babric | LoaderKind::LiteLoader => None,
     };
     if let Some(k) = key {
         deps.insert(k.to_string(), inst.config.loader.version.clone());
