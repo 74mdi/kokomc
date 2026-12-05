@@ -1,8 +1,10 @@
+@font-face{font-family:"Paper Mono";src:url(fonts/PaperMono-Regular.woff) format("woff");font-weight:400;font-display:swap}
+@font-face{font-family:"Paper Mono";src:url(fonts/PaperMono-Bold.woff) format("woff");font-weight:700;font-display:swap}
 :root{--bg:#fafaf8;--fg:#161614;--mut:#6b6b66;--line:#e4e4df;--acc:#2f7d4f;--card:#fff}
 @media(prefers-color-scheme:dark){:root{--bg:#0f0f0e;--fg:#ecece8;--mut:#8f8f88;--line:#262624;--acc:#5fbf86;--card:#151514}}
 *{box-sizing:border-box;margin:0}
 html{scroll-behavior:smooth}
-body{background:var(--bg);color:var(--fg);font:15px/1.65 ui-monospace,"SF Mono",Menlo,Consolas,"DejaVu Sans Mono",monospace;-webkit-font-smoothing:antialiased}
+body{background:var(--bg);color:var(--fg);font:15px/1.65 "Paper Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;-webkit-font-smoothing:antialiased}
 a{color:inherit}
 .bar{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;padding:14px max(20px,calc((100vw - 880px)/2));background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);z-index:5}
 .logo{font-weight:700;text-decoration:none;letter-spacing:-.02em}
@@ -12,7 +14,7 @@ nav a:hover{color:var(--fg)}
 main,footer{max-width:880px;margin:0 auto;padding:0 20px}
 .hero{padding:clamp(64px,14vh,140px) 0 72px}
 .tag{display:inline-block;font-size:13px;color:var(--acc);border:1px solid var(--line);padding:2px 10px;margin-bottom:22px}
-h1{font-size:clamp(34px,6.5vw,60px);line-height:1.08;letter-spacing:-.035em;font-weight:700}
+h1{font-size:clamp(26px,5vw,46px);line-height:1.08;letter-spacing:-.035em;font-weight:700}
 .lead{margin-top:20px;font-size:18px;color:var(--mut);max-width:34em}
 .cta{display:flex;gap:10px;margin-top:32px}
 .btn{padding:10px 20px;border:1px solid var(--line);text-decoration:none;font-weight:500;transition:transform .2s ease,background .2s,border-color .2s}
