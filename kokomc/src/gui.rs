@@ -607,6 +607,37 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
         let weak = w.as_weak();
         let layout = layout.clone();
         let cur = cur_for_save.clone();
+        w.on_world_backup(move |folder| {
+            let Some(w) = weak.upgrade() else { return };
+            let id = cur.borrow().clone();
+            let Ok(i) = Instance::load(&layout.instances().join(&id)) else { return };
+            match kokomc_core::worlds::backup_world(&i, folder.as_str()) {
+                Ok(p) => toast(&w, &format!("backed up to {}", p.display())),
+                Err(e) => toast(&w, &e.to_string()),
+            }
+        });
+    }
+    {
+        let weak = w.as_weak();
+        let layout = layout.clone();
+        let cur = cur_for_save.clone();
+        w.on_world_delete(move |folder| {
+            let Some(w) = weak.upgrade() else { return };
+            let id = cur.borrow().clone();
+            let Ok(i) = Instance::load(&layout.instances().join(&id)) else { return };
+            match kokomc_core::worlds::delete_world(&i, folder.as_str()) {
+                Ok(()) => {
+                    toast(&w, "world deleted");
+                    detail(&w, &layout, &id);
+                }
+                Err(e) => toast(&w, &e.to_string()),
+            }
+        });
+    }
+    {
+        let weak = w.as_weak();
+        let layout = layout.clone();
+        let cur = cur_for_save.clone();
         w.on_mod_toggled(move |file| {
             let Some(w) = weak.upgrade() else { return };
             let id = cur.borrow().clone();
@@ -640,10 +671,11 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                 Err(e) => return toast(&w, &e.to_string()),
             };
             let weak2 = w.as_weak();
+            let root = layout.root().to_path_buf();
             std::thread::spawn(move || {
                 let out = std::process::Command::new(exe)
                     .arg("--data-dir")
-                    .arg(layout.root())
+                    .arg(&root)
                     .arg("mods")
                     .arg("update")
                     .arg(&id)

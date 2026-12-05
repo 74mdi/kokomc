@@ -349,6 +349,22 @@ mod tests {
     }
 
     #[test]
+    fn delete_world_removes_only_plain_folders() {
+        let t = tempfile::tempdir().unwrap();
+        let i = inst(t.path());
+        let w = i.game_dir().join("saves/A");
+        fs::create_dir_all(&w).unwrap();
+        fs::write(w.join("level.dat"), b"x").unwrap();
+        assert!(delete_world(&i, "../A").is_err());
+        assert!(delete_world(&i, "").is_err());
+        assert!(delete_world(&i, ".hidden").is_err());
+        assert!(w.is_dir());
+        delete_world(&i, "A").unwrap();
+        assert!(!w.exists());
+        assert!(delete_world(&i, "A").is_err());
+    }
+
+    #[test]
     fn auto_backup_skips_unchanged_and_recent() {
         let t = tempfile::tempdir().unwrap();
         let i = inst(t.path());
