@@ -170,7 +170,7 @@ export component Toast inherits Rectangle {
 export component KInput inherits Rectangle {
     in-out property <string> text <=> ti.text;
     in property <string> placeholder-text;
-    in property <InputType> input-type: text;
+    in property <InputType> input-type: InputType.text;
     callback edited(string);
     callback accepted();
     callback key-pressed(KeyEvent) -> EventResult;

@@ -508,6 +508,46 @@ enum Cmd {
     },
     /// Print a shell completion script: bash, zsh, fish, elvish or powershell.
     Completions { shell: clap_complete::Shell },
+    /// Run a local game server (vanilla, Paper or Fabric) in <data>/servers, with optional Geyser for Bedrock players.
+    LocalServer {
+        #[command(subcommand)]
+        cmd: LocalServerCmd,
+    },
+    /// Share a log on mclo.gs, only when you say so. Shows the redacted text first; --yes uploads it.
+    LogsShare {
+        instance: String,
+        /// Which file, as numbered by `kokomc logs <instance> --list` (0 is the newest).
+        #[arg(long, default_value_t = 0)]
+        file: usize,
+        /// Last N lines to share.
+        #[arg(long, default_value_t = 2000)]
+        tail: usize,
+        /// Upload now. Without this, nothing leaves the machine.
+        #[arg(long)]
+        yes: bool,
+    },
+    /// Show a test desktop notification, to see whether this machine can display them.
+    NotifyTest,
+    /// Find the official Windows Bedrock install (worlds and packs folders). Windows only; kokomc does not run the game there, it only links to it. Not testable on this Linux machine.
+    BedrockOfficial {
+        /// Start the official game.
+        #[arg(long)]
+        launch: bool,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Pin the exact mod files of an instance to kokomc.lock.json, or check the folder against it.
+    Lock {
+        instance: String,
+        #[arg(long)]
+        verify: bool,
+    },
+    /// Copy selected options.txt keys (default: keybinds, resource packs, video basics) between instances. Backs up the target.
+    SyncOptions {
+        from: String,
+        to: String,
+        keys: Vec<String>,
+    },
     /// Check a server.
     Ping { address: String },
     /// List the worlds in an instance.
@@ -704,6 +744,49 @@ enum ModsCmd {
     },
     /// Install a CurseForge mod by its numeric id, with its required dependencies.
     CfAdd { instance: String, mod_id: u64 },
+    /// Named mod sets: save the enabled mods under a name and switch between them.
+    Loadouts {
+        instance: String,
+        #[command(subcommand)]
+        cmd: LoadoutCmd,
+    },
+}
+
+#[derive(Subcommand)]
+enum LocalServerCmd {
+    /// Download the server jar into <data>/servers/<name>. Kind: vanilla, paper or fabric.
+    Setup {
+        name: String,
+        #[arg(long, default_value = "vanilla")]
+        kind: String,
+        #[arg(long)]
+        mc: String,
+        /// Say you accept the Minecraft EULA (https://aka.ms/MinecraftEULA). kokomc never does this for you.
+        #[arg(long)]
+        accept_eula: bool,
+    },
+    /// Start the server in this terminal. Press Ctrl+C or type `stop` to end it.
+    Run {
+        name: String,
+        #[arg(long, default_value_t = 2048)]
+        memory: u32,
+    },
+    /// Add Geyser and Floodgate to a Paper server so Bedrock players can join it.
+    Geyser { name: String },
+    /// List set-up local servers.
+    List,
+}
+
+#[derive(Subcommand)]
+enum LoadoutCmd {
+    /// Remember which mods are currently enabled under a name.
+    Save { name: String },
+    /// Switch the mods folder to a saved loadout.
+    Apply { name: String },
+    /// List saved loadouts.
+    List,
+    /// Delete a saved loadout.
+    Delete { name: String },
 }
 
 #[derive(Subcommand)]
@@ -864,6 +947,114 @@ async fn run(cli: Cli) -> R<()> {
         }
         Cmd::Completions { shell } => {
             clap_complete::generate(shell, &mut Cli::command(), "kokomc", &mut std::io::stdout());
+        }
+        Cmd::NotifyTest => {
+            if kokomc_core::notify::send("kokomc", "This is a test notification.") {
+                println!("notification sent");
+            } else {
+                return Err("no notifier found (Linux needs notify-send, macOS osascript, Windows powershell)".into());
+            }
+        }
+        Cmd::LocalServer { cmd } => local_server(&layout, &settings, cmd).await?,
+        Cmd::BedrockOfficial { launch, json } => {
+            if launch {
+                kokomc_core::bedrock_official::launch().map_err(kokomc_core::CoreError::Invalid)?;
+                println!("started the official game");
+                return Ok(());
+            }
+            let found = kokomc_core::bedrock_official::detect();
+            if json {
+                println!("{}", serde_json::to_string_pretty(&found)?);
+            } else if found.is_empty() {
+                println!("no official Bedrock install found. This works on Windows only; kokomc does not run the game on Windows or macOS, it only links to the official install");
+            } else {
+                for o in found {
+                    println!("{}: {}", o.kind, o.mojang.display());
+                    println!("  worlds {}", o.worlds.display());
+                    println!("  resource packs {}", o.resource_packs.display());
+                    println!("  behavior packs {}", o.behavior_packs.display());
+                }
+            }
+        }
+        Cmd::SyncOptions { from, to, keys } => {
+            let src = find(&layout, &from)?;
+            let dst = find(&layout, &to)?;
+            let applied = kokomc_core::optsync::sync(&src, &dst, &keys)?;
+            if applied.is_empty() {
+                println!("no matching keys to sync");
+            } else {
+                println!(
+                    "synced {} keys into {} (backup alongside options.txt)",
+                    applied.len(),
+                    dst.id
+                );
+            }
+        }
+        Cmd::Lock { instance, verify } => {
+            let inst = find(&layout, &instance)?;
+            if verify {
+                match kokomc_core::lockfile::read(&inst)? {
+                    None => return Err("no kokomc.lock.json; run `kokomc lock` first".into()),
+                    Some(lock) => {
+                        let drift = kokomc_core::lockfile::drift(&inst, &lock)?;
+                        if drift.is_empty() {
+                            println!("instance matches the lockfile");
+                        } else {
+                            for line in drift {
+                                println!("{line}");
+                            }
+                        }
+                    }
+                }
+            } else {
+                let lock = kokomc_core::lockfile::pin(&inst)?;
+                let n = lock.mods.len();
+                kokomc_core::lockfile::write(&inst, &lock)?;
+                println!(
+                    "pinned {} ({} mods)",
+                    kokomc_core::lockfile::path(&inst).display(),
+                    n
+                );
+            }
+        }
+        Cmd::LogsShare {
+            instance,
+            file,
+            tail,
+            yes,
+        } => {
+            let inst = find(&layout, &instance)?;
+            let logs = kokomc_core::logs::list_logs(&inst);
+            let f = logs
+                .get(file)
+                .ok_or("no such log file; see `kokomc logs <instance> --list`")?;
+            let raw = kokomc_core::logs::read_log_tail(&f.path, 4 << 20, tail)?;
+            let home = std::env::var("HOME")
+                .or_else(|_| std::env::var("USERPROFILE"))
+                .ok();
+            let user = std::env::var("USER")
+                .or_else(|_| std::env::var("USERNAME"))
+                .ok();
+            let (text, n) = kokomc_core::share::redact(&raw, home.as_deref(), user.as_deref());
+            println!(
+                "{} lines, {n} private item(s) removed (paths, tokens, e-mails, public IPs).",
+                text.lines().count()
+            );
+            if !yes {
+                println!("--- first lines of what would be sent ---");
+                for l in text.lines().take(15) {
+                    println!("{l}");
+                }
+                println!("--- nothing was uploaded. To send it to https://mclo.gs (anyone with the link can read it): re-run with --yes ---");
+            } else {
+                let url = kokomc_core::share::upload(
+                    &downloader(&settings)?,
+                    kokomc_core::share::ENDPOINT,
+                    &text,
+                )
+                .await?;
+                println!("shared: {url}");
+            }
         }
         Cmd::Doctor { bundle } => {
             if kokomc_core::platform::is_portable() {
@@ -2182,6 +2373,31 @@ async fn mods(layout: &Layout, settings: &Settings, cmd: ModsCmd) -> R<()> {
                 );
             }
         }
+        ModsCmd::Loadouts { instance, cmd } => {
+            let inst = find(layout, &instance)?;
+            match cmd {
+                LoadoutCmd::Save { name } => {
+                    let n = kokomc_core::loadouts::save(&inst, &name)?;
+                    println!("saved loadout {name} ({n} mods)");
+                }
+                LoadoutCmd::Apply { name } => {
+                    let n = kokomc_core::loadouts::apply(&inst, &name)?;
+                    println!("applied loadout {name} ({n} mods changed)");
+                }
+                LoadoutCmd::List => {
+                    for name in kokomc_core::loadouts::list(&inst) {
+                        println!("{name}");
+                    }
+                }
+                LoadoutCmd::Delete { name } => {
+                    if kokomc_core::loadouts::delete(&inst, &name)? {
+                        println!("deleted loadout {name}");
+                    } else {
+                        return Err(format!("no loadout named {name}").into());
+                    }
+                }
+            }
+        }
         ModsCmd::List { instance, json } => {
             let inst = find(layout, &instance)?;
             let list = kokomc_core::mods::list(&inst.mods_dir());
@@ -3293,6 +3509,108 @@ async fn skin_cmd(
                 let id = id.ok_or("give a cape id, or --none")?;
                 api.set_cape(&acct.access_token, &id).await?;
                 println!("cape changed");
+            }
+        }
+    }
+    Ok(())
+}
+
+async fn local_server(layout: &Layout, settings: &Settings, cmd: LocalServerCmd) -> R<()> {
+    use kokomc_core::localserver as ls;
+    let root = layout.root().join("servers");
+    let dir_of = |n: &str| -> R<PathBuf> {
+        if n.is_empty() || n.contains(['/', '\\']) || n.starts_with('.') {
+            return Err("server name must be a plain folder name".into());
+        }
+        Ok(root.join(n))
+    };
+    match cmd {
+        LocalServerCmd::Setup {
+            name,
+            kind,
+            mc,
+            accept_eula,
+        } => {
+            let kind = ls::Kind::parse(&kind).ok_or("kind is vanilla, paper or fabric")?;
+            let dir = dir_of(&name)?;
+            let d = downloader(settings)?;
+            let jar = ls::resolve(&d, &ls::Endpoints::default(), kind, &mc).await?;
+            ls::install(&d, &dir, &jar).await?;
+            std::fs::write(dir.join(".kokomc-server"), format!("{mc}\n"))?;
+            if accept_eula {
+                ls::accept_eula(&dir)?;
+            }
+            println!("server ready in {}", dir.display());
+            if !accept_eula {
+                println!("Before it can start, read https://aka.ms/MinecraftEULA and re-run setup with --accept-eula if you agree.");
+            }
+        }
+        LocalServerCmd::Geyser { name } => {
+            let dir = dir_of(&name)?;
+            if !dir.join("server.jar").is_file() {
+                return Err(format!("no server {name}: set up a Paper server first").into());
+            }
+            let d = downloader(settings)?;
+            let plugins = dir.join("plugins");
+            std::fs::create_dir_all(&plugins)?;
+            for (project, platform, file) in [
+                ("geyser", "spigot", "Geyser-Spigot.jar"),
+                ("floodgate", "spigot", "floodgate-spigot.jar"),
+            ] {
+                let jar = kokomc_core::geyser::resolve(&d, kokomc_core::geyser::API, project, platform)
+                    .await?;
+                let mut job = kokomc_core::download::Job::new(&jar.url, plugins.join(file));
+                if let Some(h) = &jar.sha256 {
+                    job.hash = Some(kokomc_core::download::Hash::Sha256(h.clone()));
+                }
+                d.run(vec![job], None).await?;
+                println!("installed {file}");
+            }
+            println!("{}", kokomc_core::geyser::NOTES);
+        }
+        LocalServerCmd::Run { name, memory } => {
+            let dir = dir_of(&name)?;
+            if !dir.join("server.jar").is_file() {
+                return Err(format!(
+                    "no server {name}: run `kokomc local-server setup {name} --mc VERSION`"
+                )
+                .into());
+            }
+            if !ls::eula_accepted(&dir) {
+                return Err("the Minecraft EULA is not accepted for this server. Read https://aka.ms/MinecraftEULA, then run setup again with --accept-eula".into());
+            }
+            let mc = std::fs::read_to_string(dir.join(".kokomc-server")).unwrap_or_default();
+            let need = ls::server_java_major(mc.trim());
+            let installs = kokomc_core::java::detect(layout).await;
+            let java = match kokomc_core::java::pick(&installs, need) {
+                Some(j) => j.clone(),
+                None => {
+                    println!("no Java {need} found, downloading one (one time)");
+                    kokomc_core::java::install_managed(
+                        layout,
+                        &downloader(settings)?,
+                        kokomc_core::java::ADOPTIUM_API,
+                        need,
+                    )
+                    .await?
+                }
+            };
+            println!(
+                "starting with Java {} ({})",
+                java.major,
+                java.path.display()
+            );
+            let status = std::process::Command::new(&java.path)
+                .args(ls::run_args(memory))
+                .current_dir(&dir)
+                .status()?;
+            println!("server stopped ({status})");
+        }
+        LocalServerCmd::List => {
+            for e in std::fs::read_dir(&root).into_iter().flatten().flatten() {
+                if e.path().join("server.jar").is_file() {
+                    println!("{}", e.file_name().to_string_lossy());
+                }
             }
         }
     }

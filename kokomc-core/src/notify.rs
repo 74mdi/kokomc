@@ -9,7 +9,7 @@ pub fn command_for(os: &str, title: &str, body: &str) -> Option<(String, Vec<Str
         "linux" => Some((
             "notify-send".into(),
             vec![
-                "--app-name=Koko Launcher".into(),
+                "--app-name=kokomc".into(),
                 "--".into(),
                 title.into(),
                 body.into(),
@@ -68,7 +68,7 @@ pub fn game_ended(name: &str, exit_code: Option<i32>) -> Option<(String, String)
         Some(0) => None,
         Some(c) => Some((
             format!("{name} crashed"),
-            format!("The game stopped with code {c}. Open Koko, Logs, for details."),
+            format!("The game stopped with code {c}. Open kokomc, Logs, for details."),
         )),
         None => Some((
             format!("{name} stopped"),

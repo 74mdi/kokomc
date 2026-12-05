@@ -1,6 +1,6 @@
 //! Windows: find the official Minecraft Bedrock install, link to its worlds and packs, launch it.
 //!
-//! Koko never runs the game itself on Windows or macOS. It only finds the folders that the
+//! kokomc never runs the game itself on Windows or macOS. It only finds the folders that the
 //! official game already uses, and starts the official game through its registered `minecraft:`
 //! link. There is no official Bedrock Edition for macOS (only iOS apps on Apple silicon), so
 //! nothing is detected there.
