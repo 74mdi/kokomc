@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>kokomc, a small Minecraft launcher</title>
+<meta name="description" content="A small, fast Minecraft launcher with a window and a full command line. Offline accounts, mods, modpacks, Bedrock on Linux.">
+<meta name="color-scheme" content="light dark">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="bar">
+  <a class="logo" href="#top">kokomc</a>
+  <nav><a href="#features">Features</a><a href="#cli">Command line</a><a href="https://github.com/74mdi/kokomc">GitHub</a></nav>
+</header>
+<main id="top">
+  <section class="hero">
+    <p class="tag rise" style="--d:0">Pre-release</p>
+    <h1 class="rise" style="--d:1">A Minecraft launcher <br>that stays out of the way.</h1>
+    <p class="lead rise" style="--d:2">One small window, one command line, and nothing running that you did not ask for.</p>
+    <div class="cta rise" style="--d:3">
+      <a class="btn primary" href="https://github.com/74mdi/kokomc/releases/latest">Download</a>
+      <a class="btn" href="https://github.com/74mdi/kokomc">Source</a>
+    </div>
+    <p class="note rise" style="--d:4">Linux, Windows and macOS. Only Linux has run on a real machine so far.</p>
+  </section>
+
+  <section id="features" class="list">
+    <article class="reveal"><h2>Offline first</h2><p>Make an account with a name and play. Microsoft sign-in is there if you want it.</p></article>
+    <article class="reveal"><h2>Java editions</h2><p>Vanilla, Fabric, Quilt, Forge and NeoForge. Java runtimes are managed for you.</p></article>
+    <article class="reveal"><h2>Mods and packs</h2><p>Search Modrinth, import and export .mrpack, or use CurseForge with your own key.</p></article>
+    <article class="reveal"><h2>Worlds and logs</h2><p>Back up worlds, keep a server list, read logs, and see why a crash happened.</p></article>
+    <article class="reveal"><h2>Bedrock on Linux</h2><p>Runs through mcpelauncher. You bring your own APK.</p></article>
+    <article class="reveal"><h2>Every button is a command</h2><p>Anything in the window also works in a terminal, with JSON output for scripts.</p></article>
+  </section>
+
+  <section id="cli" class="cli reveal">
+    <h2>Same thing, from a terminal</h2>
+    <pre><code><span>kokomc account add-offline Steve</span>
+<span>kokomc create demo --mc 1.21.1 --loader fabric</span>
+<span>kokomc mods add demo sodium</span>
+<span>kokomc launch demo</span></code></pre>
+  </section>
+</main>
+<footer class="reveal">
+  <span>MIT licence. Made by <a href="https://7amdi.is-a.dev">7amdi</a>.</span>
+  <a href="https://github.com/74mdi/kokomc/releases">All releases</a>
+</footer>
+<script src="main.js" defer></script>
+</body>
+</html>
