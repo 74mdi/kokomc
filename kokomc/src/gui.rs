@@ -101,7 +101,7 @@ fn java_rows(layout: &Layout) -> Vec<Row> {
 }
 
 fn palette_entries(layout: &Layout, q: &str) -> Vec<String> {
-    let mut all: Vec<String> = ["go to instances", "go to accounts", "go to java", "go to settings", "go to about", "new instance"]
+    let mut all: Vec<String> = ["go to instances", "go to accounts", "go to java", "go to settings", "go to about", "go to bedrock", "go to activity", "new instance"]
         .iter()
         .map(|s| s.to_string())
         .collect();
@@ -127,6 +127,25 @@ pub fn run(layout: Layout) -> Result<(), String> {
     w.set_accounts(ModelRc::from(accts.clone()));
 
     w.set_javas(ModelRc::from(Rc::new(VecModel::from(java_rows(&layout)))));
+    w.set_first_run(accts.row_count() == 0 && inst.row_count() == 0);
+    {
+        let data = layout.root().to_path_buf();
+        let info = match kokomc_core::bedrock::detect(&data) {
+            Some(b) => format!("Bedrock backend: {}", b.label()),
+            None => "Bedrock backend: not found. On Linux kokomc uses mcpelauncher.".to_string(),
+        };
+        w.set_bedrock_info(info.into());
+        let rows: Vec<Row> = kokomc_core::bedrock::list_games(&data)
+            .into_iter()
+            .map(|b| Row { a: b.label.into(), b: b.id.into(), c: SharedString::new() })
+            .collect();
+        w.set_builds(ModelRc::from(Rc::new(VecModel::from(rows))));
+    }
+    w.on_open_url(|u| {
+        let _ = std::process::Command::new(if cfg!(target_os = "macos") { "open" } else if cfg!(windows) { "explorer" } else { "xdg-open" }).arg(u.as_str()).spawn();
+    });
+    let activity: Rc<VecModel<Row>> = Rc::new(VecModel::default());
+    w.set_activity(ModelRc::from(activity.clone()));
     let cur = Rc::new(std::cell::RefCell::new(String::new()));
     {
         let weak = w.as_weak();
@@ -174,6 +193,8 @@ pub fn run(layout: Layout) -> Result<(), String> {
                 "go to java" => w.set_page(5),
                 "go to settings" => w.set_page(2),
                 "go to about" => w.set_page(3),
+                "go to bedrock" => w.set_page(6),
+                "go to activity" => w.set_page(7),
                 "new instance" => w.set_new_open(true),
                 other => {
                     let (verb, name) = other.split_once(' ').unwrap_or(("", ""));
@@ -269,6 +290,10 @@ pub fn run(layout: Layout) -> Result<(), String> {
             match child {
                 Ok(mut c) => {
                     w.set_running_id(id.clone());
+                    let model = w.get_activity();
+                    if let Some(m) = model.as_any().downcast_ref::<VecModel<Row>>() {
+                        m.insert(0, Row { a: format!("launch {id}").into(), b: "running".into(), c: SharedString::new() });
+                    }
                     let weak = w.as_weak();
                     let (tx, rx) = std::sync::mpsc::channel();
                     std::thread::spawn(move || {
@@ -284,6 +309,13 @@ pub fn run(layout: Layout) -> Result<(), String> {
                             if rx.try_recv().is_ok() {
                                 if let Some(w) = weak.upgrade() {
                                     w.set_running_id(SharedString::new());
+                                    if let Some(m) = w.get_activity().as_any().downcast_ref::<VecModel<Row>>() {
+                                        if m.row_count() > 0 {
+                                            let mut r = m.row_data(0).unwrap_or_default();
+                                            r.b = "finished".into();
+                                            m.set_row_data(0, r);
+                                        }
+                                    }
                                 }
                                 t2.stop();
                             }
@@ -316,28 +348,35 @@ pub fn run(layout: Layout) -> Result<(), String> {
             win.set_update_text("checking...".into());
             let weak = weak.clone();
             std::thread::spawn(move || {
-                let text = check_text();
-                let _ = weak.upgrade_in_event_loop(move |w| w.set_update_text(text.into()));
+                let (text, tag, url) = check_text();
+                let _ = weak.upgrade_in_event_loop(move |w| {
+                    w.set_update_text(text.into());
+                    if !tag.is_empty() {
+                        w.set_update_tag(tag.into());
+                        w.set_update_url(url.into());
+                        w.set_update_open(true);
+                    }
+                });
             });
         });
     }
     w.run().map_err(|e| e.to_string())
 }
 
-fn check_text() -> String {
+fn check_text() -> (String, String, String) {
     let Ok(rt) = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()
     else {
-        return "could not start the check".into();
+        return ("could not start the check".into(), String::new(), String::new());
     };
     let dl = match kokomc_core::download::Downloader::new(1, "kokomc-gui") {
         Ok(d) => d,
-        Err(e) => return e.to_string(),
+        Err(e) => return (e.to_string(), String::new(), String::new()),
     };
     match rt.block_on(kokomc_core::update::check(&dl, env!("CARGO_PKG_VERSION"))) {
-        Ok(r) if r.newer => format!("new release {} available", r.tag),
-        Ok(_) => "up to date".into(),
-        Err(e) => e.to_string(),
+        Ok(r) if r.newer => (format!("new release {} available", r.tag), r.tag, r.url),
+        Ok(_) => ("up to date".into(), String::new(), String::new()),
+        Err(e) => (e.to_string(), String::new(), String::new()),
     }
 }

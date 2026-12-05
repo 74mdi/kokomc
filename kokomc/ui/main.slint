@@ -106,6 +106,18 @@ export component AppWindow inherits Window {
     in property <[Row]> d-worlds;
     in property <[Row]> javas;
     in property <[string]> palette-items;
+    in-out property <float> pulse: 0;
+    animate pulse { duration: 1100ms; easing: ease-in-out; }
+    pulse-timer := Timer { interval: 1100ms; running: !Tokens.reduce-motion; triggered => { root.pulse = root.pulse < 0.5 ? 1 : 0; } }
+    in-out property <bool> first-run: false;
+    in-out property <int> wiz: 0;
+    in property <string> bedrock-info;
+    in property <[Row]> builds;
+    in property <[Row]> activity;
+    in-out property <bool> update-open: false;
+    in property <string> update-tag;
+    in property <string> update-url;
+    callback open-url(string);
     in-out property <int> tab: 0;
     in-out property <int> pal-sel: 0;
     in-out property <bool> pal-open: false;
@@ -157,6 +169,8 @@ export component AppWindow inherits Window {
                 NavItem { text: "instances"; active: root.page == 0 || root.page == 4; clicked => { root.page = 0; } }
                 NavItem { text: "accounts"; active: root.page == 1; clicked => { root.page = 1; } }
                 NavItem { text: "java"; active: root.page == 5; clicked => { root.page = 5; } }
+                NavItem { text: "bedrock"; active: root.page == 6; clicked => { root.page = 6; } }
+                NavItem { text: "activity"; active: root.page == 7; clicked => { root.page = 7; } }
                 NavItem { text: "settings"; active: root.page == 2; clicked => { root.page = 2; } }
                 NavItem { text: "about"; active: root.page == 3; clicked => { root.page = 3; } }
                 Rectangle { vertical-stretch: 1; }
@@ -243,6 +257,45 @@ export component AppWindow inherits Window {
                     Label { text: "Runtimes kokomc downloaded itself. Install more with: kokomc java install 21"; wrap: word-wrap; }
                     for j in root.javas: RowItem { data: j; }
                     if root.javas.length == 0: Label { text: "none yet, kokomc fetches the right one on first launch"; }
+                }
+            }
+            // bedrock
+            PageSlot {
+                shown: root.page == 6;
+                VerticalLayout {
+                    padding: Tokens.s5;
+                    spacing: Tokens.s3;
+                    alignment: start;
+                    Heading { text: "bedrock"; }
+                    Label { text: root.bedrock-info; wrap: word-wrap; }
+                    Label { text: "kokomc never downloads the game. Import your own APK: kokomc bedrock import-apk FILE.apk"; wrap: word-wrap; }
+                    for b in root.builds: RowItem { data: b; }
+                    if root.builds.length == 0: Label { text: "no game build imported"; }
+                }
+            }
+            // activity
+            PageSlot {
+                shown: root.page == 7;
+                VerticalLayout {
+                    padding: Tokens.s5;
+                    spacing: Tokens.s3;
+                    alignment: start;
+                    Heading { text: "activity"; }
+                    for a in root.activity: Rectangle {
+                        height: 34px;
+                        RowItem { data: a; y: 0px; height: 30px; }
+                        Rectangle {
+                            y: 30px; height: 2px;
+                            visible: a.b == "running";
+                            background: Tokens.surface2;
+                            Rectangle {
+                                width: parent.width * 0.25;
+                                background: Tokens.accent;
+                                x: root.pulse * (parent.width - self.width);
+                            }
+                        }
+                    }
+                    if root.activity.length == 0: Label { text: "nothing running"; }
                 }
             }
             // accounts
@@ -372,6 +425,74 @@ export component AppWindow inherits Window {
     }
 
     Toast { text: root.toast-text; shown: root.toast-shown; container-height: root.height; x: (root.width - self.width) / 2; }
+
+    // first-run wizard
+    Rectangle {
+        visible: root.first-run;
+        background: Tokens.bg;
+        TouchArea { }
+        VerticalLayout {
+            alignment: center;
+            padding: Tokens.s6;
+            Rectangle {
+                width: 380px;
+                height: 250px;
+                x: (parent.width - self.width) / 2;
+                VerticalLayout {
+                    spacing: Tokens.s3;
+                    alignment: start;
+                    Label { text: "welcome " + (root.wiz + 1) + " / 2"; }
+                    if root.wiz == 0: VerticalLayout {
+                        spacing: Tokens.s3;
+                        Heading { text: "pick a player name"; }
+                        Label { text: "An offline profile works everywhere that allows it. A Microsoft account is optional and can be added later."; wrap: word-wrap; }
+                        wn := KInput { placeholder-text: "player name"; accepted => { if (self.text != "") { root.add-offline(self.text); root.wiz = 1; } } }
+                        HorizontalLayout { alignment: end; KButton { text: "next"; primary: true; enabled: wn.text != ""; clicked => { root.add-offline(wn.text); root.wiz = 1; } } }
+                    }
+                    if root.wiz == 1: VerticalLayout {
+                        spacing: Tokens.s3;
+                        Heading { text: "first instance"; }
+                        Label { text: "Pick a Minecraft version. Java and game files download on first play."; wrap: word-wrap; }
+                        wi := KInput { placeholder-text: "name"; text: "Minecraft"; }
+                        wv := KInput { placeholder-text: "version, e.g. 1.21.1"; text: "1.21.1"; }
+                        HorizontalLayout {
+                            spacing: Tokens.s2;
+                            alignment: end;
+                            KButton { text: "skip"; clicked => { root.first-run = false; } }
+                            KButton { text: "create"; primary: true; enabled: wi.text != "" && wv.text != ""; clicked => { root.create-instance(wi.text, wv.text); root.first-run = false; } }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // update dialog
+    Rectangle {
+        visible: root.update-open;
+        background: Tokens.scrim;
+        TouchArea { clicked => { root.update-open = false; } }
+        Rectangle {
+            width: 360px;
+            height: 150px;
+            background: Tokens.surface;
+            border-width: 1px;
+            border-color: Tokens.line;
+            TouchArea { }
+            VerticalLayout {
+                padding: Tokens.s4;
+                spacing: Tokens.s3;
+                Heading { text: "update available"; }
+                Label { text: "kokomc " + root.update-tag + " is out. You have " + root.version + "."; wrap: word-wrap; }
+                HorizontalLayout {
+                    spacing: Tokens.s2;
+                    alignment: end;
+                    KButton { text: "later"; clicked => { root.update-open = false; } }
+                    KButton { text: "release notes"; primary: true; clicked => { root.open-url(root.update-url); root.update-open = false; } }
+                }
+            }
+        }
+    }
 
     // command palette
     Rectangle {
