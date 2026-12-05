@@ -122,6 +122,8 @@ export component AppWindow inherits Window {
     in property <[Row]> builds;
     in property <[Row]> activity;
     in-out property <bool> update-open: false;
+    in-out property <bool> crash-open: false;
+    in property <string> crash-text: "";
     in property <string> update-tag;
     in property <string> update-url;
     callback open-url(string);
@@ -571,6 +573,33 @@ export component AppWindow inherits Window {
                     alignment: end;
                     KButton { text: "later"; clicked => { root.update-open = false; } }
                     KButton { text: "release notes"; primary: true; clicked => { root.open-url(root.update-url); root.update-open = false; } }
+                }
+            }
+        }
+    }
+
+    // crash dialog
+    Rectangle {
+        visible: root.crash-open;
+        background: Tokens.scrim;
+        TouchArea { clicked => { root.crash-open = false; } }
+        Rectangle {
+            width: 440px;
+            height: 230px;
+            background: Tokens.surface;
+            border-width: 1px;
+            border-color: Tokens.line;
+            TouchArea { }
+            VerticalLayout {
+                padding: Tokens.s4;
+                spacing: Tokens.s3;
+                Heading { text: "the game stopped"; }
+                Flickable { vertical-stretch: 1; Label { text: root.crash-text; wrap: word-wrap; } }
+                HorizontalLayout {
+                    spacing: Tokens.s2;
+                    alignment: end;
+                    KButton { text: "close"; clicked => { root.crash-open = false; } }
+                    KButton { text: "open logs"; primary: true; clicked => { root.crash-open = false; root.page = 4; root.tab = 3; } }
                 }
             }
         }

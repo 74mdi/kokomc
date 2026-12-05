@@ -651,21 +651,26 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                     let presence_tx = presence.borrow().clone();
                     let (tx, rx) = std::sync::mpsc::channel();
                     std::thread::spawn(move || {
-                        let _ = c.wait();
+                        let ok = c.wait().map(|s| s.success()).unwrap_or(false);
                         if let Some(p) = &presence_tx {
                             let _ = p.send(crate::presence::Cmd::Stop);
                         }
-                        let _ = tx.send(());
+                        let _ = tx.send(ok);
                     });
                     let timer = Rc::new(slint::Timer::default());
                     let t2 = timer.clone();
+                    let layout2 = layout.clone();
+                    let id2 = id.clone();
                     timer.start(
                         slint::TimerMode::Repeated,
                         std::time::Duration::from_millis(500),
                         move || {
-                            if rx.try_recv().is_ok() {
+                            if let Ok(ok) = rx.try_recv() {
                                 if let Some(w) = weak.upgrade() {
                                     w.set_running_id(SharedString::new());
+                                    if !ok {
+                                        crash_report(&w, &layout2, &id2);
+                                    }
                                     if let Some(m) =
                                         w.get_activity().as_any().downcast_ref::<VecModel<Row>>()
                                     {
@@ -775,6 +780,34 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
         });
     }
     Ok(w)
+}
+
+/// The game (or its launch) failed: read the newest log, run the crash patterns and show what
+/// usually fixes it. Falls back to a plain message when no pattern matches.
+fn crash_report(w: &AppWindow, layout: &Layout, id: &str) {
+    let inst = Instance::load(&layout.instances().join(id));
+    let text = inst
+        .ok()
+        .and_then(|i| {
+            let logs = kokomc_core::logs::list_logs(&i);
+            logs.first()
+                .and_then(|l| kokomc_core::logs::read_log_tail(&l.path, 256_000, 2_000).ok())
+        })
+        .map(|log| {
+            let findings = kokomc_core::crashes::analyze(&log);
+            if findings.is_empty() {
+                "The game exited with an error and no known crash pattern matched. The logs tab has the full log.".to_string()
+            } else {
+                findings
+                    .iter()
+                    .map(|f| format!("{}: {}", f.rule, f.fix))
+                    .collect::<Vec<_>>()
+                    .join("\n\n")
+            }
+        })
+        .unwrap_or_else(|| "The game exited with an error. The logs tab has the full log.".into());
+    w.set_crash_text(text.into());
+    w.set_crash_open(true);
 }
 
 fn check_text() -> (String, String, String) {
