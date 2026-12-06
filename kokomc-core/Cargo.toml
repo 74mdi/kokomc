@@ -14,7 +14,9 @@ serde_json = "1"
 thiserror = "2"
 
 # reqwest (rustls): HTTPS client; no OpenSSL so binaries run on any distro.
-reqwest = { version = "0.13", default-features = false, features = ["rustls", "stream"] }
+reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider", "stream"] }
+# rustls with the ring provider: reqwest brings no crypto provider of its own here (smaller than aws-lc).
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 # tokio: async runtime for downloads and processes.
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "fs", "io-util", "net", "sync", "time", "process", "signal"] }
 # futures-util: bounded parallel download stream.
