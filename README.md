@@ -49,6 +49,7 @@ On Linux you need the fontconfig and xkbcommon development packages.
 - `tests/parity.sh` compares the launch plan with the old Koko Launcher.
 - `qa/sweep.sh` launches real games under Xvfb and Mesa. Results are in `qa/results/`.
 - `qa/measure.sh` measures startup, idle memory and binary size, see [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
+- What testing showed and what is next: [docs/BRAINSTORM.md](docs/BRAINSTORM.md).
 - `scripts/audit-files.sh` fails when a tracked file is not referenced.
 
 ## Licence
