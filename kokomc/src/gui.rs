@@ -152,6 +152,56 @@ fn srv_spawn(
     });
 }
 
+/// Run `kokomc logs-share` for one instance. `upload` false only previews
+/// (nothing leaves the machine); true uploads the redacted log.
+fn log_share(w: &AppWindow, root: std::path::PathBuf, id: String, upload: bool) {
+    let Ok(exe) = std::env::current_exe() else {
+        return;
+    };
+    let weak = w.as_weak();
+    std::thread::spawn(move || {
+        let mut cmd = kokomc_core::platform::with_no_window(std::process::Command::new(&exe));
+        cmd.arg("--data-dir").arg(&root).arg("logs-share").arg(&id);
+        if upload {
+            cmd.arg("--yes");
+        }
+        let out = cmd.output();
+        let (text, ok) = match out {
+            Ok(o) => {
+                let so = String::from_utf8_lossy(&o.stdout).to_string();
+                let se = String::from_utf8_lossy(&o.stderr).to_string();
+                if !o.status.success() {
+                    (se.lines().last().unwrap_or("failed").to_string(), false)
+                } else if upload {
+                    (
+                        so.lines()
+                            .find(|l| l.starts_with("shared: "))
+                            .unwrap_or("shared")
+                            .to_string(),
+                        false,
+                    )
+                } else {
+                    (
+                        so.lines()
+                            .next()
+                            .unwrap_or("")
+                            .split(" (")
+                            .next()
+                            .unwrap_or("")
+                            .to_string(),
+                        true,
+                    )
+                }
+            }
+            Err(e) => (e.to_string(), false),
+        };
+        let _ = weak.upgrade_in_event_loop(move |w| {
+            w.set_d_share(text.into());
+            w.set_d_share_ready(ok);
+        });
+    });
+}
+
 fn toast(w: &AppWindow, text: &str) {
     w.set_toast_text(text.into());
     w.set_toast_shown(true);
@@ -808,6 +858,24 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                     w.set_srv_status("stopping...".into());
                 }
             }
+        });
+    }
+    {
+        let weak = w.as_weak();
+        let layout = layout.clone();
+        let cur = cur_for_save.clone();
+        w.on_log_share_prepare(move || {
+            let Some(w) = weak.upgrade() else { return };
+            log_share(&w, layout.root().to_path_buf(), cur.borrow().clone(), false);
+        });
+    }
+    {
+        let weak = w.as_weak();
+        let layout = layout.clone();
+        let cur = cur_for_save.clone();
+        w.on_log_share_upload(move || {
+            let Some(w) = weak.upgrade() else { return };
+            log_share(&w, layout.root().to_path_buf(), cur.borrow().clone(), true);
         });
     }
     w.on_open_url(|u| {
