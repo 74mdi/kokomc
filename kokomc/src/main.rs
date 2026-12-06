@@ -519,6 +519,9 @@ enum Cmd {
     Update {
         #[arg(long)]
         apply: bool,
+        /// Follow stable (full releases) or beta (pre-releases too). Saved in settings.
+        #[arg(long)]
+        channel: Option<String>,
     },
     /// Print a shell completion script: bash, zsh, fish, elvish or powershell.
     Completions { shell: clap_complete::Shell },
@@ -1001,16 +1004,26 @@ async fn run(cli: Cli) -> R<()> {
                 .await?
             }
         },
-        Cmd::Update { apply } => {
+        Cmd::Update { apply, channel } => {
+            let mut settings = settings.clone();
+            if let Some(c) = channel {
+                if c != "stable" && c != "beta" {
+                    return Err("--channel takes stable or beta".into());
+                }
+                settings.update_channel = c;
+                settings.save(&layout.settings_file())?;
+                println!("update channel: {}", settings.update_channel);
+            }
+            let ch = settings.update_channel.clone();
             let dl = downloader(&settings)?;
             // Test hook: pretend to run an older version.
             let current = std::env::var("KOKO_UPDATE_CURRENT")
                 .unwrap_or_else(|_| env!("CARGO_PKG_VERSION").to_string());
             if apply {
-                let msg = kokomc_core::update::apply(&dl, &current).await?;
+                let msg = kokomc_core::update::apply(&dl, &current, &ch).await?;
                 println!("{msg}");
             } else {
-                let r = kokomc_core::update::check(&dl, &current).await?;
+                let r = kokomc_core::update::check(&dl, &current, &ch).await?;
                 if r.newer {
                     println!("new release {} available: {}", r.tag, r.url);
                 } else {

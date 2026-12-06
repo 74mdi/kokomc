@@ -1784,12 +1784,16 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
     }
     {
         let weak = w.as_weak();
+        let layout_u = layout.clone();
         w.on_check_update_now(move || {
             let Some(win) = weak.upgrade() else { return };
             win.set_update_text("checking...".into());
             let weak = weak.clone();
+            let ch = Settings::load(&layout_u.settings_file())
+                .unwrap_or_default()
+                .update_channel;
             std::thread::spawn(move || {
-                let (text, tag, url) = check_text();
+                let (text, tag, url) = check_text(&ch);
                 let _ = weak.upgrade_in_event_loop(move |w| {
                     w.set_update_text(text.into());
                     if !tag.is_empty() {
@@ -1832,7 +1836,7 @@ fn crash_report(w: &AppWindow, layout: &Layout, id: &str) {
     w.set_crash_open(true);
 }
 
-fn check_text() -> (String, String, String) {
+fn check_text(channel: &str) -> (String, String, String) {
     let Ok(rt) = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()
@@ -1847,7 +1851,11 @@ fn check_text() -> (String, String, String) {
         Ok(d) => d,
         Err(e) => return (e.to_string(), String::new(), String::new()),
     };
-    match rt.block_on(kokomc_core::update::check(&dl, env!("CARGO_PKG_VERSION"))) {
+    match rt.block_on(kokomc_core::update::check(
+        &dl,
+        env!("CARGO_PKG_VERSION"),
+        channel,
+    )) {
         Ok(r) if r.newer => (format!("new release {} available", r.tag), r.tag, r.url),
         Ok(_) => ("up to date".into(), String::new(), String::new()),
         Err(e) => (e.to_string(), String::new(), String::new()),

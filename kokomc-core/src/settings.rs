@@ -30,6 +30,8 @@ pub struct Settings {
     pub setup_done: bool,
     /// Which mcpelauncher builds to follow: `stable` (full releases) or `beta` (pre-releases too).
     pub mcpe_channel: String,
+    /// Which launcher releases to follow: `stable` (full releases only) or `beta` (pre-releases too).
+    pub update_channel: String,
     /// Exact mcpelauncher version to stay on, for example `1.1.1.802`. Empty follows the channel.
     pub mcpe_pin: String,
     pub fetch_version_manifest: bool,
@@ -68,6 +70,7 @@ impl Default for Settings {
             auto_update_mcpelauncher: true,
             setup_done: false,
             mcpe_channel: "stable".into(),
+            update_channel: "beta".into(),
             mcpe_pin: String::new(),
             fetch_version_manifest: true,
             fetch_mod_apis: true,

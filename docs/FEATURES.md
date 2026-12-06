@@ -106,3 +106,7 @@ All are back, each with its unit tests, marked UNTESTED where no machine here ca
 Present: `doctor --bundle` (local zip, secrets removed), portable mode (a `kokomc-portable` file next to the exe), reduce-motion setting, Legacy Fabric and Babric names in the loader code, Bedrock stable/beta channel.
 Man page: `kokomc man` prints roff built from the command tree (1 unit test, the roff text was read, never rendered with man (not installed here)).
 Missing, not started: Technic and ATLauncher pack imports, a stable/beta channel for the launcher's own self-update (only the Bedrock client has one), GUI screens for loadouts, lockfile, options sync, log share and local server, a tasks panel with pause, cancel and retry, per-screen reference-image diffs and a keyboard-only audit.
+
+## Update channel (0.0.6)
+
+`kokomc update [--apply] [--channel stable|beta]` follows full releases (stable) or pre-releases too (beta); saved as `update_channel` in settings, default beta until v0.1.0. The GUI check reads the same setting. Tested live against GitHub (CLI, 1 unit test for the picker). No GUI toggle yet. Self-apply not run.
