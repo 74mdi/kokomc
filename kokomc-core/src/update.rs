@@ -3,7 +3,7 @@
 use crate::download::Downloader;
 use crate::CoreError;
 
-const LATEST: &str = "https://api.github.com/repos/74mdi/kokomc/releases/latest";
+const LATEST: &str = "https://api.github.com/repos/74mdi/kokomc/releases?per_page=30";
 
 /// Where the release feed lives. `KOKO_UPDATE_API` overrides it so the whole
 /// update path can be exercised against a test release (and a mirror).
@@ -47,13 +47,41 @@ pub fn version_parts(s: &str) -> Option<(u64, u64, u64)> {
     Some((a, b, c))
 }
 
-pub async fn check(dl: &Downloader, current: &str) -> Result<ReleaseInfo, CoreError> {
+/// Choose the release to follow from the GitHub release list (newest first).
+/// `stable` skips pre-releases, `beta` takes the newest of either. Drafts are
+/// never taken. A single release object (a test mirror) is used as it is.
+pub fn pick_release(v: &serde_json::Value, channel: &str) -> Option<serde_json::Value> {
+    match v {
+        serde_json::Value::Array(list) => list
+            .iter()
+            .find(|r| {
+                r["draft"].as_bool() != Some(true)
+                    && (channel == "beta" || r["prerelease"].as_bool() != Some(true))
+            })
+            .cloned(),
+        serde_json::Value::Object(_) => Some(v.clone()),
+        _ => None,
+    }
+}
+
+pub async fn check(
+    dl: &Downloader,
+    current: &str,
+    channel: &str,
+) -> Result<ReleaseInfo, CoreError> {
     let body = dl
         .get_text(&latest_url())
         .await
         .map_err(|e| CoreError::Invalid(format!("update check failed: {e}")))?;
-    let v: serde_json::Value =
+    let all: serde_json::Value =
         serde_json::from_str(&body).map_err(|e| CoreError::Invalid(e.to_string()))?;
+    let v = pick_release(&all, channel).ok_or_else(|| {
+        CoreError::Invalid(if channel == "beta" {
+            "no release found".to_string()
+        } else {
+            "no stable release yet (only pre-releases). Use `kokomc update --channel beta` to follow pre-releases".to_string()
+        })
+    })?;
     let tag = v["tag_name"]
         .as_str()
         .ok_or_else(|| CoreError::Invalid("release has no tag_name".into()))?
@@ -109,11 +137,11 @@ fn find_file(root: &std::path::Path, name: &str, depth: u8) -> Option<std::path:
 /// download by hand. Verifies the tarball against the release's SHA256SUMS
 /// before touching anything.
 #[cfg(target_os = "linux")]
-pub async fn apply(dl: &Downloader, current: &str) -> Result<String, CoreError> {
+pub async fn apply(dl: &Downloader, current: &str, channel: &str) -> Result<String, CoreError> {
     use crate::download::{Hash, Job};
     use std::fs;
 
-    let info = check(dl, current).await?;
+    let info = check(dl, current, channel).await?;
     if !info.newer {
         return Ok(format!("koko {current} is already the latest release"));
     }
@@ -234,8 +262,8 @@ pub async fn apply(dl: &Downloader, current: &str) -> Result<String, CoreError> 
 }
 
 #[cfg(not(target_os = "linux"))]
-pub async fn apply(dl: &Downloader, current: &str) -> Result<String, CoreError> {
-    let info = check(dl, current).await?;
+pub async fn apply(dl: &Downloader, current: &str, channel: &str) -> Result<String, CoreError> {
+    let info = check(dl, current, channel).await?;
     if info.newer {
         Err(CoreError::Invalid(format!(
             "self-update is only automatic on Linux; download {} from {}",
@@ -266,6 +294,21 @@ mod tests {
         let n = tarball_name("0.1.7").unwrap();
         assert!(n.starts_with("kokomc-0.1.7-linux-"));
         assert!(n.ends_with(".tar.gz"));
+    }
+
+    #[test]
+    fn channel_picks_the_right_release() {
+        let v: serde_json::Value = serde_json::from_str(
+            r#"[{"tag_name":"0.0.6","prerelease":true},{"tag_name":"0.0.5","draft":true},{"tag_name":"0.0.4","prerelease":false},{"tag_name":"0.0.3","prerelease":true}]"#,
+        )
+        .unwrap();
+        assert_eq!(pick_release(&v, "beta").unwrap()["tag_name"], "0.0.6");
+        assert_eq!(pick_release(&v, "stable").unwrap()["tag_name"], "0.0.4");
+        let only_pre: serde_json::Value =
+            serde_json::from_str(r#"[{"tag_name":"0.0.6","prerelease":true}]"#).unwrap();
+        assert!(pick_release(&only_pre, "stable").is_none());
+        let one: serde_json::Value = serde_json::from_str(r#"{"tag_name":"9.9.9"}"#).unwrap();
+        assert_eq!(pick_release(&one, "stable").unwrap()["tag_name"], "9.9.9");
     }
 
     #[test]
