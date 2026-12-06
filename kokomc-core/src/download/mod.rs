@@ -286,6 +286,9 @@ pub struct Downloader {
 
 impl Downloader {
     pub fn new(concurrency: usize, user_agent: &str) -> Result<Downloader, DownloadError> {
+        // Idempotent: a second install returns Err, which is fine.
+        #[allow(deprecated)] // the PQ-capable provider is not needed here
+        let _ = rustls::crypto::ring::default_provider().install_default();
         let client = reqwest::Client::builder()
             .user_agent(user_agent)
             .connect_timeout(Duration::from_secs(15))
