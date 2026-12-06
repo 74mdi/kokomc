@@ -3,7 +3,7 @@ import "../../assets/PaperMono-Medium.subset.ttf";
 import { AboutSlint } from "std-widgets.slint";
 import { Tokens } from "tokens.slint";
 import { KLogo } from "logo.slint";
-import { KButton, KInput, NavItem, Label, Heading, Body, Toggle, Toast } from "components.slint";
+import { Keys, KButton, KInput, NavItem, Label, Heading, Body, Toggle, Toast } from "components.slint";
 
 export struct InstanceRow { id: string, name: string, mc: string, loader: string, played: string }
 export struct Row { a: string, b: string, c: string, icon: image }
@@ -198,17 +198,22 @@ export component AppWindow inherits Window {
     callback setting-num-changed(string, float);
 
     forward-focus: keys;
-    keys := FocusScope {
-        key-pressed(e) => {
-            if (e.modifiers.control && e.text == "k") { root.pal-open = true; root.pal-sel = 0; pal-edit.text = ""; root.palette-query(""); pal-edit.focus(); return accept; }
-            if (e.modifiers.control && e.text == "n") { root.new-open = true; return accept; }
-            if (e.text == Key.Escape) { root.new-open = false; root.pal-open = false; return accept; }
-            if (e.modifiers.control && e.text >= "1" && e.text <= "5") {
-                root.page = e.text == "1" ? 0 : e.text == "2" ? 1 : e.text == "3" ? 5 : e.text == "4" ? 2 : 3;
-                return accept;
-            }
-            reject
+    // Window-wide shortcuts. Controls with their own FocusScope forward unhandled keys through
+    // the Keys global (Slint does not bubble key events to parent FocusScopes).
+    function handle-key(text: string, control: bool) -> bool {
+        if (control && text == "k") { root.pal-open = true; root.pal-sel = 0; pal-edit.text = ""; root.palette-query(""); pal-edit.focus(); return true; }
+        if (control && text == "n") { root.new-open = true; return true; }
+        if (text == Key.Escape) { root.new-open = false; root.pal-open = false; return true; }
+        if (control && text >= "1" && text <= "5") {
+            root.page = text == "1" ? 0 : text == "2" ? 1 : text == "3" ? 5 : text == "4" ? 2 : 3;
+            return true;
         }
+        return false;
+    }
+    property <int> key-seq <=> Keys.seq;
+    changed key-seq => { root.handle-key(Keys.text, Keys.control); }
+    keys := FocusScope {
+        key-pressed(e) => { if (root.handle-key(e.text, e.modifiers.control)) { accept } else { reject } }
     }
 
     // custom top bar: the OS title bar is off (no-frame). Slint 1.19 has no
@@ -249,9 +254,9 @@ export component AppWindow inherits Window {
                     double-clicked => { root.win-maximize(); }
                 }
             }
-            KButton { text: "min"; clicked => { root.win-minimize(); } }
-            KButton { text: "max"; clicked => { root.win-maximize(); } }
-            KButton { text: "close"; clicked => { root.win-close(); } }
+            KButton { text: "min"; focusable: false; clicked => { root.win-minimize(); } }
+            KButton { text: "max"; focusable: false; clicked => { root.win-maximize(); } }
+            KButton { text: "close"; focusable: false; clicked => { root.win-close(); } }
         }
         Rectangle { y: parent.height - 1px; height: 1px; width: 100%; background: Tokens.line; }
     }

@@ -1,10 +1,21 @@
 import { Tokens } from "tokens.slint";
 
+// Window-wide shortcuts (Ctrl+K, Ctrl+N, Esc, Ctrl+1..5). Slint does not bubble key events
+// from a focused FocusScope to its parents, so every focusable control forwards unhandled
+// keys here and main.slint implements the handler once.
+export global Keys {
+    in-out property <string> text;
+    in-out property <bool> control;
+    in-out property <int> seq;
+}
+
 // Text-only button. Sharp corners, hover and press feedback from the tokens.
 export component KButton inherits Rectangle {
     in property <string> text;
     in property <bool> primary: false;
     in property <bool> enabled: true;
+    // false for window-control buttons: Tab should reach the page first, not min/max/close.
+    in property <bool> focusable: true;
     callback clicked;
     accessible-role: button;
     accessible-label: root.text;
@@ -13,7 +24,7 @@ export component KButton inherits Rectangle {
     min-width: 64px;
     border-radius: Tokens.r-md;
     border-width: 1px;
-    border-color: primary ? Tokens.accent : Tokens.line;
+    border-color: (primary || fs.has-focus) ? Tokens.accent : Tokens.line;
     background: ta.pressed ? Tokens.highlight : (ta.has-hover || fs.has-focus) ? Tokens.surface2 : primary ? Tokens.accent : Tokens.surface;
     opacity: enabled ? 1 : 0.4;
     animate background { duration: Tokens.d-hover; easing: Tokens.e-out; }
@@ -31,8 +42,10 @@ export component KButton inherits Rectangle {
         }
     }
     fs := FocusScope {
+        enabled: root.focusable;
         key-pressed(e) => {
             if (e.text == " " || e.text == "\n") { root.clicked(); return accept; }
+            Keys.text = e.text; Keys.control = e.modifiers.control; Keys.seq += 1;
             reject
         }
     }
@@ -133,6 +146,7 @@ export component Toggle inherits Rectangle {
     fs := FocusScope {
         key-pressed(e) => {
             if (e.text == " " || e.text == "\n") { root.checked = !root.checked; root.toggled(root.checked); return accept; }
+            Keys.text = e.text; Keys.control = e.modifiers.control; Keys.seq += 1;
             reject
         }
     }

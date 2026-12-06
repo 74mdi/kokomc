@@ -87,3 +87,8 @@ with a GUI entry point).
 8. Bedrock with a user-imported APK.
 9. Live self-update and rollback against a real release.
 10. Keyboard-only traversal and reduce-motion audit of the GUI.
+
+## Keyboard (2026-12-06, Xvfb, xdotool)
+- Tab starts at the filter box, then new instance, then each row button, with an accent border on the focused control. The title-bar min/max/close buttons are skipped by Tab.
+- Bug found and fixed: Ctrl+K, Ctrl+N, Esc and Ctrl+1..5 did nothing while a button or toggle had focus (Slint does not bubble key events to a parent FocusScope). Controls now forward unhandled keys through a global. Verified for Ctrl+K from a focused button (screenshot). The other shortcuts use the same path and were not re-run one by one.
+- Not done: a full keyboard-only walk of every screen and the new-instance wizard.
