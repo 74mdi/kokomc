@@ -530,12 +530,11 @@ export component AppWindow inherits Window {
                     Toggle { text: "Discord status while playing"; checked <=> root.discord-presence; toggled(v) => { root.setting-changed("discord_presence", v); } }
                     HorizontalLayout {
                         spacing: Tokens.s3;
-                        Label { text: "discord app id (your own, from discord.com/developers)"; vertical-alignment: center; }
-                        KInput { width: 180px; text <=> root.discord-app-id; }
+                        Label { text: "discord app id"; vertical-alignment: center; }
+                        KInput { horizontal-stretch: 1; placeholder-text: "your own, discord.com/developers"; text <=> root.discord-app-id; }
                         KButton { text: "save"; clicked => { root.setting-str-changed("discord_app_id", root.discord-app-id); } }
                     }
                     Toggle { text: "check for kokomc updates"; checked <=> root.check-updates; toggled(v) => { root.setting-changed("check_launcher_updates", v); } }
-                    Toggle { text: "install updates automatically"; checked <=> root.auto-update; toggled(v) => { root.setting-changed("auto_update_koko", v); } }
                     Toggle { text: "include pre-releases (beta channel)"; checked <=> root.update-beta; toggled(v) => { root.setting-changed("update_beta", v); } }
                     Rectangle { height: Tokens.s2; } Label { text: "new instances"; }
                     HorizontalLayout {
