@@ -101,3 +101,7 @@ I had proposed to drop (LiteLoader, loadouts, local server + Geyser, the Windows
 Bedrock helper, the lockfile, options sync, mclo.gs share, notifications + Discord presence).
 All are back, each with its unit tests, marked UNTESTED where no machine here can exercise it
 (Windows Bedrock helper, real Discord presence, a real notify-send desktop).
+
+## Gaps against the owner's brief (checked in the code 2026-12-06)
+Present: `doctor --bundle` (local zip, secrets removed), portable mode (a `kokomc-portable` file next to the exe), reduce-motion setting, Legacy Fabric and Babric names in the loader code, Bedrock stable/beta channel.
+Missing, not started: Technic and ATLauncher pack imports, a man page, a stable/beta channel for the launcher's own self-update (only the Bedrock client has one), GUI screens for loadouts, lockfile, options sync, log share and local server, a tasks panel with pause, cancel and retry, per-screen reference-image diffs and a keyboard-only audit.
