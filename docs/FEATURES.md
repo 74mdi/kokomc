@@ -114,3 +114,7 @@ Missing, not started: Technic and ATLauncher pack imports, a stable/beta channel
 ## Log share in the GUI (0.0.7)
 
 Logs tab: "share log" previews (nothing is sent; it shows how many private items were removed), then "upload to mclo.gs" or "cancel". The preview was clicked live. The upload step reuses `kokomc logs-share --yes` and was not run from the GUI (no real upload made in testing). Options sync GUI is still missing.
+
+## Options sync in the GUI (0.0.8)
+
+Instance overview: type another instance's name or id and press "sync options". It copies fov, guiScale, renderDistance, resource packs and every key_* keybind, and keeps options.txt.bak. Clicked live with two test instances: 4 options copied, sound options untouched, backup written. Same core code as `kokomc sync-options`.

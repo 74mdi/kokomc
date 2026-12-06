@@ -878,6 +878,44 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             log_share(&w, layout.root().to_path_buf(), cur.borrow().clone(), true);
         });
     }
+    {
+        let weak = w.as_weak();
+        let layout = layout.clone();
+        let cur = cur_for_save.clone();
+        w.on_options_sync(move |from| {
+            let Some(w) = weak.upgrade() else { return };
+            let id = cur.borrow().clone();
+            let from = from.trim().to_string();
+            let all: Vec<Instance> = Instance::list(&layout.instances())
+                .into_iter()
+                .flatten()
+                .collect();
+            let Some(src) = all
+                .iter()
+                .find(|i| i.id == from || i.config.name.eq_ignore_ascii_case(&from))
+            else {
+                toast(&w, &format!("no instance named {from}"));
+                return;
+            };
+            let Some(dst) = all.iter().find(|i| i.id == id) else {
+                return;
+            };
+            if src.id == dst.id {
+                toast(&w, "pick a different instance to copy from");
+                return;
+            }
+            let mut keys: Vec<String> = kokomc_core::optsync::DEFAULT_KEYS
+                .iter()
+                .map(|k| k.to_string())
+                .collect();
+            keys.push("key_*".into());
+            match kokomc_core::optsync::sync(src, dst, &keys) {
+                Ok(a) if a.is_empty() => toast(&w, "no matching options to copy"),
+                Ok(a) => toast(&w, &format!("copied {} options (backup kept)", a.len())),
+                Err(e) => toast(&w, &e.to_string()),
+            }
+        });
+    }
     w.on_open_url(|u| {
         let _ = kokomc_core::platform::with_no_window(std::process::Command::new(
             if cfg!(target_os = "macos") {
