@@ -110,3 +110,7 @@ Missing, not started: Technic and ATLauncher pack imports, a stable/beta channel
 ## Update channel (0.0.6)
 
 `kokomc update [--apply] [--channel stable|beta]` follows full releases (stable) or pre-releases too (beta); saved as `update_channel` in settings, default beta until v0.1.0. The GUI check reads the same setting. Tested live against GitHub (CLI, 1 unit test for the picker). GUI toggle in settings (include pre-releases), clicked live and kept after restart. Self-apply not run.
+
+## Log share in the GUI (0.0.7)
+
+Logs tab: "share log" previews (nothing is sent; it shows how many private items were removed), then "upload to mclo.gs" or "cancel". The preview was clicked live. The upload step reuses `kokomc logs-share --yes` and was not run from the GUI (no real upload made in testing). Options sync GUI is still missing.
