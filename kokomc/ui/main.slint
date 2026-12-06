@@ -134,6 +134,10 @@ export component AppWindow inherits Window {
     in-out property <string> srv-kind: "paper";
     in-out property <bool> srv-eula: false;
     in-out property <string> srv-status: "";
+    in-out property <string> bd-path: "";
+    in-out property <string> bd-label: "";
+    in-out property <string> bd-status: "";
+    callback bedrock-import(string, string);
     in-out property <bool> srv-running: false;
     callback srv-setup();
     callback srv-start();
@@ -433,9 +437,16 @@ export component AppWindow inherits Window {
                     alignment: start;
                     Heading { text: "bedrock"; }
                     Label { text: root.bedrock-info; wrap: word-wrap; }
-                    Label { text: "kokomc never downloads the game. Import your own APK: kokomc bedrock import-apk FILE.apk"; wrap: word-wrap; }
+                    Label { text: "kokomc never downloads the game. Import your own APK below (CLI: kokomc bedrock-import FILE.apk)."; wrap: word-wrap; }
                     for b in root.builds: RowItem { data: b; }
                     if root.builds.length == 0: Label { text: "no game build imported"; }
+                    HorizontalLayout {
+                        spacing: Tokens.s2;
+                        KInput { text <=> root.bd-path; placeholder-text: "path to your .apk or .apks file"; accepted => { root.bd-status = "importing..."; root.bedrock-import(root.bd-path, root.bd-label); } }
+                        KInput { text <=> root.bd-label; placeholder-text: "label"; }
+                        KButton { text: "import"; primary: true; enabled: root.bd-path != ""; clicked => { root.bd-status = "importing..."; root.bedrock-import(root.bd-path, root.bd-label); } }
+                    }
+                    Label { text: root.bd-status; wrap: word-wrap; }
                 }
             }
             // local server
