@@ -591,6 +591,48 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             }
         });
     }
+    {
+        let weak = w.as_weak();
+        let layout = layout.clone();
+        let cur = cur_for_save.clone();
+        w.on_lock_pin(move || {
+            let Some(w) = weak.upgrade() else { return };
+            let id = cur.borrow().clone();
+            let Ok(i) = Instance::load(&layout.instances().join(&id)) else {
+                return;
+            };
+            let res = kokomc_core::lockfile::pin(&i).and_then(|l| {
+                let n = l.mods.len();
+                kokomc_core::lockfile::write(&i, &l).map(|_| n)
+            });
+            match res {
+                Ok(n) => toast(&w, &format!("pinned {n} mods in kokomc.lock.json")),
+                Err(e) => toast(&w, &e.to_string()),
+            }
+        });
+    }
+    {
+        let weak = w.as_weak();
+        let layout = layout.clone();
+        let cur = cur_for_save.clone();
+        w.on_lock_check(move || {
+            let Some(w) = weak.upgrade() else { return };
+            let id = cur.borrow().clone();
+            let Ok(i) = Instance::load(&layout.instances().join(&id)) else {
+                return;
+            };
+            let res = match kokomc_core::lockfile::read(&i) {
+                Ok(None) => Err("no lockfile yet, press pin mods first".to_string()),
+                Ok(Some(l)) => kokomc_core::lockfile::drift(&i, &l).map_err(|e| e.to_string()),
+                Err(e) => Err(e.to_string()),
+            };
+            match res {
+                Ok(d) if d.is_empty() => toast(&w, "mods match the lockfile"),
+                Ok(d) => toast(&w, &format!("{} change(s), first: {}", d.len(), d[0])),
+                Err(e) => toast(&w, &e),
+            }
+        });
+    }
     w.on_open_url(|u| {
         let _ = kokomc_core::platform::with_no_window(std::process::Command::new(
             if cfg!(target_os = "macos") {

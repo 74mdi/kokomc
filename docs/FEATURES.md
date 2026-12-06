@@ -52,7 +52,7 @@ Status column for kokomc: PORT (keep), MERGE (keep, simplified), DROP (see Dropp
 | 43 | Self-update with SHA-256 check and rollback | `update [--apply]` | Settings (check, auto) | update.rs 3 unit; qa p5-update-* (fake feed) | PORT |
 | 44 | koko:// links | `uri` | desktop | uri.rs 2 unit | PORT |
 | 45 | Settings (toml) | n/a | Settings page | settings.rs 3 unit | PORT |
-| 46 | Lockfile (pin and verify) | `lock [--verify]` | none | lockfile.rs 1 unit | PORT (restored as kokomc.lock.json) |
+| 46 | Lockfile (pin and verify) | `lock [--verify]` | overview buttons | lockfile.rs 1 unit | PORT (restored as kokomc.lock.json) |
 | 47 | Sync options.txt between instances | `sync-options` | none | optsync.rs 2 unit | PORT (restored) |
 | 48 | Disk clean | `clean [--apply]` | none | clean.rs 1 unit | PORT |
 | 49 | Network activity log | `activity` | none | none found | PORT (privacy feature) |
@@ -78,14 +78,14 @@ Test means automated coverage; "unit" = core unit test, nothing end-to-end.
 | mod loadouts | `mods loadouts save/apply/list/delete` | none | 1 unit | CLI only |
 | local server + Geyser | `local-server setup/run/geyser/list` | none | localserver 1, geyser 1 unit | CLI only; a real server run downloads jars, untested end-to-end |
 | Windows official Bedrock | `bedrock-official` | none | 2 unit | UNTESTED: no Windows machine |
-| lockfile | `lock [--verify]` | none | 1 unit + edge test (drift names changed/removed mods) | CLI only |
+| lockfile | `lock [--verify]` | instance overview: pin mods, check pins | 1 unit + edge test; GUI buttons clicked live under Xvfb (no lockfile, pinned 2 mods, mods match) | CLI and GUI |
 | options sync | `sync-options` | none | 2 unit | CLI only |
 | mclo.gs log share | `logs-share` (opt-in, shows redacted text, --yes uploads) | none | 3 unit | CLI only; real upload untested (we do not upload without asking) |
 | desktop notifications | `notify-test` | none; GUI sends a notice when the game exits with a non-zero code (signal kills stay quiet) | 2 unit | only the test command works; notify-send presence on a real desktop untested |
 | Discord rich presence | none | settings toggle + app id, lazy start on game launch | 1 unit (IPC frame layout) | hand-written IPC, real Discord handshake untested |
 
 None of these is full GUI or runtime parity; they are restored code paths,
-mostly CLI-only, as the table says. GUI surfaces for loadouts, lockfile,
+mostly CLI-only, as the table says. GUI surfaces for loadouts,
 options sync, log share and local server are not built.
 
 ## Claimed but not proven
