@@ -40,7 +40,7 @@ Status column for kokomc: PORT (keep), MERGE (keep, simplified), DROP (see Dropp
 | 31 | Screenshots list | `screenshots` | Worlds tab | none | PORT |
 | 32 | Server list editor (servers.dat, NBT) | `server-list ...` | Servers tab | serverlist.rs 1, nbt.rs 2 unit | PORT |
 | 33 | Server ping | `ping` | Servers tab | servers.rs 4 unit | PORT |
-| 34 | Local server (vanilla, Paper, Fabric) and Geyser | `local-server ...` | none | localserver.rs 1, geyser.rs 1 unit | PORT (restored) |
+| 34 | Local server (vanilla, Paper, Fabric) and Geyser | `local-server ...` | Server page | localserver.rs 1, geyser.rs 1 unit | PORT (restored) |
 | 35 | Bedrock on Linux via mcpelauncher: import APK, builds, use, update, launch, doctor | `bedrock-*` | Play (Bedrock instance) | bedrock.rs 14 unit; no real APK ever tested | PORT (smaller) |
 | 36 | Bedrock worlds and packs (list, backup, export, import, enable) | `bedrock-world`, `bedrock-pack` | Worlds/Packs tabs | bedrock_worlds 2, bedrock_packs 2, bedrock_content 3 unit | PORT |
 | 37 | Bedrock options, controllers | `bedrock-options`, `bedrock-controllers` | Options tab | bedrock_options 4, bedrock_pads 3 unit | MERGE |
@@ -76,7 +76,7 @@ Test means automated coverage; "unit" = core unit test, nothing end-to-end.
 | --- | --- | --- | --- | --- |
 | LiteLoader | `create --loader liteloader` | none (no sheet tab) | 3 unit (version resolve) | works on CLI; real LiteLoader game launch untested |
 | mod loadouts | `mods loadouts save/apply/list/delete` | none | 1 unit | CLI + GUI (mods tab: name box, save loadout, apply loadout; clicked live) |
-| local server + Geyser | `local-server setup/run/geyser/list` | none | localserver 1, geyser 1 unit | CLI only; a real server run downloads jars, untested end-to-end |
+| local server + Geyser | `local-server setup/run/geyser/list` | Server page | localserver 1, geyser 1 unit | CLI + GUI; vanilla 1.21.1 set up, start and stop clicked live. Paper and Geyser untested |
 | Windows official Bedrock | `bedrock-official` | none | 2 unit | UNTESTED: no Windows machine |
 | lockfile | `lock [--verify]` | instance overview: pin mods, check pins | 1 unit + edge test; GUI buttons clicked live under Xvfb (no lockfile, pinned 2 mods, mods match) | CLI and GUI |
 | options sync | `sync-options` | none | 2 unit | CLI only |
