@@ -104,4 +104,5 @@ All are back, each with its unit tests, marked UNTESTED where no machine here ca
 
 ## Gaps against the owner's brief (checked in the code 2026-12-06)
 Present: `doctor --bundle` (local zip, secrets removed), portable mode (a `kokomc-portable` file next to the exe), reduce-motion setting, Legacy Fabric and Babric names in the loader code, Bedrock stable/beta channel.
-Missing, not started: Technic and ATLauncher pack imports, a man page, a stable/beta channel for the launcher's own self-update (only the Bedrock client has one), GUI screens for loadouts, lockfile, options sync, log share and local server, a tasks panel with pause, cancel and retry, per-screen reference-image diffs and a keyboard-only audit.
+Man page: `kokomc man` prints roff built from the command tree (1 unit test, the roff text was read, never rendered with man (not installed here)).
+Missing, not started: Technic and ATLauncher pack imports, a stable/beta channel for the launcher's own self-update (only the Bedrock client has one), GUI screens for loadouts, lockfile, options sync, log share and local server, a tasks panel with pause, cancel and retry, per-screen reference-image diffs and a keyboard-only audit.
