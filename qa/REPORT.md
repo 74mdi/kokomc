@@ -94,3 +94,6 @@ with a GUI entry point).
 - Walk 2 (after 0.0.7, Xvfb): Ctrl+2 opens accounts, Ctrl+4 settings, Ctrl+5 about (checked live). On settings, Tab moves through the toggles and Space flips the focused one (offline mode flipped).
 - Bug found: toggles showed no focus indicator, so the keyboard user could not see where focus was. Fixed: the focused toggle track gets a 2 px light border. Verified live on dark theme (first Tab) and offline mode (third Tab).
 - Still not walked by keyboard: the new-instance wizard, mods browse, server page, bedrock page and the palette's every action.
+
+## Keyboard walk: new-instance sheet
+Bug (0.0.1 to 0.0.8): Ctrl+N or the "new instance" button opened the sheet but left keyboard focus on the page behind it, so typing and Tab did not reach the name field. Fixed after 0.0.8: opening the sheet focuses the name field. Checked in Xvfb: typed text lands in name, Tab moves to the version field. Tab order past the loader row and create button was not walked.

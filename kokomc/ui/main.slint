@@ -224,7 +224,7 @@ export component AppWindow inherits Window {
     // the Keys global (Slint does not bubble key events to parent FocusScopes).
     function handle-key(text: string, control: bool) -> bool {
         if (control && text == "k") { root.pal-open = true; root.pal-sel = 0; pal-edit.text = ""; root.palette-query(""); pal-edit.focus(); return true; }
-        if (control && text == "n") { root.new-open = true; return true; }
+        if (control && text == "n") { root.new-open = true; nm.focus(); return true; }
         if (text == Key.Escape) { root.new-open = false; root.pal-open = false; return true; }
         if (control && text >= "1" && text <= "5") {
             root.page = text == "1" ? 0 : text == "2" ? 1 : text == "3" ? 5 : text == "4" ? 2 : 3;
@@ -327,7 +327,7 @@ export component AppWindow inherits Window {
                         Heading { text: "instances"; vertical-alignment: center; }
                         Label { text: root.home-sub; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
                         KInput { width: 140px; placeholder-text: "filter"; edited(t) => { root.filter-changed(t); } }
-                        KButton { text: "new instance"; primary: true; clicked => { root.new-open = true; } }
+                        KButton { text: "new instance"; primary: true; clicked => { root.new-open = true; nm.focus(); } }
                     }
                     if root.instances.length == 0: Body {
                         text: "No instances yet. Press new instance (Ctrl+N), pick a Minecraft version, and play. Offline accounts work without a Microsoft login.";
