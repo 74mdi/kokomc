@@ -1,3 +1,13 @@
+# KOKOMC state
+
+GUARDRAILS (user rules, 2026-12-06 03:11Z, override the original brief)
+- Never force-push or rewrite history. Never move or delete existing tags or releases.
+- Continue with 0.0.3, 0.0.4 and so on, all pre-releases. v0.1.0 only when every FEATURES.md item is ported and tested or listed as a known issue.
+- Fix known bugs in released versions before new features, and list them in the changelog.
+- Slint licence stays an open owner decision (docs/LICENSING.md).
+- Run order: size fix, keyboard + reduce-motion audit, notifications on launch completion, missing GUI screens, verify unconfirmed brief items, cut 0.0.3.
+- Done since 0.0.2: activity-row fix, main.rs split (cmds/modscmd/launchcmd), BRAINSTORM.md, README licence line, TLS ring provider (-0.76 MB). All on main, not yet released.
+
 # KOKOMC state — 2026-12-05 14:08Z
 
 NOW: verifying REAL per-item icons (user ask 11:41Z: each mod's own icon from Modrinth / installed jar, cached on disk, plain fallback).
