@@ -65,7 +65,7 @@ impl Default for Settings {
             default_max_mem_mb: 4096,
             jvm_preset: "vanilla".into(),
             check_launcher_updates: true,
-            auto_update_koko: true,
+            auto_update_koko: false,
             on_game_launch: "keep".into(),
             auto_update_mcpelauncher: true,
             setup_done: false,
