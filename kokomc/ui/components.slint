@@ -128,8 +128,8 @@ export component Toggle inherits Rectangle {
             height: 18px;
             y: (parent.height - self.height) / 2;
             border-radius: Tokens.r-sm;
-            border-width: 1px;
-            border-color: Tokens.line;
+            border-width: fs.has-focus ? 2px : 1px;
+            border-color: fs.has-focus ? Tokens.ink : Tokens.line;
             background: root.checked ? Tokens.accent : Tokens.surface2;
             animate background { duration: Tokens.d-ui; easing: Tokens.e-out; }
             Rectangle {
