@@ -524,6 +524,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
     w.set_version(env!("CARGO_PKG_VERSION").into());
     w.set_check_updates(settings.check_launcher_updates);
     w.set_auto_update(settings.auto_update_koko);
+    w.set_update_beta(settings.update_channel != "stable");
     w.set_reduce_motion(settings.reduce_motion);
     w.set_offline_mode(settings.offline_mode);
     w.set_jvm_preset(match settings.jvm_preset.as_str() {
@@ -1723,6 +1724,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             match key.as_str() {
                 "check_launcher_updates" => s.check_launcher_updates = value,
                 "auto_update_koko" => s.auto_update_koko = value,
+                "update_beta" => s.update_channel = if value { "beta" } else { "stable" }.into(),
                 "reduce_motion" => s.reduce_motion = value,
                 "offline_mode" => s.offline_mode = value,
                 "discord_presence" => s.discord_presence = value,
