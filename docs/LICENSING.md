@@ -1,25 +1,24 @@
-# Licensing decision: Slint
+# Licensing: Slint
 
-Status: DECIDED BY THE AGENT, NOT BY THE OWNER. The owner's brief did not reach the agent in full (the part of the Slint override on licensing was cut off). This is the default taken so work could continue. It is the owner's call and is easy to change.
+Status: OPEN OWNER DECISION. The agent that built kokomc picked the default below so work could continue. The owner has not confirmed it.
 
-## Facts (Slint docs, `slint-ui/ai-plugins` licensing.md, read 2026-12-04)
-Slint can be used under any one of:
-- GNU GPLv3. For open-source apps on any platform. The app as distributed, combined with Slint, is then under the GPL.
-- Royalty-free License 2.0. Free for closed-source desktop, mobile and web apps. Requires showing that Slint is used (the `AboutSlint` widget in the app). Does not cover embedded systems.
-- Commercial license. Paid.
-Under any of them the app's own source files can stay under a permissive license such as MIT.
+## Source
+The Slint Royalty-free Desktop, Mobile, and Web Applications License, Version 2.0, read 2026-12-06:
+https://www.slint.dev/agreements/slint-royalty-free-license.pdf
 
-## Decision
-- kokomc's own source stays MIT (LICENSE).
-- Slint is used under the Royalty-free License 2.0 for the binaries kokomc releases (desktop only: Linux, Windows, macOS). The About screen shows `AboutSlint`.
-- Anyone who forks kokomc picks their own Slint license (for example GPLv3).
+What sections 1 to 3 say:
+- Section 1 (grant): a world-wide, royalty-free, non-exclusive licence to use, reproduce, modify and distribute Slint as part of a Desktop, Mobile or Web Application. A Desktop Application runs locally on a general-purpose computer. kokomc is one.
+- Section 2 (attribution): distribute Slint inside an Application provided you either (a) show the `AboutSlint` widget in an About screen or dialog reachable from the top-level menu, or (b) show the Slint attribution badge on a public web page, preferably where the binaries are downloaded.
+- Section 3 (limits): no distributing Slint alone, outside an Application (use GPLv3 for that). No use in Embedded Systems. No distributing an Application that exposes Slint's APIs. Licence notices in the Slint source must stay.
 
-## Why
-- Keeps the released binary and the MIT source consistent with the brief's "MIT" and with the old repo.
-- Desktop is the only target, so the embedded exclusion does not matter.
-- The attribution cost is one widget in About, which the brief already asks for.
+This file does not rely on any Slint FAQ. The wording of the licence is the only source cited. The licence text does not say whether an open-source application may use it. That is a question for the owner, or for Slint, if it matters.
+
+## Default taken
+- kokomc's own source is MIT (LICENSE).
+- The released binaries use Slint under the Royalty-free License 2.0. Desktop only (Linux, Windows, macOS), so the Embedded exclusion does not apply.
+- Section 2(a) is met by the `AboutSlint` widget on the About screen (nav item "about"). The README also states the licence and attribution.
+- kokomc does not expose Slint's APIs.
 
 ## Open points for the owner
-- Confirm Royalty-free 2.0 or choose GPLv3 (then the released binary becomes GPLv3 and LICENSE/README must say so).
-- The Royalty-free text says "closed-source". kokomc is open source. Slint's own FAQ says a permissive app may use any of the three options at its choice. If the owner wants a legal check, ask Slint or a lawyer. This file is not legal advice.
-- Pinned version: slint 1.19.1 (latest stable on crates.io at 2026-12-04, published 2026-11-24).
+- Confirm Royalty-free 2.0, or choose another Slint option such as GPLv3. GPLv3 would make the released binary GPLv3.
+- If a legal check is wanted, ask Slint whether an MIT application may take the Royalty-free option.
