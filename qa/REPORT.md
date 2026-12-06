@@ -97,3 +97,6 @@ with a GUI entry point).
 
 ## Keyboard walk: new-instance sheet
 Bug (0.0.1 to 0.0.8): Ctrl+N or the "new instance" button opened the sheet but left keyboard focus on the page behind it, so typing and Tab did not reach the name field. Fixed after 0.0.8: opening the sheet focuses the name field. Checked in Xvfb: typed text lands in name, Tab moves to the version field. Tab order past the loader row and create button was not walked.
+
+## Keyboard walk: server and bedrock pages
+Server page: Tab reaches inputs and buttons with a visible focus border (Xvfb). Bedrock page had no controls (only a CLI hint); added an APK path input, label input and import button that run the CLI import. Tested in Xvfb: missing-file error path only. A real APK import was not run (no APK).
