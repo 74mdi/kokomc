@@ -91,4 +91,6 @@ with a GUI entry point).
 ## Keyboard (2026-12-06, Xvfb, xdotool)
 - Tab starts at the filter box, then new instance, then each row button, with an accent border on the focused control. The title-bar min/max/close buttons are skipped by Tab.
 - Bug found and fixed: Ctrl+K, Ctrl+N, Esc and Ctrl+1..5 did nothing while a button or toggle had focus (Slint does not bubble key events to a parent FocusScope). Controls now forward unhandled keys through a global. Verified for Ctrl+K from a focused button (screenshot). The other shortcuts use the same path and were not re-run one by one.
-- Not done: a full keyboard-only walk of every screen and the new-instance wizard.
+- Walk 2 (after 0.0.7, Xvfb): Ctrl+2 opens accounts, Ctrl+4 settings, Ctrl+5 about (checked live). On settings, Tab moves through the toggles and Space flips the focused one (offline mode flipped).
+- Bug found: toggles showed no focus indicator, so the keyboard user could not see where focus was. Fixed: the focused toggle track gets a 2 px light border. Verified live on dark theme (first Tab) and offline mode (third Tab).
+- Still not walked by keyboard: the new-instance wizard, mods browse, server page, bedrock page and the palette's every action.
