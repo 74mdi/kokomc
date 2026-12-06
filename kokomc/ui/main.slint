@@ -123,6 +123,16 @@ export component AppWindow inherits Window {
     callback save-detail(string, string, string, string);
     callback duplicate-instance();
     callback lock-pin();
+    in-out property <string> srv-name: "local";
+    in-out property <string> srv-mc: "1.21.1";
+    in-out property <string> srv-kind: "paper";
+    in-out property <bool> srv-eula: false;
+    in-out property <string> srv-status: "";
+    in-out property <bool> srv-running: false;
+    callback srv-setup();
+    callback srv-start();
+    callback srv-stop();
+    callback srv-geyser();
     callback loadout-save(string);
     callback loadout-apply(string);
     in-out property <string> d-loadout;
@@ -283,6 +293,7 @@ export component AppWindow inherits Window {
                 NavItem { text: "java"; active: root.page == 5; clicked => { root.page = 5; } }
                 NavItem { text: "bedrock"; active: root.page == 6; clicked => { root.page = 6; } }
                 NavItem { text: "activity"; active: root.page == 7; clicked => { root.page = 7; } }
+                NavItem { text: "server"; active: root.page == 8; clicked => { root.page = 8; } }
                 NavItem { text: "settings"; active: root.page == 2; clicked => { root.page = 2; } }
                 NavItem { text: "about"; active: root.page == 3; clicked => { root.page = 3; } }
                 Rectangle { vertical-stretch: 1; }
@@ -407,6 +418,32 @@ export component AppWindow inherits Window {
                     Label { text: "kokomc never downloads the game. Import your own APK: kokomc bedrock import-apk FILE.apk"; wrap: word-wrap; }
                     for b in root.builds: RowItem { data: b; }
                     if root.builds.length == 0: Label { text: "no game build imported"; }
+                }
+            }
+            // local server
+            PageSlot {
+                shown: root.page == 8;
+                VerticalLayout {
+                    padding: Tokens.s5;
+                    spacing: Tokens.s3;
+                    alignment: start;
+                    Heading { text: "local server"; }
+                    Label { text: "Run a server on this machine. Paper also takes Geyser so Bedrock players can join."; wrap: word-wrap; }
+                    HorizontalLayout {
+                        spacing: Tokens.s2;
+                        KInput { text <=> root.srv-name; placeholder-text: "server name"; }
+                        KInput { text <=> root.srv-mc; placeholder-text: "minecraft version"; }
+                        KButton { text: "kind: " + root.srv-kind; clicked => { root.srv-kind = root.srv-kind == "paper" ? "vanilla" : root.srv-kind == "vanilla" ? "fabric" : "paper"; } }
+                    }
+                    HorizontalLayout {
+                        spacing: Tokens.s2;
+                        KButton { text: root.srv-eula ? "EULA accepted" : "accept the Minecraft EULA"; primary: root.srv-eula; clicked => { root.srv-eula = !root.srv-eula; } }
+                        KButton { text: "set up"; enabled: !root.srv-running; clicked => { root.srv-setup(); } }
+                        KButton { text: "geyser"; enabled: !root.srv-running; clicked => { root.srv-geyser(); } }
+                        KButton { text: root.srv-running ? "stop" : "start"; primary: !root.srv-running; clicked => { if (root.srv-running) { root.srv-stop(); } else { root.srv-start(); } } }
+                    }
+                    Label { text: "EULA: https://aka.ms/MinecraftEULA . kokomc never accepts it for you."; wrap: word-wrap; }
+                    Label { text: root.srv-status; wrap: word-wrap; }
                 }
             }
             // activity

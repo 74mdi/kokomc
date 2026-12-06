@@ -77,6 +77,81 @@ fn account_rows(layout: &Layout) -> Vec<AccountRow> {
         .collect()
 }
 
+/// Run `kokomc local-server ...` as a child and stream its last line into the
+/// server page. `stdin_slot` keeps the child's stdin so "stop" can type `stop`.
+fn srv_spawn(
+    w: &AppWindow,
+    root: std::path::PathBuf,
+    args: Vec<String>,
+    running: bool,
+    stdin_slot: std::sync::Arc<std::sync::Mutex<Option<std::process::ChildStdin>>>,
+) {
+    let Ok(exe) = std::env::current_exe() else {
+        return;
+    };
+    let weak = w.as_weak();
+    w.set_srv_status("working...".into());
+    if running {
+        w.set_srv_running(true);
+    }
+    std::thread::spawn(move || {
+        let mut cmd = kokomc_core::platform::with_no_window(std::process::Command::new(&exe));
+        cmd.arg("--data-dir")
+            .arg(&root)
+            .arg("local-server")
+            .args(&args)
+            .stdin(std::process::Stdio::piped())
+            .stdout(std::process::Stdio::piped())
+            .stderr(std::process::Stdio::piped());
+        let mut child = match cmd.spawn() {
+            Ok(c) => c,
+            Err(e) => {
+                let _ = weak.upgrade_in_event_loop(move |w| {
+                    w.set_srv_status(e.to_string().into());
+                    w.set_srv_running(false);
+                });
+                return;
+            }
+        };
+        if let Ok(mut g) = stdin_slot.lock() {
+            *g = child.stdin.take();
+        }
+        let err = child.stderr.take();
+        let err_t = std::thread::spawn(move || {
+            use std::io::Read;
+            let mut s = String::new();
+            if let Some(mut e) = err {
+                let _ = e.read_to_string(&mut s);
+            }
+            s
+        });
+        use std::io::BufRead;
+        let mut last = String::new();
+        if let Some(out) = child.stdout.take() {
+            for line in std::io::BufReader::new(out).lines() {
+                let Ok(line) = line else { break };
+                last = line.clone();
+                let _ = weak.upgrade_in_event_loop(move |w| w.set_srv_status(line.into()));
+            }
+        }
+        let ok = child.wait().map(|s| s.success()).unwrap_or(false);
+        if let Ok(mut g) = stdin_slot.lock() {
+            *g = None;
+        }
+        let errtxt = err_t.join().unwrap_or_default();
+        let msg = if ok {
+            format!("done: {last}")
+        } else {
+            let e = errtxt.lines().last().unwrap_or("").to_string();
+            format!("failed: {}", if e.is_empty() { last } else { e })
+        };
+        let _ = weak.upgrade_in_event_loop(move |w| {
+            w.set_srv_status(msg.into());
+            w.set_srv_running(false);
+        });
+    });
+}
+
 fn toast(w: &AppWindow, text: &str) {
     w.set_toast_text(text.into());
     w.set_toast_shown(true);
@@ -665,6 +740,72 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                     detail(&w, &layout, &id);
                 }
                 Err(e) => toast(&w, &e.to_string()),
+            }
+        });
+    }
+    {
+        let slot: std::sync::Arc<std::sync::Mutex<Option<std::process::ChildStdin>>> =
+            Default::default();
+        let valid = |w: &AppWindow| -> Option<String> {
+            let n = w.get_srv_name().trim().to_string();
+            if n.is_empty() || n.contains(['/', '\\', ' ']) || n.starts_with('.') {
+                toast(w, "server name must be a plain folder name");
+                return None;
+            }
+            Some(n)
+        };
+        let weak = w.as_weak();
+        let layout2 = layout.clone();
+        let slot2 = slot.clone();
+        w.on_srv_setup(move || {
+            let Some(w) = weak.upgrade() else { return };
+            let Some(n) = valid(&w) else { return };
+            let mc = w.get_srv_mc().trim().to_string();
+            if mc.is_empty() {
+                toast(&w, "enter a Minecraft version");
+                return;
+            }
+            let mut args = vec![
+                "setup".to_string(),
+                n,
+                "--kind".into(),
+                w.get_srv_kind().to_string(),
+                "--mc".into(),
+                mc,
+            ];
+            if w.get_srv_eula() {
+                args.push("--accept-eula".into());
+            }
+            srv_spawn(&w, layout2.root().to_path_buf(), args, false, slot2.clone());
+        });
+        let weak = w.as_weak();
+        let layout2 = layout.clone();
+        let slot2 = slot.clone();
+        w.on_srv_geyser(move || {
+            let Some(w) = weak.upgrade() else { return };
+            let Some(n) = valid(&w) else { return };
+            let args = vec!["geyser".to_string(), n];
+            srv_spawn(&w, layout2.root().to_path_buf(), args, false, slot2.clone());
+        });
+        let weak = w.as_weak();
+        let layout2 = layout.clone();
+        let slot2 = slot.clone();
+        w.on_srv_start(move || {
+            let Some(w) = weak.upgrade() else { return };
+            let Some(n) = valid(&w) else { return };
+            let args = vec!["run".to_string(), n];
+            srv_spawn(&w, layout2.root().to_path_buf(), args, true, slot2.clone());
+        });
+        let weak = w.as_weak();
+        w.on_srv_stop(move || {
+            let Some(w) = weak.upgrade() else { return };
+            use std::io::Write;
+            if let Ok(mut g) = slot.lock() {
+                if let Some(si) = g.as_mut() {
+                    let _ = si.write_all(b"stop\n");
+                    let _ = si.flush();
+                    w.set_srv_status("stopping...".into());
+                }
             }
         });
     }
