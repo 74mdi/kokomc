@@ -23,3 +23,19 @@ Where the new app stands against the rule "not worse on any metric":
 The GPU renderer (`--features gpu`, FemtoVG) has not been measured: the test
 machine has no real GPU. Startup and idle numbers above are the default
 software renderer.
+
+## 0.0.5 re-measure (after the TLS ring change and the GUI additions)
+
+One run of `qa/measure.sh target/release/kokomc` on the same kind of machine
+(Xvfb, software renderer). The old app was not re-run in this session, so the
+comparison table above is from the earlier session.
+
+| | kokomc 0.0.5 dev build |
+|---|---|
+| Binary size | 19.3 MB (about 3.8 MB over the old 15.5 MB; the table above is stale) |
+| Startup median / min of 11 | 43 ms / 22 ms (first run 299 ms, cold cache; runs ranged 32 to 56 ms) |
+| Idle RSS / PSS | 22 MB / 18 MB |
+
+The 20 ms budget to a window is met only by the best run, not the median, on
+this machine, and idle RSS sits at the 22 MB budget. Both are open items, not
+solved. The machine was not otherwise idle, so treat the startup spread as noisy.
