@@ -522,6 +522,8 @@ enum Cmd {
     },
     /// Print a shell completion script: bash, zsh, fish, elvish or powershell.
     Completions { shell: clap_complete::Shell },
+    /// Print the manual page (roff). Save it as kokomc.1 in a man directory, or pipe it to `man -l -`.
+    Man,
     /// Run a local game server (vanilla, Paper or Fabric) in <data>/servers, with optional Geyser for Bedrock players.
     LocalServer {
         #[command(subcommand)]
@@ -1019,6 +1021,7 @@ async fn run(cli: Cli) -> R<()> {
         Cmd::Completions { shell } => {
             clap_complete::generate(shell, &mut Cli::command(), "kokomc", &mut std::io::stdout());
         }
+        Cmd::Man => print!("{}", man_page(&Cli::command())),
         Cmd::NotifyTest => {
             if kokomc_core::notify::send("kokomc", "This is a test notification.") {
                 println!("notification sent");

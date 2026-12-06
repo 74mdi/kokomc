@@ -779,3 +779,48 @@ pub(crate) async fn local_server(
     }
     Ok(())
 }
+
+fn roff(s: &str) -> String {
+    let mut o = s.replace('\\', "\\\\").replace('-', "\\-");
+    if o.starts_with('.') || o.starts_with('\'') {
+        o.insert_str(0, "\\&");
+    }
+    o
+}
+
+/// A manual page in roff, built from the clap command tree (no extra dependency).
+pub(crate) fn man_page(cmd: &clap::Command) -> String {
+    let mut o = String::new();
+    o.push_str(&format!(
+        ".TH KOKOMC 1 \"\" \"kokomc {}\"\n",
+        env!("CARGO_PKG_VERSION")
+    ));
+    o.push_str(".SH NAME\nkokomc \\- a small Minecraft launcher with a Slint window and a full command line\n");
+    o.push_str(".SH SYNOPSIS\n.B kokomc\n[\\fIOPTIONS\\fR] [\\fICOMMAND\\fR]\n");
+    o.push_str(".SH DESCRIPTION\nRun without a command to open the window. Every feature also has a command; most take \\fB\\-\\-json\\fR.\n");
+    o.push_str(".SH COMMANDS\n");
+    for sub in cmd.get_subcommands() {
+        o.push_str(&format!(".TP\n.B {}\n", roff(sub.get_name())));
+        if let Some(a) = sub.get_about() {
+            o.push_str(&format!("{}\n", roff(&a.to_string())));
+        }
+    }
+    o.push_str(".SH FILES\nData lives in the folder shown by \\fBkokomc doctor\\fR. A file named \\fBkokomc\\-portable\\fR next to the program keeps everything beside it.\n");
+    o.push_str(".SH AUTHORS\nKoko Launcher by 7amdi (https://7amdi.is\\-a.dev), inspired by Prism Launcher.\n");
+    o
+}
+
+#[cfg(test)]
+mod man_tests {
+    use super::*;
+
+    #[test]
+    fn man_page_lists_commands_and_escapes() {
+        let page = man_page(&<Cli as clap::CommandFactory>::command());
+        assert!(page.starts_with(".TH KOKOMC 1"));
+        assert!(page.contains(".B launch\n"));
+        assert!(page.contains(".B doctor\n"));
+        assert_eq!(roff("a-b"), "a\\-b");
+        assert!(roff(".x").starts_with("\\&"));
+    }
+}
