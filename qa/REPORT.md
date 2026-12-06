@@ -61,7 +61,7 @@ Windows, macOS, arm64, a real GPU, the GPU renderer (`--features gpu`), Microsof
 ## Known issues
 
 - Fabulously Optimized and Vanilla Perfected built for Minecraft 26.3 showed "No supported graphics backend" under Xvfb and Mesa. Plain vanilla 26.3 starts there. Cause not confirmed, so the 1.21.1 builds of those packs were tested instead.
-- `kokomc/src/main.rs` is one ~3.6k-line file; splitting it into `src/cli/*.rs` is not done.
+- `kokomc/src/main.rs` was 3.8k lines; the subcommand handlers now live in cmds.rs, modscmd.rs and launchcmd.rs (main.rs is 2.3k). The run() dispatcher is still one large function.
 - The mods tab shows the launch progress stream in the activity row; it is a status line, not a per-file bar.
 
 ## Licence decision
@@ -78,7 +78,7 @@ with a GUI entry point).
 ## Top 10 next steps
 
 1. Visual check of the real per-item icons in the GUI (code landed, screenshot pending).
-2. Split `kokomc/src/main.rs` into `src/cli/*.rs`.
+2. Split the run() dispatcher out of `kokomc/src/main.rs`.
 3. Exercise the GUI play button against a real install.
 4. Measure the GPU renderer on a machine with a real GPU.
 5. Run the GUI on Windows and macOS (CI builds exist, nobody has run them).
