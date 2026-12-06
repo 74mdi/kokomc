@@ -633,6 +633,41 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             }
         });
     }
+    {
+        let weak = w.as_weak();
+        let layout = layout.clone();
+        let cur = cur_for_save.clone();
+        w.on_loadout_save(move |name| {
+            let Some(w) = weak.upgrade() else { return };
+            let id = cur.borrow().clone();
+            let Ok(i) = Instance::load(&layout.instances().join(&id)) else {
+                return;
+            };
+            match kokomc_core::loadouts::save(&i, name.trim()) {
+                Ok(n) => toast(&w, &format!("saved loadout {} ({n} mods)", name.trim())),
+                Err(e) => toast(&w, &e.to_string()),
+            }
+        });
+    }
+    {
+        let weak = w.as_weak();
+        let layout = layout.clone();
+        let cur = cur_for_save.clone();
+        w.on_loadout_apply(move |name| {
+            let Some(w) = weak.upgrade() else { return };
+            let id = cur.borrow().clone();
+            let Ok(i) = Instance::load(&layout.instances().join(&id)) else {
+                return;
+            };
+            match kokomc_core::loadouts::apply(&i, name.trim()) {
+                Ok(n) => {
+                    toast(&w, &format!("loadout {}: {n} mod(s) changed", name.trim()));
+                    detail(&w, &layout, &id);
+                }
+                Err(e) => toast(&w, &e.to_string()),
+            }
+        });
+    }
     w.on_open_url(|u| {
         let _ = kokomc_core::platform::with_no_window(std::process::Command::new(
             if cfg!(target_os = "macos") {
