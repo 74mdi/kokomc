@@ -160,3 +160,8 @@ NOT TESTED list in qa/REPORT.md draft notes + last parent report. Old repo ~/kl 
 - Installer attempt 2: Git Bash MSYS path conversion ate /DVERSION=0.0.2 into C:/Program Files/Git/DVERSION=0.0.2 -> MSYS_NO_PATHCONV=1 prefix.
 - Active CI run: https://github.com/74mdi/kokomc/actions/runs/47550070791 (tag 0.0.2 on commit with both installer fixes). All other jobs were green twice already; only the installer step kept failing, so watch windows-installer then release.
 - NEXT (unchanged): run green -> verify release assets via releases API -> report link to parent -> update wake prompt to post-release -> delete STATE.md. If windows-installer fails again, read its job log with the Bearer token.
+
+## Releases since 0.0.2 (updated 18:40Z)
+- 0.0.3: activity-row fix, TLS ring, licence lines, main.rs split, keyboard shortcut fix. 0.0.4: `kokomc man`, notifications. 0.0.5: lockfile GUI, loadouts GUI. 0.0.6: update-check 404 fix and stable/beta channel, local server page. 0.0.7: channel toggle, Discord row fix, inert auto-update toggle removed, log share GUI. 0.0.8: visible focus on toggles, options sync GUI. All pre-releases with 13 assets, verified via API.
+- Still open: tasks panel (pause/cancel/retry), keyboard walk of wizard, mods browse, server, bedrock pages, per-file download bar, per-screen reference diffs, Technic/ATLauncher import (deferred, known issue), GPU renderer measurement. Licence choice (Royalty-free 2.0 vs GPLv3) is still an open owner decision.
+- Never run: Windows/macOS GUI, installer, arm64, Microsoft sign-in, CurseForge, Bedrock APK, `update --apply`.
