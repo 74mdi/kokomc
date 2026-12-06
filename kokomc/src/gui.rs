@@ -1414,8 +1414,19 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                     let weak = w.as_weak();
                     let presence_tx = presence.borrow().clone();
                     let (tx, rx) = std::sync::mpsc::channel();
+                    let note_name = id.to_string();
                     std::thread::spawn(move || {
-                        let ok = c.wait().map(|s| s.success()).unwrap_or(false);
+                        let status = c.wait().ok();
+                        let ok = status.as_ref().map(|s| s.success()).unwrap_or(false);
+                        // Desktop notice for a crash with an exit code. A signal kill
+                        // (no code) is usually the user pressing stop, so it stays quiet.
+                        if let Some(code) = status.as_ref().and_then(|s| s.code()) {
+                            if let Some((t, b)) =
+                                kokomc_core::notify::game_ended(&note_name, Some(code))
+                            {
+                                let _ = kokomc_core::notify::send(&t, &b);
+                            }
+                        }
                         if let Some(p) = &presence_tx {
                             let _ = p.send(crate::presence::Cmd::Stop);
                         }

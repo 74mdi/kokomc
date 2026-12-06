@@ -58,7 +58,7 @@ Status column for kokomc: PORT (keep), MERGE (keep, simplified), DROP (see Dropp
 | 49 | Network activity log | `activity` | none | none found | PORT (privacy feature) |
 | 50 | Log share to mclo.gs (opt-in) | `logs-share` | none | share.rs 3 unit | PORT (restored, still strictly opt-in: nothing uploads without --yes) |
 | 51 | Crash report bundle with redaction | `crash-report` | none | export.rs 1 unit | PORT |
-| 52 | Desktop notifications | `notify-test` | none (not wired to launches yet) | notify.rs 2 unit | PORT (restored, notify-send/osascript/powershell, no new dependency) |
+| 52 | Desktop notifications | `notify-test` | none; the GUI sends one on a crash exit code (compile + clippy only, never seen on a desktop) | notify.rs 2 unit | PORT (restored, notify-send/osascript/powershell, no new dependency) |
 | 53 | Discord rich presence | none | settings toggle + lazy start on launch | presence.rs 1 unit (frame layout); real Discord untested | PORT (restored, hand-written IPC, off by default, needs own app id) |
 | 54 | Shell completions | `completions` | none | generated | PORT |
 | 55 | First-run setup | `setup` | Setup page | setup.rs 1 unit | PORT |
@@ -81,7 +81,7 @@ Test means automated coverage; "unit" = core unit test, nothing end-to-end.
 | lockfile | `lock [--verify]` | none | 1 unit + edge test (drift names changed/removed mods) | CLI only |
 | options sync | `sync-options` | none | 2 unit | CLI only |
 | mclo.gs log share | `logs-share` (opt-in, shows redacted text, --yes uploads) | none | 3 unit | CLI only; real upload untested (we do not upload without asking) |
-| desktop notifications | `notify-test` | none, and NOT wired to launch completion | 2 unit | only the test command works; notify-send presence on a real desktop untested |
+| desktop notifications | `notify-test` | none; GUI sends a notice when the game exits with a non-zero code (signal kills stay quiet) | 2 unit | only the test command works; notify-send presence on a real desktop untested |
 | Discord rich presence | none | settings toggle + app id, lazy start on game launch | 1 unit (IPC frame layout) | hand-written IPC, real Discord handshake untested |
 
 None of these is full GUI or runtime parity; they are restored code paths,
