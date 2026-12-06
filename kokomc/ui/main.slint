@@ -184,6 +184,7 @@ export component AppWindow inherits Window {
     in-out property <bool> reduce-motion <=> Tokens.reduce-motion;
     in-out property <bool> check-updates: true;
     in-out property <bool> auto-update: true;
+    in-out property <bool> update-beta: true;
     in-out property <bool> offline-mode: false;
     in-out property <int> jvm-preset: 0;
     in-out property <int> launch-behavior: 0;
@@ -535,6 +536,7 @@ export component AppWindow inherits Window {
                     }
                     Toggle { text: "check for kokomc updates"; checked <=> root.check-updates; toggled(v) => { root.setting-changed("check_launcher_updates", v); } }
                     Toggle { text: "install updates automatically"; checked <=> root.auto-update; toggled(v) => { root.setting-changed("auto_update_koko", v); } }
+                    Toggle { text: "include pre-releases (beta channel)"; checked <=> root.update-beta; toggled(v) => { root.setting-changed("update_beta", v); } }
                     Rectangle { height: Tokens.s2; } Label { text: "new instances"; }
                     HorizontalLayout {
                         spacing: Tokens.s3;
