@@ -75,7 +75,7 @@ Test means automated coverage; "unit" = core unit test, nothing end-to-end.
 | feature | CLI | GUI | test | honest status |
 | --- | --- | --- | --- | --- |
 | LiteLoader | `create --loader liteloader` | none (no sheet tab) | 3 unit (version resolve) | works on CLI; real LiteLoader game launch untested |
-| mod loadouts | `mods loadouts save/apply/list/delete` | none | 1 unit | CLI only |
+| mod loadouts | `mods loadouts save/apply/list/delete` | none | 1 unit | CLI + GUI (mods tab: name box, save loadout, apply loadout; clicked live) |
 | local server + Geyser | `local-server setup/run/geyser/list` | none | localserver 1, geyser 1 unit | CLI only; a real server run downloads jars, untested end-to-end |
 | Windows official Bedrock | `bedrock-official` | none | 2 unit | UNTESTED: no Windows machine |
 | lockfile | `lock [--verify]` | instance overview: pin mods, check pins | 1 unit + edge test; GUI buttons clicked live under Xvfb (no lockfile, pinned 2 mods, mods match) | CLI and GUI |
