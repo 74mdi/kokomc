@@ -68,13 +68,13 @@ component Tab inherits Rectangle {
     border-color: Tokens.ink;
     lbl := Text { text: root.text; color: active ? Tokens.ink : ta.has-hover ? Tokens.ink : Tokens.ink2; font-family: Tokens.font; font-size: Tokens.t-base; horizontal-alignment: center; vertical-alignment: center; animate color { duration: Tokens.d-hover; } }
     Rectangle { y: parent.height - 2px; height: 2px; x: (parent.width - self.width) / 2; width: parent.width * (active ? 1 : 0); background: Tokens.accent; animate width { duration: Tokens.d-ui; easing: Tokens.e-out; } }
-    ta := TouchArea { clicked => { fs.focus(); root.clicked(); } mouse-cursor: pointer; }
     fs := FocusScope {
         key-pressed(e) => {
             if (e.text == " " || e.text == "\n") { root.clicked(); return accept; }
             reject
         }
     }
+    ta := TouchArea { clicked => { fs.focus(); root.clicked(); } mouse-cursor: pointer; }
 }
 
 component RowItem inherits Rectangle {
@@ -915,6 +915,8 @@ export component AppWindow inherits Window {
                     KButton { text: "download selected"; primary: true; clicked => { root.browse-download(); } }
                     Label { text: root.browse-status; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
                 }
+                // Focus trap: Tab past the last control returns to search (unless the details pane is open).
+                FocusScope { height: 0px; focus-gained => { if (root.detail-title == "") { q.focus(); } } }
             }
             // details pane over the sheet
             Rectangle {
