@@ -1,17 +1,21 @@
-# kokomc 0.0.10 (pre-release)
+# kokomc 0.0.11 (pre-release)
 
-Tenth public build of kokomc, the Slint rewrite of Koko Launcher.
+Eleventh public build of kokomc, the Slint rewrite of Koko Launcher.
 Koko Launcher by 7amdi (https://7amdi.is-a.dev), inspired by Prism Launcher.
 The GUI is built with Slint under the Slint Royalty-free License 2.0 (see docs/LICENSING.md; the licence choice is still an open owner decision).
 
-## Fixed since 0.0.9
+## Fixed since 0.0.10
 
-- The get mods sheet did not focus its search box when opened (0.0.1 to 0.0.9), so typing needed a click first. It now takes focus. Checked live.
+- Get mods: result checkboxes could not be reached with Tab, so a mod could not be selected by keyboard. They now take focus with a visible border and toggle with Space or Enter. Checked live.
+- Get mods details: Modrinth descriptions showed "&nbsp;" and stray image alt-text lines such as "Banner" and "Divider". Entities are decoded and image alt text is dropped. A lone "!" in text now stays. Unit-tested and seen live.
 
-## New since 0.0.9
+## New since 0.0.10
 
-- Activity page: "stop game" closes a running game cleanly (Ctrl+C to the launch process; on Windows the process tree is ended) and "retry last launch" starts the last instance again. A user stop shows "stopped", not "crashed". Stop checked live on Linux with a real 1.8.9 launch. The retry button was not clicked.
-- There is no pause button: downloads run in a child process without a pause protocol.
+- Activity page: the launch row's bar fills by files downloaded instead of the sliding pulse. It is a file-count bar, not per-file bytes. The parser is unit-tested; the bar itself was not seen live, so treat the visual as untested.
+
+## Known issues
+
+Images nested inside links leave stray text in mod details, and tables show as raw pipes.
 
 ## Not tested
 
