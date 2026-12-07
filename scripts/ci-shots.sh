@@ -29,5 +29,9 @@ xdotool key ctrl+n; sleep 1.2; shot 10c-sheet-loaders; click 580 388; shot 10d-l
 click 300 130; shot 12-instance-overview
 for x in 320 384 448 508 248; do click "$x" 125; shot "13-tab-$x"; done
 click 320 125; shot 14-mods-tab
+click 270 196; sleep 2; shot 15-get-mods-sheet
+xdotool type --delay 40 "sodium"; xdotool key Return; sleep 6; shot 15b-get-mods-results
+xdotool key Escape; sleep 1; shot 15c-get-mods-closed
+echo "idle RSS kB: $(grep VmRSS /proc/$APP/status)" >"$OUT/rss.txt"
 kill "$APP" 2>/dev/null; kill "$XV" 2>/dev/null
 ls "$OUT"
