@@ -1437,7 +1437,14 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                                     .unwrap_or_default(),
                             })
                             .collect();
-                        w.set_browse_status(format!("{} results", rows.len()).into());
+                        w.set_browse_status(
+                            format!(
+                                "{} result{}",
+                                rows.len(),
+                                if rows.len() == 1 { "" } else { "s" }
+                            )
+                            .into(),
+                        );
                         w.set_browse_results(ModelRc::from(Rc::new(VecModel::from(rows))));
                     }
                     Err(e) => w.set_browse_status(e.into()),
