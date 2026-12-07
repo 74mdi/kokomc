@@ -439,7 +439,7 @@ export component AppWindow inherits Window {
                     spacing: Tokens.s3;
                     alignment: start;
                     Heading { text: "java"; }
-                    Label { text: "Runtimes kokomc downloaded itself. Install more with: kokomc java install 21"; wrap: word-wrap; }
+                    Label { text: "Runtimes kokomc installed. More: kokomc java install 21"; }
                     for j in root.javas: RowItem { data: j; }
                     if root.javas.length == 0: Label { text: "none yet, kokomc fetches the right one on first launch"; }
                 }
@@ -474,6 +474,7 @@ export component AppWindow inherits Window {
                     alignment: start;
                     Heading { text: "local server"; }
                     Label { text: "Run a server on this machine. Paper also takes Geyser so Bedrock players can join."; wrap: word-wrap; }
+                    Label { text: "name, minecraft version, kind (click to switch)"; color: Tokens.ink3; }
                     HorizontalLayout {
                         spacing: Tokens.s2;
                         KInput { text <=> root.srv-name; placeholder-text: "server name"; }
