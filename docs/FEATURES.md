@@ -118,3 +118,6 @@ Logs tab: "share log" previews (nothing is sent; it shows how many private items
 ## Options sync in the GUI (0.0.8)
 
 Instance overview: type another instance's name or id and press "sync options". It copies fov, guiScale, renderDistance, resource packs and every key_* keybind, and keeps options.txt.bak. Clicked live with two test instances: 4 options copied, sound options untouched, backup written. Same core code as `kokomc sync-options`.
+
+## Activity: stop and retry (after 0.0.9)
+Activity page has "stop game" (sends Ctrl+C to the launch process so the game closes cleanly; Windows ends the process tree) and "retry last launch". A user stop shows "stopped", not "crashed". Pause is not built: downloads run in a child process without a pause protocol. Stop tested live on Linux with a real 1.8.9 launch; retry button not clicked; Windows stop path compile-only (CI).

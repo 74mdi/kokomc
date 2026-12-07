@@ -111,6 +111,8 @@ export component AppWindow inherits Window {
     in property <string> toast-text;
     in property <bool> toast-shown;
     in property <string> running-id;
+    in property <string> last-launch;
+    callback stop-game();
     in property <string> d-name;
     in property <string> d-info;
     in property <string> d-log;
@@ -483,6 +485,12 @@ export component AppWindow inherits Window {
                     spacing: Tokens.s3;
                     alignment: start;
                     Heading { text: "activity"; }
+                    HorizontalLayout {
+                        spacing: Tokens.s2;
+                        alignment: start;
+                        KButton { text: "stop game"; enabled: root.running-id != ""; clicked => { root.stop-game(); } }
+                        KButton { text: "retry last launch"; enabled: root.running-id == "" && root.last-launch != ""; clicked => { root.play(root.last-launch); } }
+                    }
                     for a in root.activity: Rectangle {
                         height: 34px;
                         RowItem { data: a; y: 0px; height: 30px; }
