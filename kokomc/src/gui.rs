@@ -1740,6 +1740,44 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
     let user_stopped = Rc::new(std::cell::Cell::new(false));
     {
         let pid = launch_pid.clone();
+        let weak = w.as_weak();
+        w.on_pause_resume(move || {
+            let n = pid.get();
+            let Some(w) = weak.upgrade() else { return };
+            if n == 0 {
+                return;
+            }
+            // Pause is SIGSTOP on the launch process, which holds the downloads
+            // (only offered while files download; the game itself is never paused).
+            #[cfg(unix)]
+            {
+                let pausing = !w.get_dl_paused();
+                let sig = if pausing { "-STOP" } else { "-CONT" };
+                match std::process::Command::new("kill")
+                    .arg(sig)
+                    .arg(n.to_string())
+                    .status()
+                {
+                    Ok(s) if s.success() => {
+                        w.set_dl_paused(pausing);
+                        toast(
+                            &w,
+                            if pausing {
+                                "download paused"
+                            } else {
+                                "download resumed"
+                            },
+                        );
+                    }
+                    _ => toast(&w, "could not pause the download"),
+                }
+            }
+            #[cfg(not(unix))]
+            toast(&w, "pause is not available on Windows");
+        });
+    }
+    {
+        let pid = launch_pid.clone();
         let stopped = user_stopped.clone();
         let weak = w.as_weak();
         w.on_stop_game(move || {
@@ -1759,6 +1797,13 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             let res = kokomc_core::platform::with_no_window(std::process::Command::new("taskkill"))
                 .args(["/PID", &n.to_string(), "/T", "/F"])
                 .status();
+            // A paused (SIGSTOP) process would hold the interrupt until it runs again.
+            #[cfg(unix)]
+            let _ = std::process::Command::new("kill")
+                .arg("-CONT")
+                .arg(n.to_string())
+                .status();
+            w.set_dl_paused(false);
             match res {
                 Ok(s) if s.success() => {
                     stopped.set(true);
@@ -1872,6 +1917,13 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                             while let Ok(p) = prx.try_recv() {
                                 progressed = true;
                                 if let Some(w) = weak.upgrade() {
+                                    #[cfg(unix)]
+                                    if p.starts_with("downloaded ") {
+                                        w.set_dl_active(true);
+                                    } else if p == "starting the game" {
+                                        w.set_dl_active(false);
+                                        w.set_dl_paused(false);
+                                    }
                                     if let Some(f) = progress_fraction(&p) {
                                         w.set_launch_frac(f);
                                     }
@@ -1898,6 +1950,8 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                                 launch_pid2.set(0);
                                 if let Some(w) = weak.upgrade() {
                                     w.set_running_id(SharedString::new());
+                                    w.set_dl_active(false);
+                                    w.set_dl_paused(false);
                                     w.set_launch_frac(0.0);
                                     if !ok {
                                         crash_report(&w, &layout2, &id2);
