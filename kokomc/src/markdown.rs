@@ -102,10 +102,25 @@ fn decode_entities(s: &str) -> String {
         .to_string()
 }
 
+fn table_cells(t: &str) -> Option<Vec<&str>> {
+    if !t.starts_with('|') || t.matches('|').count() < 2 {
+        return None;
+    }
+    Some(t.trim_matches('|').split('|').map(str::trim).collect())
+}
+
+fn is_separator(cells: &[&str]) -> bool {
+    !cells.is_empty()
+        && cells
+            .iter()
+            .all(|c| c.contains('-') && c.chars().all(|ch| matches!(ch, '-' | ':')))
+}
+
 pub fn to_lines(md: &str) -> Vec<MdLine> {
     let mut out = Vec::new();
     let mut in_fence = false;
-    for raw in md.lines() {
+    let all: Vec<&str> = md.lines().collect();
+    for (i, raw) in all.iter().enumerate() {
         let line = raw.trim_end();
         if line.trim_start().starts_with("```") {
             in_fence = !in_fence;
@@ -119,6 +134,32 @@ pub fn to_lines(md: &str) -> Vec<MdLine> {
             continue;
         }
         let t = line.trim_start();
+        // Tables: drop the |---|---| separator, show a header row as a heading
+        // and each body row as one line with cells joined by a middle dot.
+        if let Some(cells) = table_cells(t) {
+            if is_separator(&cells) {
+                continue;
+            }
+            let header = all
+                .get(i + 1)
+                .and_then(|n| table_cells(n.trim_start()))
+                .is_some_and(|c| is_separator(&c));
+            let joined = cells
+                .iter()
+                .map(|c| inline(c))
+                .filter(|c| !c.is_empty())
+                .collect::<Vec<_>>()
+                .join("  \u{b7}  ");
+            if !joined.is_empty() {
+                let kind = if header {
+                    LineKind::Heading
+                } else {
+                    LineKind::Plain
+                };
+                out.push(MdLine { kind, text: joined });
+            }
+            continue;
+        }
         let (kind, rest) = if let Some(h) = t.strip_prefix('#') {
             let h = h.trim_start_matches('#').trim_start();
             (LineKind::Heading, h)
@@ -144,6 +185,20 @@ pub fn to_lines(md: &str) -> Vec<MdLine> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn tables_become_rows() {
+        let l = to_lines("| Name | Size |\n|---|:--:|\n| a | **1** |\n| b | 2 |");
+        let t: Vec<_> = l.iter().map(|x| (x.kind, x.text.as_str())).collect();
+        assert_eq!(
+            t,
+            vec![
+                (LineKind::Heading, "Name  \u{b7}  Size"),
+                (LineKind::Plain, "a  \u{b7}  1"),
+                (LineKind::Plain, "b  \u{b7}  2"),
+            ]
+        );
+    }
 
     #[test]
     fn image_inside_link_vanishes() {
