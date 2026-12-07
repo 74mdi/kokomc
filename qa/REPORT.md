@@ -131,3 +131,6 @@ Follow-up (after 0.0.12 prep): the new-instance sheet now traps focus (Tab past 
 
 - 0.0.14 prep: get-mods sheet reverse focus trap (zero-height FocusScope wraps Shift+Tab to "download selected"). Tested in Xvfb: 21 Shift+Tab presses from the search box moved through the tabs and result rows and never left the sheet. The exact wrap landing on "download selected" was not captured on screen (the result list scrolls).
 - Technic and ATLauncher: deferred, open choice (my default). The Technic API needs a build parameter (401 without it) and many packs use Solder, so it is a known issue for v0.1.0, not dropped.
+
+- UI polish, instances page: cards are 58 px (were 84) with name and "version loader played" on two lines and the play button centered; the header subtitle no longer clips ("2 instances"), the active account moved to the footer hint, and the stale "Ctrl+1..5 pages" hint was dropped. Seen live on Xvfb, before and after compared.
+- Measured on Xvfb (4 cores, software renderer, release build 19.6 MB): window appears in about 46 ms (budget 20 ms, NOT met on this box; Xvfb poll granularity included), idle RSS about 23 MB (budget 22 MB, slightly over; 17 MB of it is file-backed shared pages).
