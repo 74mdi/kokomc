@@ -27,7 +27,7 @@ xdotool key ctrl+n; sleep 1.2; shot 10-new-instance; xdotool type --delay 40 "ab
 xdotool key ctrl+k; sleep 1.2; shot 11-palette; xdotool type --delay 40 "set"; sleep 0.8; shot 11b-palette-typed; xdotool key Escape; sleep 1.2; shot 11c-palette-closed
 xdotool key ctrl+n; sleep 1.2; shot 10c-sheet-loaders; click 580 388; shot 10d-liteloader-click; xdotool key Escape; sleep 1
 click 300 130; shot 12-instance-overview
-for x in 300 356 412 465 240; do click "$x" 125; shot "13-tab-$x"; done
-click 300 125; shot 14-mods-tab
+for x in 320 384 448 508 248; do click "$x" 125; shot "13-tab-$x"; done
+click 320 125; shot 14-mods-tab
 kill "$APP" 2>/dev/null; kill "$XV" 2>/dev/null
 ls "$OUT"

@@ -47,3 +47,4 @@ Items 1 to 9 and 33 are the ones a user would feel.
 
 46. Clicking a tab with the mouse no longer leaves the keyboard focus frame on it (Tab and Space still work). Compiled only.
 47. Esc on the new-instance sheet clears name, version and loader, so the next Ctrl+N starts blank. Compiled only.
+48. CI tour: instance tab clicks now hit the right tabs (old coordinates landed on worlds twice, so logs and shots were never captured). Tour only.
