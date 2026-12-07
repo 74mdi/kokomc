@@ -74,7 +74,7 @@ Test means automated coverage; "unit" = core unit test, nothing end-to-end.
 
 | feature | CLI | GUI | test | honest status |
 | --- | --- | --- | --- | --- |
-| LiteLoader | `create --loader liteloader` | none (no sheet tab) | 3 unit (version resolve) | works on CLI; real LiteLoader game launch untested |
+| LiteLoader | `create --loader liteloader` | new-instance sheet tab | 3 unit (version resolve) | works on CLI; real LiteLoader game launch untested |
 | mod loadouts | `mods loadouts save/apply/list/delete` | none | 1 unit | CLI + GUI (mods tab: name box, save loadout, apply loadout; clicked live) |
 | local server + Geyser | `local-server setup/run/geyser/list` | Server page | localserver 1, geyser 1 unit | CLI + GUI; vanilla 1.21.1 set up, start and stop clicked live. Paper and Geyser untested |
 | Windows official Bedrock | `bedrock-official` | none | 2 unit | UNTESTED: no Windows machine |

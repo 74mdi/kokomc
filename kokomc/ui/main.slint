@@ -413,9 +413,9 @@ export component AppWindow inherits Window {
                             KButton { text: "save loadout"; enabled: root.d-loadout != ""; clicked => { root.loadout-save(root.d-loadout); } }
                             KButton { text: "apply loadout"; enabled: root.d-loadout != ""; clicked => { root.loadout-apply(root.d-loadout); } }
                         }
-                        Flickable { vertical-stretch: 1; VerticalLayout { alignment: start; for m in root.d-mods: Rectangle { height: 40px; border-width: 1px; border-color: Tokens.line; background: Tokens.surface; HorizontalLayout { padding-left: Tokens.s3; padding-right: Tokens.s2; padding-top: 4px; padding-bottom: 4px; spacing: Tokens.s2; Image { source: m.icon.width > 0 ? m.icon : @image-url("icons/mod.svg"); width: 16px; height: 16px; image-fit: contain; } Text { text: m.a + (m.b == "" ? "" : "  " + m.b); horizontal-stretch: 1; overflow: elide; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-base; vertical-alignment: center; } KButton { text: m.c; clicked => { root.mod-toggled(m.file); } } } } if root.d-mods.length == 0: Label { text: "no mods"; } } }
+                        Flickable { vertical-stretch: 1; VerticalLayout { alignment: start; for m in root.d-mods: Rectangle { height: 40px; border-width: 1px; border-color: Tokens.line; background: Tokens.surface; HorizontalLayout { padding-left: Tokens.s3; padding-right: Tokens.s2; padding-top: 4px; padding-bottom: 4px; spacing: Tokens.s2; Image { source: m.icon.width > 0 ? m.icon : @image-url("icons/mod.svg"); width: 16px; height: 16px; image-fit: contain; } Text { text: m.a + (m.b == "" ? "" : "  " + m.b); horizontal-stretch: 1; overflow: elide; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-base; vertical-alignment: center; } KButton { text: m.c; clicked => { root.mod-toggled(m.file); } } } } if root.d-mods.length == 0: Label { text: "no mods yet. get mods searches Modrinth; import zip adds a .jar or a pack."; wrap: word-wrap; } } }
                     }
-                    if root.tab == 2: Flickable { vertical-stretch: 1; VerticalLayout { alignment: start; for m in root.d-worlds: Rectangle { height: 40px; border-width: 1px; border-color: Tokens.line; background: Tokens.surface; HorizontalLayout { padding-left: Tokens.s3; padding-right: Tokens.s2; padding-top: 4px; padding-bottom: 4px; spacing: Tokens.s2; Image { source: m.icon.width > 0 ? m.icon : @image-url("icons/world.svg"); width: 16px; height: 16px; image-fit: contain; } Text { text: m.a + (m.c == "" ? "" : "   " + m.c); color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-base; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; } KButton { text: "play"; clicked => { root.play-world(m.a); } } KButton { text: "backup"; clicked => { root.world-backup(m.a); } } KButton { text: root.world-confirm == m.a ? "sure?" : "delete"; clicked => { if (root.world-confirm == m.a) { root.world-confirm = ""; root.world-delete(m.a); } else { root.world-confirm = m.a; } } } } } if root.d-worlds.length == 0: Label { text: "no worlds yet"; } } }
+                    if root.tab == 2: Flickable { vertical-stretch: 1; VerticalLayout { alignment: start; for m in root.d-worlds: Rectangle { height: 40px; border-width: 1px; border-color: Tokens.line; background: Tokens.surface; HorizontalLayout { padding-left: Tokens.s3; padding-right: Tokens.s2; padding-top: 4px; padding-bottom: 4px; spacing: Tokens.s2; Image { source: m.icon.width > 0 ? m.icon : @image-url("icons/world.svg"); width: 16px; height: 16px; image-fit: contain; } Text { text: m.a + (m.c == "" ? "" : "   " + m.c); color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-base; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; } KButton { text: "play"; clicked => { root.play-world(m.a); } } KButton { text: "backup"; clicked => { root.world-backup(m.a); } } KButton { text: root.world-confirm == m.a ? "sure?" : "delete"; clicked => { if (root.world-confirm == m.a) { root.world-confirm = ""; root.world-delete(m.a); } else { root.world-confirm = m.a; } } } } } if root.d-worlds.length == 0: Label { text: "no worlds yet. A world shows up here after the game saves one."; wrap: word-wrap; } } }
                     if root.tab == 3: VerticalLayout {
                         vertical-stretch: 1;
                         spacing: Tokens.s2;
@@ -426,9 +426,9 @@ export component AppWindow inherits Window {
                             if root.d-share-ready: KButton { text: "cancel"; clicked => { root.d-share-ready = false; root.d-share = ""; } }
                             Label { text: root.d-share; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
                         }
-                        Flickable { vertical-stretch: 1; VerticalLayout { alignment: start; Label { text: root.d-log == "" ? "no log yet" : root.d-log; wrap: word-wrap; } } }
+                        Flickable { vertical-stretch: 1; VerticalLayout { alignment: start; Label { text: root.d-log == "" ? "no log yet. It appears after the first launch." : root.d-log; wrap: word-wrap; } } }
                     }
-                    if root.tab == 4: Flickable { vertical-stretch: 1; VerticalLayout { alignment: start; spacing: Tokens.s2; for img in root.d-shots: Image { source: img; height: 220px; image-fit: contain; horizontal-alignment: left; } if root.d-shots.length == 0: Label { text: "no screenshots yet"; } } }
+                    if root.tab == 4: Flickable { vertical-stretch: 1; VerticalLayout { alignment: start; spacing: Tokens.s2; for img in root.d-shots: Image { source: img; height: 220px; image-fit: contain; horizontal-alignment: left; } if root.d-shots.length == 0: Label { text: "no screenshots yet. Press F2 in the game to take one."; wrap: word-wrap; } } }
                 }
             }
             // java
@@ -521,7 +521,7 @@ export component AppWindow inherits Window {
                             }
                         }
                     }
-                    if root.activity.length == 0: Label { text: "nothing running"; }
+                    if root.activity.length == 0: Label { text: "nothing running. Launches and downloads show up here."; }
                 }
             }
             // accounts
@@ -676,7 +676,7 @@ export component AppWindow inherits Window {
                 // Reverse focus trap: Shift+Tab out of the name field lands here and wraps to "cancel".
                 FocusScope { height: 0px; focus-gained => { cn.focus-button(); } }
                 Heading { text: "new instance"; }
-                nm := KInput { placeholder-text: "name"; accepted => { if (nm.text != "") { root.create-instance(nm.text, mcv.text, root.new-loader == 1 ? "fabric" : root.new-loader == 2 ? "quilt" : root.new-loader == 3 ? "forge" : root.new-loader == 4 ? "neoforge" : "vanilla"); root.new-open = false; nm.text = ""; mcv.text = ""; root.new-loader = 0; } } }
+                nm := KInput { placeholder-text: "name"; accepted => { if (nm.text != "") { root.create-instance(nm.text, mcv.text, root.new-loader == 1 ? "fabric" : root.new-loader == 2 ? "quilt" : root.new-loader == 3 ? "forge" : root.new-loader == 4 ? "neoforge" : root.new-loader == 5 ? "liteloader" : "vanilla"); root.new-open = false; nm.text = ""; mcv.text = ""; root.new-loader = 0; } } }
                 mcv := KInput { placeholder-text: "Minecraft version (empty = newest release)"; }
                 Label { text: "loader"; }
                 HorizontalLayout {
@@ -685,6 +685,7 @@ export component AppWindow inherits Window {
                     Tab { text: "quilt"; active: root.new-loader == 2; clicked => { root.new-loader = 2; } }
                     Tab { text: "forge"; active: root.new-loader == 3; clicked => { root.new-loader = 3; } }
                     Tab { text: "neoforge"; active: root.new-loader == 4; clicked => { root.new-loader = 4; } }
+                    Tab { text: "liteloader"; active: root.new-loader == 5; clicked => { root.new-loader = 5; } }
                     Rectangle { horizontal-stretch: 1; }
                 }
                 HorizontalLayout {
@@ -697,7 +698,7 @@ export component AppWindow inherits Window {
                         enabled: nm.text != "";
                         focusable: nm.text != "";
                         clicked => {
-                            root.create-instance(nm.text, mcv.text, root.new-loader == 1 ? "fabric" : root.new-loader == 2 ? "quilt" : root.new-loader == 3 ? "forge" : root.new-loader == 4 ? "neoforge" : "vanilla");
+                            root.create-instance(nm.text, mcv.text, root.new-loader == 1 ? "fabric" : root.new-loader == 2 ? "quilt" : root.new-loader == 3 ? "forge" : root.new-loader == 4 ? "neoforge" : root.new-loader == 5 ? "liteloader" : "vanilla");
                             root.new-open = false; nm.text = ""; mcv.text = ""; root.new-loader = 0;
                         }
                     }
