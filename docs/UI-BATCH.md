@@ -62,3 +62,5 @@ Tour only: seeded demo worlds, mods and a log so the worlds, mods and logs tabs 
 55. Saving instance details with an empty name now says "an instance needs a name" instead of saving a blank name. Compiled only.
 56. Saving instance details with a java path that is not a file now says so instead of failing at launch. Compiled only.
 Audit notes: zip extraction in mrpack, modpack, worlds, bedrock packs and bedrock worlds already rejects absolute and "..", paths (unit tests exist); offline player names, world folder names and Modrinth query encoding are already validated. Those are not counted.
+57. Activity history rows show how long a launch ran ("ran 3 min 12 s", or "after 45 s, see logs tab" on a crash). Unit-tested in CI only (fmt_duration), row not seen in pixels (no game launch in the tour).
+Note: the activity page already has stop game (cancels a download or a run), pause/resume on Unix, retry last launch and a session history. The old "tasks panel" gap in FEATURES.md is therefore mostly closed; what is still missing is one cancel per download in parallel, which kokomc does not run.

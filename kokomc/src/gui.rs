@@ -212,6 +212,17 @@ fn size_text(bytes: u64) -> String {
     }
 }
 
+/// "45 s", "3 min 12 s", "2 h 05 min" for the activity history.
+fn fmt_duration(secs: u64) -> String {
+    if secs < 60 {
+        format!("{secs} s")
+    } else if secs < 3600 {
+        format!("{} min {:02} s", secs / 60, secs % 60)
+    } else {
+        format!("{} h {:02} min", secs / 3600, (secs % 3600) / 60)
+    }
+}
+
 fn toast(w: &AppWindow, text: &str) {
     w.set_toast_text(text.into());
     w.set_toast_shown(true);
@@ -1935,6 +1946,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                     let id2 = id.clone();
                     let launch_pid2 = launch_pid.clone();
                     let stopped2 = user_stopped.clone();
+                    let started_at = std::time::Instant::now();
                     timer.start(
                         slint::TimerMode::Repeated,
                         std::time::Duration::from_millis(500),
@@ -1995,10 +2007,11 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                                             } else {
                                                 "crashed".into()
                                             };
+                                            let took = fmt_duration(started_at.elapsed().as_secs());
                                             r.c = if ok {
-                                                SharedString::new()
+                                                format!("ran {took}").into()
                                             } else {
-                                                "see logs tab".into()
+                                                format!("after {took}, see logs tab").into()
                                             };
                                             m.set_row_data(0, r);
                                         }
@@ -2196,6 +2209,13 @@ fn files_fraction(line: &str) -> Option<f32> {
 #[cfg(test)]
 mod files_fraction_tests {
     use super::files_fraction;
+
+    #[test]
+    fn duration_text() {
+        assert_eq!(super::fmt_duration(45), "45 s");
+        assert_eq!(super::fmt_duration(192), "3 min 12 s");
+        assert_eq!(super::fmt_duration(7500), "2 h 05 min");
+    }
 
     #[test]
     fn size_text_units() {
