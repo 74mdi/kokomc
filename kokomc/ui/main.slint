@@ -393,7 +393,7 @@ export component AppWindow inherits Window {
                             spacing: Tokens.s2;
                             padding-bottom: Tokens.s2;
                             KButton { text: "check updates"; clicked => { root.mods-update(); } }
-                            KButton { text: "get mods"; primary: true; clicked => { root.browse-open = true; root.browse-search(""); } }
+                            KButton { text: "get mods"; primary: true; clicked => { root.browse-open = true; root.browse-search(""); q.focus(); } }
                             KButton { text: "import zip"; clicked => { root.import-zip(); } }
                             Label { text: root.mods-status; vertical-alignment: center; }
                         }
