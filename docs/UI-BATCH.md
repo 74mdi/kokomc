@@ -49,3 +49,5 @@ Items 1 to 9 and 33 are the ones a user would feel.
 47. Esc on the new-instance sheet clears name, version and loader, so the next Ctrl+N starts blank. Compiled only.
 48. CI tour: instance tab clicks now hit the right tabs (old coordinates landed on worlds twice, so logs and shots were never captured). Tour only.
 Tour only: the get-mods sheet and a Modrinth search are now captured, and idle RSS is written to rss.txt in the CI artifact (the CI runner is a different machine than the 4-core box in qa/REPORT.md, so the number is a trend, not the budget check).
+49. Esc now closes the get-mods sheet (it did nothing, seen in CI pixels: Esc from the search field left the sheet open; every release had this).
+50. "1 results" now reads "1 result".
