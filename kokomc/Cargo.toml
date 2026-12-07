@@ -33,6 +33,10 @@ tempfile = "3"
 [build-dependencies]
 slint-build = "=1.19.1"
 
+# Embeds assets/icon.ico in kokomc.exe so Explorer, the desktop shortcut and the taskbar show the K.
+[target.'cfg(windows)'.build-dependencies]
+winresource = { version = "0.1", default-features = false }
+
 [features]
 default = []
 gpu = ["slint/renderer-femtovg"]

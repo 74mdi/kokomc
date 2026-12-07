@@ -552,6 +552,9 @@ fn palette_entries(layout: &Layout, q: &str) -> Vec<String> {
 
 pub fn run(layout: Layout) -> Result<(), String> {
     let t0 = std::time::Instant::now();
+    // Linux: the app id (Wayland app_id / X11 class) must match kokomc.desktop so the
+    // taskbar and dock show the K icon. Flatpak runs under its own id.
+    let _ = slint::set_xdg_app_id(std::env::var("FLATPAK_ID").unwrap_or_else(|_| "kokomc".into()));
     let w = build(layout)?;
     if std::env::var_os("KOKOMC_TIMING").is_some() {
         eprintln!("timing: build {} ms", t0.elapsed().as_millis());
