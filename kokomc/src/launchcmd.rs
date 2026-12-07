@@ -148,8 +148,15 @@ pub(crate) async fn launch(
             eprintln!("downloaded {}/{} files", p.files_done, p.files_total);
         }
     });
-    let ready =
-        launcher::prepare(layout, &installer, &inst, account, server, world, Some(cb)).await?;
+    // Ctrl+C (the GUI's stop button) must also end the download phase, not
+    // only the running game. Files already fetched stay cached for a retry.
+    let ready = tokio::select! {
+        r = launcher::prepare(layout, &installer, &inst, account, server, world, Some(cb)) => r?,
+        _ = tokio::signal::ctrl_c() => {
+            eprintln!("stopped before the game started; downloaded files are kept");
+            return Ok(());
+        }
+    };
     eprintln!(
         "Java {} at {}",
         ready.java.version,

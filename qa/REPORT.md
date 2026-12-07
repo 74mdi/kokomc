@@ -118,3 +118,5 @@ Found: the loader tabs (vanilla, fabric, quilt, forge, neoforge) were not in the
 Follow-up (after 0.0.12 prep): the new-instance sheet now traps focus (Tab past the last control returns to the name field) and the disabled "create" button is skipped by Tab. Checked live in Xvfb. Shift+Tab backwards out of the name field and the get mods sheet are not trapped yet.
 
 - 0.0.13 prep: tab rows had a regression in 0.0.12 (focus item covered the mouse area, so clicks only focused). Reordered; live click on instance "mods" tab switches the page again. Get mods sheet now traps focus: 30 Tabs stayed inside the sheet (Xvfb, tested).
+
+- 0.0.13 prep: stop game did nothing during the download phase (SIGINT only handled once the game process existed). Found live on a fresh 1.16.5 data dir (2639 files). Fixed: prepare() races Ctrl+C. Re-tested live: stop at 987/2639 files shows "stopped", retry last launch resumes from the kept files and reaches "starting the game". The file-count bar was seen live for the first time (half filled at 1392/2639). Pause and a download-only control are still not built (known issue for v0.1.0).
