@@ -32,12 +32,16 @@ fn inline(text: &str) -> String {
                 let mut depth = 1;
                 for c2 in chars.by_ref() {
                     match c2 {
-                        '[' => depth += 1,
+                        '[' => {
+                            depth += 1;
+                            label.push(c2);
+                        }
                         ']' => {
                             depth -= 1;
                             if depth == 0 {
                                 break;
                             }
+                            label.push(c2);
                         }
                         _ => label.push(c2),
                     }
@@ -59,7 +63,8 @@ fn inline(text: &str) -> String {
                     }
                 }
                 if !image {
-                    out.push_str(&label);
+                    // A label can hold more markup, e.g. an image inside a link.
+                    out.push_str(&inline(&label));
                 }
                 image = false;
             }
@@ -139,6 +144,14 @@ pub fn to_lines(md: &str) -> Vec<MdLine> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn image_inside_link_vanishes() {
+        let ls = to_lines("[![Essential](https://x/y.png)](https://z) Host with us");
+        assert_eq!(ls[0].text, "Host with us");
+        let ls = to_lines("[link [inner]](u) end");
+        assert_eq!(ls[0].text, "link inner end");
+    }
 
     #[test]
     fn images_dropped_entities_decoded_bang_kept() {
