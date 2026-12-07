@@ -121,3 +121,6 @@ Instance overview: type another instance's name or id and press "sync options". 
 
 ## Activity: stop and retry (after 0.0.9)
 Activity page has "stop game" (sends Ctrl+C to the launch process so the game closes cleanly; Windows ends the process tree) and "retry last launch". A user stop shows "stopped", not "crashed". Pause is not built: downloads run in a child process without a pause protocol. Stop tested live on Linux with a real 1.8.9 launch; retry tested live (relaunched after a stop); Windows stop path compile-only (CI).
+
+## Activity: download progress bar (after 0.0.10)
+The launch row's bar fills by files downloaded (from the launch process's "downloaded A/B files" lines) instead of the sliding pulse. It is a file-count bar, not per-file bytes. The line parser is unit-tested. The bar render was not seen live: the test download finished before a screenshot (files were cached), so it is compile-only for the visual.

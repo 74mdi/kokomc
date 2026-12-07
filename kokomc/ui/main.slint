@@ -112,6 +112,7 @@ export component AppWindow inherits Window {
     in property <bool> toast-shown;
     in property <string> running-id;
     in property <string> last-launch;
+    in property <float> launch-frac: 0;
     callback stop-game();
     in property <string> d-name;
     in property <string> d-info;
@@ -499,9 +500,9 @@ export component AppWindow inherits Window {
                             visible: a.b == "running";
                             background: Tokens.surface2;
                             Rectangle {
-                                width: parent.width * 0.25;
+                                width: root.launch-frac > 0 ? parent.width * root.launch-frac : parent.width * 0.25;
                                 background: Tokens.accent;
-                                x: root.pulse * (parent.width - self.width);
+                                x: root.launch-frac > 0 ? 0px : root.pulse * (parent.width - self.width);
                             }
                         }
                     }
