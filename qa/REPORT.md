@@ -111,3 +111,6 @@ Launched old-school (1.8.9) in Xvfb, clicked "stop game": game closed, row shows
 Space and Enter on a focused "details" button open the detail pane (works). The result checkboxes are not in the Tab order, so a mod cannot be selected for "download selected" by keyboard (gap, open). The detail pane text shows leftover markup from Modrinth descriptions ("&nbsp;", "Banner", "Divider" lines) (bug, open).
 
 Follow-up (after 0.0.10): result checkboxes in get mods now take focus (visible border) and toggle with Space or Enter; verified live in Xvfb (a row got selected by keyboard). Detail pane: image alt text and "&nbsp;" and other entities are gone (unit-tested, seen live). Still open: images nested inside links (`[![x](a)](b)`) leave "!x(a" text, and tables show as raw pipes.
+
+## Keyboard walk: new-instance sheet, loader row (after 0.0.11)
+Found: the loader tabs (vanilla, fabric, quilt, forge, neoforge) were not in the Tab order, so a loader could not be picked by keyboard; this also applied to every other tab row (instance tabs, get mods tabs). Fixed: tabs take focus with a visible border and Space/Enter selects (checked live: fabric focused and selected on the sheet). Still open: Tab continues past "create" into the page behind the sheet (focus is not trapped in sheets); the create button shows a focus border while disabled.
