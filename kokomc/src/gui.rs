@@ -55,7 +55,8 @@ fn set_instance_list(w: &AppWindow, layout: &Layout) {
     {
         m.set_vec(rows);
     }
-    w.set_home_sub(format!("{n} total, account: {acct}").into());
+    w.set_home_sub(format!("{n} instances").into());
+    w.set_home_account(acct.clone().into());
 }
 
 fn account_rows(layout: &Layout) -> Vec<AccountRow> {
@@ -608,7 +609,8 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             .row_data(0)
             .map(|a| a.name.to_string())
             .unwrap_or_else(|| "no account".into());
-        w.set_home_sub(format!("{n} total, account: {acct}").into());
+        w.set_home_sub(format!("{n} instances").into());
+        w.set_home_account(acct.clone().into());
     }
     w.set_javas(ModelRc::from(Rc::new(VecModel::from(java_rows(&layout)))));
     // setup_done sticks across launches: skipping the wizard is forever.

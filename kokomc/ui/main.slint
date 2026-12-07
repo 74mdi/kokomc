@@ -18,7 +18,7 @@ component InstanceCard inherits Rectangle {
     callback open;
     accessible-role: button;
     accessible-label: data.name;
-    height: 84px;
+    height: 58px;
     border-width: 1px;
     border-radius: Tokens.r-lg;
     border-color: ta.has-hover ? Tokens.accent : Tokens.line;
@@ -30,12 +30,11 @@ component InstanceCard inherits Rectangle {
         padding: Tokens.s3;
         spacing: Tokens.s1;
         Text { text: data.name; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-md; font-weight: 500; overflow: elide; }
-        Label { text: data.mc + "  " + data.loader; }
-        Label { text: data.played; color: Tokens.ink3; }
+        Label { text: data.mc + "  " + data.loader + "   " + data.played; }
     }
     KButton {
         x: parent.width - self.width - Tokens.s3;
-        y: parent.height - self.height - Tokens.s3;
+        y: (parent.height - self.height) / 2;
         width: 64px;
         height: 26px;
         primary: true;
@@ -135,6 +134,7 @@ export component AppWindow inherits Window {
     in-out property <string> d-edit-java;
     in-out property <string> d-edit-notes;
     in property <string> home-sub;
+    in property <string> home-account;
     callback save-detail(string, string, string, string);
     callback duplicate-instance();
     callback lock-pin();
@@ -367,7 +367,7 @@ export component AppWindow inherits Window {
                         }
                     }
                     Rectangle { vertical-stretch: 1; }
-                    Label { text: "Ctrl+K command palette    Ctrl+N new instance    Ctrl+1..5 pages"; color: Tokens.ink3; }
+                    Label { text: "account: " + root.home-account + "    Ctrl+K command palette    Ctrl+N new instance"; color: Tokens.ink3; }
                 }
             }
             // instance page
