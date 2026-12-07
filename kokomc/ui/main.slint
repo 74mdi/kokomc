@@ -854,6 +854,8 @@ export component AppWindow inherits Window {
             VerticalLayout {
                 padding: Tokens.s4;
                 spacing: Tokens.s3;
+                // Reverse focus trap: Shift+Tab before the first control wraps to "download selected".
+                FocusScope { height: 0px; focus-gained => { if (root.detail-title == "") { dsel.focus-button(); } } }
                 HorizontalLayout {
                     spacing: Tokens.s2;
                     Heading { text: root.browse-kind == 0 ? "get mods" : root.browse-kind == 1 ? "get shaders" : root.browse-kind == 2 ? "get resource packs" : "get modpacks"; horizontal-stretch: 1; }
@@ -919,7 +921,7 @@ export component AppWindow inherits Window {
                 }
                 HorizontalLayout {
                     spacing: Tokens.s2;
-                    KButton { text: "download selected"; primary: true; clicked => { root.browse-download(); } }
+                    dsel := KButton { text: "download selected"; primary: true; clicked => { root.browse-download(); } }
                     Label { text: root.browse-status; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
                 }
                 // Focus trap: Tab past the last control returns to search (unless the details pane is open).
