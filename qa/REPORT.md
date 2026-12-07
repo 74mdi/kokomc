@@ -134,3 +134,5 @@ Follow-up (after 0.0.12 prep): the new-instance sheet now traps focus (Tab past 
 
 - UI polish, instances page: cards are 58 px (were 84) with name and "version loader played" on two lines and the play button centered; the header subtitle no longer clips ("2 instances"), the active account moved to the footer hint, and the stale "Ctrl+1..5 pages" hint was dropped. Seen live on Xvfb, before and after compared.
 - Measured on Xvfb (4 cores, software renderer, release build 19.6 MB): window appears in about 46 ms (budget 20 ms, NOT met on this box; Xvfb poll granularity included), idle RSS about 23 MB (budget 22 MB, slightly over; 17 MB of it is file-backed shared pages).
+
+- UI polish, settings and about: the labels in the "new instances" rows share one 170 px column so the tabs line up, the save buttons are 72 px wide instead of stretching, and the Slint badge's "Version / https://slint.dev/" text was dark on dark (unreadable) and now reads (Palette color scheme set to dark; the badge draws white). Seen live on Xvfb, before and after compared. Only a Rust-free .slint change; the light theme path was not looked at.

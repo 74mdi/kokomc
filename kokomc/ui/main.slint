@@ -1,6 +1,6 @@
 import "../../assets/PaperMono-Regular.subset.ttf";
 import "../../assets/PaperMono-Medium.subset.ttf";
-import { AboutSlint } from "std-widgets.slint";
+import { AboutSlint, Palette } from "std-widgets.slint";
 import { Tokens } from "tokens.slint";
 import { KLogo } from "logo.slint";
 import { Keys, KButton, KInput, NavItem, Label, Heading, Body, Toggle, Toast } from "components.slint";
@@ -203,7 +203,8 @@ export component AppWindow inherits Window {
     callback open-folder(string);
     in-out property <float> splash: 1;
     animate splash { duration: Tokens.d-move * 2.2; easing: Tokens.e-inout; }
-    init => { self.splash = 0; }
+    init => { self.splash = 0; Palette.color-scheme = ColorScheme.dark; }
+    changed dark => { Palette.color-scheme = self.dark ? ColorScheme.dark : ColorScheme.light; }
     in-out property <int> page: 0;
     in-out property <bool> dark <=> Tokens.dark;
     in-out property <bool> reduce-motion <=> Tokens.reduce-motion;
@@ -589,31 +590,33 @@ export component AppWindow inherits Window {
                     Rectangle { height: Tokens.s2; } Label { text: "new instances"; }
                     HorizontalLayout {
                         spacing: Tokens.s3;
-                        Label { text: "memory MB"; vertical-alignment: center; }
+                        Label { text: "memory MB"; vertical-alignment: center; width: 170px; }
                         min-edit := KInput { width: 72px; text <=> root.def-min-mem; input-type: number; }
                         Label { text: "to"; vertical-alignment: center; }
                         max-edit := KInput { width: 80px; text <=> root.def-max-mem; input-type: number; }
-                        KButton { text: "save"; clicked => { root.setting-num-changed("default_min_mem_mb", root.def-min-mem.to-float()); root.setting-num-changed("default_max_mem_mb", root.def-max-mem.to-float()); } }
+                        KButton { width: 72px; text: "save"; clicked => { root.setting-num-changed("default_min_mem_mb", root.def-min-mem.to-float()); root.setting-num-changed("default_max_mem_mb", root.def-max-mem.to-float()); } }
+                        Rectangle { horizontal-stretch: 1; }
                     }
                     HorizontalLayout {
                         spacing: Tokens.s3;
-                        Label { text: "jvm preset"; vertical-alignment: center; }
+                        Label { text: "jvm preset"; vertical-alignment: center; width: 170px; }
                         Tab { text: "vanilla"; active: root.jvm-preset == 0; clicked => { root.jvm-preset = 0; root.setting-str-changed("jvm_preset", "vanilla"); } }
                         Tab { text: "performance"; active: root.jvm-preset == 1; clicked => { root.jvm-preset = 1; root.setting-str-changed("jvm_preset", "performance"); } }
                         Tab { text: "modded"; active: root.jvm-preset == 2; clicked => { root.jvm-preset = 2; root.setting-str-changed("jvm_preset", "modded"); } }
                     }
                     HorizontalLayout {
                         spacing: Tokens.s3;
-                        Label { text: "when the game starts"; vertical-alignment: center; }
+                        Label { text: "when the game starts"; vertical-alignment: center; width: 170px; }
                         Tab { text: "keep open"; active: root.launch-behavior == 0; clicked => { root.launch-behavior = 0; root.setting-str-changed("on_game_launch", "keep"); } }
                         Tab { text: "minimize"; active: root.launch-behavior == 1; clicked => { root.launch-behavior = 1; root.setting-str-changed("on_game_launch", "minimize"); } }
                         Tab { text: "close"; active: root.launch-behavior == 2; clicked => { root.launch-behavior = 2; root.setting-str-changed("on_game_launch", "close"); } }
                     }
                     HorizontalLayout {
                         spacing: Tokens.s3;
-                        Label { text: "downloads at once"; vertical-alignment: center; }
+                        Label { text: "downloads at once"; vertical-alignment: center; width: 170px; }
                         KInput { width: 56px; text <=> root.dl-concurrency; input-type: number; }
-                        KButton { text: "save"; clicked => { root.setting-num-changed("download_concurrency", root.dl-concurrency.to-float()); } }
+                        KButton { width: 72px; text: "save"; clicked => { root.setting-num-changed("download_concurrency", root.dl-concurrency.to-float()); } }
+                        Rectangle { horizontal-stretch: 1; }
                     }
                     HorizontalLayout {
                         spacing: Tokens.s3;
