@@ -1872,6 +1872,9 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                             while let Ok(p) = prx.try_recv() {
                                 progressed = true;
                                 if let Some(w) = weak.upgrade() {
+                                    if let Some(f) = files_fraction(&p) {
+                                        w.set_launch_frac(f);
+                                    }
                                     if let Some(m) =
                                         w.get_activity().as_any().downcast_ref::<VecModel<Row>>()
                                     {
@@ -1895,6 +1898,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                                 launch_pid2.set(0);
                                 if let Some(w) = weak.upgrade() {
                                     w.set_running_id(SharedString::new());
+                                    w.set_launch_frac(0.0);
                                     if !ok {
                                         crash_report(&w, &layout2, &id2);
                                     }
@@ -2079,3 +2083,28 @@ fn check_text(channel: &str) -> (String, String, String) {
 
 #[cfg(test)]
 mod tests;
+
+/// Turn "downloaded 12/340 files" into 0.0..1.0 for the activity bar.
+fn files_fraction(line: &str) -> Option<f32> {
+    let rest = line.strip_prefix("downloaded ")?;
+    let (done, rest) = rest.split_once('/')?;
+    let total = rest.split_whitespace().next()?;
+    let (d, t) = (done.trim().parse::<f32>().ok()?, total.parse::<f32>().ok()?);
+    if t <= 0.0 {
+        return None;
+    }
+    Some((d / t).clamp(0.0, 1.0))
+}
+
+#[cfg(test)]
+mod files_fraction_tests {
+    use super::files_fraction;
+
+    #[test]
+    fn parses_progress_lines() {
+        assert_eq!(files_fraction("downloaded 50/200 files"), Some(0.25));
+        assert_eq!(files_fraction("downloaded 5/5 files"), Some(1.0));
+        assert_eq!(files_fraction("downloaded 0/0 files"), None);
+        assert_eq!(files_fraction("starting the game"), None);
+    }
+}
