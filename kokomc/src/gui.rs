@@ -778,7 +778,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                     set_instance_list(&w, &layout);
                     toast(&w, &format!("duplicated as {}", n.config.name));
                 }
-                Err(e) => toast(&w, &e.to_string()),
+                Err(e) => toast(&w, &format!("could not duplicate: {e}")),
             }
         });
     }
@@ -798,7 +798,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             });
             match res {
                 Ok(n) => toast(&w, &format!("pinned {n} mods in kokomc.lock.json")),
-                Err(e) => toast(&w, &e.to_string()),
+                Err(e) => toast(&w, &format!("could not pin mods: {e}")),
             }
         });
     }
@@ -820,7 +820,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             match res {
                 Ok(d) if d.is_empty() => toast(&w, "mods match the lockfile"),
                 Ok(d) => toast(&w, &format!("{} change(s), first: {}", d.len(), d[0])),
-                Err(e) => toast(&w, &e),
+                Err(e) => toast(&w, &format!("lockfile check failed: {e}")),
             }
         });
     }
@@ -836,7 +836,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             };
             match kokomc_core::loadouts::save(&i, name.trim()) {
                 Ok(n) => toast(&w, &format!("saved loadout {} ({n} mods)", name.trim())),
-                Err(e) => toast(&w, &e.to_string()),
+                Err(e) => toast(&w, &format!("could not save the loadout: {e}")),
             }
         });
     }
@@ -855,7 +855,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                     toast(&w, &format!("loadout {}: {n} mod(s) changed", name.trim()));
                     detail(&w, &layout, &id);
                 }
-                Err(e) => toast(&w, &e.to_string()),
+                Err(e) => toast(&w, &format!("could not apply the loadout: {e}")),
             }
         });
     }
@@ -977,7 +977,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             match kokomc_core::optsync::sync(src, dst, &keys) {
                 Ok(a) if a.is_empty() => toast(&w, "no matching options to copy"),
                 Ok(a) => toast(&w, &format!("copied {} options (backup kept)", a.len())),
-                Err(e) => toast(&w, &e.to_string()),
+                Err(e) => toast(&w, &format!("could not sync options: {e}")),
             }
         });
     }
@@ -1175,7 +1175,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                     accts.set_vec(account_rows(&layout));
                     toast(&w, "offline profile added");
                 }
-                Err(e) => toast(&w, &e.to_string()),
+                Err(e) => toast(&w, &format!("could not add the profile: {e}")),
             }
         });
     }
@@ -1198,7 +1198,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             });
             match res {
                 Ok(()) => accts.set_vec(account_rows(&layout)),
-                Err(e) => toast(&w, &e.to_string()),
+                Err(e) => toast(&w, &format!("could not switch account: {e}")),
             }
         });
     }
@@ -1214,7 +1214,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             }
             let exe = match std::env::current_exe() {
                 Ok(e) => e,
-                Err(e) => return toast(&w, &e.to_string()),
+                Err(e) => return toast(&w, &format!("could not start into the world: {e}")),
             };
             match kokomc_core::platform::with_no_window(std::process::Command::new(exe))
                 .arg("--data-dir")
@@ -1226,7 +1226,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                 .spawn()
             {
                 Ok(_) => toast(&w, &format!("starting into world {world}")),
-                Err(e) => toast(&w, &e.to_string()),
+                Err(e) => toast(&w, &format!("could not start into the world: {e}")),
             }
         });
     }
@@ -1242,7 +1242,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             };
             match kokomc_core::worlds::backup_world(&i, folder.as_str()) {
                 Ok(p) => toast(&w, &format!("backed up to {}", p.display())),
-                Err(e) => toast(&w, &e.to_string()),
+                Err(e) => toast(&w, &format!("could not back up the world: {e}")),
             }
         });
     }
@@ -1261,7 +1261,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                     toast(&w, "world deleted");
                     detail(&w, &layout, &id);
                 }
-                Err(e) => toast(&w, &e.to_string()),
+                Err(e) => toast(&w, &format!("could not delete the world: {e}")),
             }
         });
     }
@@ -1291,7 +1291,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                     );
                     detail(&w, &layout, &id);
                 }
-                Err(e) => toast(&w, &e.to_string()),
+                Err(e) => toast(&w, &format!("could not toggle the mod: {e}")),
             }
         });
     }
@@ -1308,7 +1308,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             w.set_mods_status("checking...".into());
             let exe = match std::env::current_exe() {
                 Ok(e) => e,
-                Err(e) => return toast(&w, &e.to_string()),
+                Err(e) => return toast(&w, &format!("could not check for updates: {e}")),
             };
             let weak2 = w.as_weak();
             let root = layout.root().to_path_buf();
@@ -1718,7 +1718,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                         .map(|_| "copied into the mods folder".to_string());
                     let _ = weak2.upgrade_in_event_loop(move |w| match msg {
                         Ok(m) => toast(&w, &m),
-                        Err(e) => toast(&w, &e.to_string()),
+                        Err(e) => toast(&w, &format!("import failed: {e}")),
                     });
                     return;
                 } else {
@@ -1733,7 +1733,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                             .next()
                             .unwrap_or("import failed"),
                     ),
-                    Err(e) => toast(&w, &e.to_string()),
+                    Err(e) => toast(&w, &format!("import failed: {e}")),
                 });
             });
         });
@@ -1840,7 +1840,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             }
             let exe = match std::env::current_exe() {
                 Ok(e) => e,
-                Err(e) => return toast(&w, &e.to_string()),
+                Err(e) => return toast(&w, &format!("could not start the game: {e}")),
             };
             let child = kokomc_core::platform::with_no_window(std::process::Command::new(exe))
                 .arg("--data-dir")
@@ -2053,7 +2053,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                     accts.set_vec(account_rows(&layout));
                     toast(&w, "account removed");
                 }
-                Err(e) => toast(&w, &e.to_string()),
+                Err(e) => toast(&w, &format!("could not remove the account: {e}")),
             }
         });
     }
