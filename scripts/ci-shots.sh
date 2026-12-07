@@ -22,7 +22,7 @@ click 60 102
 xdotool key ctrl+n; sleep 1.2; shot 10-new-instance; xdotool type --delay 40 "abc"; xdotool key Escape; sleep 1.2; shot 10b-escape-from-field
 xdotool key ctrl+k; sleep 1.2; shot 11-palette; xdotool type --delay 40 "set"; sleep 0.8; shot 11b-palette-typed; xdotool key Escape; sleep 1.2; shot 11c-palette-closed
 click 300 130; shot 12-instance-overview
-for x in 320 400 480 560 640; do click "$x" 140; shot "13-tab-$x"; done
-click 450 236; shot 14-after-click-450-236
+for x in 300 356 412 465 240; do click "$x" 125; shot "13-tab-$x"; done
+click 300 125; shot 14-mods-tab
 kill "$APP" 2>/dev/null; kill "$XV" 2>/dev/null
 ls "$OUT"
