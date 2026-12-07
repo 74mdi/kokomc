@@ -106,3 +106,6 @@ Tab moves between sheet controls with a visible focus border (close button reach
 
 ## Activity page: stop and retry
 Launched old-school (1.8.9) in Xvfb, clicked "stop game": game closed, row shows "stopped", stop disabled, retry enabled. Retry clicked: the game relaunched.
+
+## Keyboard walk: get mods sheet, Space/Enter
+Space and Enter on a focused "details" button open the detail pane (works). The result checkboxes are not in the Tab order, so a mod cannot be selected for "download selected" by keyboard (gap, open). The detail pane text shows leftover markup from Modrinth descriptions ("&nbsp;", "Banner", "Divider" lines) (bug, open).
