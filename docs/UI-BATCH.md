@@ -42,3 +42,8 @@ Items 1 to 9 and 33 are the ones a user would feel.
 
 - Windows: kokomc.exe had no embedded icon, so the desktop shortcut and Explorer showed the generic one. build.rs now embeds assets/icon.ico (256/64/48/32/16) with winresource (Windows builds only). Compile-only until checked on Windows.
 - Linux: the window now sets its app id to "kokomc" (FLATPAK_ID under Flatpak) and kokomc.desktop has StartupWMClass=kokomc, so the taskbar matches the desktop entry. Untested on a real desktop.
+
+## Batch 2 (branch ui-titlebar)
+
+46. Clicking a tab with the mouse no longer leaves the keyboard focus frame on it (Tab and Space still work). Compiled only.
+47. Esc on the new-instance sheet clears name, version and loader, so the next Ctrl+N starts blank. Compiled only.
