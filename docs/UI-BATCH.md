@@ -54,3 +54,11 @@ Tour only: the get-mods sheet and a Modrinth search are now captured, and idle R
 Tour only: seeded demo worlds, mods and a log so the worlds, mods and logs tabs are captured with data, and the empty-name save/apply loadout toasts are triggered for real.
 51. Worlds and mods rows: the icon is vertically centred on the row (it sat at the top, seen in CI pixels with seeded data).
 52. World and mod sizes show KB under 1 MB ("40 KB" instead of "0 MB"; unit-tested).
+
+## Batch 3 (functional, branch ui-batch2)
+
+53. Instance folder names avoid Windows device names (con, prn, aux, nul, com1..9, lpt1..9): "CON" becomes "con-instance". Unit-tested (run locally, passes).
+54. Instance folder names are capped at 48 characters so paths stay short on Windows. Unit-tested.
+55. Saving instance details with an empty name now says "an instance needs a name" instead of saving a blank name. Compiled only.
+56. Saving instance details with a java path that is not a file now says so instead of failing at launch. Compiled only.
+Audit notes: zip extraction in mrpack, modpack, worlds, bedrock packs and bedrock worlds already rejects absolute and "..", paths (unit tests exist); offline player names, world folder names and Modrinth query encoding are already validated. Those are not counted.

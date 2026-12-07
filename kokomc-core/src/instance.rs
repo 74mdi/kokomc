@@ -245,8 +245,21 @@ pub fn slug(name: &str) -> String {
     while out.ends_with('-') {
         out.pop();
     }
+    // Long names make long paths; Windows stops at 260 characters.
+    out.truncate(48);
+    while out.ends_with('-') {
+        out.pop();
+    }
     if out.is_empty() {
         out.push_str("instance");
+    }
+    // Windows cannot create a folder with a device name (con, nul, com1, ...).
+    const RESERVED: [&str; 4] = ["con", "prn", "aux", "nul"];
+    let is_com_lpt = (out.starts_with("com") || out.starts_with("lpt"))
+        && out.len() == 4
+        && out.as_bytes()[3].is_ascii_digit();
+    if RESERVED.contains(&out.as_str()) || is_com_lpt {
+        out.push_str("-instance");
     }
     out
 }
@@ -395,6 +408,24 @@ mod tests {
                 version: "0.16.9".into(),
             },
         )
+    }
+
+    #[test]
+    fn slug_avoids_windows_device_names() {
+        assert_eq!(slug("CON"), "con-instance");
+        assert_eq!(slug("nul"), "nul-instance");
+        assert_eq!(slug("COM1"), "com1-instance");
+        assert_eq!(slug("lpt9"), "lpt9-instance");
+        assert_eq!(slug("console"), "console");
+        assert_eq!(slug("com10"), "com10");
+    }
+
+    #[test]
+    fn slug_is_capped() {
+        let long = "a".repeat(200);
+        assert_eq!(slug(&long).len(), 48);
+        let dashy = format!("{} tail", "b".repeat(47));
+        assert!(!slug(&dashy).ends_with('-'));
     }
 
     #[test]
