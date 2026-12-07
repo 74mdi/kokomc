@@ -51,3 +51,4 @@ Items 1 to 9 and 33 are the ones a user would feel.
 Tour only: the get-mods sheet and a Modrinth search are now captured, and idle RSS is written to rss.txt in the CI artifact (the CI runner is a different machine than the 4-core box in qa/REPORT.md, so the number is a trend, not the budget check).
 49. Esc now closes the get-mods sheet (it did nothing, seen in CI pixels: Esc from the search field left the sheet open; every release had this).
 50. "1 results" now reads "1 result".
+Tour only: seeded demo worlds, mods and a log so the worlds, mods and logs tabs are captured with data, and the empty-name save/apply loadout toasts are triggered for real.
