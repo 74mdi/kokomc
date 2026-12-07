@@ -100,3 +100,6 @@ Bug (0.0.1 to 0.0.8): Ctrl+N or the "new instance" button opened the sheet but l
 
 ## Keyboard walk: server and bedrock pages
 Server page: Tab reaches inputs and buttons with a visible focus border (Xvfb). Bedrock page had no controls (only a CLI hint); added an APK path input, label input and import button that run the CLI import. Tested in Xvfb: missing-file error path only. A real APK import was not run (no APK).
+
+## Keyboard walk: get mods sheet
+Tab moves between sheet controls with a visible focus border (close button reached after 5 Tabs; Xvfb, live Modrinth results). The search box is not focused when the sheet opens, so typing needs a click or Tab first. Space/Enter on result checkboxes and details was not walked.
