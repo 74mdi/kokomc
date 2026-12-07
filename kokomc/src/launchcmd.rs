@@ -145,7 +145,17 @@ pub(crate) async fn launch(
             p.files_done
         };
         if l2.swap(step, std::sync::atomic::Ordering::Relaxed) != step {
-            eprintln!("downloaded {}/{} files", p.files_done, p.files_total);
+            if p.bytes_total > 0 {
+                eprintln!(
+                    "downloaded {}/{} files, {:.1} of {:.1} MB",
+                    p.files_done,
+                    p.files_total,
+                    p.bytes_done as f64 / 1_048_576.0,
+                    p.bytes_total as f64 / 1_048_576.0
+                );
+            } else {
+                eprintln!("downloaded {}/{} files", p.files_done, p.files_total);
+            }
         }
     });
     // Ctrl+C (the GUI's stop button) must also end the download phase, not
