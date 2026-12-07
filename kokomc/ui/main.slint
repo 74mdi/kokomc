@@ -122,6 +122,10 @@ export component AppWindow inherits Window {
     in property <string> last-launch;
     in property <float> launch-frac: 0;
     callback stop-game();
+    callback pause-resume();
+    // Set while files are downloading (Linux and macOS only: Windows has no pause).
+    in-out property <bool> dl-active: false;
+    in-out property <bool> dl-paused: false;
     in property <string> d-name;
     in property <string> d-info;
     in property <string> d-log;
@@ -498,6 +502,7 @@ export component AppWindow inherits Window {
                         spacing: Tokens.s2;
                         alignment: start;
                         KButton { text: "stop game"; enabled: root.running-id != ""; clicked => { root.stop-game(); } }
+                        KButton { text: root.dl-paused ? "resume" : "pause"; enabled: root.dl-active; clicked => { root.pause-resume(); } }
                         KButton { text: "retry last launch"; enabled: root.running-id == "" && root.last-launch != ""; clicked => { root.play(root.last-launch); } }
                     }
                     for a in root.activity: Rectangle {
