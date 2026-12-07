@@ -37,3 +37,8 @@ looked at. Nothing here ran on Windows or macOS.
 
 Honest count: 45, not 200. The app is small, the code is already clean, and a pixel tour only finds what is visible.
 Items 1 to 9 and 33 are the ones a user would feel.
+
+## Icon fix (branch ui-titlebar)
+
+- Windows: kokomc.exe had no embedded icon, so the desktop shortcut and Explorer showed the generic one. build.rs now embeds assets/icon.ico (256/64/48/32/16) with winresource (Windows builds only). Compile-only until checked on Windows.
+- Linux: the window now sets its app id to "kokomc" (FLATPAK_ID under Flatpak) and kokomc.desktop has StartupWMClass=kokomc, so the taskbar matches the desktop entry. Untested on a real desktop.
