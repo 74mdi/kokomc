@@ -136,3 +136,5 @@ Follow-up (after 0.0.12 prep): the new-instance sheet now traps focus (Tab past 
 - Measured on Xvfb (4 cores, software renderer, release build 19.6 MB): window appears in about 46 ms (budget 20 ms, NOT met on this box; Xvfb poll granularity included), idle RSS about 23 MB (budget 22 MB, slightly over; 17 MB of it is file-backed shared pages).
 
 - UI polish, settings and about: the labels in the "new instances" rows share one 170 px column so the tabs line up, the save buttons are 72 px wide instead of stretching, and the Slint badge's "Version / https://slint.dev/" text was dark on dark (unreadable) and now reads (Palette color scheme set to dark; the badge draws white). Seen live on Xvfb, before and after compared. Only a Rust-free .slint change; the light theme path was not looked at.
+
+- UI polish, java and server pages: the java hint no longer wraps a lone "21" onto a second line; the server page has a caption naming its three fields (name, minecraft version, kind). Seen live on Xvfb. Accounts and bedrock pages were reviewed and left as they are; the new-instance and get-mods sheets are next.
