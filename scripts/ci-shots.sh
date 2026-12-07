@@ -11,7 +11,7 @@ $K account add-offline Steve >/dev/null 2>&1
 $K create "Old school" --mc 1.8.9 >/dev/null 2>&1
 $K create "Survival" --mc 1.21.1 >/dev/null 2>&1
 # seed data so worlds, mods, logs and screenshots show real rows
-IDIR=$(dirname "$(grep -rl '"Old school"' "$D" --include='*.json' 2>/dev/null | head -1)")
+IDIR=$(dirname "$(grep -rl 'Old school' "$D/instances" 2>/dev/null | head -1)")
 if [ -d "$IDIR" ]; then
   G="$IDIR/minecraft"; mkdir -p "$G/saves/Survival Island" "$G/saves/Hardcore Run" "$G/mods" "$G/logs" "$G/screenshots"
   head -c 40000 /dev/urandom >"$G/saves/Survival Island/level.dat"; head -c 9000 /dev/urandom >"$G/saves/Hardcore Run/level.dat"
