@@ -124,3 +124,5 @@ Follow-up (after 0.0.12 prep): the new-instance sheet now traps focus (Tab past 
 - 0.0.14 prep: markdown tables in mod details. The |---| separator is dropped, a header row is shown as a heading, body rows are one line with cells joined by a middle dot. Unit-tested; seen live on Entity Culling (Modrinth). Long rows wrap in the narrow pane, so it is readable but not a real grid (a column layout needs a Slint table component; known limit).
 
 - 0.0.14 prep: Shift+Tab out of the new-instance name field now wraps to "cancel" (reverse focus sentinel). Tested in Xvfb: Shift+Tab goes name, cancel, neoforge (disabled create skipped); 8 forward Tabs cycle back inside the sheet. The get mods sheet has no reverse trap yet.
+
+- 0.0.14 prep: download progress now shows megabytes next to the file count ("downloaded 1351/2639 files, 169.1 of 380.0 MB") and the activity bar fills by bytes when the total is known (file count otherwise). Parser unit-tested; seen live on a fresh 1.16.5 data dir (bar about 44% at 169.1 of 380.0 MB). It is total progress, not a per-file bar: the core reports bytes across the whole batch, not per file.

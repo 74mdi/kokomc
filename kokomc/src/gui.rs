@@ -1872,7 +1872,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                             while let Ok(p) = prx.try_recv() {
                                 progressed = true;
                                 if let Some(w) = weak.upgrade() {
-                                    if let Some(f) = files_fraction(&p) {
+                                    if let Some(f) = progress_fraction(&p) {
                                         w.set_launch_frac(f);
                                     }
                                     if let Some(m) =
@@ -2084,6 +2084,22 @@ fn check_text(channel: &str) -> (String, String, String) {
 #[cfg(test)]
 mod tests;
 
+/// Bar fill for a progress line: bytes when the line has "X of Y MB",
+/// otherwise the file count.
+fn progress_fraction(line: &str) -> Option<f32> {
+    if let Some((_, mb)) = line.split_once("files, ") {
+        let mut it = mb.split_whitespace();
+        let done = it.next()?.parse::<f32>().ok()?;
+        if it.next()? == "of" {
+            let total = it.next()?.parse::<f32>().ok()?;
+            if total > 0.0 {
+                return Some((done / total).clamp(0.0, 1.0));
+            }
+        }
+    }
+    files_fraction(line)
+}
+
 /// Turn "downloaded 12/340 files" into 0.0..1.0 for the activity bar.
 fn files_fraction(line: &str) -> Option<f32> {
     let rest = line.strip_prefix("downloaded ")?;
@@ -2106,5 +2122,13 @@ mod files_fraction_tests {
         assert_eq!(files_fraction("downloaded 5/5 files"), Some(1.0));
         assert_eq!(files_fraction("downloaded 0/0 files"), None);
         assert_eq!(files_fraction("starting the game"), None);
+        assert_eq!(
+            super::progress_fraction("downloaded 5/200 files, 50.0 of 200.0 MB"),
+            Some(0.25)
+        );
+        assert_eq!(
+            super::progress_fraction("downloaded 50/200 files"),
+            Some(0.25)
+        );
     }
 }
