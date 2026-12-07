@@ -401,17 +401,17 @@ export component AppWindow inherits Window {
                         HorizontalLayout {
                             spacing: Tokens.s2;
                             padding-bottom: Tokens.s2;
-                            KInput { text <=> root.d-loadout; placeholder-text: "loadout name"; accepted => { root.loadout-apply(root.d-loadout); } }
-                            KButton { text: "save loadout"; enabled: root.d-loadout != ""; clicked => { root.loadout-save(root.d-loadout); } }
-                            KButton { text: "apply loadout"; enabled: root.d-loadout != ""; clicked => { root.loadout-apply(root.d-loadout); } }
+                            KButton { text: "get mods"; primary: true; clicked => { root.browse-open = true; root.browse-search(""); q.focus(); } }
+                            KButton { text: "check updates"; clicked => { root.mods-update(); } }
+                            KButton { text: "import zip"; clicked => { root.import-zip(); } }
+                            Label { text: root.mods-status; vertical-alignment: center; }
                         }
                         HorizontalLayout {
                             spacing: Tokens.s2;
                             padding-bottom: Tokens.s2;
-                            KButton { text: "check updates"; clicked => { root.mods-update(); } }
-                            KButton { text: "get mods"; primary: true; clicked => { root.browse-open = true; root.browse-search(""); q.focus(); } }
-                            KButton { text: "import zip"; clicked => { root.import-zip(); } }
-                            Label { text: root.mods-status; vertical-alignment: center; }
+                            KInput { text <=> root.d-loadout; placeholder-text: "loadout name"; accepted => { root.loadout-apply(root.d-loadout); } }
+                            KButton { text: "save loadout"; enabled: root.d-loadout != ""; clicked => { root.loadout-save(root.d-loadout); } }
+                            KButton { text: "apply loadout"; enabled: root.d-loadout != ""; clicked => { root.loadout-apply(root.d-loadout); } }
                         }
                         Flickable { vertical-stretch: 1; VerticalLayout { alignment: start; for m in root.d-mods: Rectangle { height: 40px; border-width: 1px; border-color: Tokens.line; background: Tokens.surface; HorizontalLayout { padding-left: Tokens.s3; padding-right: Tokens.s2; padding-top: 4px; padding-bottom: 4px; spacing: Tokens.s2; Image { source: m.icon.width > 0 ? m.icon : @image-url("icons/mod.svg"); width: 16px; height: 16px; image-fit: contain; } Text { text: m.a + (m.b == "" ? "" : "  " + m.b); horizontal-stretch: 1; overflow: elide; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-base; vertical-alignment: center; } KButton { text: m.c; clicked => { root.mod-toggled(m.file); } } } } if root.d-mods.length == 0: Label { text: "no mods"; } } }
                     }
