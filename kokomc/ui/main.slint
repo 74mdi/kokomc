@@ -684,12 +684,15 @@ export component AppWindow inherits Window {
                         text: "create";
                         primary: true;
                         enabled: nm.text != "";
+                        focusable: nm.text != "";
                         clicked => {
                             root.create-instance(nm.text, mcv.text, root.new-loader == 1 ? "fabric" : root.new-loader == 2 ? "quilt" : root.new-loader == 3 ? "forge" : root.new-loader == 4 ? "neoforge" : "vanilla");
                             root.new-open = false; nm.text = ""; mcv.text = ""; root.new-loader = 0;
                         }
                     }
                 }
+                // Focus trap: Tab past the last control comes back to the name field.
+                FocusScope { height: 0px; focus-gained => { nm.focus(); } }
             }
         }
     }
