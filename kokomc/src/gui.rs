@@ -756,6 +756,16 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             if !mem.is_empty() && mem.parse::<u32>().map(|m| m < 512).unwrap_or(true) {
                 return toast(&w, "memory must be a number of MB, 512 or more");
             }
+            if name.trim().is_empty() {
+                return toast(&w, "an instance needs a name");
+            }
+            let java_path = java.trim();
+            if !java_path.is_empty() && !std::path::Path::new(java_path).is_file() {
+                return toast(
+                    &w,
+                    "java path is not a file; leave it empty to use the default",
+                );
+            }
             i.config.name = name.trim().to_string();
             i.config.max_mem_mb = if mem.is_empty() {
                 None
