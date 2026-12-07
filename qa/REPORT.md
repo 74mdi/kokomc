@@ -114,3 +114,5 @@ Follow-up (after 0.0.10): result checkboxes in get mods now take focus (visible 
 
 ## Keyboard walk: new-instance sheet, loader row (after 0.0.11)
 Found: the loader tabs (vanilla, fabric, quilt, forge, neoforge) were not in the Tab order, so a loader could not be picked by keyboard; this also applied to every other tab row (instance tabs, get mods tabs). Fixed: tabs take focus with a visible border and Space/Enter selects (checked live: fabric focused and selected on the sheet). Still open: Tab continues past "create" into the page behind the sheet (focus is not trapped in sheets); the create button shows a focus border while disabled.
+
+Follow-up (after 0.0.12 prep): the new-instance sheet now traps focus (Tab past the last control returns to the name field) and the disabled "create" button is skipped by Tab. Checked live in Xvfb. Shift+Tab backwards out of the name field and the get mods sheet are not trapped yet.
