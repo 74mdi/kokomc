@@ -1,7 +1,7 @@
 name: shots
 on:
   push:
-    branches: [ui-batch]
+    branches: [ui-batch, ui-titlebar]
   workflow_dispatch:
 
 jobs:

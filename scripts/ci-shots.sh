@@ -16,6 +16,9 @@ W=$(xdotool search --name kokomc | tail -1); xdotool windowfocus "$W" 2>/dev/nul
 click() { xdotool mousemove "$1" "$2" mousedown 1 mouseup 1; sleep 1.2; }
 shot() { scrot -o "$OUT/$1.png"; }
 shot 01-instances
+xdotool mousemove 719 14; sleep 0.8; shot 01b-hover-close
+xdotool mousemove 575 14; sleep 0.8; shot 01c-hover-min
+xdotool mousemove 400 14 mousedown 1; sleep 0.3; xdotool mousemove 520 120 mouseup 1; sleep 1; shot 01d-after-titlebar-drag
 n=1
 for y in 140 178 216 254 292 330 368; do n=$((n+1)); click 60 "$y"; shot "0$n-page-$y"; done
 click 60 102

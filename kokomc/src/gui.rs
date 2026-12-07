@@ -1101,20 +1101,16 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                 }
             }
         });
-        w.on_win_drag_by({
+        w.on_win_drag_start({
             let weak = w.as_weak();
-            move |dx, dy| {
+            move || {
                 if let Some(w) = weak.upgrade() {
-                    let win = w.window();
-                    if win.is_maximized() {
+                    if w.window().is_maximized() {
                         return;
                     }
-                    let sf = win.scale_factor();
-                    let p = win.position();
-                    win.set_position(slint::PhysicalPosition::new(
-                        p.x + (dx * sf) as i32,
-                        p.y + (dy * sf) as i32,
-                    ));
+                    // the OS runs the move, so it is smooth and snaps like a native title bar
+                    use slint::winit_030::WinitWindowAccessor;
+                    let _ = w.window().with_winit_window(|ww| ww.drag_window());
                 }
             }
         });

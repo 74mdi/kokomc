@@ -11,6 +11,27 @@ export struct ModRow { a: string, b: string, c: string, file: string, icon: imag
 export struct AccountRow { uuid: string, name: string, kind: string, active: bool }
 export struct BrowseRow { slug: string, title: string, desc: string, downloads: string, selected: bool, icon: image }
 
+component WinBtn inherits Rectangle {
+    in property <string> text;
+    in property <bool> danger: false;
+    callback clicked;
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-action-default => { root.clicked(); }
+    width: 52px;
+    background: ta.pressed ? Tokens.highlight : ta.has-hover ? (root.danger ? Tokens.danger : Tokens.surface) : transparent;
+    animate background { duration: Tokens.d-hover; easing: Tokens.e-out; }
+    Text {
+        text: root.text;
+        color: ta.has-hover ? (root.danger ? Tokens.on-accent : Tokens.ink) : Tokens.ink2;
+        font-family: Tokens.font;
+        font-size: Tokens.t-sm;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    ta := TouchArea { clicked => { root.clicked(); } }
+}
+
 component InstanceCard inherits Rectangle {
     in property <InstanceRow> data;
     in property <bool> running;
@@ -107,9 +128,7 @@ export component AppWindow inherits Window {
     callback win-minimize();
     callback win-maximize();
     callback win-close();
-    callback win-drag-by(length, length);
-    in-out property <length> win-drag-x;
-    in-out property <length> win-drag-y;
+    callback win-drag-start();
 
     in property <[InstanceRow]> instances;
     in property <[AccountRow]> accounts;
@@ -259,9 +278,8 @@ export component AppWindow inherits Window {
         key-pressed(e) => { if (root.handle-key(e.text, e.modifiers.control)) { accept } else { reject } }
     }
 
-    // custom top bar: the OS title bar is off (no-frame). Slint 1.19 has no
-    // move_window, so the drag area reports pointer deltas and Rust moves the
-    // window; the last pointer position is tracked while hovering.
+    // custom top bar: the OS title bar is off (no-frame). Dragging hands the move to the
+    // OS (winit drag_window), so snapping and multi-monitor behave like a native title bar.
     Rectangle {
         x: 0; y: 0;
         width: 100%;
@@ -287,19 +305,15 @@ export component AppWindow inherits Window {
             Rectangle {
                 horizontal-stretch: 1;
                 TouchArea {
-                    moved => {
-                        if (self.pressed) {
-                            root.win-drag-by(self.mouse-x - root.win-drag-x, self.mouse-y - root.win-drag-y);
-                        }
-                        root.win-drag-x = self.mouse-x;
-                        root.win-drag-y = self.mouse-y;
+                    pointer-event(e) => {
+                        if (e.button == PointerEventButton.left && e.kind == PointerEventKind.down) { root.win-drag-start(); }
                     }
                     double-clicked => { root.win-maximize(); }
                 }
             }
-            KButton { text: "min"; focusable: false; clicked => { root.win-minimize(); } }
-            KButton { text: "max"; focusable: false; clicked => { root.win-maximize(); } }
-            KButton { text: "close"; focusable: false; clicked => { root.win-close(); } }
+            WinBtn { text: "min"; clicked => { root.win-minimize(); } }
+            WinBtn { text: "max"; clicked => { root.win-maximize(); } }
+            WinBtn { text: "close"; danger: true; clicked => { root.win-close(); } }
         }
         Rectangle { y: parent.height - 1px; height: 1px; width: 100%; background: Tokens.line; }
     }
