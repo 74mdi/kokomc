@@ -1,21 +1,19 @@
-# kokomc 0.0.11 (pre-release)
+# kokomc 0.0.12 (pre-release)
 
-Eleventh public build of kokomc, the Slint rewrite of Koko Launcher.
+Twelfth public build of kokomc, the Slint rewrite of Koko Launcher.
 Koko Launcher by 7amdi (https://7amdi.is-a.dev), inspired by Prism Launcher.
 The GUI is built with Slint under the Slint Royalty-free License 2.0 (see docs/LICENSING.md; the licence choice is still an open owner decision).
 
-## Fixed since 0.0.10
+## Fixed since 0.0.11
 
-- Get mods: result checkboxes could not be reached with Tab, so a mod could not be selected by keyboard. They now take focus with a visible border and toggle with Space or Enter. Checked live.
-- Get mods details: Modrinth descriptions showed "&nbsp;" and stray image alt-text lines such as "Banner" and "Divider". Entities are decoded and image alt text is dropped. A lone "!" in text now stays. Unit-tested and seen live.
-
-## New since 0.0.10
-
-- Activity page: the launch row's bar fills by files downloaded instead of the sliding pulse. It is a file-count bar, not per-file bytes. The parser is unit-tested; the bar itself was not seen live, so treat the visual as untested.
+- Tab rows could not be reached by keyboard (0.0.1 to 0.0.11): the loader picker in the new-instance sheet, the instance tabs and the get mods tabs. They now take focus with a visible border, and Space or Enter selects. Checked live on the loader picker.
+- Mod details: images nested inside links (for example a badge that is also a link) left stray "!name(url" text. They now vanish. Unit-tested; not re-checked live.
 
 ## Known issues
 
-Images nested inside links leave stray text in mod details, and tables show as raw pipes.
+- Tab continues past the "create" button of the new-instance sheet into the page behind it (focus is not trapped in sheets), and "create" shows a focus border while disabled.
+- Tables in mod details show as raw pipes.
+- The activity download bar (file count) was never seen live.
 
 ## Not tested
 
