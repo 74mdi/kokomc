@@ -664,6 +664,8 @@ export component AppWindow inherits Window {
             VerticalLayout {
                 padding: Tokens.s4;
                 spacing: Tokens.s3;
+                // Reverse focus trap: Shift+Tab out of the name field lands here and wraps to "cancel".
+                FocusScope { height: 0px; focus-gained => { cn.focus-button(); } }
                 Heading { text: "new instance"; }
                 nm := KInput { placeholder-text: "name"; accepted => { if (nm.text != "") { root.create-instance(nm.text, mcv.text, root.new-loader == 1 ? "fabric" : root.new-loader == 2 ? "quilt" : root.new-loader == 3 ? "forge" : root.new-loader == 4 ? "neoforge" : "vanilla"); root.new-open = false; nm.text = ""; mcv.text = ""; root.new-loader = 0; } } }
                 mcv := KInput { placeholder-text: "Minecraft version (empty = newest release)"; }
@@ -679,7 +681,7 @@ export component AppWindow inherits Window {
                 HorizontalLayout {
                     spacing: Tokens.s2;
                     alignment: end;
-                    KButton { text: "cancel"; clicked => { root.new-open = false; } }
+                    cn := KButton { text: "cancel"; clicked => { root.new-open = false; } }
                     KButton {
                         text: "create";
                         primary: true;
