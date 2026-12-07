@@ -1,0 +1,39 @@
+# UI batch 1 (after 0.0.14)
+
+Every item is a real change. "Seen" means the pixels were looked at in a GitHub Actions Xvfb screenshot
+(scripts/ci-shots.sh, workflow shots.yml). "Compiled" means the code built in CI but the result was not
+looked at. Nothing here ran on Windows or macOS.
+
+1. Esc closes the new-instance sheet while a text field has focus (it did nothing before). Seen.
+2. Ctrl+K opens the palette while a text field has focus. Seen.
+3. Ctrl+N opens the new-instance sheet while a text field has focus. Compiled (same code path as 2).
+4. After Esc closes a sheet or palette, window shortcuts work again (focus was lost). Seen.
+5. Instance detail: the notes field has its own row instead of sharing one with three buttons. Seen.
+6. Instance detail: duplicate, pin mods and check pins sit on their own row. Seen.
+7. Mods tab: get mods, check updates and import zip come first, loadouts below. Seen.
+8. Mods tab: get mods is the first button in the row. Seen.
+9. New-instance sheet: liteloader loader tab (the CLI had it, the sheet did not). Seen.
+10. Empty state for mods says what to press. Seen.
+11. Empty state for worlds says when worlds appear. Compiled.
+12. Empty state for screenshots names the key. Compiled.
+13. Empty state for the activity page says what shows up. Seen.
+14. Empty state for the log says when it appears. Compiled.
+15 to 32. Error toasts now say what failed instead of a bare OS error. Eighteen sites in gui.rs: duplicate, pin mods,
+    lockfile check, save loadout, apply loadout, sync options, add profile, switch account, start into world (2),
+    back up world, delete world, toggle mod, check updates, import (2), start the game, remove account. Compiled, not triggered.
+33. Ctrl+1 to Ctrl+8 follow the left rail order (before, Ctrl+3 to 5 jumped to the wrong pages and bedrock, activity and server had none). Seen (Ctrl+4 and Ctrl+7).
+34. Ctrl+1..8 also work while a text field has focus. Compiled.
+35. Footer hint lists the real shortcuts and fits the window (it clipped, and said 1..5). Seen.
+36. Instances: cards are 58 px instead of 84, one info line, play button centered. Seen.
+37. Instances: the header subtitle no longer clips. Seen.
+38. Instances: the active account moved to the footer. Seen.
+39. Java page hint fits on one line. Seen.
+40. Server page: a caption names the three top fields. Seen.
+41. Settings: shared label column so the preset tabs line up. Seen.
+42. Settings: save buttons are 72 px instead of stretching. Seen.
+43. About: the Slint badge's version text was dark on dark, now readable. Seen.
+44. CI: scripts/ci-shots.sh and the shots workflow give a pixel tour of every page and sheet for later batches.
+45. FEATURES.md: the LiteLoader row updated.
+
+Honest count: 45, not 200. The app is small, the code is already clean, and a pixel tour only finds what is visible.
+Items 1 to 9 and 33 are the ones a user would feel.
