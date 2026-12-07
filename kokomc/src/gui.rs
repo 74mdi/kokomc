@@ -1736,10 +1736,44 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             });
         });
     }
+    let launch_pid = Rc::new(std::cell::Cell::new(0u32));
+    let user_stopped = Rc::new(std::cell::Cell::new(false));
+    {
+        let pid = launch_pid.clone();
+        let stopped = user_stopped.clone();
+        let weak = w.as_weak();
+        w.on_stop_game(move || {
+            let n = pid.get();
+            let Some(w) = weak.upgrade() else { return };
+            if n == 0 {
+                return;
+            }
+            // The launch process handles Ctrl+C by stopping the game cleanly.
+            // Windows has no console signal to send, so the whole tree is ended.
+            #[cfg(unix)]
+            let res = std::process::Command::new("kill")
+                .arg("-INT")
+                .arg(n.to_string())
+                .status();
+            #[cfg(not(unix))]
+            let res = kokomc_core::platform::with_no_window(std::process::Command::new("taskkill"))
+                .args(["/PID", &n.to_string(), "/T", "/F"])
+                .status();
+            match res {
+                Ok(s) if s.success() => {
+                    stopped.set(true);
+                    toast(&w, "stopping the game")
+                }
+                _ => toast(&w, "could not stop the game"),
+            }
+        });
+    }
     {
         let weak = w.as_weak();
         let layout = layout.clone();
         let presence = presence.clone();
+        let launch_pid = launch_pid.clone();
+        let user_stopped = user_stopped.clone();
         w.on_play(move |id| {
             let Some(w) = weak.upgrade() else { return };
             {
@@ -1787,6 +1821,9 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                         });
                     }
                     w.set_running_id(id.clone());
+                    w.set_last_launch(id.clone());
+                    launch_pid.set(c.id());
+                    user_stopped.set(false);
                     let model = w.get_activity();
                     if let Some(m) = model.as_any().downcast_ref::<VecModel<Row>>() {
                         m.insert(
@@ -1824,6 +1861,8 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                     let t2 = timer.clone();
                     let layout2 = layout.clone();
                     let id2 = id.clone();
+                    let launch_pid2 = launch_pid.clone();
+                    let stopped2 = user_stopped.clone();
                     timer.start(
                         slint::TimerMode::Repeated,
                         std::time::Duration::from_millis(500),
@@ -1851,6 +1890,9 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                             }
                             let _ = progressed;
                             if let Ok(ok) = rx.try_recv() {
+                                let was_stopped = stopped2.get();
+                                let ok = ok || was_stopped;
+                                launch_pid2.set(0);
                                 if let Some(w) = weak.upgrade() {
                                     w.set_running_id(SharedString::new());
                                     if !ok {
@@ -1861,7 +1903,9 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                                     {
                                         if m.row_count() > 0 {
                                             let mut r = m.row_data(0).unwrap_or_default();
-                                            r.b = if ok {
+                                            r.b = if was_stopped {
+                                                "stopped".into()
+                                            } else if ok {
                                                 "finished".into()
                                             } else {
                                                 "crashed".into()

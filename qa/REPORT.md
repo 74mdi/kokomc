@@ -103,3 +103,6 @@ Server page: Tab reaches inputs and buttons with a visible focus border (Xvfb). 
 
 ## Keyboard walk: get mods sheet
 Tab moves between sheet controls with a visible focus border (close button reached after 5 Tabs; Xvfb, live Modrinth results). The search box is not focused when the sheet opens, so typing needs a click or Tab first. Space/Enter on result checkboxes and details was not walked.
+
+## Activity page: stop and retry
+Launched old-school (1.8.9) in Xvfb, clicked "stop game": game closed, row shows "stopped", stop disabled, retry enabled. Retry not clicked.
