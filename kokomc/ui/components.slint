@@ -1,6 +1,6 @@
 import { Tokens } from "tokens.slint";
 
-// Window-wide shortcuts (Ctrl+K, Ctrl+N, Esc, Ctrl+1..5). Slint does not bubble key events
+// Window-wide shortcuts (Ctrl+K, Ctrl+N, Esc, Ctrl+1..8). Slint does not bubble key events
 // from a focused FocusScope to its parents, so every focusable control forwards unhandled
 // keys here and main.slint implements the handler once.
 export global Keys {
@@ -223,6 +223,12 @@ export component KInput inherits Rectangle {
         selection-foreground-color: Tokens.on-accent;
         edited => { root.edited(self.text); }
         accepted => { root.accepted(); }
-        key-pressed(e) => { root.key-pressed(e) }
+        key-pressed(e) => {
+            // a focused TextInput swallows the window shortcuts, so Esc, Ctrl+K and Ctrl+N are forwarded
+            if (e.text == Key.Escape || (e.modifiers.control && (e.text == "k" || e.text == "n" || (e.text >= "1" && e.text <= "8")))) {
+                Keys.text = e.text; Keys.control = e.modifiers.control; Keys.seq += 1;
+            }
+            root.key-pressed(e)
+        }
     }
 }
