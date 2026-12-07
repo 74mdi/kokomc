@@ -21,11 +21,12 @@ pub struct MdLine {
 fn inline(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     let mut chars = text.chars().peekable();
+    let mut image = false;
     while let Some(c) = chars.next() {
         match c {
-            // [text](url) and ![alt](url) keep their visible text. The !
-            // is dropped and the [ branch below does the rest.
-            '!' => {}
+            // [text](url) keeps its visible text. ![alt](url) is dropped
+            // whole: alt text is a file name, not prose. A lone ! stays.
+            '!' if chars.peek() == Some(&'[') => image = true,
             '[' => {
                 let mut label = String::new();
                 let mut depth = 1;
@@ -57,7 +58,10 @@ fn inline(text: &str) -> String {
                         }
                     }
                 }
-                out.push_str(&label);
+                if !image {
+                    out.push_str(&label);
+                }
+                image = false;
             }
             '*' | '_' | '~' | '`' => {
                 // Run of markers: skip the whole run.
@@ -76,7 +80,21 @@ fn inline(text: &str) -> String {
             _ => out.push(c),
         }
     }
-    out.trim().to_string()
+    decode_entities(out.trim())
+}
+
+fn decode_entities(s: &str) -> String {
+    if !s.contains('&') {
+        return s.to_string();
+    }
+    s.replace("&nbsp;", " ")
+        .replace("&lt;", "<")
+        .replace("&gt;", ">")
+        .replace("&quot;", "\"")
+        .replace("&#39;", "'")
+        .replace("&amp;", "&")
+        .trim()
+        .to_string()
 }
 
 pub fn to_lines(md: &str) -> Vec<MdLine> {
@@ -123,6 +141,13 @@ mod tests {
     use super::*;
 
     #[test]
+    fn images_dropped_entities_decoded_bang_kept() {
+        let ls = to_lines("![Mod Banner](https://x/y.png)\nThank you!&nbsp;mas.to &amp; more");
+        assert_eq!(ls.len(), 1);
+        assert_eq!(ls[0].text, "Thank you! mas.to & more");
+    }
+
+    #[test]
     fn headings_bullets_code() {
         let ls = to_lines("# Title\n\n- **one** thing\n- [two](https://x)\n\n```\ncode `line`\n```\n\nplain **bold** and `code`");
         assert_eq!(
@@ -165,6 +190,6 @@ mod tests {
     #[test]
     fn images_and_html_drop_cleanly() {
         let ls = to_lines("![alt](img.png) text <br> more");
-        assert_eq!(ls[0].text, "alt text  more");
+        assert_eq!(ls[0].text, "text  more");
     }
 }

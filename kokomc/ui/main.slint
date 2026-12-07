@@ -871,9 +871,15 @@ export component AppWindow inherits Window {
                                     width: 16px;
                                     height: 16px;
                                     border-width: 1px;
-                                    border-color: r.selected ? Tokens.accent : Tokens.ink3;
+                                    border-color: cfs.has-focus ? Tokens.ink : r.selected ? Tokens.accent : Tokens.ink3;
                                     background: r.selected ? Tokens.accent : transparent;
-                                    TouchArea { clicked => { root.browse-toggle(i); } mouse-cursor: pointer; }
+                                    cfs := FocusScope {
+                                        key-pressed(e) => {
+                                            if (e.text == " " || e.text == "\n") { root.browse-toggle(i); return accept; }
+                                            reject
+                                        }
+                                    }
+                                    TouchArea { clicked => { cfs.focus(); root.browse-toggle(i); } mouse-cursor: pointer; }
                                 }
                                 Image {
                                     source: r.icon.width > 0 ? r.icon : (root.browse-kind == 1 ? @image-url("icons/shader.svg") : root.browse-kind == 2 ? @image-url("icons/pack.svg") : root.browse-kind == 3 ? @image-url("icons/modpack.svg") : @image-url("icons/mod.svg"));
