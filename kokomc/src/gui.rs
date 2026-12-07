@@ -203,6 +203,15 @@ fn log_share(w: &AppWindow, root: std::path::PathBuf, id: String, upload: bool) 
     });
 }
 
+/// "812 KB" under a megabyte, "12 MB" above, so small items never read "0 MB".
+fn size_text(bytes: u64) -> String {
+    if bytes >= 1_000_000 {
+        format!("{} MB", bytes / 1_000_000)
+    } else {
+        format!("{} KB", bytes / 1_000)
+    }
+}
+
 fn toast(w: &AppWindow, text: &str) {
     w.set_toast_text(text.into());
     w.set_toast_shown(true);
@@ -403,7 +412,7 @@ fn detail(w: &AppWindow, layout: &Layout, id: &str) {
         .map(|x| Row {
             a: x.folder.into(),
             b: SharedString::new(),
-            c: format!("{} MB", x.size_bytes / 1_000_000).into(),
+            c: size_text(x.size_bytes).into(),
             icon: {
                 let p = x.path.join("icon.png");
                 if p.is_file() {
@@ -519,7 +528,7 @@ fn java_rows(layout: &Layout) -> Vec<Row> {
                 m.used_by.join(", ")
             }
             .into(),
-            c: format!("{} MB", m.size_bytes / 1_000_000).into(),
+            c: size_text(m.size_bytes).into(),
             icon: slint::Image::default(),
         })
         .collect()
@@ -2177,6 +2186,12 @@ fn files_fraction(line: &str) -> Option<f32> {
 #[cfg(test)]
 mod files_fraction_tests {
     use super::files_fraction;
+
+    #[test]
+    fn size_text_units() {
+        assert_eq!(super::size_text(40_000), "40 KB");
+        assert_eq!(super::size_text(12_500_000), "12 MB");
+    }
 
     #[test]
     fn parses_progress_lines() {

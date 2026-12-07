@@ -52,3 +52,5 @@ Tour only: the get-mods sheet and a Modrinth search are now captured, and idle R
 49. Esc now closes the get-mods sheet (it did nothing, seen in CI pixels: Esc from the search field left the sheet open; every release had this).
 50. "1 results" now reads "1 result".
 Tour only: seeded demo worlds, mods and a log so the worlds, mods and logs tabs are captured with data, and the empty-name save/apply loadout toasts are triggered for real.
+51. Worlds and mods rows: the icon is vertically centred on the row (it sat at the top, seen in CI pixels with seeded data).
+52. World and mod sizes show KB under 1 MB ("40 KB" instead of "0 MB"; unit-tested).
