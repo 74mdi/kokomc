@@ -19,6 +19,7 @@ shot 01-instances
 n=1
 for y in 140 178 216 254 292 330 368; do n=$((n+1)); click 60 "$y"; shot "0$n-page-$y"; done
 click 60 102
+xdotool key ctrl+4; sleep 1.2; shot 09-ctrl4-bedrock; xdotool key ctrl+7; sleep 1.2; shot 09b-ctrl7-settings; xdotool key ctrl+1; sleep 1
 xdotool key ctrl+n; sleep 1.2; shot 10-new-instance; xdotool type --delay 40 "abc"; xdotool key Escape; sleep 1.2; shot 10b-escape-from-field
 xdotool key ctrl+k; sleep 1.2; shot 11-palette; xdotool type --delay 40 "set"; sleep 0.8; shot 11b-palette-typed; xdotool key Escape; sleep 1.2; shot 11c-palette-closed
 xdotool key ctrl+n; sleep 1.2; shot 10c-sheet-loaders; click 580 388; shot 10d-liteloader-click; xdotool key Escape; sleep 1
