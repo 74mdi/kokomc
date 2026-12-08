@@ -1,3 +1,21 @@
+## 0.0.28
+
+Launch errors say what went wrong.
+
+### Errors
+
+- When the game cannot even start, the crash sheet now shows the real reason - for example "no Bedrock game files yet" with the import command - instead of sending you to an empty logs tab. The launcher's own error message used to be thrown away on the way to the window.
+- A crash notification now reads "The Logs tab in kokomc has the details" instead of "Open kokomc, Logs, for details".
+
+### Robustness
+
+- Play is guarded while a game is running: a double click, or pressing play on a second card, no longer spawns a second copy. You get a "a game is already running; stop it first" toast instead.
+
+### Honest notes
+
+- All three were exercised in the window on this build: the crash sheet shows the Bedrock import hint after play on an instance with no game, one notification appears with the new wording, and a double click on play produced a single launch.
+- The game itself still cannot be run on the test machine (no APK), so an actual game session stays untested.
+
 ## 0.0.27
 
 Bedrock polish, and the screenshot tour catches up with the window.

@@ -185,3 +185,8 @@ NOT TESTED list in qa/REPORT.md draft notes + last parent report. Old repo ~/kl 
 - ci-shots.sh: seeds a Pocket bedrock instance (2 worlds + Test Pack + gfx_fancyskies=0), tours all six bedrock tabs, starts xfwm4 when present and ends with an edge-resize and title-bar-drag shot. Fixed hover coords for min/max/close (945/823 at y=14). shots.yml installs xfwm4.
 - Tour quirk documented in-script: first synthetic press after a jumped mousemove can land at the old position; chrome drags use a settle press first.
 - Pixel-verified on this build: full tour run, every new shot eyeballed (bedrock tabs show seeded rows, resize narrows the window, drag moves it, bedrock loader greys the version field).
+## 0.0.28 (2026-12-08)
+- GUI launch path kept a 6-line tail of the CLI's stderr (minus download progress); on a failed launch the crash sheet prefers the CLI's "error:" line over the generic log fallback (crash_report takes cli_note). Before, a pre-game failure (e.g. no Bedrock APK) showed "see the logs tab" with an empty logs tab.
+- on_play guard: running_id non-empty -> toast "a game is already running; stop it first". Fixes double-click spawning two CLI children (seen as duplicate crash notifications in the harness).
+- notify.rs game_ended copy: "The Logs tab in kokomc has the details."
+- Pixel-verified on this build: b28 crash sheet shows the import hint; single notification with new wording; double-click on play = one launch. Game runtime untested (no APK).

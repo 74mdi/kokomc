@@ -2476,6 +2476,10 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
         let user_stopped = user_stopped.clone();
         w.on_play(move |id| {
             let Some(w) = weak.upgrade() else { return };
+            // One game at a time: a double click or a second card must not spawn a second copy.
+            if !w.get_running_id().is_empty() {
+                return toast(&w, "a game is already running; stop it first");
+            }
             {
                 let s = Settings::load(&layout.settings_file()).unwrap_or_default();
                 let mut slot = presence.borrow_mut();
@@ -2505,13 +2509,28 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                 .spawn();
             match child {
                 Ok(mut c) => {
-                    // Stream the CLI's download progress into the activity row.
+                    // Stream the CLI's download progress into the activity row, and keep a
+                    // short tail of its other messages so a failed launch can say why.
                     let (ptx, prx) = std::sync::mpsc::channel::<String>();
+                    let err_tail =
+                        std::sync::Arc::new(std::sync::Mutex::new(std::collections::VecDeque::<
+                            String,
+                        >::new(
+                        )));
                     if let Some(err) = c.stderr.take() {
+                        let err_tail2 = err_tail.clone();
                         std::thread::spawn(move || {
                             use std::io::BufRead;
                             for line in std::io::BufReader::new(err).lines() {
                                 let Ok(line) = line else { break };
+                                if !line.starts_with("downloaded ") {
+                                    if let Ok(mut t) = err_tail2.lock() {
+                                        if t.len() == 6 {
+                                            t.pop_front();
+                                        }
+                                        t.push_back(line.clone());
+                                    }
+                                }
                                 if line.starts_with("downloaded ") {
                                     let _ = ptx.send(line);
                                 } else if line.starts_with("Java ") {
@@ -2543,6 +2562,10 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                     std::thread::spawn(move || {
                         let status = c.wait().ok();
                         let ok = status.as_ref().map(|s| s.success()).unwrap_or(false);
+                        let cli_note = err_tail
+                            .lock()
+                            .map(|t| t.iter().cloned().collect::<Vec<_>>().join("\n"))
+                            .unwrap_or_default();
                         // Desktop notice for a crash with an exit code. A signal kill
                         // (no code) is usually the user pressing stop, so it stays quiet.
                         if let Some(code) = status.as_ref().and_then(|s| s.code()) {
@@ -2555,7 +2578,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                         if let Some(p) = &presence_tx {
                             let _ = p.send(crate::presence::Cmd::Stop);
                         }
-                        let _ = tx.send(ok);
+                        let _ = tx.send((ok, cli_note));
                     });
                     let timer = Rc::new(slint::Timer::default());
                     let t2 = timer.clone();
@@ -2600,7 +2623,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                                 }
                             }
                             let _ = progressed;
-                            if let Ok(ok) = rx.try_recv() {
+                            if let Ok((ok, cli_note)) = rx.try_recv() {
                                 let was_stopped = stopped2.get();
                                 let ok = ok || was_stopped;
                                 launch_pid2.set(0);
@@ -2610,7 +2633,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                                     w.set_dl_paused(false);
                                     w.set_launch_frac(0.0);
                                     if !ok {
-                                        crash_report(&w, &layout2, &id2);
+                                        crash_report(&w, &layout2, &id2, &cli_note);
                                     }
                                     if let Some(m) =
                                         w.get_activity().as_any().downcast_ref::<VecModel<Row>>()
@@ -2803,7 +2826,18 @@ fn apply_text(channel: &str) -> String {
 
 /// The game (or its launch) failed: read the newest log, run the crash patterns and show what
 /// usually fixes it. Falls back to a plain message when no pattern matches.
-fn crash_report(w: &AppWindow, layout: &Layout, id: &str) {
+fn crash_report(w: &AppWindow, layout: &Layout, id: &str, cli_note: &str) {
+    // The CLI's own error (for example "no Bedrock game files yet") is more useful than a
+    // generic "see the logs tab" when the game never started and there is no log.
+    if let Some(msg) = cli_note
+        .lines()
+        .find(|l| l.starts_with("error:"))
+        .map(|l| l.trim_start_matches("error:").trim().to_string())
+    {
+        w.set_crash_text(msg.into());
+        w.set_crash_open(true);
+        return;
+    }
     let inst = Instance::load(&layout.instances().join(id));
     let text = inst
         .ok()
