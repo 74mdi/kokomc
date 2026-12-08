@@ -30,7 +30,7 @@ use tokio::sync::mpsc;
 const CREDITS: &str = "Inspired by Prism Launcher.\nPrism Launcher is a project of the Prism Launcher Contributors (https://prismlauncher.org). Koko Launcher is not affiliated with it.\nMIT licensed.";
 
 #[derive(Parser)]
-#[command(name = "kokomc", version, about = "kokomc, a small and fast Minecraft launcher", long_version = concat!(env!("CARGO_PKG_VERSION"), "\nInspired by Prism Launcher."))]
+#[command(name = "kokomc", version, about = "kokomc, a small and fast Minecraft launcher", long_version = env!("CARGO_PKG_VERSION"))]
 struct Cli {
     /// Use this data directory instead of the default.
     #[arg(long, global = true)]
@@ -597,6 +597,10 @@ enum Cmd {
     BackupInstance { instance: String },
     /// Zip the launcher settings into <root>/backups (accounts are not included).
     BackupSettings,
+    /// Unpack an instance backup zip as a new instance named "<name> (restored)". Nothing is overwritten.
+    RestoreInstance { backup: PathBuf },
+    /// Put settings back from a settings backup zip. The current file is kept as settings.toml.before-restore-*.
+    RestoreSettings { backup: PathBuf },
     /// Total play time over every instance.
     Playtime,
     /// Restore a backup by file name. The current world is moved aside, never deleted.
@@ -1952,6 +1956,14 @@ async fn run(cli: Cli) -> R<()> {
         Cmd::BackupSettings => {
             let out = kokomc_core::backup::backup_settings(&layout)?;
             println!("{}", out.display());
+        }
+        Cmd::RestoreInstance { backup } => {
+            let inst = kokomc_core::backup::restore_instance(&layout, &backup)?;
+            println!("restored as {} ({})", inst.config.name, inst.id);
+        }
+        Cmd::RestoreSettings { backup } => {
+            let kept = kokomc_core::backup::restore_settings(&layout, &backup)?;
+            println!("settings restored. The previous file is {}", kept.display());
         }
         Cmd::Playtime => {
             let (secs, n) = kokomc_core::backup::total_play_time(&layout.instances());
