@@ -806,7 +806,6 @@ pub(crate) fn man_page(cmd: &clap::Command) -> String {
         }
     }
     o.push_str(".SH FILES\nData lives in the folder shown by \\fBkokomc doctor\\fR. A file named \\fBkokomc\\-portable\\fR next to the program keeps everything beside it.\n");
-    o.push_str(".SH AUTHORS\nInspired by Prism Launcher.\n");
     o
 }
 

@@ -98,6 +98,91 @@ pub fn backup_settings(layout: &Layout) -> Result<PathBuf, CoreError> {
     Ok(out)
 }
 
+/// Unpack an instance backup zip as a NEW instance, named "<name> (restored)". The original,
+/// if it still exists, is never touched. The zip is unpacked into a hidden staging folder
+/// first and only moved into place once it holds a readable instance.cfg, so a bad zip
+/// leaves nothing behind.
+pub fn restore_instance(layout: &Layout, zip_path: &Path) -> Result<Instance, CoreError> {
+    let mut a = zip::ZipArchive::new(fs::File::open(zip_path)?)
+        .map_err(|e| CoreError::Invalid(format!("not a readable zip: {e}")))?;
+    let root = layout.instances();
+    fs::create_dir_all(&root)?;
+    let stage = root.join(format!(".restore-{}", crate::instance::now()));
+    let _ = fs::remove_dir_all(&stage);
+    fs::create_dir_all(&stage)?;
+    let res = (|| -> Result<Instance, CoreError> {
+        for i in 0..a.len() {
+            let mut f = a
+                .by_index(i)
+                .map_err(|x| CoreError::Invalid(x.to_string()))?;
+            let Some(rel) = f.enclosed_name() else {
+                return Err(CoreError::Invalid("backup holds an unsafe path".into()));
+            };
+            let out = stage.join(&rel);
+            if f.is_dir() {
+                fs::create_dir_all(&out)?;
+            } else {
+                if let Some(d) = out.parent() {
+                    fs::create_dir_all(d)?;
+                }
+                std::io::copy(&mut f, &mut fs::File::create(&out)?)?;
+            }
+        }
+        if !stage.join("instance.cfg").is_file() {
+            return Err(CoreError::Invalid(
+                "this zip is not an instance backup (no instance.cfg)".into(),
+            ));
+        }
+        let mut inst = Instance::load(&stage)?;
+        inst.config.name = format!("{} (restored)", inst.config.name.trim());
+        let base = crate::instance::slug(&inst.config.name);
+        let mut id = base.clone();
+        let mut n = 2;
+        while root.join(&id).exists() {
+            id = format!("{base}-{n}");
+            n += 1;
+        }
+        let dir = root.join(&id);
+        fs::rename(&stage, &dir)?;
+        let inst = Instance {
+            id,
+            dir,
+            config: inst.config,
+        };
+        fs::create_dir_all(inst.meta_dir())?;
+        inst.save()?;
+        Ok(inst)
+    })();
+    if res.is_err() {
+        let _ = fs::remove_dir_all(&stage);
+    }
+    res
+}
+
+/// Put the settings from a settings backup zip back. The file in place is kept next to it as
+/// settings.toml.before-restore-<time>, and the zip's settings must parse before anything
+/// is written.
+pub fn restore_settings(layout: &Layout, zip_path: &Path) -> Result<PathBuf, CoreError> {
+    let mut a = zip::ZipArchive::new(fs::File::open(zip_path)?)
+        .map_err(|e| CoreError::Invalid(format!("not a readable zip: {e}")))?;
+    let mut text = String::new();
+    a.by_name("settings.toml")
+        .map_err(|_| CoreError::Invalid("this zip is not a settings backup".into()))?
+        .read_to_string(&mut text)?;
+    let parsed: crate::settings::Settings = toml::from_str(&text)
+        .map_err(|e| CoreError::Config(format!("settings in the zip: {e}")))?;
+    let dest = layout.settings_file();
+    let kept = dest.with_file_name(format!(
+        "settings.toml.before-restore-{}",
+        crate::instance::now()
+    ));
+    if dest.is_file() {
+        fs::copy(&dest, &kept)?;
+    }
+    parsed.save(&dest)?;
+    Ok(kept)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -165,5 +250,82 @@ mod tests {
         fs::write(layout.accounts_file(), "{\"token\":\"secret\"}").unwrap();
         let out = backup_settings(&layout).unwrap();
         assert_eq!(names(&out), vec!["settings.toml".to_string()]);
+    }
+
+    #[test]
+    fn instance_restore_makes_a_new_instance_and_keeps_the_old() {
+        let d = tempfile::tempdir().unwrap();
+        let layout = Layout::new(d.path());
+        let inst = Instance::create(&layout.instances(), cfg("Pack")).unwrap();
+        fs::create_dir_all(inst.mods_dir()).unwrap();
+        fs::write(inst.mods_dir().join("m.jar"), b"mod").unwrap();
+        let zip = backup_instance(&layout, &inst).unwrap();
+        fs::write(inst.mods_dir().join("m.jar"), b"changed").unwrap();
+        let back = restore_instance(&layout, &zip).unwrap();
+        assert_ne!(back.id, inst.id);
+        assert_eq!(back.config.name, "Pack (restored)");
+        assert_eq!(fs::read(back.mods_dir().join("m.jar")).unwrap(), b"mod");
+        // the original is untouched
+        assert_eq!(fs::read(inst.mods_dir().join("m.jar")).unwrap(), b"changed");
+        // restoring twice makes a second copy
+        let again = restore_instance(&layout, &zip).unwrap();
+        assert_ne!(again.id, back.id);
+    }
+
+    #[test]
+    fn instance_restore_refuses_other_zips_and_unsafe_paths() {
+        let d = tempfile::tempdir().unwrap();
+        let layout = Layout::new(d.path());
+        // a zip with no instance.cfg
+        let p = d.path().join("x.zip");
+        let mut z = zip::ZipWriter::new(fs::File::create(&p).unwrap());
+        z.start_file("hello.txt", zip::write::SimpleFileOptions::default())
+            .unwrap();
+        z.write_all(b"hi").unwrap();
+        z.finish().unwrap();
+        assert!(restore_instance(&layout, &p).is_err());
+        // a path that climbs out of the folder
+        let q = d.path().join("y.zip");
+        let mut z = zip::ZipWriter::new(fs::File::create(&q).unwrap());
+        z.start_file("../evil.txt", zip::write::SimpleFileOptions::default())
+            .unwrap();
+        z.write_all(b"x").unwrap();
+        z.finish().unwrap();
+        assert!(restore_instance(&layout, &q).is_err());
+        assert!(!d.path().join("evil.txt").exists());
+        // nothing half-made is left behind
+        let left: Vec<_> = fs::read_dir(layout.instances())
+            .map(|r| r.flatten().collect())
+            .unwrap_or_default();
+        assert!(left.is_empty(), "{left:?}");
+    }
+
+    #[test]
+    fn settings_restore_keeps_the_current_file_and_checks_the_content() {
+        let d = tempfile::tempdir().unwrap();
+        let layout = Layout::new(d.path());
+        fs::write(layout.settings_file(), "update_channel = \"beta\"\n").unwrap();
+        let zip = backup_settings(&layout).unwrap();
+        fs::write(layout.settings_file(), "update_channel = \"stable\"\n").unwrap();
+        restore_settings(&layout, &zip).unwrap();
+        let now = fs::read_to_string(layout.settings_file()).unwrap();
+        assert!(now.contains("beta"), "{now}");
+        let kept = fs::read_dir(d.path())
+            .unwrap()
+            .flatten()
+            .filter(|e| e.file_name().to_string_lossy().contains("before-restore"))
+            .count();
+        assert_eq!(kept, 1);
+        // a zip whose settings.toml is not valid settings changes nothing
+        let bad = d.path().join("bad.zip");
+        let mut z = zip::ZipWriter::new(fs::File::create(&bad).unwrap());
+        z.start_file("settings.toml", zip::write::SimpleFileOptions::default())
+            .unwrap();
+        z.write_all(b"this is = = not toml").unwrap();
+        z.finish().unwrap();
+        assert!(restore_settings(&layout, &bad).is_err());
+        assert!(fs::read_to_string(layout.settings_file())
+            .unwrap()
+            .contains("beta"));
     }
 }
