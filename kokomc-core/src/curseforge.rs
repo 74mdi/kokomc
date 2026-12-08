@@ -1,5 +1,5 @@
 //! CurseForge API v1: mod search, dependency planning and modpack import.
-//! Needs the user's own API key (settings or `KOKO_CURSEFORGE_KEY`). Live calls are untested until a key is available;
+//! Needs the user's own API key (settings or `KOKOMC_CURSEFORGE_KEY`). Live calls are untested until a key is available;
 //! the parsers are tested against recorded-shape fixtures.
 
 use crate::download::{Downloader, Hash, Job, OnProgress};
@@ -183,7 +183,7 @@ impl CurseForge {
     pub fn new(dl: Downloader, key: &str) -> Result<CurseForge, CoreError> {
         if key.trim().is_empty() {
             return Err(CoreError::Invalid(
-                "CurseForge needs an API key: add it in settings or set KOKO_CURSEFORGE_KEY".into(),
+                "CurseForge needs an API key: add it under Settings > curseforge key, or set KOKOMC_CURSEFORGE_KEY".into(),
             ));
         }
         Ok(CurseForge {

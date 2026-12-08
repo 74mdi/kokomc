@@ -1,3 +1,12 @@
+## 0.0.35
+
+A place for the CurseForge key.
+
+### Modpacks
+
+- Settings has a "curseforge key" field. CurseForge pack zips (import zip) need your own API key, and the error told you to add it in settings, where there was no field. It is saved to the settings file and the import reads it. The error also named the wrong environment variable (KOKO_CURSEFORGE_KEY); it is KOKOMC_CURSEFORGE_KEY.
+- Checked: a hand-made CurseForge zip with no mods, only config overrides, imported as a Fabric 1.20.1 instance with the key from the new field. Not checked: a real CurseForge pack that downloads mods with a real key.
+
 ## 0.0.34
 
 New instance can start from a modpack.

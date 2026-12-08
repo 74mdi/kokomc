@@ -208,3 +208,6 @@ NOT TESTED list in qa/REPORT.md draft notes + last parent report. Old repo ~/kl 
 
 ## 0.0.34
 - main.slint: modpack tab on the new-instance sheet (width 680), open-modpacks callback; gui.rs on_open_modpacks clears cur, opens browse kind 3; pack install streams child stdout into browse status. modscmd PackInstall prints "files N/M".
+
+## 0.0.35
+- settings: curseforge key field (setting-str-changed curseforge_api_key, cf-key property); curseforge.rs error text fixed (KOKOMC_CURSEFORGE_KEY, names the settings field).
