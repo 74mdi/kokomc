@@ -190,3 +190,7 @@ NOT TESTED list in qa/REPORT.md draft notes + last parent report. Old repo ~/kl 
 - on_play guard: running_id non-empty -> toast "a game is already running; stop it first". Fixes double-click spawning two CLI children (seen as duplicate crash notifications in the harness).
 - notify.rs game_ended copy: "The Logs tab in kokomc has the details."
 - Pixel-verified on this build: b28 crash sheet shows the import hint; single notification with new wording; double-click on play = one launch. Game runtime untested (no APK).
+
+## 0.0.29 (2026-12-08)
+- Crash dialog in main.slint: height follows content (min(crash-vl.preferred-height, 460px)), Flickable dropped. Parent relayed the owner's "no empty spaces in dialogs or pages" rule; new-instance sheet and mods page checked in the ci-shots tour, no similar gap; update dialog and the 250px centered sheet not individually re-checked.
+- Pixel-verified on this build (see the report shot).
