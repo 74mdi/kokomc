@@ -895,16 +895,16 @@ export component AppWindow inherits Window {
         TouchArea { clicked => { root.crash-open = false; } }
         Rectangle {
             width: 440px;
-            height: 230px;
+            height: min(crash-vl.preferred-height, 460px);
             background: Tokens.surface;
             border-width: 1px;
             border-color: Tokens.line;
             TouchArea { }
-            VerticalLayout {
+            crash-vl := VerticalLayout {
                 padding: Tokens.s4;
                 spacing: Tokens.s3;
                 Heading { text: "the game stopped"; }
-                Flickable { vertical-stretch: 1; Label { width: parent.width; text: root.crash-text; wrap: word-wrap; } }
+                Label { text: root.crash-text; wrap: word-wrap; }
                 HorizontalLayout {
                     spacing: Tokens.s2;
                     alignment: end;
