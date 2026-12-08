@@ -205,3 +205,6 @@ NOT TESTED list in qa/REPORT.md draft notes + last parent report. Old repo ~/kl 
 
 ## 0.0.33
 - main.slint handle-key: Escape also closes update-open (unless update-busy) and crash-open. Update dialog pixel-checked: Escape closes it; dialog tight (feed trick: KOKOMC_UPDATE_API to a local http.server).
+
+## 0.0.34
+- main.slint: modpack tab on the new-instance sheet (width 680), open-modpacks callback; gui.rs on_open_modpacks clears cur, opens browse kind 3; pack install streams child stdout into browse status. modscmd PackInstall prints "files N/M".

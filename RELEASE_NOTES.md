@@ -1,3 +1,14 @@
+## 0.0.34
+
+New instance can start from a modpack.
+
+### Modpacks
+
+- The new-instance sheet has a "modpack" tab. It opens the modpack browser (Modrinth search, no API key) and installs the picked pack as a new instance. The browser tab already existed but was only reachable from inside an instance page. "import zip" in the same browser takes a .mrpack or a CurseForge pack zip file.
+- Installing shows progress: "files 12/51" while the pack downloads, and "pack 2/3" when several are picked.
+- The new-instance sheet is wider so the extra tab fits.
+- Checked: a real Modrinth search and install of one pack on Linux. Not checked: CurseForge zips (some mods in them need an API key), starting the game from an installed pack, Windows and macOS on real hardware.
+
 ## 0.0.33
 
 Escape closes the update and crash dialogs.
