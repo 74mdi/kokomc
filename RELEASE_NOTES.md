@@ -1,7 +1,7 @@
 # kokomc 0.0.15 (pre-release)
 
 Fifteenth public build of kokomc, the Slint rewrite of Koko Launcher.
-Koko Launcher by 7amdi (https://7amdi.is-a.dev), inspired by Prism Launcher.
+Inspired by Prism Launcher.
 The GUI is built with Slint under the Slint Royalty-free License 2.0 (see docs/LICENSING.md; the licence choice is still an open owner decision).
 
 ## Fixed since 0.0.14
@@ -19,6 +19,10 @@ The GUI is built with Slint under the Slint Royalty-free License 2.0 (see docs/L
 
 ## Added since 0.0.14
 
+- New K logo: one colour, flat arms, no ring. In the app, the window icon and the Windows icon. Seen in the app; the Windows icon is generated, not seen.
+- Total play time across all instances on the activity page ("total played 3 h 00 min across 2 instances"). Unit-tested and seen. CLI: `kokomc playtime`.
+- Backups: `kokomc backup-instance <id>` zips a whole instance (mods, configs, saves; world backups left out). `kokomc backup-settings` zips settings (accounts left out, they hold tokens). Both have buttons in the app (instance overview, settings). Unit-tested; the CLI ran on a test folder; the app buttons were not clicked.
+- Author credit now shows only at the bottom of Settings. Removed from About, README and these notes.
 - New title bar: flat min, max and close as plain text, close turns red on hover. Seen in a virtual display.
 - LiteLoader tab in the new-instance sheet (it existed only on the CLI).
 - Activity history shows how long each launch ran. Unit-tested; row not seen on screen.
@@ -31,7 +35,6 @@ The GUI is built with Slint under the Slint Royalty-free License 2.0 (see docs/L
 - No pause on Windows. macOS shares the Linux code but was not run.
 - Window appears in about 46 ms on a virtual display (budget 20 ms) and idles near 27 MB on the CI runner (budget 22 MB). Not fixed yet.
 - The download bar is one bar for the whole batch. Mod-detail tables are rows, not columns.
-- The old commit history shows an extra contributor named 7amdi (commit emails were not linked to the 74mdi account). New commits are authored as 74mdi. History is not rewritten.
 
 ## Not tested
 
