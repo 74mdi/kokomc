@@ -179,6 +179,8 @@ export component AppWindow inherits Window {
     in-out property <string> bd-label: "";
     in-out property <string> bd-status: "";
     callback bedrock-import(string, string);
+    callback bedrock-remove(string);
+    callback bedrock-backend(string);
     in-out property <bool> srv-running: false;
     callback srv-setup();
     callback srv-start();
@@ -479,7 +481,17 @@ export component AppWindow inherits Window {
                     Heading { text: "bedrock"; }
                     Label { text: root.bedrock-info; wrap: word-wrap; }
                     Label { text: "kokomc never downloads the game. Import your own APK below (CLI: kokomc bedrock-import FILE.apk)."; wrap: word-wrap; }
-                    for b in root.builds: RowItem { data: b; }
+                    Label { text: "game builds"; }
+                    for b in root.builds: Rectangle {
+                        height: 32px;
+                        HorizontalLayout {
+                            spacing: Tokens.s3;
+                            Text { text: b.a; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-base; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
+                            Text { text: b.b; color: Tokens.ink3; font-family: Tokens.font; font-size: Tokens.t-xs; vertical-alignment: center; }
+                            KButton { width: 72px; text: "remove"; clicked => { root.bedrock-remove(b.b); } }
+                        }
+                        Rectangle { y: parent.height - 1px; height: 1px; background: Tokens.line; }
+                    }
                     if root.builds.length == 0: Label { text: "no game build imported"; }
                     HorizontalLayout {
                         spacing: Tokens.s2;
@@ -488,6 +500,13 @@ export component AppWindow inherits Window {
                         KButton { text: "import"; primary: true; enabled: root.bd-path != ""; clicked => { root.bd-status = "importing..."; root.bedrock-import(root.bd-path, root.bd-label); } }
                     }
                     Label { text: root.bd-status; wrap: word-wrap; }
+                    Label { text: "backend (mcpelauncher)"; }
+                    HorizontalLayout {
+                        spacing: Tokens.s2;
+                        alignment: start;
+                        KButton { text: "check for update"; clicked => { root.bd-status = "checking..."; root.bedrock-backend("check"); } }
+                        KButton { text: "update now"; clicked => { root.bd-status = "updating, this can take a minute..."; root.bedrock-backend("update"); } }
+                    }
                 }
             }
             // local server
@@ -664,6 +683,7 @@ export component AppWindow inherits Window {
                         HorizontalLayout {
                             spacing: Tokens.s3;
                             Text { text: b.a; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-sm; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
+                            Text { text: b.c; color: Tokens.ink3; font-family: Tokens.font; font-size: Tokens.t-xs; vertical-alignment: center; width: 56px; horizontal-alignment: right; }
                             Text { text: b.b; color: Tokens.ink3; font-family: Tokens.font; font-size: Tokens.t-xs; vertical-alignment: center; width: 64px; horizontal-alignment: right; }
                             KButton { width: 72px; text: "restore"; clicked => { root.restore-backup(b.a); } }
                         }
@@ -710,7 +730,7 @@ export component AppWindow inherits Window {
         background: Tokens.scrim;
         TouchArea { clicked => { root.new-open = false; } }
         Rectangle {
-            width: 420px;
+            width: 580px;
             height: 258px;
             background: Tokens.surface;
             border-width: 1px;
@@ -722,8 +742,8 @@ export component AppWindow inherits Window {
                 // Reverse focus trap: Shift+Tab out of the name field lands here and wraps to "cancel".
                 FocusScope { height: 0px; focus-gained => { cn.focus-button(); } }
                 Heading { text: "new instance"; }
-                nm := KInput { placeholder-text: "name"; accepted => { if (nm.text != "") { root.create-instance(nm.text, mcv.text, root.new-loader == 1 ? "fabric" : root.new-loader == 2 ? "quilt" : root.new-loader == 3 ? "forge" : root.new-loader == 4 ? "neoforge" : root.new-loader == 5 ? "liteloader" : "vanilla"); root.new-open = false; nm.text = ""; mcv.text = ""; root.new-loader = 0; } } }
-                mcv := KInput { placeholder-text: "Minecraft version (empty = newest release)"; }
+                nm := KInput { placeholder-text: "name"; accepted => { if (nm.text != "") { root.create-instance(nm.text, mcv.text, root.new-loader == 1 ? "fabric" : root.new-loader == 2 ? "quilt" : root.new-loader == 3 ? "forge" : root.new-loader == 4 ? "neoforge" : root.new-loader == 5 ? "liteloader" : root.new-loader == 6 ? "bedrock" : "vanilla"); root.new-open = false; nm.text = ""; mcv.text = ""; root.new-loader = 0; } } }
+                mcv := KInput { placeholder-text: root.new-loader == 6 ? "not used for Bedrock" : "Minecraft version (empty = newest release)"; }
                 Label { text: "loader"; }
                 HorizontalLayout {
                     Tab { text: "vanilla"; active: root.new-loader == 0; clicked => { root.new-loader = 0; } }
@@ -732,6 +752,7 @@ export component AppWindow inherits Window {
                     Tab { text: "forge"; active: root.new-loader == 3; clicked => { root.new-loader = 3; } }
                     Tab { text: "neoforge"; active: root.new-loader == 4; clicked => { root.new-loader = 4; } }
                     Tab { text: "liteloader"; active: root.new-loader == 5; clicked => { root.new-loader = 5; } }
+                    Tab { text: "bedrock"; active: root.new-loader == 6; clicked => { root.new-loader = 6; } }
                     Rectangle { horizontal-stretch: 1; }
                 }
                 HorizontalLayout {
@@ -744,7 +765,7 @@ export component AppWindow inherits Window {
                         enabled: nm.text != "";
                         focusable: nm.text != "";
                         clicked => {
-                            root.create-instance(nm.text, mcv.text, root.new-loader == 1 ? "fabric" : root.new-loader == 2 ? "quilt" : root.new-loader == 3 ? "forge" : root.new-loader == 4 ? "neoforge" : root.new-loader == 5 ? "liteloader" : "vanilla");
+                            root.create-instance(nm.text, mcv.text, root.new-loader == 1 ? "fabric" : root.new-loader == 2 ? "quilt" : root.new-loader == 3 ? "forge" : root.new-loader == 4 ? "neoforge" : root.new-loader == 5 ? "liteloader" : root.new-loader == 6 ? "bedrock" : "vanilla");
                             root.new-open = false; nm.text = ""; mcv.text = ""; root.new-loader = 0;
                         }
                     }
