@@ -1,3 +1,22 @@
+## 0.0.27
+
+Bedrock polish, and the screenshot tour catches up with the window.
+
+### Bedrock
+
+- The new instance sheet greys out the Minecraft version field when Bedrock is picked, instead of leaving an editable field that is silently ignored.
+
+### Screenshot tour
+
+- scripts/ci-shots.sh now seeds a Bedrock instance (two worlds, a resource pack, one game option) and walks every Bedrock tab: overview, worlds, packs, options, pads.
+- The tour runs under a window manager (xfwm4) when one is available, so it can shoot the window chrome for real: an edge resize and a title-bar drag end the tour.
+- Fixed stale coordinates: the min/max/close hover shots pointed where the buttons used to be.
+
+### Honest notes
+
+- The tour was run start to finish on this build and every new shot was eyeballed: Bedrock tabs show the seeded rows, the resize shot shows a narrower window, the drag shot shows the window moved.
+- The greyed-out version field was clicked in the sheet: it stays put and takes no text.
+
 ## 0.0.26
 
 Resize the window from its edges.

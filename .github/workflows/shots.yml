@@ -9,7 +9,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update && sudo apt-get install -y libfontconfig1-dev libxkbcommon-dev libx11-dev xvfb xdotool scrot libxkbcommon-x11-0 libxcb-xkb1
+      - run: sudo apt-get update && sudo apt-get install -y libfontconfig1-dev libxkbcommon-dev libx11-dev xvfb xdotool scrot xfwm4 libxkbcommon-x11-0 libxcb-xkb1
       - uses: Swatinem/rust-cache@v2
       - run: cargo build --release -p kokomc
       - run: scripts/ci-shots.sh target/release/kokomc shots
