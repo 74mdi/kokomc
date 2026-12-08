@@ -33,7 +33,11 @@ fn instance_rows(layout: &Layout) -> Vec<InstanceRow> {
             id: i.id.clone().into(),
             name: i.config.name.clone().into(),
             mc: i.config.mc_version.clone().into(),
-            loader: i.config.loader.kind.label().into(),
+            loader: if i.is_bedrock() {
+                "Bedrock".into()
+            } else {
+                i.config.loader.kind.label().into()
+            },
             played: played(i.config.play_time_secs).into(),
         })
         .collect()
@@ -57,6 +61,18 @@ fn set_instance_list(w: &AppWindow, layout: &Layout) {
     }
     w.set_home_sub(instances_label(n).into());
     w.set_home_account(acct.clone().into());
+}
+
+fn build_rows(root: &std::path::Path) -> Vec<Row> {
+    kokomc_core::bedrock::list_games(root)
+        .into_iter()
+        .map(|b| Row {
+            a: b.label.into(),
+            b: b.id.into(),
+            c: SharedString::new(),
+            icon: slint::Image::default(),
+        })
+        .collect()
 }
 
 fn instances_label(n: usize) -> String {
@@ -495,16 +511,37 @@ fn create_guarded(layout: &Layout, name: &str, mc: &str, loader: &str) -> Result
     }
 }
 
-fn create_instance(layout: &Layout, name: &str, mc: &str, loader: &str) -> Result<String, String> {
+/// The loader named by the new-instance sheet. An unknown word means vanilla.
+fn loader_kind_for(loader: &str) -> kokomc_core::instance::LoaderKind {
     use kokomc_core::instance::LoaderKind;
-    let settings = Settings::load(&layout.settings_file()).unwrap_or_default();
-    let kind = match loader {
+    match loader {
         "fabric" => LoaderKind::Fabric,
         "quilt" => LoaderKind::Quilt,
         "forge" => LoaderKind::Forge,
         "neoforge" => LoaderKind::Neoforge,
+        "liteloader" => LoaderKind::LiteLoader,
         _ => LoaderKind::Vanilla,
-    };
+    }
+}
+
+/// A Bedrock Edition instance. It needs no network here: the game build is imported on the
+/// bedrock page and mcpelauncher is fetched at first launch.
+fn create_bedrock(layout: &Layout, name: &str) -> Result<String, String> {
+    use kokomc_core::instance::Edition;
+    let mut cfg = InstanceConfig::new(name, "", Loader::default());
+    cfg.edition = Edition::Bedrock;
+    cfg.bedrock_isolated = true;
+    Instance::create(&layout.instances(), cfg).map_err(|e| e.to_string())?;
+    Ok(format!("{name} (Bedrock Edition)"))
+}
+
+fn create_instance(layout: &Layout, name: &str, mc: &str, loader: &str) -> Result<String, String> {
+    use kokomc_core::instance::LoaderKind;
+    let settings = Settings::load(&layout.settings_file()).unwrap_or_default();
+    if loader == "bedrock" {
+        return create_bedrock(layout, name);
+    }
+    let kind = loader_kind_for(loader);
     // Only network work needs a runtime. Building one unconditionally and
     // dropping it here panics: the GUI thread lives inside the app's
     // #[tokio::main] context, and tokio forbids dropping a runtime inside
@@ -673,19 +710,10 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
         let data = layout.root().to_path_buf();
         let info = match kokomc_core::bedrock::detect(&data) {
             Some(b) => format!("Bedrock backend: {}", b.label()),
-            None => "Bedrock backend: not found. On Linux kokomc uses mcpelauncher.".to_string(),
+            None => "Bedrock backend: not set up yet. kokomc downloads the official mcpelauncher the first time you launch a Bedrock instance.".to_string(),
         };
         w.set_bedrock_info(info.into());
-        let rows: Vec<Row> = kokomc_core::bedrock::list_games(&data)
-            .into_iter()
-            .map(|b| Row {
-                a: b.label.into(),
-                b: b.id.into(),
-                c: SharedString::new(),
-                icon: slint::Image::default(),
-            })
-            .collect();
-        w.set_builds(ModelRc::from(Rc::new(VecModel::from(rows))));
+        w.set_builds(ModelRc::from(Rc::new(VecModel::from(build_rows(&data)))));
     }
     {
         let weak = w.as_weak();
@@ -735,18 +763,70 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                 let _ = weak2.upgrade_in_event_loop(move |w| {
                     w.set_bd_status(msg.into());
                     if ok {
-                        let rows: Vec<Row> = kokomc_core::bedrock::list_games(&root)
-                            .into_iter()
-                            .map(|b| Row {
-                                a: b.label.into(),
-                                b: b.id.into(),
-                                c: SharedString::new(),
-                                icon: slint::Image::default(),
-                            })
-                            .collect();
-                        w.set_builds(ModelRc::from(Rc::new(VecModel::from(rows))));
+                        w.set_builds(ModelRc::from(Rc::new(VecModel::from(build_rows(&root)))));
                     }
                 });
+            });
+        });
+    }
+    {
+        // Removing a build deletes its files, so the first press only asks.
+        let weak = w.as_weak();
+        let layout = layout.clone();
+        let pending: Rc<std::cell::RefCell<String>> =
+            Rc::new(std::cell::RefCell::new(String::new()));
+        w.on_bedrock_remove(move |id| {
+            let Some(w) = weak.upgrade() else { return };
+            let id = id.to_string();
+            if *pending.borrow() != id {
+                *pending.borrow_mut() = id.clone();
+                w.set_bd_status(
+                    format!("press remove again to delete the build \"{id}\". Instances that use it stop launching.").into(),
+                );
+                return;
+            }
+            pending.borrow_mut().clear();
+            match kokomc_core::bedrock::remove_build(layout.root(), &id) {
+                Ok(()) => {
+                    w.set_bd_status(format!("removed {id}").into());
+                    w.set_builds(ModelRc::from(Rc::new(VecModel::from(build_rows(layout.root())))));
+                }
+                Err(e) => w.set_bd_status(format!("could not remove {id}: {e}").into()),
+            }
+        });
+    }
+    {
+        let weak = w.as_weak();
+        let layout = layout.clone();
+        w.on_bedrock_backend(move |action| {
+            let Some(w) = weak.upgrade() else { return };
+            let Ok(exe) = std::env::current_exe() else {
+                return;
+            };
+            let root = layout.root().to_path_buf();
+            let apply = action == "update";
+            let weak2 = w.as_weak();
+            std::thread::spawn(move || {
+                let mut cmd =
+                    kokomc_core::platform::with_no_window(std::process::Command::new(&exe));
+                cmd.arg("--data-dir").arg(&root).arg("bedrock-update");
+                if !apply {
+                    cmd.arg("--check");
+                }
+                let msg = match cmd.output() {
+                    Ok(o) if o.status.success() => {
+                        let out = String::from_utf8_lossy(&o.stdout);
+                        // Last line says the result: "up to date", "build to install: ..." or "updated: ...".
+                        out.lines().last().unwrap_or("done").to_string()
+                    }
+                    Ok(o) => String::from_utf8_lossy(&o.stderr)
+                        .lines()
+                        .last()
+                        .unwrap_or("failed")
+                        .to_string(),
+                    Err(e) => e.to_string(),
+                };
+                let _ = weak2.upgrade_in_event_loop(move |w| w.set_bd_status(msg.into()));
             });
         });
     }
@@ -1271,8 +1351,8 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             let Some(w) = weak.upgrade() else { return };
             let (name, mc, loader) = (name.to_string(), mc.to_string(), loader.to_string());
             let layout = (*layout).clone();
-            // Vanilla with a named version needs no network: do it right here.
-            if loader == "vanilla" && !mc.trim().is_empty() {
+            // Vanilla with a named version, and Bedrock, need no network: do it right here.
+            if loader == "bedrock" || (loader == "vanilla" && !mc.trim().is_empty()) {
                 match create_guarded(&layout, &name, &mc, &loader) {
                     Ok(label) => {
                         set_instance_list(&w, &layout);
@@ -2378,6 +2458,7 @@ fn files_fraction(line: &str) -> Option<f32> {
 }
 
 #[cfg(test)]
+#[allow(clippy::unwrap_used, clippy::expect_used)]
 mod files_fraction_tests {
     use super::files_fraction;
 
@@ -2399,6 +2480,43 @@ mod files_fraction_tests {
             super::total_played_text(60, 3),
             "total played 1 min 00 s across 3 instances"
         );
+    }
+
+    #[test]
+    fn every_loader_tab_maps_to_its_own_loader() {
+        use kokomc_core::instance::LoaderKind as K;
+        assert_eq!(super::loader_kind_for("fabric"), K::Fabric);
+        assert_eq!(super::loader_kind_for("quilt"), K::Quilt);
+        assert_eq!(super::loader_kind_for("forge"), K::Forge);
+        assert_eq!(super::loader_kind_for("neoforge"), K::Neoforge);
+        // The sheet's liteloader tab used to fall through to vanilla.
+        assert_eq!(super::loader_kind_for("liteloader"), K::LiteLoader);
+        assert_eq!(super::loader_kind_for("vanilla"), K::Vanilla);
+    }
+
+    #[test]
+    fn a_bedrock_instance_is_made_without_network() {
+        let d = tempfile::tempdir().unwrap();
+        let layout = kokomc_core::Layout::new(d.path());
+        let label = super::create_instance(&layout, "Pocket", "", "bedrock").unwrap();
+        assert!(label.contains("Bedrock"));
+        let i = kokomc_core::instance::Instance::list(&layout.instances())
+            .into_iter()
+            .next()
+            .unwrap()
+            .unwrap();
+        assert!(i.is_bedrock());
+        assert!(i.config.bedrock_isolated);
+    }
+
+    #[test]
+    fn a_bedrock_row_says_bedrock_not_vanilla() {
+        let d = tempfile::tempdir().unwrap();
+        let layout = kokomc_core::Layout::new(d.path());
+        super::create_instance(&layout, "Pocket", "", "bedrock").unwrap();
+        let rows = super::instance_rows(&layout);
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].loader.as_str(), "Bedrock");
     }
 
     #[test]
