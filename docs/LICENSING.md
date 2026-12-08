@@ -1,6 +1,6 @@
 # Licensing: Slint
 
-Status: OPEN OWNER DECISION. The agent that built kokomc picked the default below so work could continue. The owner has not confirmed it.
+Status: OPEN OWNER DECISION. The default below was picked so work could continue. The owner has not confirmed it.
 
 ## Source
 The Slint Royalty-free Desktop, Mobile, and Web Applications License, Version 2.0, read 2026-12-06:

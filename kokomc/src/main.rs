@@ -519,6 +519,9 @@ enum Cmd {
     Update {
         #[arg(long)]
         apply: bool,
+        /// Put back the version the last update replaced (Linux only).
+        #[arg(long)]
+        rollback: bool,
         /// Follow stable (full releases) or beta (pre-releases too). Saved in settings.
         #[arg(long)]
         channel: Option<String>,
@@ -1010,7 +1013,18 @@ async fn run(cli: Cli) -> R<()> {
                 .await?
             }
         },
-        Cmd::Update { apply, channel } => {
+        Cmd::Update {
+            apply,
+            rollback,
+            channel,
+        } => {
+            if rollback {
+                println!(
+                    "{}",
+                    kokomc_core::update::rollback(&std::env::current_exe()?)?
+                );
+                return Ok(());
+            }
             let mut settings = settings.clone();
             if let Some(c) = channel {
                 if c != "stable" && c != "beta" {

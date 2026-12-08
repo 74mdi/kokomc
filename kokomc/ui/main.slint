@@ -217,6 +217,8 @@ export component AppWindow inherits Window {
     in property <string> crash-text: "";
     in property <string> update-tag;
     in property <string> update-url;
+    in property <bool> can-self-update: false;
+    in-out property <bool> update-busy: false;
     callback open-url(string);
     in-out property <int> tab: 0;
     in-out property <int> pal-sel: 0;
@@ -259,6 +261,7 @@ export component AppWindow inherits Window {
     callback use-account(string);
     callback remove-account(string);
     callback check-update-now();
+    callback apply-update();
     callback setting-changed(string, bool);
     callback setting-str-changed(string, string);
     callback setting-num-changed(string, float);
@@ -645,8 +648,7 @@ export component AppWindow inherits Window {
                         spacing: Tokens.s3;
                         padding-top: Tokens.s2;
                         KButton { width: 96px; text: "check now"; clicked => { root.check-update-now(); } }
-                        Label { text: root.update-text; vertical-alignment: center; }
-                        Rectangle { horizontal-stretch: 1; }
+                        Label { text: root.update-text; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
                     }
                     Rectangle { height: Tokens.s2; } Label { text: "backups"; }
                     HorizontalLayout {
@@ -803,8 +805,9 @@ export component AppWindow inherits Window {
                 HorizontalLayout {
                     spacing: Tokens.s2;
                     alignment: end;
-                    KButton { text: "later"; clicked => { root.update-open = false; } }
-                    KButton { text: "release notes"; primary: true; clicked => { root.open-url(root.update-url); root.update-open = false; } }
+                    KButton { text: "later"; enabled: !root.update-busy; clicked => { root.update-open = false; } }
+                    KButton { text: "release notes"; enabled: !root.update-busy; primary: !root.can-self-update; clicked => { root.open-url(root.update-url); root.update-open = false; } }
+                    KButton { visible: root.can-self-update; text: root.update-busy ? "installing..." : "install"; enabled: !root.update-busy; primary: true; clicked => { root.update-busy = true; root.apply-update(); } }
                 }
             }
         }
