@@ -68,7 +68,7 @@ pub fn game_ended(name: &str, exit_code: Option<i32>) -> Option<(String, String)
         Some(0) => None,
         Some(c) => Some((
             format!("{name} crashed"),
-            format!("The game stopped with code {c}. Open kokomc, Logs, for details."),
+            format!("The game stopped with code {c}. The Logs tab in kokomc has the details."),
         )),
         None => Some((
             format!("{name} stopped"),
