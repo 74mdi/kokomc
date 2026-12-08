@@ -156,6 +156,11 @@ export component AppWindow inherits Window {
     in property <string> home-account;
     callback save-detail(string, string, string, string);
     callback duplicate-instance();
+    callback backup-instance();
+    callback backup-settings();
+    callback refresh-total();
+    in property <string> total-played: "";
+    changed page => { if (self.page == 7) { self.refresh-total(); } }
     callback lock-pin();
     in-out property <string> d-sync-from: "";
     callback options-sync(string);
@@ -410,7 +415,7 @@ export component AppWindow inherits Window {
                         Rectangle { horizontal-stretch: 1; }
                     }
                     Rectangle { height: 1px; background: Tokens.line; }
-                    if root.tab == 0: VerticalLayout { alignment: start; for o in root.d-overview: Rectangle { height: 28px; HorizontalLayout { padding-left: Tokens.s2; spacing: Tokens.s3; Text { text: o.a; color: Tokens.ink3; font-family: Tokens.font; font-size: Tokens.t-sm; vertical-alignment: center; width: 110px; } Text { text: o.b; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-base; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; } } Rectangle { y: parent.height - 1px; height: 1px; background: Tokens.line; } } Rectangle { height: Tokens.s3; } Label { text: "rename and memory"; } HorizontalLayout { spacing: Tokens.s2; ed-name := KInput { text <=> root.d-edit-name; placeholder-text: "name"; accepted => { root.save-detail(root.d-edit-name, root.d-edit-mem, root.d-edit-java, root.d-edit-notes); } } ed-mem := KInput { text <=> root.d-edit-mem; placeholder-text: "max memory MB"; width: 150px; accepted => { root.save-detail(root.d-edit-name, root.d-edit-mem, root.d-edit-java, root.d-edit-notes); } } KButton { text: "save"; enabled: root.d-edit-name != ""; clicked => { root.save-detail(root.d-edit-name, root.d-edit-mem, root.d-edit-java, root.d-edit-notes); } } } HorizontalLayout { spacing: Tokens.s2; KInput { text <=> root.d-edit-java; placeholder-text: "java path (empty = automatic)"; accepted => { root.save-detail(root.d-edit-name, root.d-edit-mem, root.d-edit-java, root.d-edit-notes); } } } HorizontalLayout { spacing: Tokens.s2; KInput { text <=> root.d-edit-notes; placeholder-text: "notes"; accepted => { root.save-detail(root.d-edit-name, root.d-edit-mem, root.d-edit-java, root.d-edit-notes); } } } HorizontalLayout { spacing: Tokens.s2; KButton { text: "duplicate"; clicked => { root.duplicate-instance(); } } KButton { text: "pin mods"; clicked => { root.lock-pin(); } } KButton { text: "check pins"; clicked => { root.lock-check(); } } Rectangle { horizontal-stretch: 1; } } Label { text: "copy options from another instance"; wrap: word-wrap; } HorizontalLayout { spacing: Tokens.s2; KInput { text <=> root.d-sync-from; placeholder-text: "other instance name"; accepted => { root.options-sync(root.d-sync-from); } } KButton { text: "sync options"; enabled: root.d-sync-from != ""; clicked => { root.options-sync(root.d-sync-from); } } } Label { text: "versions and loaders: kokomc instance --help"; } }
+                    if root.tab == 0: VerticalLayout { alignment: start; for o in root.d-overview: Rectangle { height: 28px; HorizontalLayout { padding-left: Tokens.s2; spacing: Tokens.s3; Text { text: o.a; color: Tokens.ink3; font-family: Tokens.font; font-size: Tokens.t-sm; vertical-alignment: center; width: 110px; } Text { text: o.b; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-base; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; } } Rectangle { y: parent.height - 1px; height: 1px; background: Tokens.line; } } Rectangle { height: Tokens.s3; } Label { text: "rename and memory"; } HorizontalLayout { spacing: Tokens.s2; ed-name := KInput { text <=> root.d-edit-name; placeholder-text: "name"; accepted => { root.save-detail(root.d-edit-name, root.d-edit-mem, root.d-edit-java, root.d-edit-notes); } } ed-mem := KInput { text <=> root.d-edit-mem; placeholder-text: "max memory MB"; width: 150px; accepted => { root.save-detail(root.d-edit-name, root.d-edit-mem, root.d-edit-java, root.d-edit-notes); } } KButton { text: "save"; enabled: root.d-edit-name != ""; clicked => { root.save-detail(root.d-edit-name, root.d-edit-mem, root.d-edit-java, root.d-edit-notes); } } } HorizontalLayout { spacing: Tokens.s2; KInput { text <=> root.d-edit-java; placeholder-text: "java path (empty = automatic)"; accepted => { root.save-detail(root.d-edit-name, root.d-edit-mem, root.d-edit-java, root.d-edit-notes); } } } HorizontalLayout { spacing: Tokens.s2; KInput { text <=> root.d-edit-notes; placeholder-text: "notes"; accepted => { root.save-detail(root.d-edit-name, root.d-edit-mem, root.d-edit-java, root.d-edit-notes); } } } HorizontalLayout { spacing: Tokens.s2; KButton { text: "duplicate"; clicked => { root.duplicate-instance(); } } KButton { text: "back up instance"; clicked => { root.backup-instance(); } } KButton { text: "pin mods"; clicked => { root.lock-pin(); } } KButton { text: "check pins"; clicked => { root.lock-check(); } } Rectangle { horizontal-stretch: 1; } } Label { text: "copy options from another instance"; wrap: word-wrap; } HorizontalLayout { spacing: Tokens.s2; KInput { text <=> root.d-sync-from; placeholder-text: "other instance name"; accepted => { root.options-sync(root.d-sync-from); } } KButton { text: "sync options"; enabled: root.d-sync-from != ""; clicked => { root.options-sync(root.d-sync-from); } } } Label { text: "versions and loaders: kokomc instance --help"; } }
                     if root.tab == 1: VerticalLayout {
                         alignment: start;
                         HorizontalLayout {
@@ -515,6 +520,7 @@ export component AppWindow inherits Window {
                     spacing: Tokens.s3;
                     alignment: start;
                     Heading { text: "activity"; }
+                    if root.total-played != "": Label { text: root.total-played; }
                     HorizontalLayout {
                         spacing: Tokens.s2;
                         alignment: start;
@@ -641,6 +647,14 @@ export component AppWindow inherits Window {
                         Label { text: root.update-text; vertical-alignment: center; }
                         Rectangle { horizontal-stretch: 1; }
                     }
+                    Rectangle { height: Tokens.s2; } Label { text: "backups"; }
+                    HorizontalLayout {
+                        spacing: Tokens.s2;
+                        alignment: start;
+                        KButton { text: "back up settings"; clicked => { root.backup-settings(); } }
+                    }
+                    Rectangle { vertical-stretch: 1; }
+                    Text { text: "Koko Launcher by 7amdi (https://7amdi.is-a.dev), inspired by Prism Launcher."; color: Tokens.ink3; font-family: Tokens.font; font-size: Tokens.t-xs; }
                 }
             }
             // about
@@ -661,7 +675,7 @@ export component AppWindow inherits Window {
                             spacing: Tokens.s2;
                             alignment: center;
                             Heading { text: "kokomc " + root.version; }
-                            Body { text: "Koko Launcher by 7amdi (https://7amdi.is-a.dev), inspired by Prism Launcher."; }
+                            Body { text: "Inspired by Prism Launcher."; }
                             Label { text: "kokomc is the small rewrite of Koko Launcher. MIT licensed."; wrap: word-wrap; }
                         }
                     }
