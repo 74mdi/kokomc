@@ -20,7 +20,7 @@ serde_json = "1"
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time", "signal"] }
 # slint: the UI toolkit. Software renderer by default (smallest memory, no GPU needed);
 # `gpu` switches the renderer to FemtoVG. Pinned to the current stable release.
-slint = { version = "=1.19.1", default-features = false, features = ["std", "backend-winit", "renderer-software", "compat-1-2"] }
+slint = { version = "=1.19.1", default-features = false, features = ["std", "backend-winit", "renderer-software", "compat-1-2", "unstable-winit-030"] }
 # image: decode mod icons. png/jpeg/webp decoders are already in the tree
 # (slint's own image dep + image-webp via resvg), so this adds no new crate,
 # only turns features on for the shared copy. Modrinth icons are often webp.
@@ -32,6 +32,10 @@ tempfile = "3"
 
 [build-dependencies]
 slint-build = "=1.19.1"
+
+# Embeds assets/icon.ico in kokomc.exe so Explorer, the desktop shortcut and the taskbar show the K.
+[target.'cfg(windows)'.build-dependencies]
+winresource = { version = "0.1", default-features = false }
 
 [features]
 default = []

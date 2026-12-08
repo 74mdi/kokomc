@@ -11,6 +11,27 @@ export struct ModRow { a: string, b: string, c: string, file: string, icon: imag
 export struct AccountRow { uuid: string, name: string, kind: string, active: bool }
 export struct BrowseRow { slug: string, title: string, desc: string, downloads: string, selected: bool, icon: image }
 
+component WinBtn inherits Rectangle {
+    in property <string> text;
+    in property <bool> danger: false;
+    callback clicked;
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-action-default => { root.clicked(); }
+    width: 52px;
+    background: ta.pressed ? Tokens.highlight : ta.has-hover ? (root.danger ? Tokens.danger : Tokens.surface) : transparent;
+    animate background { duration: Tokens.d-hover; easing: Tokens.e-out; }
+    Text {
+        text: root.text;
+        color: ta.has-hover ? (root.danger ? Tokens.on-accent : Tokens.ink) : Tokens.ink2;
+        font-family: Tokens.font;
+        font-size: Tokens.t-sm;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    ta := TouchArea { clicked => { root.clicked(); } }
+}
+
 component InstanceCard inherits Rectangle {
     in property <InstanceRow> data;
     in property <bool> running;
@@ -73,7 +94,7 @@ component Tab inherits Rectangle {
             reject
         }
     }
-    ta := TouchArea { clicked => { fs.focus(); root.clicked(); } mouse-cursor: pointer; }
+    ta := TouchArea { clicked => { root.clicked(); } mouse-cursor: pointer; }
 }
 
 component RowItem inherits Rectangle {
@@ -107,9 +128,7 @@ export component AppWindow inherits Window {
     callback win-minimize();
     callback win-maximize();
     callback win-close();
-    callback win-drag-by(length, length);
-    in-out property <length> win-drag-x;
-    in-out property <length> win-drag-y;
+    callback win-drag-start();
 
     in property <[InstanceRow]> instances;
     in property <[AccountRow]> accounts;
@@ -137,6 +156,11 @@ export component AppWindow inherits Window {
     in property <string> home-account;
     callback save-detail(string, string, string, string);
     callback duplicate-instance();
+    callback backup-instance();
+    callback backup-settings();
+    callback refresh-total();
+    in property <string> total-played: "";
+    changed page => { if (self.page == 7) { self.refresh-total(); } }
     callback lock-pin();
     in-out property <string> d-sync-from: "";
     callback options-sync(string);
@@ -245,7 +269,7 @@ export component AppWindow inherits Window {
     function handle-key(text: string, control: bool) -> bool {
         if (control && text == "k") { root.pal-open = true; root.pal-sel = 0; pal-edit.text = ""; root.palette-query(""); pal-edit.focus(); return true; }
         if (control && text == "n") { root.new-open = true; nm.focus(); return true; }
-        if (text == Key.Escape) { root.new-open = false; root.pal-open = false; keys.focus(); return true; }
+        if (text == Key.Escape) { if (root.new-open) { nm.text = ""; mcv.text = ""; root.new-loader = 0; } root.new-open = false; root.pal-open = false; root.browse-open = false; root.detail-title = ""; keys.focus(); return true; }
         if (control && text >= "1" && text <= "8") {
             // same order as the left rail
             root.page = text == "1" ? 0 : text == "2" ? 1 : text == "3" ? 5 : text == "4" ? 6 : text == "5" ? 7 : text == "6" ? 8 : text == "7" ? 2 : 3;
@@ -259,9 +283,8 @@ export component AppWindow inherits Window {
         key-pressed(e) => { if (root.handle-key(e.text, e.modifiers.control)) { accept } else { reject } }
     }
 
-    // custom top bar: the OS title bar is off (no-frame). Slint 1.19 has no
-    // move_window, so the drag area reports pointer deltas and Rust moves the
-    // window; the last pointer position is tracked while hovering.
+    // custom top bar: the OS title bar is off (no-frame). Dragging hands the move to the
+    // OS (winit drag_window), so snapping and multi-monitor behave like a native title bar.
     Rectangle {
         x: 0; y: 0;
         width: 100%;
@@ -287,19 +310,15 @@ export component AppWindow inherits Window {
             Rectangle {
                 horizontal-stretch: 1;
                 TouchArea {
-                    moved => {
-                        if (self.pressed) {
-                            root.win-drag-by(self.mouse-x - root.win-drag-x, self.mouse-y - root.win-drag-y);
-                        }
-                        root.win-drag-x = self.mouse-x;
-                        root.win-drag-y = self.mouse-y;
+                    pointer-event(e) => {
+                        if (e.button == PointerEventButton.left && e.kind == PointerEventKind.down) { root.win-drag-start(); }
                     }
                     double-clicked => { root.win-maximize(); }
                 }
             }
-            KButton { text: "min"; focusable: false; clicked => { root.win-minimize(); } }
-            KButton { text: "max"; focusable: false; clicked => { root.win-maximize(); } }
-            KButton { text: "close"; focusable: false; clicked => { root.win-close(); } }
+            WinBtn { text: "min"; clicked => { root.win-minimize(); } }
+            WinBtn { text: "max"; clicked => { root.win-maximize(); } }
+            WinBtn { text: "close"; danger: true; clicked => { root.win-close(); } }
         }
         Rectangle { y: parent.height - 1px; height: 1px; width: 100%; background: Tokens.line; }
     }
@@ -396,7 +415,7 @@ export component AppWindow inherits Window {
                         Rectangle { horizontal-stretch: 1; }
                     }
                     Rectangle { height: 1px; background: Tokens.line; }
-                    if root.tab == 0: VerticalLayout { alignment: start; for o in root.d-overview: Rectangle { height: 28px; HorizontalLayout { padding-left: Tokens.s2; spacing: Tokens.s3; Text { text: o.a; color: Tokens.ink3; font-family: Tokens.font; font-size: Tokens.t-sm; vertical-alignment: center; width: 110px; } Text { text: o.b; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-base; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; } } Rectangle { y: parent.height - 1px; height: 1px; background: Tokens.line; } } Rectangle { height: Tokens.s3; } Label { text: "rename and memory"; } HorizontalLayout { spacing: Tokens.s2; ed-name := KInput { text <=> root.d-edit-name; placeholder-text: "name"; accepted => { root.save-detail(root.d-edit-name, root.d-edit-mem, root.d-edit-java, root.d-edit-notes); } } ed-mem := KInput { text <=> root.d-edit-mem; placeholder-text: "max memory MB"; width: 150px; accepted => { root.save-detail(root.d-edit-name, root.d-edit-mem, root.d-edit-java, root.d-edit-notes); } } KButton { text: "save"; enabled: root.d-edit-name != ""; clicked => { root.save-detail(root.d-edit-name, root.d-edit-mem, root.d-edit-java, root.d-edit-notes); } } } HorizontalLayout { spacing: Tokens.s2; KInput { text <=> root.d-edit-java; placeholder-text: "java path (empty = automatic)"; accepted => { root.save-detail(root.d-edit-name, root.d-edit-mem, root.d-edit-java, root.d-edit-notes); } } } HorizontalLayout { spacing: Tokens.s2; KInput { text <=> root.d-edit-notes; placeholder-text: "notes"; accepted => { root.save-detail(root.d-edit-name, root.d-edit-mem, root.d-edit-java, root.d-edit-notes); } } } HorizontalLayout { spacing: Tokens.s2; KButton { text: "duplicate"; clicked => { root.duplicate-instance(); } } KButton { text: "pin mods"; clicked => { root.lock-pin(); } } KButton { text: "check pins"; clicked => { root.lock-check(); } } Rectangle { horizontal-stretch: 1; } } Label { text: "copy options from another instance"; wrap: word-wrap; } HorizontalLayout { spacing: Tokens.s2; KInput { text <=> root.d-sync-from; placeholder-text: "other instance name"; accepted => { root.options-sync(root.d-sync-from); } } KButton { text: "sync options"; enabled: root.d-sync-from != ""; clicked => { root.options-sync(root.d-sync-from); } } } Label { text: "versions and loaders: kokomc instance --help"; } }
+                    if root.tab == 0: VerticalLayout { alignment: start; for o in root.d-overview: Rectangle { height: 28px; HorizontalLayout { padding-left: Tokens.s2; spacing: Tokens.s3; Text { text: o.a; color: Tokens.ink3; font-family: Tokens.font; font-size: Tokens.t-sm; vertical-alignment: center; width: 110px; } Text { text: o.b; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-base; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; } } Rectangle { y: parent.height - 1px; height: 1px; background: Tokens.line; } } Rectangle { height: Tokens.s3; } Label { text: "rename and memory"; } HorizontalLayout { spacing: Tokens.s2; ed-name := KInput { text <=> root.d-edit-name; placeholder-text: "name"; accepted => { root.save-detail(root.d-edit-name, root.d-edit-mem, root.d-edit-java, root.d-edit-notes); } } ed-mem := KInput { text <=> root.d-edit-mem; placeholder-text: "max memory MB"; width: 150px; accepted => { root.save-detail(root.d-edit-name, root.d-edit-mem, root.d-edit-java, root.d-edit-notes); } } KButton { text: "save"; enabled: root.d-edit-name != ""; clicked => { root.save-detail(root.d-edit-name, root.d-edit-mem, root.d-edit-java, root.d-edit-notes); } } } HorizontalLayout { spacing: Tokens.s2; KInput { text <=> root.d-edit-java; placeholder-text: "java path (empty = automatic)"; accepted => { root.save-detail(root.d-edit-name, root.d-edit-mem, root.d-edit-java, root.d-edit-notes); } } } HorizontalLayout { spacing: Tokens.s2; KInput { text <=> root.d-edit-notes; placeholder-text: "notes"; accepted => { root.save-detail(root.d-edit-name, root.d-edit-mem, root.d-edit-java, root.d-edit-notes); } } } HorizontalLayout { spacing: Tokens.s2; KButton { text: "duplicate"; clicked => { root.duplicate-instance(); } } KButton { text: "back up instance"; clicked => { root.backup-instance(); } } KButton { text: "pin mods"; clicked => { root.lock-pin(); } } KButton { text: "check pins"; clicked => { root.lock-check(); } } Rectangle { horizontal-stretch: 1; } } Label { text: "copy options from another instance"; wrap: word-wrap; } HorizontalLayout { spacing: Tokens.s2; KInput { text <=> root.d-sync-from; placeholder-text: "other instance name"; accepted => { root.options-sync(root.d-sync-from); } } KButton { text: "sync options"; enabled: root.d-sync-from != ""; clicked => { root.options-sync(root.d-sync-from); } } } Label { text: "versions and loaders: kokomc instance --help"; } }
                     if root.tab == 1: VerticalLayout {
                         alignment: start;
                         HorizontalLayout {
@@ -414,9 +433,9 @@ export component AppWindow inherits Window {
                             KButton { text: "save loadout"; enabled: root.d-loadout != ""; clicked => { root.loadout-save(root.d-loadout); } }
                             KButton { text: "apply loadout"; enabled: root.d-loadout != ""; clicked => { root.loadout-apply(root.d-loadout); } }
                         }
-                        Flickable { vertical-stretch: 1; VerticalLayout { alignment: start; for m in root.d-mods: Rectangle { height: 40px; border-width: 1px; border-color: Tokens.line; background: Tokens.surface; HorizontalLayout { padding-left: Tokens.s3; padding-right: Tokens.s2; padding-top: 4px; padding-bottom: 4px; spacing: Tokens.s2; Image { source: m.icon.width > 0 ? m.icon : @image-url("icons/mod.svg"); width: 16px; height: 16px; image-fit: contain; } Text { text: m.a + (m.b == "" ? "" : "  " + m.b); horizontal-stretch: 1; overflow: elide; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-base; vertical-alignment: center; } KButton { text: m.c; clicked => { root.mod-toggled(m.file); } } } } if root.d-mods.length == 0: Label { text: "no mods yet. get mods searches Modrinth; import zip adds a .jar or a pack."; wrap: word-wrap; } } }
+                        Flickable { vertical-stretch: 1; VerticalLayout { alignment: start; for m in root.d-mods: Rectangle { height: 40px; border-width: 1px; border-color: Tokens.line; background: Tokens.surface; HorizontalLayout { padding-left: Tokens.s3; padding-right: Tokens.s2; padding-top: 4px; padding-bottom: 4px; spacing: Tokens.s2; Rectangle { width: 16px; Image { source: m.icon.width > 0 ? m.icon : @image-url("icons/mod.svg"); x: 0px; y: (parent.height - 16px) / 2; width: 16px; height: 16px; image-fit: contain; } } Text { text: m.a + (m.b == "" ? "" : "  " + m.b); horizontal-stretch: 1; overflow: elide; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-base; vertical-alignment: center; } KButton { text: m.c; clicked => { root.mod-toggled(m.file); } } } } if root.d-mods.length == 0: Label { text: "no mods yet. get mods searches Modrinth; import zip adds a .jar or a pack."; wrap: word-wrap; } } }
                     }
-                    if root.tab == 2: Flickable { vertical-stretch: 1; VerticalLayout { alignment: start; for m in root.d-worlds: Rectangle { height: 40px; border-width: 1px; border-color: Tokens.line; background: Tokens.surface; HorizontalLayout { padding-left: Tokens.s3; padding-right: Tokens.s2; padding-top: 4px; padding-bottom: 4px; spacing: Tokens.s2; Image { source: m.icon.width > 0 ? m.icon : @image-url("icons/world.svg"); width: 16px; height: 16px; image-fit: contain; } Text { text: m.a + (m.c == "" ? "" : "   " + m.c); color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-base; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; } KButton { text: "play"; clicked => { root.play-world(m.a); } } KButton { text: "backup"; clicked => { root.world-backup(m.a); } } KButton { text: root.world-confirm == m.a ? "sure?" : "delete"; clicked => { if (root.world-confirm == m.a) { root.world-confirm = ""; root.world-delete(m.a); } else { root.world-confirm = m.a; } } } } } if root.d-worlds.length == 0: Label { text: "no worlds yet. A world shows up here after the game saves one."; wrap: word-wrap; } } }
+                    if root.tab == 2: Flickable { vertical-stretch: 1; VerticalLayout { alignment: start; for m in root.d-worlds: Rectangle { height: 40px; border-width: 1px; border-color: Tokens.line; background: Tokens.surface; HorizontalLayout { padding-left: Tokens.s3; padding-right: Tokens.s2; padding-top: 4px; padding-bottom: 4px; spacing: Tokens.s2; Rectangle { width: 16px; Image { source: m.icon.width > 0 ? m.icon : @image-url("icons/world.svg"); x: 0px; y: (parent.height - 16px) / 2; width: 16px; height: 16px; image-fit: contain; } } Text { text: m.a + (m.c == "" ? "" : "   " + m.c); color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-base; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; } KButton { text: "play"; clicked => { root.play-world(m.a); } } KButton { text: "backup"; clicked => { root.world-backup(m.a); } } KButton { text: root.world-confirm == m.a ? "sure?" : "delete"; clicked => { if (root.world-confirm == m.a) { root.world-confirm = ""; root.world-delete(m.a); } else { root.world-confirm = m.a; } } } } } if root.d-worlds.length == 0: Label { text: "no worlds yet. A world shows up here after the game saves one."; wrap: word-wrap; } } }
                     if root.tab == 3: VerticalLayout {
                         vertical-stretch: 1;
                         spacing: Tokens.s2;
@@ -501,6 +520,7 @@ export component AppWindow inherits Window {
                     spacing: Tokens.s3;
                     alignment: start;
                     Heading { text: "activity"; }
+                    if root.total-played != "": Label { text: root.total-played; }
                     HorizontalLayout {
                         spacing: Tokens.s2;
                         alignment: start;
@@ -572,6 +592,7 @@ export component AppWindow inherits Window {
                 visible: self.opacity > 0.01;
                 animate x { duration: Tokens.d-ui; easing: Tokens.e-out; }
                 animate opacity { duration: Tokens.d-ui; easing: Tokens.e-out; }
+                Flickable {
                 VerticalLayout {
                     padding: Tokens.s5;
                     spacing: Tokens.s2;
@@ -627,6 +648,15 @@ export component AppWindow inherits Window {
                         Label { text: root.update-text; vertical-alignment: center; }
                         Rectangle { horizontal-stretch: 1; }
                     }
+                    Rectangle { height: Tokens.s2; } Label { text: "backups"; }
+                    HorizontalLayout {
+                        spacing: Tokens.s2;
+                        alignment: start;
+                        KButton { text: "back up settings"; clicked => { root.backup-settings(); } }
+                    }
+                    Rectangle { height: Tokens.s4; }
+                    Text { text: "Koko Launcher by 7amdi (https://7amdi.is-a.dev), inspired by Prism Launcher."; color: Tokens.ink3; font-family: Tokens.font; font-size: Tokens.t-xs; wrap: word-wrap; }
+                }
                 }
             }
             // about
@@ -647,7 +677,7 @@ export component AppWindow inherits Window {
                             spacing: Tokens.s2;
                             alignment: center;
                             Heading { text: "kokomc " + root.version; }
-                            Body { text: "Koko Launcher by 7amdi (https://7amdi.is-a.dev), inspired by Prism Launcher."; }
+                            Body { text: "Inspired by Prism Launcher."; }
                             Label { text: "kokomc is the small rewrite of Koko Launcher. MIT licensed."; wrap: word-wrap; }
                         }
                     }

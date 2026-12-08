@@ -203,6 +203,35 @@ fn log_share(w: &AppWindow, root: std::path::PathBuf, id: String, upload: bool) 
     });
 }
 
+/// "812 KB" under a megabyte, "12 MB" above, so small items never read "0 MB".
+fn size_text(bytes: u64) -> String {
+    if bytes >= 1_000_000 {
+        format!("{} MB", bytes / 1_000_000)
+    } else {
+        format!("{} KB", bytes / 1_000)
+    }
+}
+
+/// "45 s", "3 min 12 s", "2 h 05 min" for the activity history.
+fn fmt_duration(secs: u64) -> String {
+    if secs < 60 {
+        format!("{secs} s")
+    } else if secs < 3600 {
+        format!("{} min {:02} s", secs / 60, secs % 60)
+    } else {
+        format!("{} h {:02} min", secs / 3600, (secs % 3600) / 60)
+    }
+}
+
+/// "total played 3 h 20 min across 2 instances"; empty when there are no instances.
+fn total_played_text(secs: u64, n: usize) -> String {
+    match n {
+        0 => String::new(),
+        1 => format!("total played {} in 1 instance", fmt_duration(secs)),
+        _ => format!("total played {} across {n} instances", fmt_duration(secs)),
+    }
+}
+
 fn toast(w: &AppWindow, text: &str) {
     w.set_toast_text(text.into());
     w.set_toast_shown(true);
@@ -403,7 +432,7 @@ fn detail(w: &AppWindow, layout: &Layout, id: &str) {
         .map(|x| Row {
             a: x.folder.into(),
             b: SharedString::new(),
-            c: format!("{} MB", x.size_bytes / 1_000_000).into(),
+            c: size_text(x.size_bytes).into(),
             icon: {
                 let p = x.path.join("icon.png");
                 if p.is_file() {
@@ -519,7 +548,7 @@ fn java_rows(layout: &Layout) -> Vec<Row> {
                 m.used_by.join(", ")
             }
             .into(),
-            c: format!("{} MB", m.size_bytes / 1_000_000).into(),
+            c: size_text(m.size_bytes).into(),
             icon: slint::Image::default(),
         })
         .collect()
@@ -552,6 +581,9 @@ fn palette_entries(layout: &Layout, q: &str) -> Vec<String> {
 
 pub fn run(layout: Layout) -> Result<(), String> {
     let t0 = std::time::Instant::now();
+    // Linux: the app id (Wayland app_id / X11 class) must match kokomc.desktop so the
+    // taskbar and dock show the K icon. Flatpak runs under its own id.
+    let _ = slint::set_xdg_app_id(std::env::var("FLATPAK_ID").unwrap_or_else(|_| "kokomc".into()));
     let w = build(layout)?;
     if std::env::var_os("KOKOMC_TIMING").is_some() {
         eprintln!("timing: build {} ms", t0.elapsed().as_millis());
@@ -744,6 +776,16 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             if !mem.is_empty() && mem.parse::<u32>().map(|m| m < 512).unwrap_or(true) {
                 return toast(&w, "memory must be a number of MB, 512 or more");
             }
+            if name.trim().is_empty() {
+                return toast(&w, "an instance needs a name");
+            }
+            let java_path = java.trim();
+            if !java_path.is_empty() && !std::path::Path::new(java_path).is_file() {
+                return toast(
+                    &w,
+                    "java path is not a file; leave it empty to use the default",
+                );
+            }
             i.config.name = name.trim().to_string();
             i.config.max_mem_mb = if mem.is_empty() {
                 None
@@ -761,6 +803,46 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                 Err(e) => toast(&w, &format!("could not save: {e}")),
             }
         });
+    }
+    {
+        let weak = w.as_weak();
+        let layout = layout.clone();
+        let cur = cur_for_save.clone();
+        w.on_backup_instance(move || {
+            let Some(w) = weak.upgrade() else { return };
+            let id = cur.borrow().clone();
+            let Ok(i) = Instance::load(&layout.instances().join(&id)) else {
+                return;
+            };
+            match kokomc_core::backup::backup_instance(&layout, &i) {
+                Ok(p) => toast(&w, &format!("backed up to {}", p.display())),
+                Err(e) => toast(&w, &format!("could not back up the instance: {e}")),
+            }
+        });
+    }
+    {
+        let weak = w.as_weak();
+        let layout = layout.clone();
+        w.on_backup_settings(move || {
+            let Some(w) = weak.upgrade() else { return };
+            match kokomc_core::backup::backup_settings(&layout) {
+                Ok(p) => toast(&w, &format!("backed up to {}", p.display())),
+                Err(e) => toast(&w, &format!("could not back up settings: {e}")),
+            }
+        });
+    }
+    {
+        let weak = w.as_weak();
+        let layout = layout.clone();
+        let set = move || {
+            if let Some(w) = weak.upgrade() {
+                let (secs, n) = kokomc_core::backup::total_play_time(&layout.instances());
+                w.set_total_played(total_played_text(secs, n).into());
+            }
+        };
+        set();
+        let again = set.clone();
+        w.on_refresh_total(again);
     }
     {
         let weak = w.as_weak();
@@ -1101,20 +1183,16 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                 }
             }
         });
-        w.on_win_drag_by({
+        w.on_win_drag_start({
             let weak = w.as_weak();
-            move |dx, dy| {
+            move || {
                 if let Some(w) = weak.upgrade() {
-                    let win = w.window();
-                    if win.is_maximized() {
+                    if w.window().is_maximized() {
                         return;
                     }
-                    let sf = win.scale_factor();
-                    let p = win.position();
-                    win.set_position(slint::PhysicalPosition::new(
-                        p.x + (dx * sf) as i32,
-                        p.y + (dy * sf) as i32,
-                    ));
+                    // the OS runs the move, so it is smooth and snaps like a native title bar
+                    use slint::winit_030::WinitWindowAccessor;
+                    let _ = w.window().with_winit_window(|ww| ww.drag_window());
                 }
             }
         });
@@ -1438,7 +1516,14 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                                     .unwrap_or_default(),
                             })
                             .collect();
-                        w.set_browse_status(format!("{} results", rows.len()).into());
+                        w.set_browse_status(
+                            format!(
+                                "{} result{}",
+                                rows.len(),
+                                if rows.len() == 1 { "" } else { "s" }
+                            )
+                            .into(),
+                        );
                         w.set_browse_results(ModelRc::from(Rc::new(VecModel::from(rows))));
                     }
                     Err(e) => w.set_browse_status(e.into()),
@@ -1910,6 +1995,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                     let id2 = id.clone();
                     let launch_pid2 = launch_pid.clone();
                     let stopped2 = user_stopped.clone();
+                    let started_at = std::time::Instant::now();
                     timer.start(
                         slint::TimerMode::Repeated,
                         std::time::Duration::from_millis(500),
@@ -1970,10 +2056,11 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                                             } else {
                                                 "crashed".into()
                                             };
+                                            let took = fmt_duration(started_at.elapsed().as_secs());
                                             r.c = if ok {
-                                                SharedString::new()
+                                                format!("ran {took}").into()
                                             } else {
-                                                "see logs tab".into()
+                                                format!("after {took}, see logs tab").into()
                                             };
                                             m.set_row_data(0, r);
                                         }
@@ -2171,6 +2258,32 @@ fn files_fraction(line: &str) -> Option<f32> {
 #[cfg(test)]
 mod files_fraction_tests {
     use super::files_fraction;
+
+    #[test]
+    fn duration_text() {
+        assert_eq!(super::fmt_duration(45), "45 s");
+        assert_eq!(super::fmt_duration(192), "3 min 12 s");
+        assert_eq!(super::fmt_duration(7500), "2 h 05 min");
+    }
+
+    #[test]
+    fn total_played_wording() {
+        assert_eq!(super::total_played_text(5, 0), "");
+        assert_eq!(
+            super::total_played_text(7500, 1),
+            "total played 2 h 05 min in 1 instance"
+        );
+        assert_eq!(
+            super::total_played_text(60, 3),
+            "total played 1 min 00 s across 3 instances"
+        );
+    }
+
+    #[test]
+    fn size_text_units() {
+        assert_eq!(super::size_text(40_000), "40 KB");
+        assert_eq!(super::size_text(12_500_000), "12 MB");
+    }
 
     #[test]
     fn parses_progress_lines() {
