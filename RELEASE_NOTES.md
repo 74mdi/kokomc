@@ -1,3 +1,18 @@
+## 0.0.24
+
+Keyboard pass over the window chrome.
+
+### Keyboard
+
+- The nav rail on the left now takes focus: Tab reaches it, the focused item gets an accent border, and Space or Enter switches to it.
+- Detail tabs forward keys they don't use, so Ctrl+1..9 and the other window shortcuts keep working after you click into a tab. Before this they went dead once a tab had focus.
+
+### Honest notes
+
+- Focus border after two Tabs and Ctrl+1 switching back to the instances page from a focused worlds tab were both verified in the window.
+- Every other shortcut rides the same key-forwarding path; not each one was re-pressed by hand.
+- The Bedrock game runtime is still untested on a real machine.
+
 ## 0.0.23
 
 Bedrock options move into the window.

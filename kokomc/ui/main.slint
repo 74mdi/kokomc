@@ -91,10 +91,11 @@ component Tab inherits Rectangle {
     fs := FocusScope {
         key-pressed(e) => {
             if (e.text == " " || e.text == "\n") { root.clicked(); return accept; }
+            Keys.text = e.text; Keys.control = e.modifiers.control; Keys.seq += 1;
             reject
         }
     }
-    ta := TouchArea { clicked => { root.clicked(); } mouse-cursor: pointer; }
+    ta := TouchArea { clicked => { fs.focus(); root.clicked(); } mouse-cursor: pointer; }
 }
 
 component RowItem inherits Rectangle {
