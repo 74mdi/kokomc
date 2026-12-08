@@ -2167,7 +2167,70 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             });
         });
     }
+    w.set_can_self_update(self_update_possible());
+    {
+        let weak = w.as_weak();
+        let layout_u = layout.clone();
+        w.on_apply_update(move || {
+            let weak = weak.clone();
+            let ch = Settings::load(&layout_u.settings_file())
+                .unwrap_or_default()
+                .update_channel;
+            std::thread::spawn(move || {
+                let msg = apply_text(&ch);
+                let _ = weak.upgrade_in_event_loop(move |w| {
+                    w.set_update_busy(false);
+                    w.set_update_open(false);
+                    w.set_update_text(msg.clone().into());
+                    toast(&w, &msg);
+                });
+            });
+        });
+    }
     Ok(w)
+}
+
+/// True when this program can replace itself: Linux, and the folder it lives in is writable
+/// (not a package manager's folder, not an AppImage mount).
+fn self_update_possible() -> bool {
+    #[cfg(target_os = "linux")]
+    {
+        let Ok(exe) = std::env::current_exe() else {
+            return false;
+        };
+        let Some(dir) = exe.parent() else {
+            return false;
+        };
+        let probe = dir.join(".kokomc-write-test");
+        let ok = std::fs::write(&probe, b"").is_ok();
+        let _ = std::fs::remove_file(&probe);
+        ok && kokomc_core::update::binary_name().is_some()
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        false
+    }
+}
+
+fn apply_text(channel: &str) -> String {
+    let Ok(rt) = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+    else {
+        return "could not start the update".into();
+    };
+    let dl = match kokomc_core::download::Downloader::new(1, "kokomc-gui") {
+        Ok(d) => d,
+        Err(e) => return e.to_string(),
+    };
+    match rt.block_on(kokomc_core::update::apply(
+        &dl,
+        env!("CARGO_PKG_VERSION"),
+        channel,
+    )) {
+        Ok(m) => m,
+        Err(e) => e.to_string(),
+    }
 }
 
 /// The game (or its launch) failed: read the newest log, run the crash patterns and show what
