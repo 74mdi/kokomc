@@ -1,3 +1,12 @@
+## 0.0.29
+
+Less dead space in the crash sheet.
+
+### Interface
+
+- The "the game stopped" sheet is sized to its message. It used to be a fixed 230px box with a gap under the title and a bigger gap under the text; a one-line error now gives a compact sheet, and a long message still fits (the sheet caps at 460px).
+- Looked over the new-instance sheet and the mods page in the screenshot tour: no similar gap there.
+
 ## 0.0.28
 
 Launch errors say what went wrong.
