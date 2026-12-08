@@ -306,7 +306,7 @@ export component AppWindow inherits Window {
     function handle-key(text: string, control: bool) -> bool {
         if (control && text == "k") { root.pal-open = true; root.pal-sel = 0; pal-edit.text = ""; root.palette-query(""); pal-edit.focus(); return true; }
         if (control && text == "n") { root.new-open = true; nm.focus(); return true; }
-        if (text == Key.Escape) { if (root.new-open) { nm.text = ""; mcv.text = ""; root.new-loader = 0; } root.new-open = false; root.pal-open = false; root.browse-open = false; root.detail-title = ""; keys.focus(); return true; }
+        if (text == Key.Escape) { if (root.new-open) { nm.text = ""; mcv.text = ""; root.new-loader = 0; } root.new-open = false; root.pal-open = false; root.browse-open = false; if (!root.update-busy) { root.update-open = false; } root.crash-open = false; root.detail-title = ""; keys.focus(); return true; }
         if (control && text >= "1" && text <= "8") {
             // same order as the left rail
             root.page = text == "1" ? 0 : text == "2" ? 1 : text == "3" ? 5 : text == "4" ? 6 : text == "5" ? 7 : text == "6" ? 8 : text == "7" ? 2 : 3;
