@@ -940,6 +940,54 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
         });
     }
     {
+        // Runs the CLI's `java-runtime install` in a child so the window stays responsive.
+        let weak = w.as_weak();
+        let layout = layout.clone();
+        w.on_java_install(move |vendor, major| {
+            let Some(w) = weak.upgrade() else { return };
+            let major = major.trim().to_string();
+            if major.parse::<u32>().is_err() {
+                w.set_java_status("the version is a number, like 21".into());
+                return;
+            }
+            let Ok(exe) = std::env::current_exe() else {
+                return;
+            };
+            let root = layout.root().to_path_buf();
+            let vendor = vendor.to_string();
+            let weak2 = w.as_weak();
+            std::thread::spawn(move || {
+                let mut cmd =
+                    kokomc_core::platform::with_no_window(std::process::Command::new(&exe));
+                cmd.arg("--data-dir")
+                    .arg(&root)
+                    .arg("java-runtime")
+                    .arg("install")
+                    .arg(&vendor)
+                    .arg(&major);
+                let (ok, msg) = match cmd.output() {
+                    Ok(o) if o.status.success() => (true, format!("installed {vendor} {major}")),
+                    Ok(o) => (
+                        false,
+                        String::from_utf8_lossy(&o.stderr)
+                            .lines()
+                            .last()
+                            .unwrap_or("failed")
+                            .to_string(),
+                    ),
+                    Err(e) => (false, e.to_string()),
+                };
+                let _ = weak2.upgrade_in_event_loop(move |w| {
+                    w.set_java_status(msg.into());
+                    if ok {
+                        let layout = Layout::new(root);
+                        w.set_javas(ModelRc::from(Rc::new(VecModel::from(java_rows(&layout)))));
+                    }
+                });
+            });
+        });
+    }
+    {
         // Removing a build deletes its files, so the first press only asks.
         let weak = w.as_weak();
         let layout = layout.clone();
