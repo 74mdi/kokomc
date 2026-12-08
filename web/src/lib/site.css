@@ -1,0 +1,52 @@
+@font-face { font-family: 'Paper Mono'; font-weight: 400; src: url('./PaperMono-Regular.ttf') format('truetype'); font-display: swap; }
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body { margin: 0; background: var(--bg); color: var(--ink); font: var(--t-base)/1.65 var(--font); -webkit-font-smoothing: antialiased; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; text-underline-offset: 3px; }
+header, footer, main { max-width: 880px; margin: 0 auto; padding: var(--s4); }
+header { display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(8px); z-index: 5; border-bottom: 1px solid var(--line); max-width: none; padding-inline: max(var(--s4), calc((100% - 880px) / 2 + var(--s4))); }
+.brand { display: flex; align-items: center; gap: var(--s2); color: var(--ink); font-size: var(--t-lg); }
+.brand:hover { text-decoration: none; }
+nav.top { display: flex; gap: var(--s5); }
+nav.top a { color: var(--ink2); transition: color var(--d-hover) var(--e-out); }
+nav.top a:hover, nav.top a[aria-current='page'] { color: var(--ink); text-decoration: none; }
+h1 { font-size: var(--t-display); letter-spacing: -0.01em; line-height: 1.2; margin: var(--s7) 0 var(--s3); font-weight: 400; }
+h2 { font-size: var(--t-lg); margin: var(--s7) 0 var(--s3); font-weight: 400; color: var(--ink); }
+p, li { color: var(--ink2); }
+p { max-width: 68ch; }
+code { background: var(--surface); padding: 2px 6px; font: inherit; color: var(--ink); }
+.btn { display: inline-block; background: var(--accent); color: var(--on-accent); padding: var(--s2) var(--s5); transition: transform var(--d-hover) var(--e-out), filter var(--d-hover) var(--e-out); }
+.btn:hover { text-decoration: none; filter: brightness(1.08); transform: translateY(-1px); }
+.btn.quiet { background: var(--surface2); color: var(--ink); }
+.dim { color: var(--ink3); font-size: var(--t-sm); }
+.warn { color: var(--warn); }
+footer { color: var(--ink3); font-size: var(--t-sm); border-top: 1px solid var(--line); margin-top: var(--s8); }
+.hero { padding-top: var(--s6); }
+.hero .actions { display: flex; gap: var(--s3); flex-wrap: wrap; margin: var(--s5) 0 var(--s2); }
+.feat { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: var(--s4) var(--s6); }
+.feat b { display: block; color: var(--ink); font-weight: 400; margin-bottom: 2px; }
+.files { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.files li { display: grid; grid-template-columns: 1fr 90px 130px; align-items: center; gap: var(--s3); padding: var(--s3) 0; border-bottom: 1px solid var(--line); transition: background var(--d-hover) var(--e-out); }
+.files li:hover { background: var(--surface); }
+.files .nm { color: var(--ink); }
+.files .nm small { display: block; color: var(--ink3); font-size: var(--t-xs); }
+.files .sz { color: var(--ink2); text-align: right; font-size: var(--t-sm); }
+.files .sum { background: none; border: 0; color: var(--ink3); font: inherit; font-size: var(--t-xs); text-align: right; cursor: pointer; padding: 0; }
+.files .sum:hover { color: var(--accent); }
+.os { color: var(--ink3); font-size: var(--t-sm); margin: var(--s5) 0 var(--s2); }
+.rel { border-top: 1px solid var(--line); padding: var(--s5) 0; }
+.rel header { all: unset; display: flex; align-items: baseline; gap: var(--s3); flex-wrap: wrap; margin-bottom: var(--s2); }
+.rel h2 { margin: 0; }
+.notes { margin: var(--s3) 0; }
+details summary { cursor: pointer; color: var(--ink3); font-size: var(--t-sm); }
+details summary:hover { color: var(--ink); }
+.rv { opacity: 0; transform: translateY(var(--rise, 8px)); transition: opacity var(--d-ui) var(--e-out), transform var(--d-ui) var(--e-out); }
+.rv-in { opacity: 1; transform: none; }
+.state { color: var(--ink3); padding: var(--s5) 0; }
+@media (max-width: 640px) {
+  .feat { grid-template-columns: 1fr; }
+  .files li { grid-template-columns: 1fr auto; }
+  .files .sum { grid-column: 1 / 3; text-align: left; }
+}
