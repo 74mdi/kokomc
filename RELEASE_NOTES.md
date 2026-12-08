@@ -1,3 +1,12 @@
+## 0.0.30
+
+Fewer hollow dialogs.
+
+### Interface
+
+- The get mods / shaders / resource packs / modpacks sheet grows with its results. A search with one hit used to leave a 480px sheet that was mostly empty; now it is about 300px and grows to the old size by 6 results.
+- The update dialog is sized to its text and buttons instead of a fixed 150px box. (Not captured on camera: it only opens when a newer release exists.)
+
 ## 0.0.29
 
 Less dead space in the crash sheet.
