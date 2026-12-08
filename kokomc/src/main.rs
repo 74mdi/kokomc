@@ -1436,6 +1436,10 @@ async fn run(cli: Cli) -> R<()> {
                     &settings.mcpe_pin
                 }
             );
+            if kokomc_core::bedrock::detect(&layout.root).is_none() {
+                println!("mcpelauncher is not set up yet. It is downloaded the first time you launch a Bedrock instance.");
+                return Ok(());
+            }
             let dl = downloader(&settings)?;
             println!(
                 "installed: mcpelauncher v{}",

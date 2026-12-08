@@ -1,13 +1,20 @@
-# kokomc 0.0.19 (pre-release)
+## 0.0.20
 
-Nineteenth public build of kokomc, the Slint rewrite of Koko Launcher.
-The GUI is built with Slint under the Slint Royalty-free License 2.0 (see docs/LICENSING.md; the licence choice is still an open owner decision).
+Bedrock polish, plus a fix for a bug the new-instance sheet has had since 0.0.15.
 
-## Added since 0.0.18
+### Bedrock page
 
-- Settings lists your newest 8 backups (instance and settings zips) with a "restore" button on each. Restoring an instance adds "<name> (restored)" to the instance list and leaves the original alone. Restoring settings keeps the old file and asks you to restart kokomc. The list and the instance restore were seen working in a virtual display. The settings restore button was not clicked. A restored settings file can be overwritten if you change a setting before restarting.
+- Every game build row now has a remove button. The first press only asks ("press remove again to delete"), the second press deletes that build.
+- New "check for update" and "update now" buttons run the mcpelauncher backend update and show the result on the page.
+- When the backend is not set up yet, both the page and `kokomc bedrock-update --check` now say it is downloaded the first time you launch a Bedrock instance. Before, the CLI wrongly claimed "installed, up to date".
 
-## Fixed since 0.0.18
+### New instance
 
-- The instance count read "1 instances". It now reads "1 instance". Unit-tested.
-- The count did not update after an instance was restored. Seen fixed.
+- A new "bedrock" tab in the new-instance sheet creates a Bedrock instance offline. The version field says "not used for Bedrock".
+- Fix: since 0.0.15, the "liteloader" tab silently created a vanilla instance. It now creates a LiteLoader instance, as the tab says.
+- A Bedrock instance row now reads "Bedrock" instead of "Vanilla" on the instances page.
+
+### Honest notes
+
+- Instance row, remove button, update buttons and the bedrock tab were seen working on Linux; screenshots are with the release.
+- The Bedrock runtime itself (launching the game) and the backend update against real mcpelauncher builds are untested on a real machine.
