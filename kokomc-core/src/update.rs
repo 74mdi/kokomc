@@ -19,15 +19,20 @@ fn download_base(tag: &str) -> String {
         .unwrap_or_else(|_| format!("https://github.com/74mdi/kokomc/releases/download/{tag}"))
 }
 
-/// The release tarball name for this CPU.
-pub fn tarball_name(ver: &str) -> Option<String> {
-    let arch = match std::env::consts::ARCH {
-        "x86_64" => "x86_64",
-        "aarch64" => "aarch64",
-        _ => return None,
-    };
-    Some(format!("kokomc-{ver}-linux-{arch}.tar.gz"))
+/// The Linux build's file name in a release. Only x86_64 is built.
+pub fn binary_name() -> Option<&'static str> {
+    match std::env::consts::ARCH {
+        "x86_64" => Some("kokomc-linux-x86_64"),
+        _ => None,
+    }
 }
+
+/// Files that can list the checksum of the Linux build, best first.
+pub const SUMS_FILES: [&str; 3] = [
+    "SHA256SUMS.txt",
+    "SHA256SUMS-linux-x86_64.txt",
+    "SHA256SUMS",
+];
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ReleaseInfo {
@@ -114,72 +119,43 @@ fn staged_replace(new: &std::path::Path, target: &std::path::Path) -> Result<(),
     Ok(())
 }
 
-#[cfg(target_os = "linux")]
-fn find_file(root: &std::path::Path, name: &str, depth: u8) -> Option<std::path::PathBuf> {
-    if depth == 0 {
-        return None;
-    }
-    for e in std::fs::read_dir(root).ok()?.flatten() {
-        let p = e.path();
-        if p.is_dir() {
-            if let Some(f) = find_file(&p, name, depth - 1) {
-                return Some(f);
-            }
-        } else if e.file_name() == name {
-            return Some(p);
-        }
-    }
-    None
-}
-
-/// Download and apply the newest release over the running binaries.
-/// Linux tarball installs only; other platforms get the release page to
-/// download by hand. Verifies the tarball against the release's SHA256SUMS
-/// before touching anything.
+/// Download the newest release and put it in place of the running program.
+/// Linux only; other systems get the release page. The download is checked against the
+/// release's checksums and must report the new version before anything is replaced. The
+/// old program is kept next to it so `rollback` can bring it back.
 #[cfg(target_os = "linux")]
 pub async fn apply(dl: &Downloader, current: &str, channel: &str) -> Result<String, CoreError> {
+    let exe = std::env::current_exe()?;
+    apply_to(dl, current, channel, &exe).await
+}
+
+/// Same as `apply`, for any target file (tests use a temporary one).
+#[cfg(target_os = "linux")]
+pub async fn apply_to(
+    dl: &Downloader,
+    current: &str,
+    channel: &str,
+    target: &std::path::Path,
+) -> Result<String, CoreError> {
     use crate::download::{Hash, Job};
     use std::fs;
 
     let info = check(dl, current, channel).await?;
     if !info.newer {
-        return Ok(format!("koko {current} is already the latest release"));
+        return Ok(format!("kokomc {current} is already the latest release"));
     }
-    let ver = info.tag.trim_start_matches('v');
-    let base = download_base(&info.tag);
-    let sums = dl
-        .get_text(&format!("{base}/SHA256SUMS"))
-        .await
-        .map_err(|e| CoreError::Invalid(format!("could not fetch SHA256SUMS: {e}")))?;
-    let tarname = tarball_name(ver).ok_or_else(|| {
-        CoreError::Invalid("no release build for this CPU, download from the release page".into())
+    let ver = info.tag.trim_start_matches('v').to_string();
+    let name = binary_name().ok_or_else(|| {
+        CoreError::Invalid(format!(
+            "no Linux build for this CPU, download {} from {}",
+            info.tag, info.url
+        ))
     })?;
-    let want = find_sha(&sums, &tarname)
-        .ok_or_else(|| CoreError::Invalid(format!("{tarname} not in SHA256SUMS")))?;
-
-    let tmp = std::env::temp_dir().join(format!("koko-self-update-{ver}"));
-    fs::create_dir_all(&tmp)?;
-    let tarpath = tmp.join(&tarname);
-    let mut job = Job::new(format!("{base}/{tarname}"), &tarpath);
-    job.hash = Some(Hash::Sha256(want));
-    dl.run(vec![job], None)
-        .await
-        .map_err(|e| CoreError::Invalid(format!("download failed: {e}")))?;
-
-    let root = tmp.join("x");
-    let f = fs::File::open(&tarpath)?;
-    tar::Archive::new(flate2::read::GzDecoder::new(f))
-        .unpack(&root)
-        .map_err(CoreError::Io)?;
-
-    let exe = std::env::current_exe()?;
-    let dir = exe
+    let dir = target
         .parent()
-        .ok_or_else(|| CoreError::Invalid("cannot find the install folder".into()))?
-        .to_path_buf();
-    // Packaged installs (deb, rpm) live in folders only root can write; the
-    // package manager owns those, so say so instead of failing halfway.
-    let probe = dir.join(".koko-write-test");
+        .ok_or_else(|| CoreError::Invalid("cannot find the install folder".into()))?;
+    // Packaged installs (deb, rpm, AppImage) are not ours to write to.
+    let probe = dir.join(".kokomc-write-test");
     if fs::write(&probe, b"").is_err() {
         return Err(CoreError::Invalid(format!(
             "{} is not writable, so kokomc cannot replace itself here. Update with your package manager or download {} from {}",
@@ -190,74 +166,90 @@ pub async fn apply(dl: &Downloader, current: &str, channel: &str) -> Result<Stri
     }
     let _ = fs::remove_file(&probe);
 
-    // Every replacement is verified before anything is swapped.
-    let mut plan = Vec::new();
-    for name in ["kokomc"] {
-        let target = dir.join(name);
-        if !target.exists() {
-            continue;
+    let base = download_base(&info.tag);
+    let mut want = None;
+    let mut last = String::from("no checksum file found");
+    for f in SUMS_FILES {
+        match dl.get_text(&format!("{base}/{f}")).await {
+            Ok(text) => {
+                if let Some(h) = find_sha(&text, name) {
+                    want = Some(h);
+                    break;
+                }
+                last = format!("{f} does not list {name}");
+            }
+            Err(e) => last = format!("{f}: {e}"),
         }
-        let new = find_file(&root, name, 4)
-            .ok_or_else(|| CoreError::Invalid(format!("{name} not in the tarball")))?;
-        plan.push((target, new, name));
     }
-    if plan.is_empty() {
-        return Err(CoreError::Invalid(
-            "found no installed binaries to replace".into(),
-        ));
-    }
-    // The CLI can say its own version without a display: it must report the
-    // release we just downloaded, which also catches a wrong-CPU build.
-    if let Some((_, new, _)) = plan.iter().find(|(_, _, n)| *n == "koko") {
+    let want = want.ok_or_else(|| {
+        CoreError::Invalid(format!("no checksum for {name} in {} ({last})", info.tag))
+    })?;
+
+    let tmp = std::env::temp_dir().join(format!("kokomc-update-{ver}"));
+    fs::create_dir_all(&tmp)?;
+    let fresh = tmp.join(name);
+    let mut job = Job::new(format!("{base}/{name}"), &fresh);
+    job.hash = Some(Hash::Sha256(want));
+    dl.run(vec![job], None)
+        .await
+        .map_err(|e| CoreError::Invalid(format!("download failed: {e}")))?;
+
+    // The new program must start and say which version it is. This also catches a build for
+    // the wrong CPU.
+    {
         use std::os::unix::fs::PermissionsExt;
-        fs::set_permissions(new, fs::Permissions::from_mode(0o755))?;
-        let out = std::process::Command::new(new).arg("--version").output()?;
-        let said = String::from_utf8_lossy(&out.stdout);
-        if !out.status.success() || !said.contains(ver) {
-            return Err(CoreError::Invalid(format!(
-                "the downloaded koko does not report {ver} (it said {:?}); nothing was replaced",
-                said.lines().next().unwrap_or("")
-            )));
-        }
+        fs::set_permissions(&fresh, fs::Permissions::from_mode(0o755))?;
+    }
+    let out = std::process::Command::new(&fresh)
+        .arg("--version")
+        .output()?;
+    let said = String::from_utf8_lossy(&out.stdout);
+    if !out.status.success() || !said.contains(&ver) {
+        let _ = fs::remove_dir_all(&tmp);
+        return Err(CoreError::Invalid(format!(
+            "the download does not report {ver} (it said {:?}); nothing was replaced",
+            said.lines().next().unwrap_or("")
+        )));
     }
 
-    // Swap with a backup of each old binary; undo everything if one fails.
-    // Replacing by rename leaves a running process untouched, so a launch in
-    // progress keeps going on the old copy.
-    let mut swapped: Vec<(std::path::PathBuf, std::path::PathBuf)> = Vec::new();
-    let mut done = Vec::new();
-    for (target, new, _) in &plan {
-        let backup = target.with_extension("koko-old");
-        let step = (|| -> Result<(), CoreError> {
-            fs::copy(target, &backup)?;
-            staged_replace(new, target)?;
-            Ok(())
-        })();
-        match step {
-            Ok(()) => {
-                swapped.push((target.clone(), backup));
-                done.push(target.display().to_string());
-            }
-            Err(e) => {
-                for (t, b) in &swapped {
-                    let _ = fs::rename(b, t);
-                }
-                let _ = fs::remove_file(&backup);
-                return Err(CoreError::Invalid(format!(
-                    "update failed on {}, previous version restored: {e}",
-                    target.display()
-                )));
-            }
+    // Replacing by rename leaves a running process alone, so a game in progress is not
+    // disturbed. The old file stays as <name>.koko-old.
+    let backup = target.with_extension("koko-old");
+    let step = (|| -> Result<(), CoreError> {
+        fs::copy(target, &backup)?;
+        staged_replace(&fresh, target)
+    })();
+    let _ = fs::remove_dir_all(&tmp);
+    if let Err(e) = step {
+        if backup.is_file() {
+            let _ = fs::rename(&backup, target);
         }
+        return Err(CoreError::Invalid(format!(
+            "update failed, the previous version is back in place: {e}"
+        )));
     }
-    for (_, b) in &swapped {
-        let _ = fs::remove_file(b);
-    }
-    fs::remove_dir_all(&tmp).ok();
     Ok(format!(
-        "updated to {} ({}); it takes effect the next time you start kokomc",
-        info.tag,
-        done.join(", ")
+        "updated to {}. Restart kokomc to use it. Undo with `kokomc update --rollback`.",
+        info.tag
+    ))
+}
+
+/// Put back the program that the last update replaced.
+#[cfg(target_os = "linux")]
+pub fn rollback(target: &std::path::Path) -> Result<String, CoreError> {
+    let backup = target.with_extension("koko-old");
+    if !backup.is_file() {
+        return Err(CoreError::NotFound("a kept previous version".into()));
+    }
+    staged_replace(&backup, target)?;
+    std::fs::remove_file(&backup)?;
+    Ok("the previous version is back. Restart kokomc to use it.".into())
+}
+
+#[cfg(not(target_os = "linux"))]
+pub fn rollback(_target: &std::path::Path) -> Result<String, CoreError> {
+    Err(CoreError::Invalid(
+        "rollback is only available where self-update is, on Linux".into(),
     ))
 }
 
@@ -270,7 +262,7 @@ pub async fn apply(dl: &Downloader, current: &str, channel: &str) -> Result<Stri
             info.tag, info.url
         )))
     } else {
-        Ok(format!("koko {current} is already the latest release"))
+        Ok(format!("kokomc {current} is already the latest release"))
     }
 }
 
@@ -290,10 +282,14 @@ mod tests {
     }
 
     #[test]
-    fn tarball_name_follows_the_cpu() {
-        let n = tarball_name("0.1.7").unwrap();
-        assert!(n.starts_with("kokomc-0.1.7-linux-"));
-        assert!(n.ends_with(".tar.gz"));
+    fn binary_name_matches_the_release_asset() {
+        // The release workflow uploads `kokomc-linux-x86_64` and lists it in SHA256SUMS.txt.
+        if std::env::consts::ARCH == "x86_64" {
+            assert_eq!(binary_name(), Some("kokomc-linux-x86_64"));
+        } else {
+            assert_eq!(binary_name(), None);
+        }
+        assert_eq!(SUMS_FILES[0], "SHA256SUMS.txt");
     }
 
     #[test]
@@ -317,5 +313,84 @@ mod tests {
         assert_eq!(version_parts("0.1"), Some((0, 1, 0)));
         assert!(version_parts("v0.2.0") > version_parts("0.1.9"));
         assert_eq!(version_parts("nope"), None);
+    }
+
+    /// The whole update path against a local mirror: release list, checksums, download,
+    /// the version check, the swap, and the rollback. Uses a temporary target file, never
+    /// the test program itself.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn update_and_rollback_against_a_local_mirror() {
+        use sha2::{Digest, Sha256};
+        use std::io::{Read, Write};
+        if binary_name().is_none() {
+            return;
+        }
+        let new_bin = b"#!/bin/sh\necho kokomc 9.9.9\n".to_vec();
+        let sum: String = Sha256::digest(&new_bin)
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect();
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let list =
+            r#"[{"tag_name":"9.9.9","html_url":"http://x/r","prerelease":true}]"#.to_string();
+        let sums = format!("{sum}  kokomc-linux-x86_64\n");
+        let served = new_bin.clone();
+        std::thread::spawn(move || {
+            for stream in listener.incoming().flatten().take(8) {
+                let mut stream = stream;
+                let mut buf = [0u8; 2048];
+                let n = stream.read(&mut buf).unwrap_or(0);
+                let head = String::from_utf8_lossy(&buf[..n]).to_string();
+                let path = head.split_whitespace().nth(1).unwrap_or("/").to_string();
+                let (code, body): (&str, Vec<u8>) = if path.starts_with("/api") {
+                    ("200 OK", list.clone().into_bytes())
+                } else if path.ends_with("/SHA256SUMS.txt") {
+                    ("200 OK", sums.clone().into_bytes())
+                } else if path.ends_with("/kokomc-linux-x86_64") {
+                    ("200 OK", served.clone())
+                } else {
+                    ("404 Not Found", Vec::new())
+                };
+                let _ = write!(
+                    stream,
+                    "HTTP/1.1 {code}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                    body.len()
+                );
+                let _ = stream.write_all(&body);
+            }
+        });
+        std::env::set_var("KOKOMC_UPDATE_API", format!("http://127.0.0.1:{port}/api"));
+        std::env::set_var(
+            "KOKOMC_UPDATE_BASE",
+            format!("http://127.0.0.1:{port}/files"),
+        );
+        let dir = tempfile::tempdir().unwrap();
+        let target = dir.path().join("kokomc");
+        std::fs::write(&target, b"old program").unwrap();
+        let dl = Downloader::new(1, "kokomc-test").unwrap();
+        let rt = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .unwrap();
+        let msg = rt
+            .block_on(apply_to(&dl, "0.0.1", "beta", &target))
+            .unwrap();
+        assert!(msg.contains("9.9.9"), "{msg}");
+        assert_eq!(std::fs::read(&target).unwrap(), new_bin);
+        assert_eq!(
+            std::fs::read(dir.path().join("kokomc.koko-old")).unwrap(),
+            b"old program"
+        );
+        rollback(&target).unwrap();
+        assert_eq!(std::fs::read(&target).unwrap(), b"old program");
+        assert!(!dir.path().join("kokomc.koko-old").exists());
+        assert!(rollback(&target).is_err());
+        // Already current: nothing is touched.
+        let again = rt
+            .block_on(apply_to(&dl, "9.9.9", "beta", &target))
+            .unwrap();
+        assert!(again.contains("already"), "{again}");
     }
 }

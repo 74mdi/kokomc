@@ -1,6 +1,6 @@
 # kokomc v0.1.0 QA report
 
-Written by the agent that built kokomc, not by a person. Everything here was run on one Linux x86_64 machine (4 cores, 8 GB, Mesa software GL, Xvfb) unless it says otherwise. A pass is the weakest claim that fits the evidence; the Evidence column says which.
+Written during development, not an outside audit. Everything here was run on one Linux x86_64 machine (4 cores, 8 GB, Mesa software GL, Xvfb) unless it says otherwise. A pass is the weakest claim that fits the evidence; the Evidence column says which.
 
 ## Size, old against new
 
@@ -66,7 +66,7 @@ Windows, macOS, arm64, a real GPU, the GPU renderer (`--features gpu`), Microsof
 
 ## Licence decision
 
-kokomc is MIT. Slint is used under its Royalty-free 2.0 license, with the AboutSlint badge in About. This is the agent's default and the owner's call. See docs/LICENSING.md.
+kokomc is MIT. Slint is used under its Royalty-free 2.0 license, with the AboutSlint badge in About. This is the default and the owner's call. See docs/LICENSING.md.
 
 ## iced features not reproduced
 
