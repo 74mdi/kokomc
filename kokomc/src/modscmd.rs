@@ -318,9 +318,20 @@ pub(crate) async fn mods(layout: &Layout, settings: &Settings, cmd: ModsCmd) -> 
             std::fs::create_dir_all(&tmp)?;
             eprintln!("downloading {}", p.filename);
             dl.run(vec![p.job(&tmp)], None).await?;
-            let inst =
-                kokomc_core::mrpack::import(&tmp.join(&p.filename), &layout.instances(), &dl, None)
-                    .await?;
+            // One line per finished file so a window can show progress.
+            let last = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(usize::MAX));
+            let on_progress: kokomc_core::download::OnProgress = std::sync::Arc::new(move |pr| {
+                if last.swap(pr.files_done, std::sync::atomic::Ordering::Relaxed) != pr.files_done {
+                    println!("files {}/{}", pr.files_done, pr.files_total);
+                }
+            });
+            let inst = kokomc_core::mrpack::import(
+                &tmp.join(&p.filename),
+                &layout.instances(),
+                &dl,
+                Some(on_progress),
+            )
+            .await?;
             println!(
                 "imported as {} ({} {})",
                 inst.id,
