@@ -43,6 +43,18 @@ fn instance_rows(layout: &Layout) -> Vec<InstanceRow> {
         .collect()
 }
 
+/// Bedrock world rows: folder in `a` (the actions key), display name in `b`.
+fn b_world_rows(ws: &[kokomc_core::bedrock_worlds::BWorld]) -> Vec<Row> {
+    ws.iter()
+        .map(|x| Row {
+            a: x.folder.clone().into(),
+            b: x.name.clone().into(),
+            c: size_text(x.size_bytes).into(),
+            icon: slint::Image::default(),
+        })
+        .collect()
+}
+
 /// Refresh the instance list and its "n total, account: x" subtitle together;
 /// setting one without the other leaves the home page lying.
 fn set_instance_list(w: &AppWindow, layout: &Layout) {
@@ -393,17 +405,36 @@ fn detail(w: &AppWindow, layout: &Layout, id: &str) {
             .unwrap_or_default()
             .into(),
     );
+    let bedrock = i.is_bedrock();
+    w.set_d_bedrock(bedrock);
     w.set_d_info(
-        format!(
-            "{}  {}  {}",
-            i.config.mc_version,
-            i.config.loader.kind.label(),
-            played(i.config.play_time_secs)
-        )
+        if bedrock {
+            format!("Bedrock Edition  {}", played(i.config.play_time_secs))
+        } else {
+            format!(
+                "{}  {}  {}",
+                i.config.mc_version,
+                i.config.loader.kind.label(),
+                played(i.config.play_time_secs)
+            )
+        }
         .into(),
     );
-    let mod_list = kokomc_core::mods::list(&i.mods_dir());
-    let n_worlds = kokomc_core::worlds::list_worlds(&i).len();
+    let mod_list = if bedrock {
+        Vec::new()
+    } else {
+        kokomc_core::mods::list(&i.mods_dir())
+    };
+    let b_worlds = if bedrock {
+        kokomc_core::bedrock_worlds::list(&i)
+    } else {
+        Vec::new()
+    };
+    let n_worlds = if bedrock {
+        b_worlds.len()
+    } else {
+        kokomc_core::worlds::list_worlds(&i).len()
+    };
     let kv = |k: &str, v: String| Row {
         a: k.into(),
         b: v.into(),
@@ -415,38 +446,53 @@ fn detail(w: &AppWindow, layout: &Layout, id: &str) {
         (None, Some(b)) => format!("up to {b} MB"),
         _ => "automatic".to_string(),
     };
-    let overview = vec![
-        kv("minecraft", i.config.mc_version.clone()),
-        kv(
-            "loader",
-            if i.config.loader.version.is_empty() {
-                i.config.loader.kind.label().to_string()
-            } else {
-                format!(
-                    "{} {}",
-                    i.config.loader.kind.label(),
-                    i.config.loader.version
-                )
-            },
-        ),
-        kv("memory", mem),
-        kv(
-            "java",
-            if i.config.java_path.is_empty() {
-                "automatic".to_string()
-            } else {
-                i.config.java_path.clone()
-            },
-        ),
-        kv("mods", mod_list.len().to_string()),
-        kv("worlds", n_worlds.to_string()),
-        kv(
-            "played",
-            played(i.config.play_time_secs)
-                .trim_start_matches("played ")
-                .to_string(),
-        ),
-    ];
+    let overview = if bedrock {
+        let packs = kokomc_core::bedrock_packs::scan(&i).len();
+        vec![
+            kv("edition", "Bedrock".to_string()),
+            kv("packs", packs.to_string()),
+            kv("worlds", n_worlds.to_string()),
+            kv(
+                "played",
+                played(i.config.play_time_secs)
+                    .trim_start_matches("played ")
+                    .to_string(),
+            ),
+        ]
+    } else {
+        vec![
+            kv("minecraft", i.config.mc_version.clone()),
+            kv(
+                "loader",
+                if i.config.loader.version.is_empty() {
+                    i.config.loader.kind.label().to_string()
+                } else {
+                    format!(
+                        "{} {}",
+                        i.config.loader.kind.label(),
+                        i.config.loader.version
+                    )
+                },
+            ),
+            kv("memory", mem),
+            kv(
+                "java",
+                if i.config.java_path.is_empty() {
+                    "automatic".to_string()
+                } else {
+                    i.config.java_path.clone()
+                },
+            ),
+            kv("mods", mod_list.len().to_string()),
+            kv("worlds", n_worlds.to_string()),
+            kv(
+                "played",
+                played(i.config.play_time_secs)
+                    .trim_start_matches("played ")
+                    .to_string(),
+            ),
+        ]
+    };
     w.set_d_overview(ModelRc::from(Rc::new(VecModel::from(overview))));
     let mods: Vec<ModRow> = mod_list
         .into_iter()
@@ -466,29 +512,69 @@ fn detail(w: &AppWindow, layout: &Layout, id: &str) {
         })
         .collect();
     w.set_d_mods(ModelRc::from(Rc::new(VecModel::from(mods))));
-    let worlds: Vec<Row> = kokomc_core::worlds::list_worlds(&i)
-        .into_iter()
-        .map(|x| Row {
-            a: x.folder.into(),
-            b: SharedString::new(),
-            c: size_text(x.size_bytes).into(),
-            icon: {
-                let p = x.path.join("icon.png");
-                if p.is_file() {
-                    cached_image(&p)
-                } else {
-                    slint::Image::default()
-                }
-            },
-        })
-        .collect();
+    let worlds: Vec<Row> = if bedrock {
+        b_world_rows(&b_worlds)
+    } else {
+        kokomc_core::worlds::list_worlds(&i)
+            .into_iter()
+            .map(|x| Row {
+                a: x.folder.into(),
+                b: SharedString::new(),
+                c: size_text(x.size_bytes).into(),
+                icon: {
+                    let p = x.path.join("icon.png");
+                    if p.is_file() {
+                        cached_image(&p)
+                    } else {
+                        slint::Image::default()
+                    }
+                },
+            })
+            .collect()
+    };
     w.set_d_worlds(ModelRc::from(Rc::new(VecModel::from(worlds))));
     // Screenshot gallery: the newest 12, loaded on open. Images stay out of RAM until then.
-    let shots: Vec<slint::Image> = kokomc_core::worlds::list_screenshots(&i)
-        .into_iter()
-        .take(12)
-        .filter_map(|s| slint::Image::load_from_path(&s.path).ok())
-        .collect();
+    let packs: Vec<Row> = if bedrock {
+        kokomc_core::bedrock_packs::scan(&i)
+            .into_iter()
+            .map(|p| Row {
+                a: p.name.into(),
+                b: p.version
+                    .iter()
+                    .map(u64::to_string)
+                    .collect::<Vec<_>>()
+                    .join(".")
+                    .into(),
+                c: p.kind.into(),
+                icon: slint::Image::default(),
+            })
+            .collect()
+    } else {
+        Vec::new()
+    };
+    w.set_d_packs(ModelRc::from(Rc::new(VecModel::from(packs))));
+    if bedrock {
+        w.set_d_bd_build(i.config.bedrock_game.clone().into());
+        let builds: Vec<Row> = kokomc_core::bedrock::list_games(layout.root())
+            .into_iter()
+            .map(|g| Row {
+                a: g.id.clone().into(),
+                b: g.label.clone().into(),
+                c: SharedString::new(),
+                icon: slint::Image::default(),
+            })
+            .collect();
+        w.set_d_bd_builds(ModelRc::from(Rc::new(VecModel::from(builds))));
+    }
+    let shots: Vec<slint::Image> = if bedrock {
+        Vec::new()
+    } else {
+        kokomc_core::worlds::list_screenshots(&i)
+            .into_iter()
+            .take(12)
+            .filter_map(|s| slint::Image::load_from_path(&s.path).ok())
+            .collect()
+    };
     w.set_d_shots(ModelRc::from(Rc::new(VecModel::from(shots))));
     let log = kokomc_core::logs::list_logs(&i)
         .first()
@@ -1459,10 +1545,98 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             let Ok(i) = Instance::load(&layout.instances().join(&id)) else {
                 return;
             };
-            match kokomc_core::worlds::backup_world(&i, folder.as_str()) {
-                Ok(p) => toast(&w, &format!("backed up to {}", p.display())),
-                Err(e) => toast(&w, &format!("could not back up the world: {e}")),
+            if i.is_bedrock() {
+                match kokomc_core::bedrock_worlds::backup(&i, folder.as_str()) {
+                    Ok(p) => toast(&w, &format!("backed up to {}", p.display())),
+                    Err(e) => toast(&w, &format!("could not back up the world: {e}")),
+                }
+            } else {
+                match kokomc_core::worlds::backup_world(&i, folder.as_str()) {
+                    Ok(p) => toast(&w, &format!("backed up to {}", p.display())),
+                    Err(e) => toast(&w, &format!("could not back up the world: {e}")),
+                }
             }
+        });
+    }
+    {
+        let weak = w.as_weak();
+        let layout = layout.clone();
+        let cur = cur_for_save.clone();
+        w.on_world_duplicate(move |folder| {
+            let Some(w) = weak.upgrade() else { return };
+            let id = cur.borrow().clone();
+            let Ok(i) = Instance::load(&layout.instances().join(&id)) else {
+                return;
+            };
+            match kokomc_core::bedrock_worlds::duplicate(&i, folder.as_str()) {
+                Ok(n) => {
+                    toast(&w, &format!("copied as {n}"));
+                    detail(&w, &layout, &id);
+                }
+                Err(e) => toast(&w, &format!("could not copy the world: {e}")),
+            }
+        });
+    }
+    {
+        let weak = w.as_weak();
+        let layout = layout.clone();
+        let cur = cur_for_save.clone();
+        w.on_bedrock_use(move |game| {
+            let Some(w) = weak.upgrade() else { return };
+            let id = cur.borrow().clone();
+            let Ok(mut i) = Instance::load(&layout.instances().join(&id)) else {
+                return;
+            };
+            i.config.bedrock_game = game.to_string();
+            match i.save() {
+                Ok(()) => {
+                    toast(&w, "game build saved");
+                    detail(&w, &layout, &id);
+                }
+                Err(e) => toast(&w, &format!("could not save: {e}")),
+            }
+        });
+    }
+    {
+        let weak = w.as_weak();
+        let layout = layout.clone();
+        let cur = cur_for_save.clone();
+        w.on_pack_install(move |path| {
+            let Some(w) = weak.upgrade() else { return };
+            let id = cur.borrow().clone();
+            let Ok(i) = Instance::load(&layout.instances().join(&id)) else {
+                return;
+            };
+            match kokomc_core::bedrock_packs::install(&i, std::path::Path::new(path.as_str())) {
+                Ok(ps) => {
+                    let names: Vec<&str> = ps.iter().map(|p| p.name.as_str()).collect();
+                    toast(&w, &format!("installed {}", names.join(", ")));
+                    w.set_d_pack_path("".into());
+                    detail(&w, &layout, &id);
+                }
+                Err(e) => toast(&w, &format!("could not install the pack: {e}")),
+            }
+        });
+    }
+    {
+        let weak = w.as_weak();
+        let layout = layout.clone();
+        let cur = cur_for_save.clone();
+        w.on_pack_check(move || {
+            let Some(w) = weak.upgrade() else { return };
+            let id = cur.borrow().clone();
+            let Ok(i) = Instance::load(&layout.instances().join(&id)) else {
+                return;
+            };
+            let problems = kokomc_core::bedrock_packs::check(&i);
+            w.set_d_pack_msg(
+                if problems.is_empty() {
+                    "packs look fine".to_string()
+                } else {
+                    problems.join("; ")
+                }
+                .into(),
+            );
         });
     }
     {
@@ -1475,7 +1649,12 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             let Ok(i) = Instance::load(&layout.instances().join(&id)) else {
                 return;
             };
-            match kokomc_core::worlds::delete_world(&i, folder.as_str()) {
+            let gone = if i.is_bedrock() {
+                kokomc_core::bedrock_worlds::delete(&i, folder.as_str())
+            } else {
+                kokomc_core::worlds::delete_world(&i, folder.as_str())
+            };
+            match gone {
                 Ok(()) => {
                     toast(&w, "world deleted");
                     detail(&w, &layout, &id);
@@ -2519,6 +2698,20 @@ mod files_fraction_tests {
         let rows = super::instance_rows(&layout);
         assert_eq!(rows.len(), 1);
         assert_eq!(rows[0].loader.as_str(), "Bedrock");
+    }
+
+    #[test]
+    fn bedrock_world_rows_keep_the_folder_as_key() {
+        let ws = vec![kokomc_core::bedrock_worlds::BWorld {
+            folder: "aXf9=".into(),
+            name: "My World".into(),
+            size_bytes: 2048,
+            last_played: 0,
+        }];
+        let rows = super::b_world_rows(&ws);
+        assert_eq!(rows[0].a.as_str(), "aXf9=");
+        assert_eq!(rows[0].b.as_str(), "My World");
+        assert_eq!(rows[0].c.as_str(), "2 KB");
     }
 
     #[test]
