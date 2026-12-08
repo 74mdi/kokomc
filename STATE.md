@@ -169,3 +169,7 @@ NOT TESTED list in qa/REPORT.md draft notes + last parent report. Old repo ~/kl 
 - 0.0.21: bedrock instance page: worlds tab (backup, duplicate seen, delete sure?), packs tab (list, install input, check button), game build picker on overview (seen, config verified), java-only controls hidden for bedrock, d-info reads Bedrock Edition. Pack install button and world backup/delete buttons not clicked in the window.
 - 0.0.22: bedrock worlds tab export (seen, file verified) and import .mcworld (seen, folder verified); packs tab per-world on/off with a world selector (seen, world_resource_packs.json verified); world row size column fix. Backup/delete buttons still not clicked in the window.
 - 0.0.23: bedrock options tab (set/unset/error toast all clicked, config verified on disk).
+
+## 0.0.24 (2026-12-08)
+- Keyboard audit: NavItem gains a FocusScope (Space/Enter activates, accent focus border); Tab component forwards unhandled keys to the Keys global and fs.focus() on click. Window shortcuts were dead inside focused tabs before.
+- Pixel-verified on local build: b24-tab.png (focus border), b24-ctrl1.png (Ctrl+1 from focused worlds tab). Re-shot on the 0.0.24 build before report.
