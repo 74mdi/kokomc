@@ -1,26 +1,38 @@
-# kokomc 0.0.14 (pre-release)
+# kokomc 0.0.15 (pre-release)
 
-Fourteenth public build of kokomc, the Slint rewrite of Koko Launcher.
+Fifteenth public build of kokomc, the Slint rewrite of Koko Launcher.
 Koko Launcher by 7amdi (https://7amdi.is-a.dev), inspired by Prism Launcher.
 The GUI is built with Slint under the Slint Royalty-free License 2.0 (see docs/LICENSING.md; the licence choice is still an open owner decision).
 
-## Added since 0.0.13
+## Fixed since 0.0.14
 
-- Pause and resume for downloads (activity page). Pause is SIGSTOP/SIGCONT on the launch process and is offered only while files download. Checked live on Linux: the counters froze, then resume continued. Stop while paused also works (checked live).
-- The download bar now fills by bytes and shows "downloaded N/M files, X of Y MB". Checked live.
-- Mod details: markdown tables show as rows instead of raw pipes (unit-tested, seen live). Not a column grid.
+- Esc, Ctrl+K and Ctrl+N did nothing while a text field had focus (every release since 0.0.1). Seen in a virtual display.
+- Esc did not close the get mods sheet. Seen in a virtual display.
+- Shortcut focus was lost after closing a sheet. Seen.
+- Ctrl+3 to Ctrl+5 jumped to the wrong pages; bedrock, activity and server now have shortcuts (Ctrl+1 to 8 follow the left rail). Seen.
+- Window drag on Windows was glitchy: the old code moved the window itself from window-relative mouse coordinates. The title bar now hands the move to the OS. Code-reasoned and built by CI; NOT verified on Windows.
+- The Windows exe had no icon, so Explorer and shortcuts showed a blank one. It now embeds the K icon. Built by CI; NOT verified on Windows. Linux windows now set their app id to match the launcher entry (not tested on a real desktop).
+- Instance folder names avoid Windows device names (CON, NUL, COM1 ...) and are capped at 48 characters. Unit-tested.
+- Saving instance details with an empty name or a java path that is not a file now says so up front.
+- Mouse clicks on tabs no longer leave a keyboard focus frame. "1 results" now reads "1 result". Row icons in worlds and mods are centred. Small sizes read "40 KB" instead of "0 MB". Seen.
+- 18 error messages now say what failed instead of showing a bare OS error (compiled only, no failure triggered).
 
-## Fixed since 0.0.13
+## Added since 0.0.14
 
-- Shift+Tab no longer leaves the new-instance sheet (checked in a virtual display) or the get mods sheet (21 presses stayed inside the sheet; exact wrap target not captured on screen).
+- New title bar: flat min, max and close as plain text, close turns red on hover. Seen in a virtual display.
+- LiteLoader tab in the new-instance sheet (it existed only on the CLI).
+- Activity history shows how long each launch ran. Unit-tested; row not seen on screen.
+- Empty states say what to do next. Footer shows the real shortcuts.
+- docs/UI-BATCH.md lists all 57 changes with seen or compiled-only per item. docs/ROADMAP.md lists what comes next.
 
 ## Known issues
 
-- No pause on Windows (no safe equivalent without unsafe code). macOS shares the Linux code but was not run.
-- The download bar is one bar for the whole batch, not one per file.
-- Mod-detail tables are rows, not aligned columns.
-- A very long pause may time out server connections; stop then "retry last launch" resumes from kept files.
+- Windows drag, the Windows icon and the new title bar are unverified on a real Windows machine.
+- No pause on Windows. macOS shares the Linux code but was not run.
+- Window appears in about 46 ms on a virtual display (budget 20 ms) and idles near 27 MB on the CI runner (budget 22 MB). Not fixed yet.
+- The download bar is one bar for the whole batch. Mod-detail tables are rows, not columns.
+- The old commit history shows an extra contributor named 7amdi (commit emails were not linked to the 74mdi account). New commits are authored as 74mdi. History is not rewritten.
 
 ## Not tested
 
-The Windows stop path is compile-only (CI). A real Bedrock APK import has not been run. Windows and macOS builds and the Windows installer are built by CI only; nobody has run them. Microsoft sign-in and CurseForge are untested. `kokomc update --apply` has not been run and there is no rollback. Technic and ATLauncher imports are not built (deferred, open choice). See qa/REPORT.md.
+Windows and macOS GUI runtime and the Windows installer (built by CI only). Microsoft sign-in, CurseForge, `kokomc update --apply` and a real Bedrock APK import. Technic and ATLauncher imports are not built.
