@@ -1,3 +1,17 @@
+## 0.0.25
+
+A pads tab for Bedrock instances.
+
+### Bedrock instance page
+
+- New pads tab lists the controllers plugged in right now and says plainly whether the game can use each one: "works in game", "not readable by you", or "the game cannot see this pad", with the fix on the second line (joydev module, input group, Steam Input, xpadneo, swapped Nintendo buttons).
+- A refresh button re-scans without leaving the page, for when you plug a pad in while the window is open.
+
+### Honest notes
+
+- The tab, the empty state and the refresh button were clicked in the window. This test machine has no controller, so a row with a real pad was not pixel-tested; the detection itself is unit-tested and shared with `kokomc bedrock-controllers`.
+- The Bedrock game runtime is still untested on a real machine.
+
 ## 0.0.24
 
 Keyboard pass over the window chrome.

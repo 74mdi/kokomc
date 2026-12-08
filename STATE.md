@@ -173,3 +173,6 @@ NOT TESTED list in qa/REPORT.md draft notes + last parent report. Old repo ~/kl 
 ## 0.0.24 (2026-12-08)
 - Keyboard audit: NavItem gains a FocusScope (Space/Enter activates, accent focus border); Tab component forwards unhandled keys to the Keys global and fs.focus() on click. Window shortcuts were dead inside focused tabs before.
 - Pixel-verified on local build: b24-tab.png (focus border), b24-ctrl1.png (Ctrl+1 from focused worlds tab). Re-shot on the 0.0.24 build before report.
+
+## 0.0.25 (2026-12-08)
+- Bedrock pads tab in the window: pad_rows() maps bedrock_pads::detect() to rows (name, plain status, device + fix hints), refresh button re-scans. Empty state clicked; no controller on the test machine, so populated rows not pixel-tested.

@@ -599,6 +599,7 @@ fn detail(w: &AppWindow, layout: &Layout, id: &str) {
             })
             .collect();
         w.set_d_bd_options(ModelRc::from(Rc::new(VecModel::from(opts))));
+        w.set_d_bd_pads(ModelRc::from(Rc::new(VecModel::from(pad_rows()))));
         w.set_d_bd_build(i.config.bedrock_game.clone().into());
         let builds: Vec<Row> = kokomc_core::bedrock::list_games(layout.root())
             .into_iter()
@@ -626,6 +627,42 @@ fn detail(w: &AppWindow, layout: &Layout, id: &str) {
         .and_then(|l| kokomc_core::logs::read_log_tail(&l.path, 64_000, 200).ok())
         .unwrap_or_default();
     w.set_d_log(log.into());
+}
+
+/// Controllers as rows for the pads tab: name, a plain status, and device nodes plus
+/// any fix hints on the second line.
+fn pad_rows() -> Vec<Row> {
+    kokomc_core::bedrock_pads::detect()
+        .into_iter()
+        .map(|p| {
+            let dev = match (&p.js, &p.event) {
+                (Some(j), Some(e)) => format!("{j}, {e}"),
+                (Some(j), None) => j.clone(),
+                (None, Some(e)) => e.clone(),
+                (None, None) => String::new(),
+            };
+            let status = if p.js.is_none() {
+                "the game cannot see this pad"
+            } else if p.readable {
+                "works in game"
+            } else {
+                "not readable by you"
+            };
+            let mut c = dev;
+            if !p.notes.is_empty() {
+                if !c.is_empty() {
+                    c.push_str("  ");
+                }
+                c.push_str(&p.notes.join(" "));
+            }
+            Row {
+                a: p.name.into(),
+                b: status.into(),
+                c: c.into(),
+                icon: slint::Image::default(),
+            }
+        })
+        .collect()
 }
 
 /// Make an instance. Empty `mc` means the newest release; a loader other than vanilla gets
@@ -1777,6 +1814,13 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                 }
                 Err(e) => toast(&w, &format!("bad option: {e}")),
             }
+        });
+    }
+    {
+        let weak = w.as_weak();
+        w.on_pads_refresh(move || {
+            let Some(w) = weak.upgrade() else { return };
+            w.set_d_bd_pads(ModelRc::from(Rc::new(VecModel::from(pad_rows()))));
         });
     }
     {
