@@ -587,6 +587,18 @@ fn detail(w: &AppWindow, layout: &Layout, id: &str) {
     };
     w.set_d_packs(ModelRc::from(Rc::new(VecModel::from(packs))));
     if bedrock {
+        let opts: Vec<Row> = i
+            .config
+            .bedrock_game_options
+            .iter()
+            .map(|(k, v)| Row {
+                a: k.clone().into(),
+                b: v.clone().into(),
+                c: SharedString::new(),
+                icon: slint::Image::default(),
+            })
+            .collect();
+        w.set_d_bd_options(ModelRc::from(Rc::new(VecModel::from(opts))));
         w.set_d_bd_build(i.config.bedrock_game.clone().into());
         let builds: Vec<Row> = kokomc_core::bedrock::list_games(layout.root())
             .into_iter()
@@ -1737,6 +1749,53 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             match kokomc_core::bedrock_worlds::export(&i, folder.as_str(), &out) {
                 Ok(()) => toast(&w, &format!("exported to {}", out.display())),
                 Err(e) => toast(&w, &format!("could not export the world: {e}")),
+            }
+        });
+    }
+    {
+        let weak = w.as_weak();
+        let layout = layout.clone();
+        let cur = cur_for_save.clone();
+        w.on_bd_opt_set(move |key, value| {
+            let Some(w) = weak.upgrade() else { return };
+            let id = cur.borrow().clone();
+            let Ok(mut i) = Instance::load(&layout.instances().join(&id)) else {
+                return;
+            };
+            match kokomc_core::bedrock_options::normalise(key.as_str(), value.as_str()) {
+                Ok(v) => {
+                    i.config.bedrock_game_options.insert(key.to_string(), v);
+                    match i.save() {
+                        Ok(()) => {
+                            toast(&w, "option saved");
+                            w.set_d_opt_key("".into());
+                            w.set_d_opt_value("".into());
+                            detail(&w, &layout, &id);
+                        }
+                        Err(e) => toast(&w, &format!("could not save: {e}")),
+                    }
+                }
+                Err(e) => toast(&w, &format!("bad option: {e}")),
+            }
+        });
+    }
+    {
+        let weak = w.as_weak();
+        let layout = layout.clone();
+        let cur = cur_for_save.clone();
+        w.on_bd_opt_unset(move |key| {
+            let Some(w) = weak.upgrade() else { return };
+            let id = cur.borrow().clone();
+            let Ok(mut i) = Instance::load(&layout.instances().join(&id)) else {
+                return;
+            };
+            i.config.bedrock_game_options.remove(key.as_str());
+            match i.save() {
+                Ok(()) => {
+                    toast(&w, "option removed");
+                    detail(&w, &layout, &id);
+                }
+                Err(e) => toast(&w, &format!("could not save: {e}")),
             }
         });
     }
