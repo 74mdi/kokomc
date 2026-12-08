@@ -858,6 +858,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
         Rc::new(std::cell::RefCell::new(None));
     w.set_discord_presence(settings.discord_presence);
     w.set_discord_app_id(settings.discord_app_id.clone().into());
+    w.set_cf_key(settings.curseforge_api_key.clone().into());
     let inst = Rc::new(VecModel::from(instance_rows(&layout)));
     let accts = Rc::new(VecModel::from(account_rows(&layout)));
     w.set_instances(ModelRc::from(inst.clone()));
@@ -2786,6 +2787,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                 "jvm_preset" => s.jvm_preset = value.to_string(),
                 "on_game_launch" => s.on_game_launch = value.to_string(),
                 "discord_app_id" => s.discord_app_id = value.to_string(),
+                "curseforge_api_key" => s.curseforge_api_key = value.trim().to_string(),
                 _ => return,
             }
             let _ = s.save(&path);
