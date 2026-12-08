@@ -199,3 +199,6 @@ NOT TESTED list in qa/REPORT.md draft notes + last parent report. Old repo ~/kl 
 - main.slint: get-content browser height = min(480, max(300, 235 + results*60)); update dialog height follows upd-vl.preferred-height. Browser pixel-verified at 1 result and 10 results on this build (footer v0.0.30). Update dialog not rendered in the tour (needs a newer release feed); change is the same pattern as the crash sheet.
 - Windows: .cargo/config.toml sets +crt-static for windows-msvc; scripts/check-pe-imports.py (byte scan of DLL names) runs in the Windows build job. Reported by the user: VCRUNTIME140.dll not found on real hardware.
 - Icon: K shifted 19px left in assets/icon-256.png so margins are 57/57 (L/R) and 51/51 (T/B); icon.ico rebuilt (256/64/48/32/16); scripts/check-icon.py in the audit job (pip pillow).
+
+## 0.0.32
+- main.slint/gui.rs: java page install row (vendor tabs, major input, install) via a child `java-runtime install` process; java-status label; list refreshes on success. Fixed the wrong CLI hint text.

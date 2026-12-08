@@ -182,6 +182,10 @@ export component AppWindow inherits Window {
     in-out property <string> bd-path: "";
     in-out property <string> bd-label: "";
     in-out property <string> bd-status: "";
+    in-out property <string> java-vendor: "temurin";
+    in-out property <string> java-major: "";
+    in-out property <string> java-status: "";
+    callback java-install(string, string);
     callback bedrock-import(string, string);
     callback bedrock-remove(string);
     callback bedrock-backend(string);
@@ -496,9 +500,19 @@ export component AppWindow inherits Window {
                     spacing: Tokens.s3;
                     alignment: start;
                     Heading { text: "java"; }
-                    Label { text: "Runtimes kokomc installed. More: kokomc java install 21"; }
+                    Label { text: "Runtimes kokomc installed. The right one is fetched on first launch; add another here."; wrap: word-wrap; }
                     for j in root.javas: RowItem { data: j; }
-                    if root.javas.length == 0: Label { text: "none yet, kokomc fetches the right one on first launch"; }
+                    if root.javas.length == 0: Label { text: "none yet"; }
+                    Label { text: "install a runtime"; }
+                    HorizontalLayout {
+                        spacing: Tokens.s2;
+                        Tab { text: "temurin"; active: root.java-vendor == "temurin"; clicked => { root.java-vendor = "temurin"; } }
+                        Tab { text: "zulu"; active: root.java-vendor == "zulu"; clicked => { root.java-vendor = "zulu"; } }
+                        KInput { text <=> root.java-major; placeholder-text: "major version, like 21"; width: 200px; accepted => { root.java-status = "installing..."; root.java-install(root.java-vendor, root.java-major); } }
+                        KButton { text: "install"; primary: true; enabled: root.java-major != ""; clicked => { root.java-status = "installing..."; root.java-install(root.java-vendor, root.java-major); } }
+                        Rectangle { horizontal-stretch: 1; }
+                    }
+                    Label { text: root.java-status; wrap: word-wrap; }
                 }
             }
             // bedrock

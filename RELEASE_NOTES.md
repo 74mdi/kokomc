@@ -1,3 +1,11 @@
+## 0.0.32
+
+The java page has something on it now.
+
+### Java
+
+- The java page used to be a title and one line, then empty space. It now has an install row: pick temurin or zulu, type a major version like 21, press install. It runs the same download as `kokomc java-runtime install` (archive checked against the vendor SHA-256) and the list updates when it finishes. The old hint pointed at a command that does not exist. Not tested against a live download from the GUI by me.
+
 ## 0.0.31
 
 Windows exe starts on a clean machine, and the K is centred.
