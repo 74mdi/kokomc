@@ -1,3 +1,15 @@
+## 0.0.33
+
+Escape closes the update and crash dialogs.
+
+### Keyboard
+
+- Escape already closed the new-instance sheet, the palette, the content browser and instance details. It did nothing on the update dialog and the crash sheet. It now closes both (the update dialog stays open while an install is running). Checked on the update dialog by pressing Escape in the GUI; the crash sheet uses the same flag but I did not press Escape on it.
+
+### Checked, no change
+
+- The update dialog was rendered against a local fake release feed and is sized to its content.
+
 ## 0.0.32
 
 The java page has something on it now.

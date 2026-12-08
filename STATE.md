@@ -202,3 +202,6 @@ NOT TESTED list in qa/REPORT.md draft notes + last parent report. Old repo ~/kl 
 
 ## 0.0.32
 - main.slint/gui.rs: java page install row (vendor tabs, major input, install) via a child `java-runtime install` process; java-status label; list refreshes on success. Fixed the wrong CLI hint text.
+
+## 0.0.33
+- main.slint handle-key: Escape also closes update-open (unless update-busy) and crash-open. Update dialog pixel-checked: Escape closes it; dialog tight (feed trick: KOKOMC_UPDATE_API to a local http.server).
