@@ -1,17 +1,15 @@
-## 0.0.21
+## 0.0.22
 
-Bedrock instances get a real home in the window: worlds, packs and the game build are managed where the instance lives.
+Bedrock worlds and packs finish their GUI pass.
 
 ### Bedrock instance page
 
-- Worlds tab lists the instance's Bedrock worlds with size, and can back up, duplicate or delete each one. Delete asks twice.
-- New packs tab lists installed packs (name, version, kind), installs a .mcpack, .mcaddon or .zip from disk, and a check button reports duplicates, missing dependencies and worlds using packs that are not installed.
-- The overview shows edition, packs, worlds and play time, and a game build row picks which imported build the instance runs ("newest" or a named build). Saved to the instance at once.
-- Java-only controls (memory, java path, mod pins, options sync, mods and screenshots tabs) are hidden for Bedrock instances.
-- The info line under the instance name reads "Bedrock Edition" instead of a Minecraft Java version.
+- Worlds tab: export a world as a .mcworld (saved to the exports folder next to your instances) and import a .mcworld from disk, next to the backup, duplicate and delete buttons from 0.0.21.
+- Packs tab: pick a world at the top and turn a pack on or off for that world. The row shows the state; skin packs stay global, as the game does it.
+- World rows keep the size in its own column so long names no longer swallow it.
 
 ### Honest notes
 
-- World duplicate and the game build pick were clicked and verified in the window (files on disk checked). Backup and delete buttons use the same tested core calls as the CLI; the buttons themselves were not clicked in the window.
-- Pack install from the window was not clicked; the list, and the core install and check calls, are unit-tested.
-- The Bedrock runtime itself (launching the game) is still untested on a real machine.
+- Export, import and pack on/off were clicked in the window and the files on disk checked (world_resource_packs.json, the exported .mcworld, the imported world folder).
+- Backup and delete buttons ride the same tested core calls as the CLI; the buttons themselves were not clicked in the window.
+- The Bedrock game runtime is still untested on a real machine.
