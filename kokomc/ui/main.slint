@@ -186,6 +186,7 @@ export component AppWindow inherits Window {
     in-out property <string> java-major: "";
     in-out property <string> java-status: "";
     callback java-install(string, string);
+    callback open-modpacks();
     callback bedrock-import(string, string);
     callback bedrock-remove(string);
     callback bedrock-backend(string);
@@ -774,7 +775,7 @@ export component AppWindow inherits Window {
         background: Tokens.scrim;
         TouchArea { clicked => { root.new-open = false; } }
         Rectangle {
-            width: 580px;
+            width: 680px;
             height: 258px;
             background: Tokens.surface;
             border-width: 1px;
@@ -797,6 +798,7 @@ export component AppWindow inherits Window {
                     Tab { text: "neoforge"; active: root.new-loader == 4; clicked => { root.new-loader = 4; } }
                     Tab { text: "liteloader"; active: root.new-loader == 5; clicked => { root.new-loader = 5; } }
                     Tab { text: "bedrock"; active: root.new-loader == 6; clicked => { root.new-loader = 6; } }
+                    Tab { text: "modpack"; active: false; clicked => { root.new-open = false; nm.text = ""; mcv.text = ""; root.new-loader = 0; root.open-modpacks(); } }
                     Rectangle { horizontal-stretch: 1; }
                 }
                 HorizontalLayout {

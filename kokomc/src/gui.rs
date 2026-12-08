@@ -2081,6 +2081,19 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
         serde_json::from_slice(&out.stdout).map_err(|e| e.to_string())
     }
     {
+        // "modpack" on the new-instance sheet: open the content browser on its modpacks tab,
+        // with no instance selected so the search is not filtered by an old one.
+        let weak = w.as_weak();
+        let cur = cur_for_save.clone();
+        w.on_open_modpacks(move || {
+            let Some(w) = weak.upgrade() else { return };
+            cur.borrow_mut().clear();
+            w.set_browse_kind(3);
+            w.set_browse_open(true);
+            w.invoke_browse_search("".into());
+        });
+    }
+    {
         let weak = w.as_weak();
         let layout = layout.clone();
         let cur = cur_for_save.clone();
@@ -2252,31 +2265,63 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                 w.set_browse_status(format!("installing {} pack(s)...", slugs.len()).into());
                 let root2 = root.clone();
                 std::thread::spawn(move || {
-                    for slug in &slugs {
-                        let out =
+                    use std::io::BufRead;
+                    let total = slugs.len();
+                    for (n, slug) in slugs.iter().enumerate() {
+                        let head = if total > 1 {
+                            format!("pack {}/{}", n + 1, total)
+                        } else {
+                            slug.clone()
+                        };
+                        let child =
                             kokomc_core::platform::with_no_window(std::process::Command::new(&exe))
                                 .arg("--data-dir")
                                 .arg(&root)
                                 .arg("mods")
                                 .arg("pack-install")
                                 .arg(slug)
-                                .output();
-                        let msg = match out {
-                            Ok(o) if o.status.success() => String::from_utf8_lossy(&o.stdout)
-                                .lines()
-                                .next()
-                                .unwrap_or("imported")
-                                .to_string(),
-                            Ok(o) => String::from_utf8_lossy(&o.stderr)
-                                .lines()
-                                .last()
-                                .unwrap_or("failed")
-                                .to_string(),
-                            Err(e) => e.to_string(),
-                        };
+                                .stdout(std::process::Stdio::piped())
+                                .stderr(std::process::Stdio::piped())
+                                .spawn();
+                        let mut msg = String::from("failed");
+                        match child {
+                            Err(e) => msg = e.to_string(),
+                            Ok(mut c) => {
+                                let err = c.stderr.take();
+                                let err_t = std::thread::spawn(move || {
+                                    let mut last = String::new();
+                                    if let Some(e) = err {
+                                        for l in
+                                            std::io::BufReader::new(e).lines().map_while(Result::ok)
+                                        {
+                                            last = l;
+                                        }
+                                    }
+                                    last
+                                });
+                                if let Some(out) = c.stdout.take() {
+                                    for line in
+                                        std::io::BufReader::new(out).lines().map_while(Result::ok)
+                                    {
+                                        msg = line.clone();
+                                        let shown = format!("{head}: {line}");
+                                        let _ = weak2.upgrade_in_event_loop(move |w| {
+                                            w.set_browse_status(shown.into())
+                                        });
+                                    }
+                                }
+                                let ok = c.wait().map(|s| s.success()).unwrap_or(false);
+                                let e = err_t.join().unwrap_or_default();
+                                if !ok {
+                                    msg = if e.is_empty() { msg } else { e };
+                                    msg = format!("failed: {msg}");
+                                }
+                            }
+                        }
                         let root3 = root2.clone();
+                        let shown = format!("{head}: {msg}");
                         let _ = weak2.upgrade_in_event_loop(move |w| {
-                            w.set_browse_status(msg.clone().into());
+                            w.set_browse_status(shown.into());
                             set_instance_list(&w, &kokomc_core::layout::Layout::new(&root3));
                         });
                     }
