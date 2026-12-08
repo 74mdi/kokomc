@@ -1288,4 +1288,19 @@ mod tests {
         assert!(BUNDLE_NOTICE.contains("GPLv3"));
         assert!(BUNDLE_NOTICE.contains("minecraft-linux"));
     }
+
+    #[test]
+    fn removing_a_labelled_build_leaves_the_others() {
+        let d = tempfile::tempdir().unwrap();
+        for id in ["one", "two"] {
+            let g = games_root(d.path()).join(id).join("game");
+            std::fs::create_dir_all(&g).unwrap();
+            std::fs::write(g.join("libminecraftpe.so"), b"x").unwrap();
+        }
+        assert_eq!(list_games(d.path()).len(), 2);
+        remove_build(d.path(), "one").unwrap();
+        let left: Vec<_> = list_games(d.path()).into_iter().map(|b| b.id).collect();
+        assert_eq!(left, ["two"]);
+        assert!(remove_build(d.path(), "one").is_err());
+    }
 }
