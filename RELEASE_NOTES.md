@@ -1,3 +1,17 @@
+## 0.0.26
+
+Resize the window from its edges.
+
+### Window
+
+- The frameless window now resizes: grab the left, right or bottom edge, or either bottom corner, and drag. The OS runs the resize, so it is smooth and snaps like a native window.
+- Fixed a cap that kept the window 760 pixels wide: on X11 it opened smaller than intended and could not grow past that width even by other means. It now opens at 980x640 and grows freely.
+
+### Honest notes
+
+- Edge and corner resizing were dragged in the window on Linux: the right edge stretched 980 to 1123 wide, and the bottom-right corner grew 980x640 to 1066x706.
+- The top edge is the title bar, so it moves the window instead of resizing it.
+
 ## 0.0.25
 
 A pads tab for Bedrock instances.

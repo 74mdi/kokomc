@@ -1505,6 +1505,29 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                 }
             }
         });
+        w.on_win_resize_start({
+            let weak = w.as_weak();
+            move |dir| {
+                let Some(w) = weak.upgrade() else { return };
+                if w.window().is_maximized() {
+                    return;
+                }
+                // the OS runs the resize, so it is smooth and snaps like a native window
+                use slint::winit_030::winit::window::ResizeDirection;
+                use slint::winit_030::WinitWindowAccessor;
+                let dir = match dir.as_str() {
+                    "w" => ResizeDirection::West,
+                    "e" => ResizeDirection::East,
+                    "s" => ResizeDirection::South,
+                    "sw" => ResizeDirection::SouthWest,
+                    "se" => ResizeDirection::SouthEast,
+                    _ => return,
+                };
+                let _ = w
+                    .window()
+                    .with_winit_window(|ww| ww.drag_resize_window(dir));
+            }
+        });
         w.on_first_run_done({
             let layout = layout.clone();
             move || {
