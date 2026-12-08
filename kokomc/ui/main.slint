@@ -258,6 +258,7 @@ export component AppWindow inherits Window {
     in-out property <string> dl-concurrency: "12";
     in-out property <bool> discord-presence: false;
     in-out property <string> discord-app-id: "";
+    in-out property <string> cf-key: "";
     in-out property <bool> new-open: false;
     in-out property <int> new-loader: 0;
 
@@ -709,6 +710,12 @@ export component AppWindow inherits Window {
                         KInput { width: 56px; text <=> root.dl-concurrency; input-type: number; }
                         KButton { width: 72px; text: "save"; clicked => { root.setting-num-changed("download_concurrency", root.dl-concurrency.to-float()); } }
                         Rectangle { horizontal-stretch: 1; }
+                    }
+                    HorizontalLayout {
+                        spacing: Tokens.s3;
+                        Label { text: "curseforge key"; vertical-alignment: center; width: 170px; }
+                        KInput { horizontal-stretch: 1; placeholder-text: "only for CurseForge packs, console.curseforge.com"; text <=> root.cf-key; }
+                        KButton { width: 72px; text: "save"; clicked => { root.setting-str-changed("curseforge_api_key", root.cf-key); } }
                     }
                     HorizontalLayout {
                         spacing: Tokens.s3;
