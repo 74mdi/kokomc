@@ -6,7 +6,7 @@ The GUI is built with Slint under the Slint Royalty-free License 2.0 (see docs/L
 
 ## Fixed since 0.0.14
 
-- Esc, Ctrl+K and Ctrl+N did nothing while a text field had focus (every release since 0.0.1). Seen in a virtual display.
+- Esc and Ctrl+K did nothing while a text field had focus (seen in a virtual display); Ctrl+N and Ctrl+1 to 8 share the fix (compiled only).
 - Esc did not close the get mods sheet. Seen in a virtual display.
 - Shortcut focus was lost after closing a sheet. Seen.
 - Ctrl+3 to Ctrl+5 jumped to the wrong pages; bedrock, activity and server now have shortcuts (Ctrl+1 to 8 follow the left rail). Seen.
@@ -14,7 +14,7 @@ The GUI is built with Slint under the Slint Royalty-free License 2.0 (see docs/L
 - The Windows exe had no icon, so Explorer and shortcuts showed a blank one. It now embeds the K icon. Built by CI; NOT verified on Windows. Linux windows now set their app id to match the launcher entry (not tested on a real desktop).
 - Instance folder names avoid Windows device names (CON, NUL, COM1 ...) and are capped at 48 characters. Unit-tested.
 - Saving instance details with an empty name or a java path that is not a file now says so up front.
-- Mouse clicks on tabs no longer leave a keyboard focus frame. "1 results" now reads "1 result". Row icons in worlds and mods are centred. Small sizes read "40 KB" instead of "0 MB". Seen.
+- Mouse clicks on tabs no longer leave a keyboard focus frame (compiled only). "1 results" now reads "1 result" and row icons in worlds and mods are centred (seen). Small sizes read "40 KB" instead of "0 MB" (unit-tested).
 - 18 error messages now say what failed instead of showing a bare OS error (compiled only, no failure triggered).
 
 ## Added since 0.0.14
