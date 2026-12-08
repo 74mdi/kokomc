@@ -27,10 +27,10 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use tokio::sync::mpsc;
 
-const CREDITS: &str = "Koko Launcher by 7amdi (https://7amdi.is-a.dev), inspired by Prism Launcher.\nPrism Launcher is a project of the Prism Launcher Contributors (https://prismlauncher.org). Koko Launcher is not affiliated with it.\nMIT licensed.";
+const CREDITS: &str = "Inspired by Prism Launcher.\nPrism Launcher is a project of the Prism Launcher Contributors (https://prismlauncher.org). Koko Launcher is not affiliated with it.\nMIT licensed.";
 
 #[derive(Parser)]
-#[command(name = "kokomc", version, about = "kokomc, a small and fast Minecraft launcher", long_version = concat!(env!("CARGO_PKG_VERSION"), "\nKoko Launcher by 7amdi (https://7amdi.is-a.dev), inspired by Prism Launcher."))]
+#[command(name = "kokomc", version, about = "kokomc, a small and fast Minecraft launcher", long_version = concat!(env!("CARGO_PKG_VERSION"), "\nInspired by Prism Launcher."))]
 struct Cli {
     /// Use this data directory instead of the default.
     #[arg(long, global = true)]
@@ -590,6 +590,12 @@ enum Cmd {
         #[arg(long)]
         json: bool,
     },
+    /// Zip a whole instance (mods, configs, saves) into <root>/backups.
+    BackupInstance { instance: String },
+    /// Zip the launcher settings into <root>/backups (accounts are not included).
+    BackupSettings,
+    /// Total play time over every instance.
+    Playtime,
     /// Restore a backup by file name. The current world is moved aside, never deleted.
     Restore { instance: String, backup: String },
     /// Back up every changed world that has no backup newer than --every-hours; for cron or a timer.
@@ -1923,6 +1929,19 @@ async fn run(cli: Cli) -> R<()> {
                     println!("{:<40} {:>8.1} MB", b.file, b.size_bytes as f64 / 1e6);
                 }
             }
+        }
+        Cmd::BackupInstance { instance } => {
+            let inst = find(&layout, &instance)?;
+            let out = kokomc_core::backup::backup_instance(&layout, &inst)?;
+            println!("{}", out.display());
+        }
+        Cmd::BackupSettings => {
+            let out = kokomc_core::backup::backup_settings(&layout)?;
+            println!("{}", out.display());
+        }
+        Cmd::Playtime => {
+            let (secs, n) = kokomc_core::backup::total_play_time(&layout.instances());
+            println!("{secs} s over {n} instances");
         }
         Cmd::Restore { instance, backup } => {
             let inst = find(&layout, &instance)?;

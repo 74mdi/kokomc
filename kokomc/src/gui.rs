@@ -223,6 +223,15 @@ fn fmt_duration(secs: u64) -> String {
     }
 }
 
+/// "total played 3 h 20 min across 2 instances"; empty when there are no instances.
+fn total_played_text(secs: u64, n: usize) -> String {
+    match n {
+        0 => String::new(),
+        1 => format!("total played {} in 1 instance", fmt_duration(secs)),
+        _ => format!("total played {} across {n} instances", fmt_duration(secs)),
+    }
+}
+
 fn toast(w: &AppWindow, text: &str) {
     w.set_toast_text(text.into());
     w.set_toast_shown(true);
@@ -794,6 +803,46 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                 Err(e) => toast(&w, &format!("could not save: {e}")),
             }
         });
+    }
+    {
+        let weak = w.as_weak();
+        let layout = layout.clone();
+        let cur = cur_for_save.clone();
+        w.on_backup_instance(move || {
+            let Some(w) = weak.upgrade() else { return };
+            let id = cur.borrow().clone();
+            let Ok(i) = Instance::load(&layout.instances().join(&id)) else {
+                return;
+            };
+            match kokomc_core::backup::backup_instance(&layout, &i) {
+                Ok(p) => toast(&w, &format!("backed up to {}", p.display())),
+                Err(e) => toast(&w, &format!("could not back up the instance: {e}")),
+            }
+        });
+    }
+    {
+        let weak = w.as_weak();
+        let layout = layout.clone();
+        w.on_backup_settings(move || {
+            let Some(w) = weak.upgrade() else { return };
+            match kokomc_core::backup::backup_settings(&layout) {
+                Ok(p) => toast(&w, &format!("backed up to {}", p.display())),
+                Err(e) => toast(&w, &format!("could not back up settings: {e}")),
+            }
+        });
+    }
+    {
+        let weak = w.as_weak();
+        let layout = layout.clone();
+        let set = move || {
+            if let Some(w) = weak.upgrade() {
+                let (secs, n) = kokomc_core::backup::total_play_time(&layout.instances());
+                w.set_total_played(total_played_text(secs, n).into());
+            }
+        };
+        set();
+        let again = set.clone();
+        w.on_refresh_total(move || again());
     }
     {
         let weak = w.as_weak();
@@ -2215,6 +2264,19 @@ mod files_fraction_tests {
         assert_eq!(super::fmt_duration(45), "45 s");
         assert_eq!(super::fmt_duration(192), "3 min 12 s");
         assert_eq!(super::fmt_duration(7500), "2 h 05 min");
+    }
+
+    #[test]
+    fn total_played_wording() {
+        assert_eq!(super::total_played_text(5, 0), "");
+        assert_eq!(
+            super::total_played_text(7500, 1),
+            "total played 2 h 05 min in 1 instance"
+        );
+        assert_eq!(
+            super::total_played_text(60, 3),
+            "total played 1 min 00 s across 3 instances"
+        );
     }
 
     #[test]
