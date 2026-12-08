@@ -176,3 +176,7 @@ NOT TESTED list in qa/REPORT.md draft notes + last parent report. Old repo ~/kl 
 
 ## 0.0.25 (2026-12-08)
 - Bedrock pads tab in the window: pad_rows() maps bedrock_pads::detect() to rows (name, plain status, device + fix hints), refresh button re-scans. Empty state clicked; no controller on the test machine, so populated rows not pixel-tested.
+## 0.0.26 (2026-12-08)
+- Frameless resize: 6px edge strips (w/e/s) and 12px bottom corners (sw/se) call win-resize-start; gui.rs maps the direction to winit drag_resize_window so the OS runs the resize.
+- Found and fixed a pre-existing X11 cap: Window had no explicit max-width, Slint derived max=760 from min-width, so the window opened at 760x640 (not preferred 980x640) and could not grow. Added max-width: 100000px; hints now min 760x480, opens 980x640.
+- Pixel-verified on local build under Xvfb+xfwm4: east edge 980->1123 wide; SE corner 980x640->1066x706. Title-bar drag (move) still works. Re-shoot from the 0.0.26 build before report.
