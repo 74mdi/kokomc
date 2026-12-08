@@ -43,6 +43,24 @@ fn instance_rows(layout: &Layout) -> Vec<InstanceRow> {
         .collect()
 }
 
+thread_local! {
+    /// World folder the packs tab is toggling for. Kept across detail() reloads.
+    static PACK_WORLD: std::cell::RefCell<String> = const { std::cell::RefCell::new(String::new()) };
+}
+
+/// The selected world folder, falling back to the first world. Empty when there are none.
+fn pack_world(ws: &[kokomc_core::bedrock_worlds::BWorld]) -> String {
+    PACK_WORLD.with(|c| {
+        let cur = c.borrow().clone();
+        if ws.iter().any(|w| w.folder == cur) {
+            return cur;
+        }
+        let first = ws.first().map(|w| w.folder.clone()).unwrap_or_default();
+        *c.borrow_mut() = first.clone();
+        first
+    })
+}
+
 /// Bedrock world rows: folder in `a` (the actions key), display name in `b`.
 fn b_world_rows(ws: &[kokomc_core::bedrock_worlds::BWorld]) -> Vec<Row> {
     ws.iter()
@@ -534,19 +552,34 @@ fn detail(w: &AppWindow, layout: &Layout, id: &str) {
     };
     w.set_d_worlds(ModelRc::from(Rc::new(VecModel::from(worlds))));
     // Screenshot gallery: the newest 12, loaded on open. Images stay out of RAM until then.
-    let packs: Vec<Row> = if bedrock {
+    let packs: Vec<ModRow> = if bedrock {
+        let world = pack_world(&b_worlds);
+        w.set_d_pack_world(world.clone().into());
         kokomc_core::bedrock_packs::scan(&i)
             .into_iter()
-            .map(|p| Row {
-                a: p.name.into(),
-                b: p.version
+            .map(|p| {
+                let ver = p
+                    .version
                     .iter()
                     .map(u64::to_string)
                     .collect::<Vec<_>>()
-                    .join(".")
-                    .into(),
-                c: p.kind.into(),
-                icon: slint::Image::default(),
+                    .join(".");
+                let state = if world.is_empty() || p.kind == "skin" {
+                    String::new()
+                } else {
+                    match kokomc_core::bedrock_packs::world_packs(&i, &world, &p.kind) {
+                        Ok(list) if list.iter().any(|(u, _)| *u == p.uuid) => "on".to_string(),
+                        Ok(_) => "off".to_string(),
+                        Err(_) => String::new(),
+                    }
+                };
+                ModRow {
+                    a: p.name.into(),
+                    b: format!("{ver} {}", p.kind).into(),
+                    c: state.into(),
+                    file: p.uuid.into(),
+                    icon: slint::Image::default(),
+                }
             })
             .collect()
     } else {
@@ -1615,6 +1648,95 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                     detail(&w, &layout, &id);
                 }
                 Err(e) => toast(&w, &format!("could not install the pack: {e}")),
+            }
+        });
+    }
+    {
+        let weak = w.as_weak();
+        let layout = layout.clone();
+        let cur = cur_for_save.clone();
+        w.on_pack_world(move |folder| {
+            let Some(w) = weak.upgrade() else { return };
+            PACK_WORLD.with(|c| *c.borrow_mut() = folder.to_string());
+            let id = cur.borrow().clone();
+            detail(&w, &layout, &id);
+        });
+    }
+    {
+        let weak = w.as_weak();
+        let layout = layout.clone();
+        let cur = cur_for_save.clone();
+        w.on_pack_toggle(move |uuid| {
+            let Some(w) = weak.upgrade() else { return };
+            let id = cur.borrow().clone();
+            let Ok(i) = Instance::load(&layout.instances().join(&id)) else {
+                return;
+            };
+            let world = pack_world(&kokomc_core::bedrock_worlds::list(&i));
+            if world.is_empty() {
+                return toast(&w, "no world to enable the pack for");
+            }
+            let on = kokomc_core::bedrock_packs::scan(&i)
+                .into_iter()
+                .find(|p| p.uuid == uuid.as_str())
+                .and_then(|p| {
+                    kokomc_core::bedrock_packs::world_packs(&i, &world, &p.kind)
+                        .ok()
+                        .map(|list| !list.iter().any(|(u, _)| *u == p.uuid))
+                });
+            let Some(on) = on else { return };
+            match kokomc_core::bedrock_packs::set_enabled(&i, &world, uuid.as_str(), on) {
+                Ok(()) => {
+                    toast(
+                        &w,
+                        if on {
+                            "pack enabled for the world"
+                        } else {
+                            "pack disabled for the world"
+                        },
+                    );
+                    detail(&w, &layout, &id);
+                }
+                Err(e) => toast(&w, &format!("could not toggle the pack: {e}")),
+            }
+        });
+    }
+    {
+        let weak = w.as_weak();
+        let layout = layout.clone();
+        let cur = cur_for_save.clone();
+        w.on_world_import(move |path| {
+            let Some(w) = weak.upgrade() else { return };
+            let id = cur.borrow().clone();
+            let Ok(i) = Instance::load(&layout.instances().join(&id)) else {
+                return;
+            };
+            match kokomc_core::bedrock_worlds::import(&i, std::path::Path::new(path.as_str())) {
+                Ok(n) => {
+                    toast(&w, &format!("imported as {n}"));
+                    w.set_d_world_path("".into());
+                    detail(&w, &layout, &id);
+                }
+                Err(e) => toast(&w, &format!("could not import the world: {e}")),
+            }
+        });
+    }
+    {
+        let weak = w.as_weak();
+        let layout = layout.clone();
+        let cur = cur_for_save.clone();
+        w.on_world_export(move |folder| {
+            let Some(w) = weak.upgrade() else { return };
+            let id = cur.borrow().clone();
+            let Ok(i) = Instance::load(&layout.instances().join(&id)) else {
+                return;
+            };
+            let dir = layout.root().join("exports");
+            let _ = std::fs::create_dir_all(&dir);
+            let out = dir.join(format!("{}.mcworld", folder.as_str()));
+            match kokomc_core::bedrock_worlds::export(&i, folder.as_str(), &out) {
+                Ok(()) => toast(&w, &format!("exported to {}", out.display())),
+                Err(e) => toast(&w, &format!("could not export the world: {e}")),
             }
         });
     }
@@ -2698,6 +2820,22 @@ mod files_fraction_tests {
         let rows = super::instance_rows(&layout);
         assert_eq!(rows.len(), 1);
         assert_eq!(rows[0].loader.as_str(), "Bedrock");
+    }
+
+    #[test]
+    fn pack_world_falls_back_to_the_first_world() {
+        let ws = vec![kokomc_core::bedrock_worlds::BWorld {
+            folder: "w1".into(),
+            name: "One".into(),
+            size_bytes: 0,
+            last_played: 0,
+        }];
+        super::PACK_WORLD.with(|c| *c.borrow_mut() = "gone".to_string());
+        assert_eq!(super::pack_world(&ws), "w1");
+        assert_eq!(super::pack_world(&ws), "w1");
+        let none: Vec<kokomc_core::bedrock_worlds::BWorld> = Vec::new();
+        super::PACK_WORLD.with(|c| *c.borrow_mut() = String::new());
+        assert_eq!(super::pack_world(&none), "");
     }
 
     #[test]
