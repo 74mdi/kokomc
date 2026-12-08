@@ -183,6 +183,52 @@ pub fn restore_settings(layout: &Layout, zip_path: &Path) -> Result<PathBuf, Cor
     Ok(kept)
 }
 
+/// One zip in `<root>/backups` made by `backup_instance` or `backup_settings`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BackupFile {
+    pub name: String,
+    pub path: PathBuf,
+    /// "instance" or "settings".
+    pub kind: &'static str,
+    pub size: u64,
+}
+
+/// The instance and settings backups on disk, newest first (their names end in a timestamp).
+pub fn list_backups(layout: &Layout) -> Vec<BackupFile> {
+    let Ok(rd) = fs::read_dir(layout.root().join("backups")) else {
+        return Vec::new();
+    };
+    let mut out: Vec<(u64, BackupFile)> = rd
+        .flatten()
+        .filter_map(|e| {
+            let name = e.file_name().to_string_lossy().into_owned();
+            let stem = name.strip_suffix(".zip")?;
+            let kind = if stem.starts_with("instance-") {
+                "instance"
+            } else if stem.starts_with("settings-") {
+                "settings"
+            } else {
+                return None;
+            };
+            let stamp = stem.rsplit('-').next()?.parse::<u64>().ok()?;
+            let meta = e.metadata().ok()?;
+            meta.is_file().then(|| {
+                (
+                    stamp,
+                    BackupFile {
+                        name,
+                        path: e.path(),
+                        kind,
+                        size: meta.len(),
+                    },
+                )
+            })
+        })
+        .collect();
+    out.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.name.cmp(&b.1.name)));
+    out.into_iter().map(|(_, f)| f).collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -327,5 +373,36 @@ mod tests {
         assert!(fs::read_to_string(layout.settings_file())
             .unwrap()
             .contains("beta"));
+    }
+
+    #[test]
+    fn backups_list_newest_first_and_ignores_other_files() {
+        let d = tempfile::tempdir().unwrap();
+        let layout = Layout::new(d.path());
+        assert!(list_backups(&layout).is_empty());
+        let b = d.path().join("backups");
+        fs::create_dir_all(&b).unwrap();
+        for n in [
+            "instance-pack-100.zip",
+            "settings-300.zip",
+            "instance-pack-200.zip",
+            "notes.txt",
+            "random.zip",
+            "settings-abc.zip",
+        ] {
+            fs::write(b.join(n), b"x").unwrap();
+        }
+        let l = list_backups(&layout);
+        let names: Vec<_> = l.iter().map(|f| f.name.as_str()).collect();
+        assert_eq!(
+            names,
+            [
+                "settings-300.zip",
+                "instance-pack-200.zip",
+                "instance-pack-100.zip"
+            ]
+        );
+        assert_eq!(l[0].kind, "settings");
+        assert_eq!(l[1].kind, "instance");
     }
 }

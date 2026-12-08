@@ -55,8 +55,16 @@ fn set_instance_list(w: &AppWindow, layout: &Layout) {
     {
         m.set_vec(rows);
     }
-    w.set_home_sub(format!("{n} instances").into());
+    w.set_home_sub(instances_label(n).into());
     w.set_home_account(acct.clone().into());
+}
+
+fn instances_label(n: usize) -> String {
+    if n == 1 {
+        "1 instance".into()
+    } else {
+        format!("{n} instances")
+    }
 }
 
 fn account_rows(layout: &Layout) -> Vec<AccountRow> {
@@ -204,6 +212,19 @@ fn log_share(w: &AppWindow, root: std::path::PathBuf, id: String, upload: bool) 
 }
 
 /// "812 KB" under a megabyte, "12 MB" above, so small items never read "0 MB".
+fn backup_rows(layout: &Layout) -> Vec<Row> {
+    kokomc_core::backup::list_backups(layout)
+        .into_iter()
+        .take(8)
+        .map(|b| Row {
+            a: b.name.into(),
+            b: size_text(b.size).into(),
+            c: b.kind.into(),
+            icon: Default::default(),
+        })
+        .collect()
+}
+
 fn size_text(bytes: u64) -> String {
     if bytes >= 1_000_000 {
         format!("{} MB", bytes / 1_000_000)
@@ -633,6 +654,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
     let inst = Rc::new(VecModel::from(instance_rows(&layout)));
     let accts = Rc::new(VecModel::from(account_rows(&layout)));
     w.set_instances(ModelRc::from(inst.clone()));
+    w.set_backup_rows(ModelRc::new(VecModel::from(backup_rows(&layout))));
     w.set_accounts(ModelRc::from(accts.clone()));
 
     {
@@ -641,7 +663,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             .row_data(0)
             .map(|a| a.name.to_string())
             .unwrap_or_else(|| "no account".into());
-        w.set_home_sub(format!("{n} instances").into());
+        w.set_home_sub(instances_label(n).into());
         w.set_home_account(acct.clone().into());
     }
     w.set_javas(ModelRc::from(Rc::new(VecModel::from(java_rows(&layout)))));
@@ -815,7 +837,10 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                 return;
             };
             match kokomc_core::backup::backup_instance(&layout, &i) {
-                Ok(p) => toast(&w, &format!("backed up to {}", p.display())),
+                Ok(p) => {
+                    w.set_backup_rows(ModelRc::new(VecModel::from(backup_rows(&layout))));
+                    toast(&w, &format!("backed up to {}", p.display()))
+                }
                 Err(e) => toast(&w, &format!("could not back up the instance: {e}")),
             }
         });
@@ -826,8 +851,42 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
         w.on_backup_settings(move || {
             let Some(w) = weak.upgrade() else { return };
             match kokomc_core::backup::backup_settings(&layout) {
-                Ok(p) => toast(&w, &format!("backed up to {}", p.display())),
+                Ok(p) => {
+                    w.set_backup_rows(ModelRc::new(VecModel::from(backup_rows(&layout))));
+                    toast(&w, &format!("backed up to {}", p.display()))
+                }
                 Err(e) => toast(&w, &format!("could not back up settings: {e}")),
+            }
+        });
+    }
+    {
+        let weak = w.as_weak();
+        let layout = layout.clone();
+        w.on_restore_backup(move |name| {
+            let Some(w) = weak.upgrade() else { return };
+            let Some(b) = kokomc_core::backup::list_backups(&layout)
+                .into_iter()
+                .find(|b| b.name == name.as_str())
+            else {
+                toast(&w, "that backup is no longer there");
+                return;
+            };
+            if b.kind == "settings" {
+                match kokomc_core::backup::restore_settings(&layout, &b.path) {
+                    Ok(_) => toast(
+                        &w,
+                        "settings restored. Restart kokomc to apply them. The old file was kept.",
+                    ),
+                    Err(e) => toast(&w, &format!("could not restore settings: {e}")),
+                }
+            } else {
+                match kokomc_core::backup::restore_instance(&layout, &b.path) {
+                    Ok(i) => {
+                        set_instance_list(&w, &layout);
+                        toast(&w, &format!("restored as {}", i.config.name));
+                    }
+                    Err(e) => toast(&w, &format!("could not restore: {e}")),
+                }
             }
         });
     }
@@ -2340,6 +2399,13 @@ mod files_fraction_tests {
             super::total_played_text(60, 3),
             "total played 1 min 00 s across 3 instances"
         );
+    }
+
+    #[test]
+    fn instance_count_label_is_singular_for_one() {
+        assert_eq!(super::instances_label(0), "0 instances");
+        assert_eq!(super::instances_label(1), "1 instance");
+        assert_eq!(super::instances_label(2), "2 instances");
     }
 
     #[test]

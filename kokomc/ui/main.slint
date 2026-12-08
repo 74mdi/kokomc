@@ -158,6 +158,8 @@ export component AppWindow inherits Window {
     callback duplicate-instance();
     callback backup-instance();
     callback backup-settings();
+    callback restore-backup(string);
+    in property <[Row]> backup-rows: [];
     callback refresh-total();
     in property <string> total-played: "";
     changed page => { if (self.page == 7) { self.refresh-total(); } }
@@ -655,6 +657,17 @@ export component AppWindow inherits Window {
                         spacing: Tokens.s2;
                         alignment: start;
                         KButton { text: "back up settings"; clicked => { root.backup-settings(); } }
+                    }
+                    if root.backup-rows.length == 0: Label { text: "no backups yet. Instance backups are made from an instance's overview."; wrap: word-wrap; }
+                    for b in root.backup-rows: Rectangle {
+                        height: 32px;
+                        HorizontalLayout {
+                            spacing: Tokens.s3;
+                            Text { text: b.a; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-sm; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
+                            Text { text: b.b; color: Tokens.ink3; font-family: Tokens.font; font-size: Tokens.t-xs; vertical-alignment: center; width: 64px; horizontal-alignment: right; }
+                            KButton { width: 72px; text: "restore"; clicked => { root.restore-backup(b.a); } }
+                        }
+                        Rectangle { y: parent.height - 1px; height: 1px; background: Tokens.line; }
                     }
                     Rectangle { height: Tokens.s4; }
                     Text { text: "Koko Launcher by 7amdi (https://7amdi.is-a.dev), inspired by Prism Launcher."; color: Tokens.ink3; font-family: Tokens.font; font-size: Tokens.t-xs; wrap: word-wrap; }
