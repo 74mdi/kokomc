@@ -683,6 +683,7 @@ export component AppWindow inherits Window {
                         HorizontalLayout {
                             spacing: Tokens.s3;
                             Text { text: b.a; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-sm; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
+                            Text { text: b.c; color: Tokens.ink3; font-family: Tokens.font; font-size: Tokens.t-xs; vertical-alignment: center; width: 56px; horizontal-alignment: right; }
                             Text { text: b.b; color: Tokens.ink3; font-family: Tokens.font; font-size: Tokens.t-xs; vertical-alignment: center; width: 64px; horizontal-alignment: right; }
                             KButton { width: 72px; text: "restore"; clicked => { root.restore-backup(b.a); } }
                         }
