@@ -8,7 +8,7 @@ The java page has something on it now.
 
 ## 0.0.31
 
-Windows exe starts on a clean machine, and the K is centred.
+The Visual C++ runtime dependency was removed from the Windows exe (checked in CI), and the K is centred. Windows startup awaits real-machine confirmation.
 
 ### Windows
 
