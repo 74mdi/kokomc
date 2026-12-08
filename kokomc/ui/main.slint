@@ -592,6 +592,7 @@ export component AppWindow inherits Window {
                 visible: self.opacity > 0.01;
                 animate x { duration: Tokens.d-ui; easing: Tokens.e-out; }
                 animate opacity { duration: Tokens.d-ui; easing: Tokens.e-out; }
+                Flickable {
                 VerticalLayout {
                     padding: Tokens.s5;
                     spacing: Tokens.s2;
@@ -653,8 +654,9 @@ export component AppWindow inherits Window {
                         alignment: start;
                         KButton { text: "back up settings"; clicked => { root.backup-settings(); } }
                     }
-                    Rectangle { vertical-stretch: 1; }
-                    Text { text: "Koko Launcher by 7amdi (https://7amdi.is-a.dev), inspired by Prism Launcher."; color: Tokens.ink3; font-family: Tokens.font; font-size: Tokens.t-xs; }
+                    Rectangle { height: Tokens.s4; }
+                    Text { text: "Koko Launcher by 7amdi (https://7amdi.is-a.dev), inspired by Prism Launcher."; color: Tokens.ink3; font-family: Tokens.font; font-size: Tokens.t-xs; wrap: word-wrap; }
+                }
                 }
             }
             // about

@@ -21,12 +21,12 @@ export component KLogo inherits Rectangle {
         fill: Tokens.ink;
         opacity: min(root.t * 4, 1);
     }
-    Path {
+    for d in ["M43 46 L70 20 L85 20 L43 62 Z", "M43 54 L70 80 L85 80 L43 38 Z"]: Path {
         width: root.size;
         height: root.size;
         viewbox-width: 100;
         viewbox-height: 100;
-        commands: "M43 46 L70 20 L85 20 L43 62 Z M43 54 L70 80 L85 80 L43 38 Z";
+        commands: d;
         fill: Tokens.ink;
         opacity: min(max(root.t * 2 - 0.8, 0), 1);
     }
