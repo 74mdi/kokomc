@@ -6,7 +6,7 @@ on:
   pull_request:
 
 env:
-  VERSION: 0.0.30
+  VERSION: 0.0.31
 
 jobs:
   audit:
@@ -15,6 +15,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Delete-rule audit (fails on unreferenced files)
         run: scripts/audit-files.sh
+      - name: Icon glyph must be centred in every size
+        run: pip install pillow && python3 scripts/check-icon.py
 
   test:
     runs-on: ubuntu-latest
@@ -46,6 +48,10 @@ jobs:
           top=$(objdump -T target/release/kokomc | grep -o 'GLIBC_[0-9.]*' | sed 's/GLIBC_//' | sort -V | tail -1)
           echo "highest glibc symbol: $top"
           [ "$(printf '%s\n' "$top" 2.35 | sort -V | tail -1)" = "2.35" ]
+      - name: Windows exe must not need the Visual C++ runtime (crt-static, .cargo/config.toml)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: python scripts/check-pe-imports.py target/release/kokomc.exe
       - name: Package binary and checksum
         shell: bash
         run: |

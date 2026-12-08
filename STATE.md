@@ -195,5 +195,7 @@ NOT TESTED list in qa/REPORT.md draft notes + last parent report. Old repo ~/kl 
 - Crash dialog in main.slint: height follows content (min(crash-vl.preferred-height, 460px)), Flickable dropped. Parent relayed the owner's "no empty spaces in dialogs or pages" rule; new-instance sheet and mods page checked in the ci-shots tour, no similar gap; update dialog and the 250px centered sheet not individually re-checked.
 - Pixel-verified on this build (see the report shot).
 
-## 0.0.30 (2026-12-08)
+## 0.0.31 (2026-12-08; includes the untagged 0.0.30 dialog work)
 - main.slint: get-content browser height = min(480, max(300, 235 + results*60)); update dialog height follows upd-vl.preferred-height. Browser pixel-verified at 1 result and 10 results on this build (footer v0.0.30). Update dialog not rendered in the tour (needs a newer release feed); change is the same pattern as the crash sheet.
+- Windows: .cargo/config.toml sets +crt-static for windows-msvc; scripts/check-pe-imports.py (byte scan of DLL names) runs in the Windows build job. Reported by the user: VCRUNTIME140.dll not found on real hardware.
+- Icon: K shifted 19px left in assets/icon-256.png so margins are 57/57 (L/R) and 51/51 (T/B); icon.ico rebuilt (256/64/48/32/16); scripts/check-icon.py in the audit job (pip pillow).
