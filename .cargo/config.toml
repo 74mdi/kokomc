@@ -1,0 +1,4 @@
+# Windows: link the C runtime into kokomc.exe so it starts on a clean machine without the
+# Visual C++ Redistributable (otherwise: "VCRUNTIME140.dll was not found").
+[target.'cfg(all(windows, target_env = "msvc"))']
+rustflags = ["-C", "target-feature=+crt-static"]

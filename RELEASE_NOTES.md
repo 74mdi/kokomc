@@ -1,3 +1,20 @@
+## 0.0.31
+
+Windows exe starts on a clean machine, and the K is centred.
+
+### Windows
+
+- kokomc.exe now carries the C runtime inside itself (static CRT). A user's real Windows machine showed "VCRUNTIME140.dll was not found" because the exe needed the Visual C++ Redistributable. CI now scans the built exe and fails the build if it names vcruntime, msvcp, msvc, concrt, vcomp, ucrtbase or an api-ms-win-crt DLL. Untested on real hardware by me: the guard output is in CI, the user's machine is the real check.
+
+### Icon
+
+- The K in the app icon sat 19px too far right at 256px. It is now centred: equal left and right margins (57px at 256, within 1px in the 16, 32, 48 and 64 frames of icon.ico), top and bottom already equal. CI checks this for every frame.
+
+### Interface (was 0.0.30, folded in; 0.0.30 was never tagged)
+
+- The get mods / shaders / resource packs / modpacks sheet grows with its results. A search with one hit used to leave a 480px sheet that was mostly empty; now it is about 300px and grows to the old size by 6 results.
+- The update dialog is sized to its text and buttons instead of a fixed 150px box. (Not captured on camera: it only opens when a newer release exists.)
+
 ## 0.0.29
 
 Less dead space in the crash sheet.
