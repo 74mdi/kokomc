@@ -194,3 +194,6 @@ NOT TESTED list in qa/REPORT.md draft notes + last parent report. Old repo ~/kl 
 ## 0.0.29 (2026-12-08)
 - Crash dialog in main.slint: height follows content (min(crash-vl.preferred-height, 460px)), Flickable dropped. Parent relayed the owner's "no empty spaces in dialogs or pages" rule; new-instance sheet and mods page checked in the ci-shots tour, no similar gap; update dialog and the 250px centered sheet not individually re-checked.
 - Pixel-verified on this build (see the report shot).
+
+## 0.0.30 (2026-12-08)
+- main.slint: get-content browser height = min(480, max(300, 235 + results*60)); update dialog height follows upd-vl.preferred-height. Browser pixel-verified at 1 result and 10 results on this build (footer v0.0.30). Update dialog not rendered in the tour (needs a newer release feed); change is the same pattern as the crash sheet.
