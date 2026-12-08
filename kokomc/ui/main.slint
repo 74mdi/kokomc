@@ -867,12 +867,12 @@ export component AppWindow inherits Window {
         TouchArea { clicked => { root.update-open = false; } }
         Rectangle {
             width: 360px;
-            height: 150px;
+            height: upd-vl.preferred-height;
             background: Tokens.surface;
             border-width: 1px;
             border-color: Tokens.line;
             TouchArea { }
-            VerticalLayout {
+            upd-vl := VerticalLayout {
                 padding: Tokens.s4;
                 spacing: Tokens.s3;
                 Heading { text: "update available"; }
@@ -960,7 +960,8 @@ export component AppWindow inherits Window {
         TouchArea { clicked => { root.browse-open = false; root.detail-title = ""; } }
         Rectangle {
             width: 640px;
-            height: 480px;
+            // grows with the results so a short list does not leave a hollow sheet
+            height: min(480px, max(300px, 235px + root.browse-results.length * 60px));
             background: Tokens.surface;
             border-width: 1px;
             border-color: Tokens.line;
