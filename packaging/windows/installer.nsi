@@ -42,7 +42,7 @@ Section "kokomc" SecMain
     WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\kokomc" "UninstallString" '"$INSTDIR\uninstall.exe"'
     WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\kokomc" "DisplayIcon" '"$INSTDIR\kokomc.exe"'
     WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\kokomc" "DisplayVersion" "${VERSION}"
-    WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\kokomc" "Publisher" "7amdi"
+    WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\kokomc" "Publisher" "kokomc"
     WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\kokomc" "URLInfoAbout" "https://github.com/74mdi/kokomc"
 SectionEnd
 
