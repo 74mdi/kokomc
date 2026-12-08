@@ -78,12 +78,25 @@ export component NavItem inherits Rectangle {
     Text {
         x: Tokens.s4;
         text: root.text;
-        color: active ? Tokens.ink : Tokens.ink2;
+        color: active ? Tokens.ink : (ta.has-hover || fs.has-focus) ? Tokens.ink : Tokens.ink2;
         font-family: Tokens.font;
         font-size: Tokens.t-base;
         vertical-alignment: center;
     }
-    ta := TouchArea { clicked => { root.clicked(); } mouse-cursor: pointer; }
+    Rectangle {
+        visible: fs.has-focus;
+        border-width: 1px;
+        border-color: Tokens.accent;
+        background: transparent;
+    }
+    fs := FocusScope {
+        key-pressed(e) => {
+            if (e.text == " " || e.text == "\n") { root.clicked(); return accept; }
+            Keys.text = e.text; Keys.control = e.modifiers.control; Keys.seq += 1;
+            reject
+        }
+    }
+    ta := TouchArea { clicked => { fs.focus(); root.clicked(); } mouse-cursor: pointer; }
 }
 
 export component Label inherits Text {
