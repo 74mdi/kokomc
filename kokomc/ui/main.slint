@@ -119,6 +119,7 @@ export component AppWindow inherits Window {
     icon: @image-url("../../assets/icon-256.png");
     no-frame: true;
     min-width: 760px;
+    max-width: 100000px;
     min-height: 480px;
     preferred-width: 980px;
     preferred-height: 640px;
@@ -130,6 +131,7 @@ export component AppWindow inherits Window {
     callback win-maximize();
     callback win-close();
     callback win-drag-start();
+    callback win-resize-start(string);
 
     in property <[InstanceRow]> instances;
     in property <[AccountRow]> accounts;
@@ -804,6 +806,17 @@ export component AppWindow inherits Window {
         }
     }
 
+    // no-frame window resize: the OS runs the resize so it is smooth and snaps like a native window
+    TouchArea { x: 0; y: 0; width: 6px; height: parent.height; mouse-cursor: w-resize;
+        pointer-event(e) => { if (e.kind == PointerEventKind.down && e.button == PointerEventButton.left) { root.win-resize-start("w"); } } }
+    TouchArea { x: parent.width - 6px; y: 0; width: 6px; height: parent.height; mouse-cursor: e-resize;
+        pointer-event(e) => { if (e.kind == PointerEventKind.down && e.button == PointerEventButton.left) { root.win-resize-start("e"); } } }
+    TouchArea { x: 0; y: parent.height - 6px; width: parent.width; height: 6px; mouse-cursor: s-resize;
+        pointer-event(e) => { if (e.kind == PointerEventKind.down && e.button == PointerEventButton.left) { root.win-resize-start("s"); } } }
+    TouchArea { x: 0; y: parent.height - 12px; width: 12px; height: 12px; mouse-cursor: sw-resize;
+        pointer-event(e) => { if (e.kind == PointerEventKind.down && e.button == PointerEventButton.left) { root.win-resize-start("sw"); } } }
+    TouchArea { x: parent.width - 12px; y: parent.height - 12px; width: 12px; height: 12px; mouse-cursor: se-resize;
+        pointer-event(e) => { if (e.kind == PointerEventKind.down && e.button == PointerEventButton.left) { root.win-resize-start("se"); } } }
     Toast { text: root.toast-text; shown: root.toast-shown; container-height: root.height; x: (root.width - self.width) / 2; }
 
     // first-run wizard
