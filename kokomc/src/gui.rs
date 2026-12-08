@@ -842,7 +842,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
         };
         set();
         let again = set.clone();
-        w.on_refresh_total(move || again());
+        w.on_refresh_total(again);
     }
     {
         let weak = w.as_weak();
