@@ -199,12 +199,14 @@ export component KInput inherits Rectangle {
     in-out property <string> text <=> ti.text;
     in property <string> placeholder-text;
     in property <InputType> input-type: InputType.text;
+    in property <bool> enabled <=> ti.enabled;
     callback edited(string);
     callback accepted();
     callback key-pressed(KeyEvent) -> EventResult;
     forward-focus: ti;
     accessible-role: none;
     height: 32px;
+    opacity: root.enabled ? 1 : 0.45;
     background: Tokens.surface;
     border-width: 1px;
     border-color: ti.has-focus ? Tokens.accent : Tokens.line;
