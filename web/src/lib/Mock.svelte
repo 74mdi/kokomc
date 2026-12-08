@@ -1,8 +1,21 @@
 <script>
+  import { onMount } from 'svelte';
   import KLogo from './KLogo.svelte';
+  import { loadReleases } from './releases.js';
 
   const pages = ['instances', 'accounts', 'java', 'bedrock', 'activity', 'server', 'settings', 'about'];
   let page = $state('instances');
+  let ver = $state('preview');
+
+  onMount(async () => {
+    try {
+      const all = await loadReleases();
+      const tag = all[0]?.tag_name;
+      if (tag) ver = 'v' + tag.replace(/^v/, '');
+    } catch {
+      // feed unreachable: the mock stays labelled as a preview
+    }
+  });
 
   const rows = [
     { name: 'Survival', info: '1.21.1  Fabric  played 12h 40m' },
@@ -22,7 +35,7 @@
       {#each pages as p}
         <button class:on={page === p} onclick={() => (page = p)}>{p}</button>
       {/each}
-      <div class="ver">v0.0.15</div>
+      <div class="ver">{ver}</div>
     </nav>
     <section>
       {#if page === 'instances'}
