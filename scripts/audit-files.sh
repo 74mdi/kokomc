@@ -7,6 +7,8 @@ bad=0
 while IFS= read -r f; do
   case "$f" in
     Cargo.toml|Cargo.lock|LICENSE|.gitignore|*/Cargo.toml|*/build.rs|*/src/*|kokomc*/ui/*|.github/workflows/*|README.md|CHANGELOG.md) continue ;;
+    # vendored third-party skills (MIT), unmodified, not part of the build: see .agents/skills/superpowers/README-VENDORED.md
+    .agents/skills/superpowers/*) continue ;;
   esac
   b=$(basename "$f")
   if ! git grep -qI -F -- "$b" -- . ":(exclude)$f" ":(exclude)qa/results/*"; then
