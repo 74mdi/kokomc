@@ -180,3 +180,8 @@ NOT TESTED list in qa/REPORT.md draft notes + last parent report. Old repo ~/kl 
 - Frameless resize: 6px edge strips (w/e/s) and 12px bottom corners (sw/se) call win-resize-start; gui.rs maps the direction to winit drag_resize_window so the OS runs the resize.
 - Found and fixed a pre-existing X11 cap: Window had no explicit max-width, Slint derived max=760 from min-width, so the window opened at 760x640 (not preferred 980x640) and could not grow. Added max-width: 100000px; hints now min 760x480, opens 980x640.
 - Pixel-verified on local build under Xvfb+xfwm4: east edge 980->1123 wide; SE corner 980x640->1066x706. Title-bar drag (move) still works. Re-shoot from the 0.0.26 build before report.
+## 0.0.27 (2026-12-08)
+- New-instance sheet: version KInput disabled when loader is bedrock (KInput gains an enabled passthrough to the inner TextInput, opacity 0.45 when off).
+- ci-shots.sh: seeds a Pocket bedrock instance (2 worlds + Test Pack + gfx_fancyskies=0), tours all six bedrock tabs, starts xfwm4 when present and ends with an edge-resize and title-bar-drag shot. Fixed hover coords for min/max/close (945/823 at y=14). shots.yml installs xfwm4.
+- Tour quirk documented in-script: first synthetic press after a jumped mousemove can land at the old position; chrome drags use a settle press first.
+- Pixel-verified on this build: full tour run, every new shot eyeballed (bedrock tabs show seeded rows, resize narrows the window, drag moves it, bedrock loader greys the version field).
