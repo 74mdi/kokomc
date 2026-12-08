@@ -37,3 +37,38 @@ looked at. Nothing here ran on Windows or macOS.
 
 Honest count: 45, not 200. The app is small, the code is already clean, and a pixel tour only finds what is visible.
 Items 1 to 9 and 33 are the ones a user would feel.
+
+## Icon fix (branch ui-titlebar)
+
+- Windows: kokomc.exe had no embedded icon, so the desktop shortcut and Explorer showed the generic one. build.rs now embeds assets/icon.ico (256/64/48/32/16) with winresource (Windows builds only). Compile-only until checked on Windows.
+- Linux: the window now sets its app id to "kokomc" (FLATPAK_ID under Flatpak) and kokomc.desktop has StartupWMClass=kokomc, so the taskbar matches the desktop entry. Untested on a real desktop.
+
+## Batch 2 (branch ui-titlebar)
+
+46. Clicking a tab with the mouse no longer leaves the keyboard focus frame on it (Tab and Space still work). Compiled only.
+47. Esc on the new-instance sheet clears name, version and loader, so the next Ctrl+N starts blank. Compiled only.
+48. CI tour: instance tab clicks now hit the right tabs (old coordinates landed on worlds twice, so logs and shots were never captured). Tour only.
+Tour only: the get-mods sheet and a Modrinth search are now captured, and idle RSS is written to rss.txt in the CI artifact (the CI runner is a different machine than the 4-core box in qa/REPORT.md, so the number is a trend, not the budget check).
+49. Esc now closes the get-mods sheet (it did nothing, seen in CI pixels: Esc from the search field left the sheet open; every release had this).
+50. "1 results" now reads "1 result".
+Tour only: seeded demo worlds, mods and a log so the worlds, mods and logs tabs are captured with data, and the empty-name save/apply loadout toasts are triggered for real.
+51. Worlds and mods rows: the icon is vertically centred on the row (it sat at the top, seen in CI pixels with seeded data).
+52. World and mod sizes show KB under 1 MB ("40 KB" instead of "0 MB"; unit-tested).
+
+## Batch 3 (functional, branch ui-batch2)
+
+53. Instance folder names avoid Windows device names (con, prn, aux, nul, com1..9, lpt1..9): "CON" becomes "con-instance". Unit-tested (run locally, passes).
+54. Instance folder names are capped at 48 characters so paths stay short on Windows. Unit-tested.
+55. Saving instance details with an empty name now says "an instance needs a name" instead of saving a blank name. Compiled only.
+56. Saving instance details with a java path that is not a file now says so instead of failing at launch. Compiled only.
+Audit notes: zip extraction in mrpack, modpack, worlds, bedrock packs and bedrock worlds already rejects absolute and "..", paths (unit tests exist); offline player names, world folder names and Modrinth query encoding are already validated. Those are not counted.
+57. Activity history rows show how long a launch ran ("ran 3 min 12 s", or "after 45 s, see logs tab" on a crash). Unit-tested in CI only (fmt_duration), row not seen in pixels (no game launch in the tour).
+Note: the activity page already has stop game (cancels a download or a run), pause/resume on Unix, retry last launch and a session history. The old "tasks panel" gap in FEATURES.md is therefore mostly closed; what is still missing is one cancel per download in parallel, which kokomc does not run.
+
+## Round 16 (in 0.0.15)
+
+58. New K logo (logo.slint, icon-256.png, icon.ico). Seen.
+59. Activity page shows total play time over all instances. Unit-tested, seen.
+60. Backups of an instance and of settings, CLI and buttons. Unit-tested; buttons not clicked.
+61. Settings page scrolls, so the new rows fit the small window. Seen.
+62. Author credit moved to the bottom of Settings only. Seen.

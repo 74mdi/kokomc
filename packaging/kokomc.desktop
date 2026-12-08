@@ -5,5 +5,6 @@ Comment=A small fast Minecraft launcher
 Exec=kokomc
 Icon=kokomc
 Terminal=false
+StartupWMClass=kokomc
 Categories=Game;
 Keywords=minecraft;launcher;

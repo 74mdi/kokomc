@@ -2,7 +2,7 @@
 
 A small, fast Minecraft launcher with a Slint window and a full command line. Rewrite of Koko Launcher.
 
-Koko Launcher by 7amdi (https://7amdi.is-a.dev), inspired by Prism Launcher.
+Inspired by Prism Launcher.
 
 **Status: 0.0.1 pre-release.** Only Linux x86_64 has been run on a real machine. Windows and macOS builds come from CI and are untested. Read [qa/REPORT.md](qa/REPORT.md) for what was and was not tested.
 
@@ -56,4 +56,4 @@ On Linux you need the fontconfig and xkbcommon development packages.
 
 MIT for kokomc. The GUI is built with Slint, used under the Slint Royalty-free License 2.0 (https://slint.dev); the About screen shows the required "Made with Slint" badge. Koko Launcher by 7amdi (https://7amdi.is-a.dev), inspired by Prism Launcher. Font and Slint terms are in [docs/LICENSING.md](docs/LICENSING.md); the font licence is `assets/OFL.txt`.
 
-UI change log for the latest polish batch: [docs/UI-BATCH.md](docs/UI-BATCH.md).
+UI change log for the latest polish batch: [docs/UI-BATCH.md](docs/UI-BATCH.md). Next steps: [docs/ROADMAP.md](docs/ROADMAP.md). Site source: [web/README.md](web/README.md).
