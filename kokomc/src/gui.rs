@@ -244,8 +244,10 @@ fn backup_rows(layout: &Layout) -> Vec<Row> {
 fn size_text(bytes: u64) -> String {
     if bytes >= 1_000_000 {
         format!("{} MB", bytes / 1_000_000)
-    } else {
+    } else if bytes >= 1_000 {
         format!("{} KB", bytes / 1_000)
+    } else {
+        format!("{bytes} B")
     }
 }
 
@@ -2528,6 +2530,7 @@ mod files_fraction_tests {
 
     #[test]
     fn size_text_units() {
+        assert_eq!(super::size_text(940), "940 B");
         assert_eq!(super::size_text(40_000), "40 KB");
         assert_eq!(super::size_text(12_500_000), "12 MB");
     }
