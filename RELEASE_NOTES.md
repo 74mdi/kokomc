@@ -1,3 +1,12 @@
+## 0.0.39
+
+The CurseForge key is hidden by default.
+
+### Settings
+
+- The "curseforge key" field in Settings shows dots instead of the key, with a "show" button next to it to reveal it (and "hide" to cover it again). Before, the key sat in the page in plain text for anyone looking at your screen.
+- Checked on Linux: the field shows dots by default and the key after pressing show. Windows and macOS await real-machine confirmation.
+
 ## 0.0.38
 
 The settings file is now private to your user.

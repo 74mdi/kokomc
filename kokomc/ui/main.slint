@@ -259,6 +259,7 @@ export component AppWindow inherits Window {
     in-out property <bool> discord-presence: false;
     in-out property <string> discord-app-id: "";
     in-out property <string> cf-key: "";
+    in-out property <bool> cf-key-shown: false;
     in-out property <bool> new-open: false;
     in-out property <int> new-loader: 0;
 
@@ -714,7 +715,8 @@ export component AppWindow inherits Window {
                     HorizontalLayout {
                         spacing: Tokens.s3;
                         Label { text: "curseforge key"; vertical-alignment: center; width: 170px; }
-                        KInput { horizontal-stretch: 1; placeholder-text: "only for CurseForge packs, console.curseforge.com"; text <=> root.cf-key; }
+                        KInput { horizontal-stretch: 1; placeholder-text: "only for CurseForge packs, console.curseforge.com"; text <=> root.cf-key; input-type: root.cf-key-shown ? InputType.text : InputType.password; }
+                        KButton { width: 64px; text: root.cf-key-shown ? "hide" : "show"; clicked => { root.cf-key-shown = !root.cf-key-shown; } }
                         KButton { width: 72px; text: "save"; clicked => { root.setting-str-changed("curseforge_api_key", root.cf-key); } }
                     }
                     HorizontalLayout {
