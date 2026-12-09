@@ -1,3 +1,12 @@
+## 0.0.37
+
+Progress while an FTB pack installs.
+
+### Modpacks
+
+- Installing an FTB pack from the modpack browser showed "installing 1 pack(s)..." until it finished, which for a big pack is minutes of nothing. It now shows "files N/M" like the Modrinth packs do. `kokomc import ftb:ID` prints the same lines.
+- Checked on Linux: the GUI download of Stoneblock 2 showed "ftb:4: files 1/1421" while installing, and a CLI import printed 1421 progress lines and created the instance. Windows and macOS await real-machine confirmation.
+
 ## 0.0.36
 
 FTB packs in the modpack browser.

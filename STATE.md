@@ -214,3 +214,6 @@ NOT TESTED list in qa/REPORT.md draft notes + last parent report. Old repo ~/kl 
 
 ## 0.0.36
 - ftb.rs search (modpacks.ch /search, per-hit detail); mods ftb-search prints modrinth-shaped JSON; gui on_browse_search appends it for kind modpack; download handler routes slug ftb:ID to import.
+
+## 0.0.37
+- main.rs Import ftb: passes an on_progress that prints "files N/M" per finished file.
