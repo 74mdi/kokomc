@@ -2018,12 +2018,19 @@ async fn run(cli: Cli) -> R<()> {
         Cmd::Import { path } if path.to_str().is_some_and(|s| s.starts_with("ftb:")) => {
             let (id, ver) = kokomc_core::ftb::parse_ref(path.to_str().unwrap_or(""))
                 .ok_or("use ftb:PACKID or ftb:PACKID:VERSIONID")?;
+            // One line per finished file so a window can show progress.
+            let last = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(usize::MAX));
+            let on_progress: kokomc_core::download::OnProgress = std::sync::Arc::new(move |pr| {
+                if last.swap(pr.files_done, std::sync::atomic::Ordering::Relaxed) != pr.files_done {
+                    println!("files {}/{}", pr.files_done, pr.files_total);
+                }
+            });
             let (inst, no_url) = kokomc_core::ftb::import(
                 &downloader(&settings)?,
                 &layout.instances(),
                 id,
                 ver,
-                None,
+                Some(on_progress),
             )
             .await?;
             println!(
