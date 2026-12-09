@@ -1071,8 +1071,9 @@ export component AppWindow inherits Window {
             Rectangle {
                 visible: root.detail-title != "";
                 x: parent.width - self.width;
+                y: 0px;
                 width: 420px;
-                height: parent.height;
+                height: min(parent.height, dhead.preferred-height + dlines.preferred-height + Tokens.s3 * 2 + Tokens.s2);
                 background: Tokens.surface2;
                 border-width: 1px;
                 border-color: Tokens.line;
@@ -1080,14 +1081,14 @@ export component AppWindow inherits Window {
                 VerticalLayout {
                     padding: Tokens.s3;
                     spacing: Tokens.s2;
-                    HorizontalLayout {
+                    dhead := HorizontalLayout {
                         spacing: Tokens.s2;
                         Heading { text: root.detail-title; horizontal-stretch: 1; wrap: word-wrap; }
                         KButton { text: "close"; clicked => { root.detail-title = ""; } }
                     }
                     Flickable {
                         vertical-stretch: 1;
-                        VerticalLayout {
+                        dlines := VerticalLayout {
                             alignment: start;
                             spacing: 2px;
                             for l in root.detail-lines: Text {

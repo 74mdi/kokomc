@@ -1,3 +1,12 @@
+## 0.0.41
+
+The pack details panel fits its content.
+
+### Modpacks
+
+- The details panel in the modpack browser was always as tall as the whole sheet, so a short description (every FTB pack) left it mostly empty. It now sits at the top of the sheet, sizes to its content and grows up to the sheet height for long Modrinth descriptions, which scroll.
+- Checked on Linux: an FTB pack's details panel is a short box, and a long Modrinth description (SporeBlock) fills the height and scrolls. Windows and macOS await real-machine confirmation.
+
 ## 0.0.40
 
 Details on FTB packs.
