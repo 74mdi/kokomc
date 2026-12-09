@@ -294,3 +294,8 @@ NOT TESTED list in qa/REPORT.md draft notes + last parent report. Old repo ~/kl 
 - Window check on the 0.0.53 build: 200 in the memory field showed the line, greyed save, and Enter left max_mem_mb at 4096.
 - Gates on this tree: cargo fmt, clippy --workspace --all-targets -D warnings, cargo test --workspace, scripts/audit-files.sh.
 
+## 0.0.54
+- main.slint: InstanceCard gets a FocusScope before the play button; Enter or Space calls open(), unhandled keys go to the Keys global, and the card border and background light up on focus like a hover.
+- Window check on the 0.0.54 build: Tab from the sidebar reached the first card with the accent border, Enter opened its overview, Esc returned.
+- Gates on this tree: cargo fmt, clippy --workspace --all-targets -D warnings, cargo test --workspace, scripts/audit-files.sh.
+

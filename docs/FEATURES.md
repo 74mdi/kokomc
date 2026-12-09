@@ -63,7 +63,7 @@ Status column for kokomc: PORT (keep), MERGE (keep, simplified), DROP (see Dropp
 | 54 | Shell completions | `completions` | none | generated | PORT |
 | 55 | First-run setup | `setup` | Setup page | setup.rs 1 unit | PORT |
 | 56 | Command palette (Ctrl+K) | n/a | palette | none (GUI) | PORT |
-| 57 | Keyboard navigation | n/a | all | none (GUI) | PORT |
+| 57 | Keyboard navigation | n/a | all | none (GUI) | PORT (cards, buttons, tabs, inputs take focus; Enter and Space act; Esc closes) |
 | 58 | Installer scripts, site | n/a | n/a | test-install.sh 31 checks | PORT (scripts only; site stays in old repo) |
 
 ## Restored features: which surfaces actually exist (2026-12-05)
@@ -105,7 +105,7 @@ All are back, each with its unit tests, marked UNTESTED where no machine here ca
 ## Gaps against the owner's brief (checked in the code 2026-12-06)
 Present: `doctor --bundle` (local zip, secrets removed), portable mode (a `kokomc-portable` file next to the exe), reduce-motion setting, Legacy Fabric and Babric names in the loader code, Bedrock stable/beta channel.
 Man page: `kokomc man` prints roff built from the command tree (1 unit test, the roff text was read, never rendered with man (not installed here)).
-Missing, not started: Technic and ATLauncher pack imports, a tasks panel that pauses, cancels and retries each task on its own, per-screen reference-image diffs and a keyboard-only audit.
+Missing, not started: Technic and ATLauncher pack imports, a tasks panel that pauses, cancels and retries each task on its own, per-screen reference-image diffs and a keyboard-only audit (instance cards and the main controls are reachable now; the rest is untested).
 
 ## Update channel (0.0.6)
 

@@ -1,3 +1,13 @@
+## 0.0.54
+
+Instances open from the keyboard.
+
+### Instances
+
+- The instance cards could be clicked but not reached from the keyboard. Tab stopped on each card's play button and skipped the card itself, so there was no keyboard way to open an instance. A card now takes focus, draws the accent border while it holds it, and Enter or Space opens it the way a click does. Tab reaches the card first, then its play button.
+- The card forwards keys it does not use, so Esc, Ctrl+K and Ctrl+N still work from it.
+- Checked on Linux in the window on this build: Tab from the sidebar landed on the first card with the border lit, Enter opened that instance's overview, and Esc came back. Windows and macOS await real-machine confirmation.
+
 ## 0.0.53
 
 The save row says why it will not save.
