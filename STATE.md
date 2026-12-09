@@ -224,3 +224,6 @@ NOT TESTED list in qa/REPORT.md draft notes + last parent report. Old repo ~/kl 
 
 ## 0.0.39
 - main.slint: cf-key-shown property, curseforge key input-type password unless shown, show/hide KButton.
+
+## 0.0.40
+- gui.rs on_browse_info: ftb: slugs show row.desc locally, no mods info call. main.slint: detail Heading wrap word-wrap.
