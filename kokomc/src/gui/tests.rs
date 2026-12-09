@@ -175,6 +175,18 @@ fn vanilla_create_inside_tokio_context_does_not_panic() {
     });
 }
 
+// Regression: a sign-in that never finishes used to leave the button stuck on
+// "waiting for Microsoft..." with no way out. Cancel must clear the busy flag
+// and say so, so the button comes back and can be pressed again.
+fn cancel_clears_a_pending_sign_in() {
+    let (_d, w) = window();
+    w.set_login_busy(true);
+    w.set_login_status("asking Microsoft for a code...".into());
+    w.invoke_cancel_login();
+    assert!(!w.get_login_busy());
+    assert_eq!(w.get_login_status(), "sign-in cancelled");
+}
+
 // Slint's platform and components are bound to one thread, so every check runs from this one test.
 #[test]
 fn gui_suite() {
@@ -185,4 +197,5 @@ fn gui_suite() {
     every_button_and_tab_has_a_label();
     nav_click_changes_page();
     unicode_instance_name_creates_cleanly();
+    cancel_clears_a_pending_sign_in();
 }

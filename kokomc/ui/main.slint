@@ -307,6 +307,7 @@ export component AppWindow inherits Window {
     callback remove-account(string);
     in-out property <string> acc-del: "";
     callback login-microsoft();
+    callback cancel-login();
     in-out property <bool> login-busy: false;
     in-out property <string> login-status: "";
     callback check-update-now();
@@ -685,6 +686,10 @@ export component AppWindow inherits Window {
                             text: root.login-busy ? "waiting for Microsoft..." : "sign in with microsoft";
                             enabled: !root.login-busy;
                             clicked => { root.login-microsoft(); }
+                        }
+                        if root.login-busy: KButton {
+                            text: "cancel";
+                            clicked => { root.cancel-login(); }
                         }
                         Rectangle { horizontal-stretch: 1; }
                     }

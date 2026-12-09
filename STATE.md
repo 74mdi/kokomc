@@ -246,3 +246,9 @@ NOT TESTED list in qa/REPORT.md draft notes + last parent report. Old repo ~/kl 
 - gui.rs: Arm helper shared by the instance delete and account remove (0.7s, refuses a double-click); on_login_microsoft spawns `kokomc login` as a child, streams stdout into login-status, maps the missing-client-id failure to a plain sentence, refreshes the accounts model in the event loop; remove-account toast names the account.
 - docs/microsoft-login.md written (three error messages already pointed at it).
 
+## 0.0.45
+- main.slint: "cancel" button in the accounts sign-in row, shown only while login-busy; new cancel-login callback.
+- gui.rs: the sign-in child lives in a shared slot with a cancelled flag; the worker reaps it with try_wait so cancel can kill it, a cancelled run returns without touching the status line or the account list, and a missing current_exe no longer leaves the button stuck busy.
+- tests.rs: cancel_clears_a_pending_sign_in in the gui_suite.
+- docs/FEATURES.md: cancel line in the sign-in section.
+
