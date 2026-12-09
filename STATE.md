@@ -236,3 +236,8 @@ NOT TESTED list in qa/REPORT.md draft notes + last parent report. Old repo ~/kl 
 - gui.rs: srv_refresh (list + srv-ready + EULA mirror), srv_open fills name/mc/kind/eula, start and geyser refuse a server that is not set up, start explains an unaccepted EULA in plain words, CLI "error: " prefix stripped from failure text, list refreshed after every server child exits.
 - main.slint server page: "set up here" list with open buttons, geyser gated on paper, start gated on the name existing, name field re-checks readiness on edit.
 
+## 0.0.43
+- main.slint/components.slint: KButton danger variant; overview tab ends with a delete button (armed label red); instances filter text bound to filter-text and the empty state now separates "no instances" from "nothing matches".
+- gui.rs: filter_instances helper shared by the filter and the delete refresh; on_delete_instance (arm, 0.7s guard, refuse while running, refresh list under the current filter, back to instances, toast); detail() disarms.
+- docs/FEATURES.md: delete section, row 13 cell, and the stale "missing" line trimmed to what is still missing.
+
