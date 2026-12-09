@@ -131,3 +131,11 @@ The overview tab ends with "delete instance". The first click arms it (the label
 
 The instances filter now says "Nothing matches <text>. Clear the filter to see every instance again." instead of claiming there are no instances at all.
 
+## Microsoft sign-in from the window (0.0.44)
+
+Accounts page: "sign in with microsoft" runs `kokomc login` as a child and streams its lines into the page, so the address and code Microsoft gives you are shown where you pressed the button. The window stays open while you finish, and the account list refreshes when the child exits. Settings has the "microsoft client id" field the flow needs; without it the page says to paste one there. `docs/microsoft-login.md` covers the app registration and every sign-in error.
+
+Removing an account is a two-step click now (red "sure? sign-in goes", 0.7s apart), because a Microsoft account loses its saved refresh token on removal.
+
+Checked on Linux in the window: the button started the flow and the page reported the missing client id, and the armed remove asked and then removed the account. A completed sign-in against the real Microsoft servers has not been run (no account available here), and Windows and macOS await real-machine confirmation.
+

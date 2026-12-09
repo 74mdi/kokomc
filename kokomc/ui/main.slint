@@ -266,6 +266,7 @@ export component AppWindow inherits Window {
     in-out property <bool> discord-presence: false;
     in-out property <string> discord-app-id: "";
     in-out property <string> cf-key: "";
+    in-out property <string> ms-id: "";
     in-out property <bool> cf-key-shown: false;
     in-out property <bool> new-open: false;
     in-out property <int> new-loader: 0;
@@ -304,6 +305,10 @@ export component AppWindow inherits Window {
     callback add-offline(string);
     callback use-account(string);
     callback remove-account(string);
+    in-out property <string> acc-del: "";
+    callback login-microsoft();
+    in-out property <bool> login-busy: false;
+    in-out property <string> login-status: "";
     callback check-update-now();
     callback apply-update();
     callback setting-changed(string, bool);
@@ -662,7 +667,7 @@ export component AppWindow inherits Window {
                             spacing: Tokens.s2;
                             Text { text: a.name + "  (" + a.kind + ")"; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-base; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
                             KButton { text: a.active ? "active" : "use"; enabled: !a.active; clicked => { root.use-account(a.name); } }
-                            KButton { text: "remove"; enabled: !a.active; clicked => { root.remove-account(a.uuid); } }
+                            KButton { text: root.acc-del == a.uuid ? "sure? sign-in goes" : "remove"; danger: root.acc-del == a.uuid; enabled: !a.active; clicked => { root.remove-account(a.uuid); } }
                         }
                     }
                     HorizontalLayout {
@@ -674,6 +679,16 @@ export component AppWindow inherits Window {
                             clicked => { root.add-offline(name-edit.text); name-edit.text = ""; }
                         }
                     }
+                    HorizontalLayout {
+                        spacing: Tokens.s2;
+                        KButton {
+                            text: root.login-busy ? "waiting for Microsoft..." : "sign in with microsoft";
+                            enabled: !root.login-busy;
+                            clicked => { root.login-microsoft(); }
+                        }
+                        Rectangle { horizontal-stretch: 1; }
+                    }
+                    if root.login-status != "": Label { text: root.login-status; wrap: word-wrap; }
                 }
             }
             // settings
@@ -738,6 +753,12 @@ export component AppWindow inherits Window {
                         KInput { horizontal-stretch: 1; placeholder-text: "only for CurseForge packs, console.curseforge.com"; text <=> root.cf-key; input-type: root.cf-key-shown ? InputType.text : InputType.password; }
                         KButton { width: 64px; text: root.cf-key-shown ? "hide" : "show"; clicked => { root.cf-key-shown = !root.cf-key-shown; } }
                         KButton { width: 72px; text: "save"; clicked => { root.setting-str-changed("curseforge_api_key", root.cf-key); } }
+                    }
+                    HorizontalLayout {
+                        spacing: Tokens.s3;
+                        Label { text: "microsoft client id"; vertical-alignment: center; width: 170px; }
+                        KInput { horizontal-stretch: 1; placeholder-text: "needed for Microsoft sign-in, see docs/microsoft-login.md"; text <=> root.ms-id; }
+                        KButton { width: 72px; text: "save"; clicked => { root.setting-str-changed("ms_client_id", root.ms-id); } }
                     }
                     HorizontalLayout {
                         spacing: Tokens.s3;

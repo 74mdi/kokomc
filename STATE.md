@@ -241,3 +241,8 @@ NOT TESTED list in qa/REPORT.md draft notes + last parent report. Old repo ~/kl 
 - gui.rs: filter_instances helper shared by the filter and the delete refresh; on_delete_instance (arm, 0.7s guard, refuse while running, refresh list under the current filter, back to instances, toast); detail() disarms.
 - docs/FEATURES.md: delete section, row 13 cell, and the stale "missing" line trimmed to what is still missing.
 
+## 0.0.44
+- main.slint accounts page: "sign in with microsoft" button plus login-status label; the remove button arms (red "sure? sign-in goes"); settings gains a microsoft client id field.
+- gui.rs: Arm helper shared by the instance delete and account remove (0.7s, refuses a double-click); on_login_microsoft spawns `kokomc login` as a child, streams stdout into login-status, maps the missing-client-id failure to a plain sentence, refreshes the accounts model in the event loop; remove-account toast names the account.
+- docs/microsoft-login.md written (three error messages already pointed at it).
+
