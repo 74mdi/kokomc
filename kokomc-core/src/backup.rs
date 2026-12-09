@@ -81,7 +81,8 @@ pub fn backup_instance(layout: &Layout, inst: &Instance) -> Result<PathBuf, Core
 }
 
 /// Zip the launcher settings into `<root>/backups/settings-<time>.zip`.
-/// The accounts file is not included: it holds sign-in tokens.
+/// The accounts file is not included: it holds sign-in tokens. The CurseForge API key is
+/// left out too, so a settings zip is safe to share.
 pub fn backup_settings(layout: &Layout) -> Result<PathBuf, CoreError> {
     let src = layout.settings_file();
     if !src.is_file() {
@@ -93,7 +94,11 @@ pub fn backup_settings(layout: &Layout) -> Result<PathBuf, CoreError> {
     let mut zip = zip::ZipWriter::new(fs::File::create(&out)?);
     zip.start_file("settings.toml", zip::write::SimpleFileOptions::default())
         .map_err(zip_err)?;
-    zip.write_all(&fs::read(&src)?)?;
+    // Re-write the settings without credentials instead of copying the raw file.
+    let mut settings = crate::settings::Settings::load(&src)?;
+    settings.curseforge_api_key.clear();
+    let text = toml::to_string_pretty(&settings).map_err(|e| CoreError::Config(e.to_string()))?;
+    zip.write_all(text.as_bytes())?;
     zip.finish().map_err(zip_err)?;
     Ok(out)
 }
@@ -169,9 +174,15 @@ pub fn restore_settings(layout: &Layout, zip_path: &Path) -> Result<PathBuf, Cor
     a.by_name("settings.toml")
         .map_err(|_| CoreError::Invalid("this zip is not a settings backup".into()))?
         .read_to_string(&mut text)?;
-    let parsed: crate::settings::Settings = toml::from_str(&text)
+    let mut parsed: crate::settings::Settings = toml::from_str(&text)
         .map_err(|e| CoreError::Config(format!("settings in the zip: {e}")))?;
     let dest = layout.settings_file();
+    // Backups carry no key. Keep the one already on this machine.
+    if let Ok(cur) = crate::settings::Settings::load(&dest) {
+        if !cur.curseforge_api_key.is_empty() {
+            parsed.curseforge_api_key = cur.curseforge_api_key;
+        }
+    }
     let kept = dest.with_file_name(format!(
         "settings.toml.before-restore-{}",
         crate::instance::now()
@@ -344,6 +355,31 @@ mod tests {
             .map(|r| r.flatten().collect())
             .unwrap_or_default();
         assert!(left.is_empty(), "{left:?}");
+    }
+
+    #[test]
+    fn settings_backup_has_no_curseforge_key_and_restore_keeps_the_local_one() {
+        let d = tempfile::tempdir().unwrap();
+        let layout = Layout::new(d.path());
+        fs::write(
+            layout.settings_file(),
+            "update_channel = \"beta\"\ncurseforge_api_key = \"fake-key-12345\"\n",
+        )
+        .unwrap();
+        let out = backup_settings(&layout).unwrap();
+        let mut a = zip::ZipArchive::new(fs::File::open(&out).unwrap()).unwrap();
+        let mut text = String::new();
+        a.by_name("settings.toml")
+            .unwrap()
+            .read_to_string(&mut text)
+            .unwrap();
+        assert!(!text.contains("fake-key-12345"), "{text}");
+        assert!(text.contains("beta"), "{text}");
+        // restore leaves the key on this machine alone
+        restore_settings(&layout, &out).unwrap();
+        let now = fs::read_to_string(layout.settings_file()).unwrap();
+        assert!(now.contains("fake-key-12345"), "{now}");
+        assert!(now.contains("beta"), "{now}");
     }
 
     #[test]
