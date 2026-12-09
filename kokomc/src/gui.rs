@@ -3067,94 +3067,168 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
         });
     }
     {
-        let weak = w.as_weak();
-        let layout = layout.clone();
-        w.on_login_microsoft(move || {
-            let Some(w) = weak.upgrade() else { return };
-            if w.get_login_busy() {
-                return;
-            }
-            let root = layout.root().to_path_buf();
+        // one sign-in at a time; the child lives in a slot so the cancel button can stop it
+        let login_slot: std::sync::Arc<std::sync::Mutex<Option<std::process::Child>>> =
+            std::sync::Arc::new(std::sync::Mutex::new(None));
+        let login_cancelled = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+        {
             let weak = w.as_weak();
-            w.set_login_busy(true);
-            w.set_login_status("asking Microsoft for a code...".into());
-            std::thread::spawn(move || {
-                let Ok(exe) = std::env::current_exe() else {
+            let layout = layout.clone();
+            let slot = login_slot.clone();
+            let cancelled = login_cancelled.clone();
+            w.on_login_microsoft(move || {
+                let Some(w) = weak.upgrade() else { return };
+                if w.get_login_busy() {
                     return;
-                };
-                let mut cmd =
-                    kokomc_core::platform::with_no_window(std::process::Command::new(&exe));
-                cmd.arg("--data-dir")
-                    .arg(&root)
-                    .arg("login")
-                    .stdin(std::process::Stdio::null())
-                    .stdout(std::process::Stdio::piped())
-                    .stderr(std::process::Stdio::piped());
-                let mut child = match cmd.spawn() {
-                    Ok(c) => c,
-                    Err(e) => {
-                        let msg = format!("could not start the sign-in: {e}");
-                        let _ = weak.upgrade_in_event_loop(move |w| {
-                            w.set_login_status(msg.into());
-                            w.set_login_busy(false);
-                        });
+                }
+                let root = layout.root().to_path_buf();
+                let weak = w.as_weak();
+                let slot = slot.clone();
+                let cancelled = cancelled.clone();
+                cancelled.store(false, std::sync::atomic::Ordering::SeqCst);
+                w.set_login_busy(true);
+                w.set_login_status("asking Microsoft for a code...".into());
+                std::thread::spawn(move || {
+                    let exe = match std::env::current_exe() {
+                        Ok(exe) => exe,
+                        Err(e) => {
+                            let msg = format!("could not start the sign-in: {e}");
+                            let _ = weak.upgrade_in_event_loop(move |w| {
+                                w.set_login_status(msg.into());
+                                w.set_login_busy(false);
+                            });
+                            return;
+                        }
+                    };
+                    let mut cmd =
+                        kokomc_core::platform::with_no_window(std::process::Command::new(&exe));
+                    cmd.arg("--data-dir")
+                        .arg(&root)
+                        .arg("login")
+                        .stdin(std::process::Stdio::null())
+                        .stdout(std::process::Stdio::piped())
+                        .stderr(std::process::Stdio::piped());
+                    let mut child = match cmd.spawn() {
+                        Ok(c) => c,
+                        Err(e) => {
+                            let msg = format!("could not start the sign-in: {e}");
+                            let _ = weak.upgrade_in_event_loop(move |w| {
+                                w.set_login_status(msg.into());
+                                w.set_login_busy(false);
+                            });
+                            return;
+                        }
+                    };
+                    let err = child.stderr.take();
+                    let out = child.stdout.take();
+                    let err_t = std::thread::spawn(move || {
+                        use std::io::Read;
+                        let mut s = String::new();
+                        if let Some(mut e) = err {
+                            let _ = e.read_to_string(&mut s);
+                        }
+                        s
+                    });
+                    if let Ok(mut g) = slot.lock() {
+                        *g = Some(child);
+                    }
+                    use std::io::BufRead;
+                    let mut last = String::new();
+                    if let Some(out) = out {
+                        for line in std::io::BufReader::new(out).lines() {
+                            let Ok(line) = line else { break };
+                            last = line.clone();
+                            let shown = if line.starts_with("Open ") {
+                                format!("{line}   (this page fills in when you finish)")
+                            } else {
+                                line
+                            };
+                            let _ = weak
+                                .upgrade_in_event_loop(move |w| w.set_login_status(shown.into()));
+                        }
+                    }
+                    // reap without holding the lock, so a cancel can still kill the child
+                    let mut ok = false;
+                    loop {
+                        let mut done = false;
+                        match slot.lock() {
+                            Ok(mut g) => match g.as_mut() {
+                                Some(c) => match c.try_wait() {
+                                    Ok(Some(status)) => {
+                                        ok = status.success();
+                                        let _ = g.take();
+                                        done = true;
+                                    }
+                                    Ok(None) => {}
+                                    Err(_) => {
+                                        let _ = g.take();
+                                        done = true;
+                                    }
+                                },
+                                None => done = true,
+                            },
+                            Err(_) => done = true,
+                        }
+                        if done {
+                            break;
+                        }
+                        std::thread::sleep(std::time::Duration::from_millis(120));
+                    }
+                    if cancelled.load(std::sync::atomic::Ordering::SeqCst) {
                         return;
                     }
-                };
-                let err = child.stderr.take();
-                let err_t = std::thread::spawn(move || {
-                    use std::io::Read;
-                    let mut s = String::new();
-                    if let Some(mut e) = err {
-                        let _ = e.read_to_string(&mut s);
-                    }
-                    s
-                });
-                use std::io::BufRead;
-                let mut last = String::new();
-                if let Some(out) = child.stdout.take() {
-                    for line in std::io::BufReader::new(out).lines() {
-                        let Ok(line) = line else { break };
-                        last = line.clone();
-                        let shown = if line.starts_with("Open ") {
-                            format!("{line}   (this page fills in when you finish)")
+                    let errtxt = err_t.join().unwrap_or_default();
+                    let e = errtxt.lines().last().unwrap_or("").trim();
+                    let e = e.strip_prefix("error: ").unwrap_or(e).to_string();
+                    let why = if e.is_empty() { last.clone() } else { e };
+                    let msg = if ok {
+                        if last.trim().is_empty() {
+                            "signed in. That account is ready to use.".to_string()
                         } else {
-                            line
-                        };
-                        let _ =
-                            weak.upgrade_in_event_loop(move |w| w.set_login_status(shown.into()));
-                    }
-                }
-                let ok = child.wait().map(|s| s.success()).unwrap_or(false);
-                let errtxt = err_t.join().unwrap_or_default();
-                let e = errtxt.lines().last().unwrap_or("").trim();
-                let e = e.strip_prefix("error: ").unwrap_or(e).to_string();
-                let why = if e.is_empty() { last.clone() } else { e };
-                let msg = if ok {
-                    format!("{last}. That account is ready to use.")
-                } else if why.contains("client id") {
-                    "sign-in needs a Microsoft client id. Paste one in settings, then press sign in again."
-                        .to_string()
-                } else {
-                    format!("sign-in did not finish: {why}")
-                };
-                let _ = weak.upgrade_in_event_loop(move |w| {
-                    w.set_login_status(msg.into());
-                    w.set_login_busy(false);
-                    // rebuild the layout here: it is not Send, the path is
-                    if let Some(m) = w
-                        .get_accounts()
-                        .as_any()
-                        .downcast_ref::<VecModel<AccountRow>>()
-                    {
-                        m.set_vec(account_rows(&Layout::new(root)));
-                    }
-                    if ok {
-                        toast(&w, "signed in");
-                    }
+                            format!("{last}. That account is ready to use.")
+                        }
+                    } else if why.contains("client id") {
+                        "sign-in needs a Microsoft client id. Paste one in settings, then press sign in again."
+                            .to_string()
+                    } else {
+                        format!("sign-in did not finish: {why}")
+                    };
+                    let _ = weak.upgrade_in_event_loop(move |w| {
+                        w.set_login_status(msg.into());
+                        w.set_login_busy(false);
+                        // rebuild the layout here: it is not Send, the path is
+                        if let Some(m) = w
+                            .get_accounts()
+                            .as_any()
+                            .downcast_ref::<VecModel<AccountRow>>()
+                        {
+                            m.set_vec(account_rows(&Layout::new(root)));
+                        }
+                        if ok {
+                            toast(&w, "signed in");
+                        }
+                    });
                 });
             });
-        });
+        }
+        {
+            let weak = w.as_weak();
+            let slot = login_slot.clone();
+            let cancelled = login_cancelled.clone();
+            w.on_cancel_login(move || {
+                cancelled.store(true, std::sync::atomic::Ordering::SeqCst);
+                if let Ok(mut g) = slot.lock() {
+                    if let Some(mut c) = g.take() {
+                        let _ = c.kill();
+                        let _ = c.wait();
+                    }
+                }
+                if let Some(w) = weak.upgrade() {
+                    w.set_login_status("sign-in cancelled".into());
+                    w.set_login_busy(false);
+                }
+            });
+        }
     }
     {
         let weak = w.as_weak();
