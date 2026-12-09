@@ -1,3 +1,15 @@
+## 0.0.44
+
+Microsoft sign-in from the window, and removing an account asks first.
+
+### Accounts
+
+- Signing in needed the command line. The accounts page only offered offline profiles, so the one thing that needs a Microsoft account, an online server, could not be set up in the app at all. There is now a "sign in with microsoft" button. It shows the address and code Microsoft gives you, keeps the window open, and fills the account list when you finish.
+- The client id that sign-in needs had no field in the window either. Settings now has "microsoft client id" next to the CurseForge key, and pressing sign in without one says where to put it.
+- "remove" on an account now asks first: the label turns red and reads "sure? sign-in goes". A Microsoft account loses its saved sign-in when it is removed, so one click should not do it. It uses the same short delay as the instance delete, so a double-click only arms it.
+- docs/microsoft-login.md exists now. Three error messages pointed at it and the file was never written; it has the app registration steps, where to paste the id, and what each sign-in error means.
+- Checked on Linux in the window: the button ran the flow and reported the missing client id, and the armed remove asked and then removed the account. A finished Microsoft sign-in was not run, because there is no account to sign in with here; Windows and macOS await real-machine confirmation.
+
 ## 0.0.43
 
 You can delete an instance from the window now.
