@@ -185,6 +185,17 @@ fn ms_client_id_setting_persists() {
     assert_eq!(s.ms_client_id, "abc-123");
 }
 
+// Regression: the dark theme toggle only changed the open window. The choice was
+// never written, so the next start was dark again whatever you picked.
+fn theme_choice_persists() {
+    let (d, w) = window();
+    w.invoke_setting_str_changed("theme".into(), "light".into());
+    let path = Layout::new(d.path().join("data")).settings_file();
+    assert_eq!(Settings::load(&path).unwrap().theme, "light");
+    let again = build(Layout::new(d.path().join("data"))).unwrap();
+    assert!(!again.get_dark());
+}
+
 // Regression: a sign-in that never finishes used to leave the button stuck on
 // "waiting for Microsoft..." with no way out. Cancel must clear the busy flag
 // and say so, so the button comes back and can be pressed again.
@@ -209,4 +220,5 @@ fn gui_suite() {
     unicode_instance_name_creates_cleanly();
     cancel_clears_a_pending_sign_in();
     ms_client_id_setting_persists();
+    theme_choice_persists();
 }
