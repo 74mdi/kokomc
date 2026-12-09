@@ -160,6 +160,48 @@ pub async fn fetch(dl: &Downloader, id: u64, version: Option<u64>) -> Result<Fet
     parse(&pack, &ver)
 }
 
+/// Search FTB packs by name. Each hit is shaped like a Modrinth search hit (slug `ftb:ID`) so a
+/// window can list both together. Packs whose details cannot be read are skipped.
+pub async fn search(
+    dl: &Downloader,
+    term: &str,
+    limit: usize,
+) -> Result<Vec<serde_json::Value>, CoreError> {
+    let get = |u: String| async move {
+        dl.get_text(&u)
+            .await
+            .map_err(|e| CoreError::Invalid(e.to_string()))
+    };
+    let q = crate::util::urlenc(term.trim());
+    let found = get(format!("{API}/search/{limit}?term={q}")).await?;
+    let v: serde_json::Value =
+        serde_json::from_str(&found).map_err(|e| CoreError::Config(format!("FTB search: {e}")))?;
+    let ids: Vec<u64> = v["packs"]
+        .as_array()
+        .map(|a| a.iter().filter_map(|x| x.as_u64()).collect())
+        .unwrap_or_default();
+    let mut out = Vec::new();
+    for id in ids.into_iter().take(limit) {
+        let Ok(body) = get(format!("{API}/{id}")).await else {
+            continue;
+        };
+        let Ok(p) = serde_json::from_str::<serde_json::Value>(&body) else {
+            continue;
+        };
+        let name = p["name"].as_str().unwrap_or("").trim();
+        if name.is_empty() || p["status"].as_str() == Some("error") {
+            continue;
+        }
+        out.push(serde_json::json!({
+            "slug": format!("ftb:{id}"),
+            "title": format!("{name} (FTB)"),
+            "description": p["synopsis"].as_str().unwrap_or(""),
+            "downloads": p["installs"].as_u64().unwrap_or(0),
+        }));
+    }
+    Ok(out)
+}
+
 /// `ftb:19` or `ftb:19:97` (pack id, optional version id).
 pub fn parse_ref(s: &str) -> Option<(u64, Option<u64>)> {
     let rest = s.strip_prefix("ftb:")?;
