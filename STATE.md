@@ -221,3 +221,6 @@ NOT TESTED list in qa/REPORT.md draft notes + last parent report. Old repo ~/kl 
 
 ## 0.0.38
 - settings.rs save(): chmod 0600 on the tmp file before rename (unix). Test saved_settings_are_owner_only.
+
+## 0.0.39
+- main.slint: cf-key-shown property, curseforge key input-type password unless shown, show/hide KButton.
