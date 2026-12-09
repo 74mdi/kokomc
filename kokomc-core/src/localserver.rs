@@ -157,6 +157,75 @@ pub fn eula_accepted(dir: &Path) -> bool {
         .is_ok_and(|t| t.lines().any(|l| l.trim() == "eula=true"))
 }
 
+/// What setup leaves next to the jar so the launcher can describe a server later.
+const MC_FILE: &str = ".kokomc-server";
+const KIND_FILE: &str = ".kokomc-kind";
+
+/// One set-up server in `<data>/servers`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Entry {
+    pub name: String,
+    pub mc: String,
+    pub kind: Option<Kind>,
+    pub eula: bool,
+}
+
+pub fn kind_label(kind: Option<Kind>) -> &'static str {
+    match kind {
+        Some(Kind::Vanilla) => "vanilla",
+        Some(Kind::Paper) => "paper",
+        Some(Kind::Fabric) => "fabric",
+        None => "unknown",
+    }
+}
+
+pub fn read_mc(dir: &Path) -> String {
+    std::fs::read_to_string(dir.join(MC_FILE))
+        .unwrap_or_default()
+        .trim()
+        .to_string()
+}
+
+pub fn write_mc(dir: &Path, mc: &str) -> Result<(), CoreError> {
+    std::fs::write(dir.join(MC_FILE), format!("{mc}\n"))?;
+    Ok(())
+}
+
+pub fn read_kind(dir: &Path) -> Option<Kind> {
+    Kind::parse(std::fs::read_to_string(dir.join(KIND_FILE)).ok()?.trim())
+}
+
+pub fn write_kind(dir: &Path, kind: Kind) -> Result<(), CoreError> {
+    std::fs::write(dir.join(KIND_FILE), format!("{}\n", kind_label(Some(kind))))?;
+    Ok(())
+}
+
+/// One entry for a directory that holds a server jar, or `None` when it does not.
+pub fn entry(dir: &Path, name: &str) -> Option<Entry> {
+    if !dir.join("server.jar").is_file() {
+        return None;
+    }
+    Some(Entry {
+        name: name.to_string(),
+        mc: read_mc(dir),
+        kind: read_kind(dir),
+        eula: eula_accepted(dir),
+    })
+}
+
+/// Every set-up server under `<data>/servers`, sorted by name.
+pub fn list(root: &Path) -> Vec<Entry> {
+    let mut out: Vec<Entry> = std::fs::read_dir(root)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter(|e| !e.file_name().to_string_lossy().starts_with('.'))
+        .filter_map(|e| entry(&e.path(), &e.file_name().to_string_lossy()))
+        .collect();
+    out.sort_by(|a, b| a.name.cmp(&b.name));
+    out
+}
+
 /// Arguments after the java binary.
 pub fn run_args(max_mem_mb: u32) -> Vec<String> {
     vec![
@@ -180,6 +249,31 @@ mod tests {
         accept_eula(t.path()).unwrap();
         assert!(eula_accepted(t.path()));
         assert_eq!(run_args(2048)[0], "-Xmx2048M");
+    }
+
+    #[test]
+    fn lists_set_up_servers() {
+        let t = tempfile::tempdir().unwrap();
+        let root = t.path();
+        assert!(list(root).is_empty(), "empty data dir lists nothing");
+        let a = root.join("local");
+        std::fs::create_dir_all(&a).unwrap();
+        assert!(entry(&a, "local").is_none(), "no jar yet, so no entry");
+        std::fs::write(a.join("server.jar"), b"x").unwrap();
+        write_mc(&a, "1.21.1").unwrap();
+        write_kind(&a, Kind::Paper).unwrap();
+        let b = root.join("fabric");
+        std::fs::create_dir_all(&b).unwrap();
+        std::fs::write(b.join("server.jar"), b"x").unwrap();
+        std::fs::create_dir_all(root.join(".cache")).unwrap();
+        let got = list(root);
+        assert_eq!(got.len(), 2, "dot folders and jar-less folders stay out");
+        assert_eq!(got[0].name, "fabric");
+        assert_eq!(got[0].kind, None);
+        assert!(!got[0].eula);
+        assert_eq!(got[1].name, "local");
+        assert_eq!(got[1].mc, "1.21.1");
+        assert_eq!(got[1].kind, Some(Kind::Paper));
     }
 }
 

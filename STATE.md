@@ -230,3 +230,9 @@ NOT TESTED list in qa/REPORT.md draft notes + last parent report. Old repo ~/kl 
 
 ## 0.0.41
 - main.slint details pane: height min(parent.height, dhead+dlines preferred + padding); named dhead and dlines.
+
+## 0.0.42
+- localserver.rs: Entry/entry/list/read_mc/write_mc/read_kind/write_kind/kind_label; setup writes .kokomc-kind; run reads mc through read_mc; `local-server list` prints name, mc, kind; unit test lists_set_up_servers.
+- gui.rs: srv_refresh (list + srv-ready + EULA mirror), srv_open fills name/mc/kind/eula, start and geyser refuse a server that is not set up, start explains an unaccepted EULA in plain words, CLI "error: " prefix stripped from failure text, list refreshed after every server child exits.
+- main.slint server page: "set up here" list with open buttons, geyser gated on paper, start gated on the name existing, name field re-checks readiness on edit.
+
