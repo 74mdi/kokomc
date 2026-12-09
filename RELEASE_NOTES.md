@@ -1,3 +1,14 @@
+## 0.0.45
+
+A sign-in that never finishes can be stopped.
+
+### Accounts
+
+- The sign-in button had no way out. If the Microsoft page never came back, or the network dropped halfway, the button sat on "waiting for Microsoft..." and the only fix was to restart the app. While a sign-in runs there is now a "cancel" button beside it: it stops the sign-in process, says "sign-in cancelled", and gives the sign-in button back.
+- A stopped sign-in says nothing more. Its late result is dropped instead of overwriting the status line, and it does not rebuild the account list behind the page.
+- A sign-in that finished without printing a last line now says "signed in. That account is ready to use." instead of a sentence that started with a full stop.
+- Checked in CI and in the headless window test: cancel clears the busy state and the page says "sign-in cancelled". The cancel button only appears while a sign-in runs, and a sign-in cannot be made to hang on demand here without a working client id, so the running state was not photographed. Windows and macOS await real-machine confirmation.
+
 ## 0.0.44
 
 Microsoft sign-in from the window, and removing an account asks first.

@@ -137,5 +137,7 @@ Accounts page: "sign in with microsoft" runs `kokomc login` as a child and strea
 
 Removing an account is a two-step click now (red "sure? sign-in goes", 0.7s apart), because a Microsoft account loses its saved refresh token on removal.
 
+A sign-in that hangs can be stopped (0.0.45): a "cancel" button appears next to the sign-in button while a sign-in runs, stops the child process, and the page says "sign-in cancelled". The result of a stopped run is dropped, so it cannot overwrite the status line or rebuild the list afterwards.
+
 Checked on Linux in the window: the button started the flow and the page reported the missing client id, and the armed remove asked and then removed the account. A completed sign-in against the real Microsoft servers has not been run (no account available here), and Windows and macOS await real-machine confirmation.
 
