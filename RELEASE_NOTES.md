@@ -1,3 +1,13 @@
+## 0.0.46
+
+Enter saves the settings field you are typing in.
+
+### Settings and accounts
+
+- Most settings fields only saved when you reached for the save button. The discord app id, the two new-instance memory limits, downloads at once, the curseforge key and the microsoft client id now save on Enter, the same way Enter already worked in the new-instance sheet and the instance detail fields.
+- The offline name field on the accounts page does the same: type a name, press Enter, and the profile is added and the field cleared, so adding a profile does not need the mouse.
+- Pending: this round has not been through the window check yet, so treat the Enter behaviour as written but unverified in the app. Windows and macOS await real-machine confirmation as usual.
+
 ## 0.0.45
 
 A sign-in that never finishes can be stopped.
