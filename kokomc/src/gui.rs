@@ -3001,6 +3001,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                 "on_game_launch" => s.on_game_launch = value.to_string(),
                 "discord_app_id" => s.discord_app_id = value.to_string(),
                 "curseforge_api_key" => s.curseforge_api_key = value.trim().to_string(),
+                "ms_client_id" => s.ms_client_id = value.trim().to_string(),
                 _ => return,
             }
             let _ = s.save(&path);
