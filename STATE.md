@@ -218,3 +218,6 @@ NOT TESTED list in qa/REPORT.md draft notes + last parent report. Old repo ~/kl 
 ## 0.0.37
 - main.rs Import ftb: passes an on_progress that prints "files N/M" per finished file.
 - backup.rs: backup_settings re-serializes Settings with curseforge_api_key cleared; restore_settings keeps the local key when set. Regression test added.
+
+## 0.0.38
+- settings.rs save(): chmod 0600 on the tmp file before rename (unix). Test saved_settings_are_owner_only.

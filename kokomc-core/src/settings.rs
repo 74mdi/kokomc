@@ -105,6 +105,12 @@ impl Settings {
             &tmp,
             toml::to_string_pretty(self).map_err(|e| CoreError::Config(e.to_string()))?,
         )?;
+        // The file can hold the CurseForge key: keep it to the owner.
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&tmp, std::fs::Permissions::from_mode(0o600))?;
+        }
         std::fs::rename(tmp, path)?;
         Ok(())
     }
@@ -183,5 +189,16 @@ mod tests {
         s.fetch_mod_apis = true;
         s.offline_mode = true;
         assert!(!s.allows_network(NetPurpose::UpdateCheck));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn saved_settings_are_owner_only() {
+        use std::os::unix::fs::PermissionsExt;
+        let d = tempfile::tempdir().unwrap();
+        let p = d.path().join("settings.toml");
+        Settings::default().save(&p).unwrap();
+        let mode = std::fs::metadata(&p).unwrap().permissions().mode() & 0o777;
+        assert_eq!(mode, 0o600);
     }
 }
