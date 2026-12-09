@@ -279,3 +279,8 @@ NOT TESTED list in qa/REPORT.md draft notes + last parent report. Old repo ~/kl 
 - Window check on the 0.0.50 build: ten offline profiles on the accounts page, wheel scroll brought the add-offline row and the sign-in button into view.
 - Gates on this tree: cargo fmt, clippy --workspace --all-targets -D warnings, cargo test --workspace, scripts/audit-files.sh.
 
+## 0.0.51
+- main.slint: Enter in the version field arms and confirms through the same d-mc-confirm flag the apply button uses; changed d-edit-mc and changed d-edit-loader clear the flag, and opening another instance already cleared it.
+- Window check on the 0.0.51 build: one Enter armed the button and left instance.cfg at 1.20.4, a second Enter wrote 1.21; editing the field or picking another loader tab disarmed without saving.
+- Gates on this tree: cargo fmt, clippy --workspace --all-targets -D warnings, cargo test --workspace, scripts/audit-files.sh.
+

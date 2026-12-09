@@ -1,3 +1,15 @@
+## 0.0.51
+
+The version field asks before it changes anything.
+
+### Instance overview
+
+- In 0.0.49 Enter in the version field applied the version and loader straight away, while the button needed two clicks and showed the "sure? mods" warning. The same change had two paths and only one of them asked. Enter now goes through the button's path: the first press arms it, the button turns red and reads "sure? mods", the second press saves. 0.0.49's Enter skipped that warning; this release fixes it.
+- The armed state clears when the version text changes, when another loader tab is picked, or when another instance is opened, so a warning armed for one change can never confirm a different one.
+- Checked on Linux in the window on this build: with the field showing 1.20.4 and 1.21 typed in, one Enter left instance.cfg at 1.20.4 and armed the button; a second Enter wrote 1.21. Editing the field after arming, and picking the fabric tab after arming, both put the button back to "apply version" and left instance.cfg alone.
+
+Windows and macOS await real-machine confirmation.
+
 ## 0.0.50
 
 Pages whose lists can grow scroll now.
