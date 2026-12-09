@@ -155,3 +155,7 @@ The overview tab carries a minecraft version field, tabs for vanilla, fabric, qu
 
 The accounts page, the local server page and the activity page scroll now, so a long account list, several set-up servers or a pile of finished launches no longer push their controls past the bottom edge. Checked on Linux in the window with ten offline profiles on the accounts page; the server and activity pages are the same wrapper and are checked in CI only. Windows and macOS await real-machine confirmation.
 
+## One confirmation for the version field (0.0.51)
+
+Enter in the version field and the apply version button now share one confirmation: the first press arms it (the button turns red and reads "sure? mods"), the second press saves. Editing the version, picking another loader tab or opening another instance disarms it. Checked on Linux in the window; Windows and macOS await real-machine confirmation.
+
