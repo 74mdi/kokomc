@@ -1,6 +1,11 @@
 ## 0.0.37
 
-Progress while an FTB pack installs.
+Settings backups no longer carry the CurseForge key, and FTB installs show progress.
+
+### Security fix
+
+- Settings backups made on 0.0.35 and 0.0.36 contain your CurseForge API key in plain text, because the backup copied settings.toml as it was. From this version a settings backup leaves the key out, and restoring a backup keeps the key already on your machine. If you made a settings zip on 0.0.35 or 0.0.36 and set a CurseForge key, keep that zip private and do not share it. Consider replacing the key on CurseForge's side if the zip went anywhere.
+- Checked: a test with a fake key confirms the backup has no key and a restore keeps the local one.
 
 ### Modpacks
 
