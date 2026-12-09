@@ -211,3 +211,6 @@ NOT TESTED list in qa/REPORT.md draft notes + last parent report. Old repo ~/kl 
 
 ## 0.0.35
 - settings: curseforge key field (setting-str-changed curseforge_api_key, cf-key property); curseforge.rs error text fixed (KOKOMC_CURSEFORGE_KEY, names the settings field).
+
+## 0.0.36
+- ftb.rs search (modpacks.ch /search, per-hit detail); mods ftb-search prints modrinth-shaped JSON; gui on_browse_search appends it for kind modpack; download handler routes slug ftb:ID to import.

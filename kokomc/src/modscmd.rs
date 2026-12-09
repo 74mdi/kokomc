@@ -310,6 +310,14 @@ pub(crate) async fn mods(layout: &Layout, settings: &Settings, cmd: ModsCmd) -> 
                 }
             }
         }
+        ModsCmd::FtbSearch { query } => {
+            let dl = downloader(settings)?;
+            let hits = kokomc_core::ftb::search(&dl, &query, 6).await?;
+            println!(
+                "{}",
+                serde_json::to_string(&hits).map_err(|e| e.to_string())?
+            );
+        }
         ModsCmd::PackInstall { project } => {
             let dl = downloader(settings)?;
             let m = kokomc_core::modrinth::Modrinth::new(dl.clone());
