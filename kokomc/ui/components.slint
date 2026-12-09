@@ -13,6 +13,8 @@ export global Keys {
 export component KButton inherits Rectangle {
     in property <string> text;
     in property <bool> primary: false;
+    // danger paints the border and label red: armed destructive actions only.
+    in property <bool> danger: false;
     in property <bool> enabled: true;
     // false for window-control buttons: Tab should reach the page first, not min/max/close.
     in property <bool> focusable: true;
@@ -25,7 +27,7 @@ export component KButton inherits Rectangle {
     min-width: 64px;
     border-radius: Tokens.r-md;
     border-width: 1px;
-    border-color: (primary || fs.has-focus) ? Tokens.accent : Tokens.line;
+    border-color: (primary || fs.has-focus) ? Tokens.accent : danger ? Tokens.danger : Tokens.line;
     background: ta.pressed ? Tokens.highlight : (ta.has-hover || fs.has-focus) ? Tokens.surface2 : primary ? Tokens.accent : Tokens.surface;
     opacity: enabled ? 1 : 0.4;
     animate background { duration: Tokens.d-hover; easing: Tokens.e-out; }
@@ -35,7 +37,7 @@ export component KButton inherits Rectangle {
         padding-right: Tokens.s3;
         Text {
             text: root.text;
-            color: root.primary && !(ta.has-hover || ta.pressed) ? Tokens.on-accent : Tokens.ink;
+            color: root.danger ? Tokens.danger : root.primary && !(ta.has-hover || ta.pressed) ? Tokens.on-accent : Tokens.ink;
             font-family: Tokens.font;
             font-size: Tokens.t-base;
             horizontal-alignment: center;
