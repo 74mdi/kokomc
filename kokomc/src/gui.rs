@@ -2124,7 +2124,27 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                 .unwrap_or((None, None));
             let weak2 = w.as_weak();
             std::thread::spawn(move || {
-                let r = cli_search(&exe, &root, &q, &kind, loader.as_deref(), mc.as_deref());
+                let mut r = cli_search(&exe, &root, &q, &kind, loader.as_deref(), mc.as_deref());
+                // Modpack searches also list FTB packs; a failed FTB lookup just adds nothing.
+                if kind == "modpack" && !q.trim().is_empty() {
+                    let out =
+                        kokomc_core::platform::with_no_window(std::process::Command::new(&exe))
+                            .arg("--data-dir")
+                            .arg(&root)
+                            .arg("mods")
+                            .arg("ftb-search")
+                            .arg(&q)
+                            .output();
+                    if let (Ok(hits), Ok(o)) = (r.as_mut(), out) {
+                        if o.status.success() {
+                            if let Ok(more) =
+                                serde_json::from_slice::<Vec<serde_json::Value>>(&o.stdout)
+                            {
+                                hits.extend(more);
+                            }
+                        }
+                    }
+                }
                 let icons = r.as_ref().ok().map(|hits| cache_project_icons(&root, hits));
                 let _ = weak2.upgrade_in_event_loop(move |w| match r {
                     Ok(hits) => {
@@ -2274,16 +2294,18 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                         } else {
                             slug.clone()
                         };
-                        let child =
-                            kokomc_core::platform::with_no_window(std::process::Command::new(&exe))
-                                .arg("--data-dir")
-                                .arg(&root)
-                                .arg("mods")
-                                .arg("pack-install")
-                                .arg(slug)
-                                .stdout(std::process::Stdio::piped())
-                                .stderr(std::process::Stdio::piped())
-                                .spawn();
+                        let mut cmd =
+                            kokomc_core::platform::with_no_window(std::process::Command::new(&exe));
+                        cmd.arg("--data-dir").arg(&root);
+                        if slug.starts_with("ftb:") {
+                            cmd.arg("import").arg(slug);
+                        } else {
+                            cmd.arg("mods").arg("pack-install").arg(slug);
+                        }
+                        let child = cmd
+                            .stdout(std::process::Stdio::piped())
+                            .stderr(std::process::Stdio::piped())
+                            .spawn();
                         let mut msg = String::from("failed");
                         match child {
                             Err(e) => msg = e.to_string(),

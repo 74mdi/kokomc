@@ -760,6 +760,8 @@ enum ModsCmd {
     },
     /// Install a Modrinth modpack as a NEW instance (downloads the .mrpack and imports it).
     PackInstall { project: String },
+    /// Search FTB modpacks by name (no key). Prints a JSON list; install one with `kokomc import ftb:ID`.
+    FtbSearch { query: String },
     /// Install one or more Modrinth projects and the libraries they need. Required dependencies come from each version's declared metadata.
     Add {
         instance: String,
