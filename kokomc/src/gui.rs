@@ -105,6 +105,35 @@ fn build_rows(root: &std::path::Path) -> Vec<Row> {
         .collect()
 }
 
+/// The server page's list of set-up servers, and whether the name in the form is one of them.
+/// Cheap enough to re-run on every keystroke in the name field.
+fn srv_refresh(w: &AppWindow, root: &std::path::Path) {
+    use kokomc_core::localserver as ls;
+    let servers = ls::list(&root.join("servers"));
+    let name = w.get_srv_name().trim().to_string();
+    let row = |e: &ls::Entry| Row {
+        a: e.name.clone().into(),
+        b: if e.mc.is_empty() {
+            "-".to_string()
+        } else {
+            e.mc.clone()
+        }
+        .into(),
+        c: ls::kind_label(e.kind).into(),
+        icon: slint::Image::default(),
+    };
+    let rows: Vec<Row> = servers.iter().map(row).collect();
+    w.set_srv_ready(servers.iter().any(|e| e.name == name));
+    // The toggle mirrors the disk: an accepted EULA is a fact, and a name with no server
+    // behind it must never look accepted, or set up would write eula.txt for the user.
+    w.set_srv_eula(servers.iter().any(|e| e.name == name && e.eula));
+    if let Some(m) = w.get_srv_list().as_any().downcast_ref::<VecModel<Row>>() {
+        m.set_vec(rows);
+    } else {
+        w.set_srv_list(ModelRc::from(Rc::new(VecModel::from(rows))));
+    }
+}
+
 fn instances_label(n: usize) -> String {
     if n == 1 {
         "1 instance".into()
@@ -197,12 +226,14 @@ fn srv_spawn(
         let msg = if ok {
             format!("done: {last}")
         } else {
-            let e = errtxt.lines().last().unwrap_or("").to_string();
+            let e = errtxt.lines().last().unwrap_or("").trim();
+            let e = e.strip_prefix("error: ").unwrap_or(e).to_string();
             format!("failed: {}", if e.is_empty() { last } else { e })
         };
         let _ = weak.upgrade_in_event_loop(move |w| {
             w.set_srv_status(msg.into());
             w.set_srv_running(false);
+            srv_refresh(&w, &root);
         });
     });
 }
@@ -885,6 +916,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
         };
         w.set_bedrock_info(info.into());
         w.set_builds(ModelRc::from(Rc::new(VecModel::from(build_rows(&data)))));
+        srv_refresh(&w, &data);
     }
     {
         let weak = w.as_weak();
@@ -1340,6 +1372,23 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
         w.on_srv_geyser(move || {
             let Some(w) = weak.upgrade() else { return };
             let Some(n) = valid(&w) else { return };
+            let dir = layout2.root().join("servers").join(&n);
+            if !dir.join("server.jar").is_file() {
+                w.set_srv_status(
+                    format!("{n} is not set up yet. press set up to download it.").into(),
+                );
+                return;
+            }
+            if let Some(k) = kokomc_core::localserver::read_kind(&dir) {
+                if k != kokomc_core::localserver::Kind::Paper {
+                    toast(&w, "geyser needs a Paper server");
+                    w.set_srv_status(
+                        "geyser only works on a Paper server. set up a new one with kind: paper."
+                            .into(),
+                    );
+                    return;
+                }
+            }
             let args = vec!["geyser".to_string(), n];
             srv_spawn(&w, layout2.root().to_path_buf(), args, false, slot2.clone());
         });
@@ -1349,6 +1398,22 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
         w.on_srv_start(move || {
             let Some(w) = weak.upgrade() else { return };
             let Some(n) = valid(&w) else { return };
+            let dir = layout2.root().join("servers").join(&n);
+            if !dir.join("server.jar").is_file() {
+                w.set_srv_status(format!("{n} is not set up yet. press set up to download it.").into());
+                toast(&w, &format!("no server {n} yet"));
+                return;
+            }
+            if !kokomc_core::localserver::eula_accepted(&dir) {
+                toast(&w, "accept the Minecraft EULA first");
+                w.set_srv_status(
+                    format!(
+                        "{n} cannot start until the Minecraft EULA is accepted. Read https://aka.ms/MinecraftEULA, tick accept the Minecraft EULA above, then press set up."
+                    )
+                    .into(),
+                );
+                return;
+            }
             let args = vec!["run".to_string(), n];
             srv_spawn(&w, layout2.root().to_path_buf(), args, true, slot2.clone());
         });
@@ -1363,6 +1428,45 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                     w.set_srv_status("stopping...".into());
                 }
             }
+        });
+        let weak = w.as_weak();
+        let layout2 = layout.clone();
+        w.on_srv_refresh(move || {
+            let Some(w) = weak.upgrade() else { return };
+            srv_refresh(&w, layout2.root());
+        });
+        let weak = w.as_weak();
+        let layout2 = layout.clone();
+        w.on_srv_open(move |name| {
+            let Some(w) = weak.upgrade() else { return };
+            let name = name.to_string();
+            let root = layout2.root();
+            let dir = root.join("servers").join(&name);
+            let Some(e) = kokomc_core::localserver::entry(&dir, &name) else {
+                toast(&w, &format!("{name} is gone"));
+                srv_refresh(&w, root);
+                return;
+            };
+            w.set_srv_name(e.name.as_str().into());
+            if !e.mc.is_empty() {
+                w.set_srv_mc(e.mc.as_str().into());
+            }
+            if let Some(k) = e.kind {
+                w.set_srv_kind(kokomc_core::localserver::kind_label(Some(k)).into());
+            }
+            w.set_srv_eula(e.eula);
+            w.set_srv_ready(true);
+            w.set_srv_status(
+                if e.eula {
+                    format!("{} is set up. press start to run it.", e.name)
+                } else {
+                    format!(
+                        "{} is set up, but the Minecraft EULA is not accepted yet. Read https://aka.ms/MinecraftEULA, tick accept the Minecraft EULA above, then press set up.",
+                        e.name
+                    )
+                }
+                .into(),
+            );
         });
     }
     {

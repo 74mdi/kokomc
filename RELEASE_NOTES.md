@@ -1,3 +1,19 @@
+## 0.0.42
+
+The server page shows what you already set up.
+
+### Local server
+
+- The server page had no list, so a server set up last week was invisible: you had to remember its name and version and type them again. The page now lists every set-up server with its Minecraft version and kind, and "open" fills the form from that row.
+- "start" and "geyser" are greyed until the name in the form is a server that exists, and geyser only lights up for a Paper server. The EULA button follows the server you open, so a name with nothing behind it never looks like an accepted EULA, which would have written eula.txt for you.
+- Starting a server whose EULA is not accepted now says that in plain words and points at the EULA button, instead of quoting a command line. Failure text from the command line loses its "error: " prefix on the way to the page.
+- Checked on Linux: two set-up servers listed, "open" loaded version and kind, buttons greyed out for a name with nothing behind it, and start on an unaccepted server showed the new message. Windows and macOS await real-machine confirmation.
+
+### Command line
+
+- `local-server list` prints the version and kind next to each name.
+- `local-server setup` records the kind next to the version in the server folder, so the launcher can describe a server it did not set up in this session.
+
 ## 0.0.41
 
 The pack details panel fits its content.
