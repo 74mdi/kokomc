@@ -227,3 +227,6 @@ NOT TESTED list in qa/REPORT.md draft notes + last parent report. Old repo ~/kl 
 
 ## 0.0.40
 - gui.rs on_browse_info: ftb: slugs show row.desc locally, no mods info call. main.slint: detail Heading wrap word-wrap.
+
+## 0.0.41
+- main.slint details pane: height min(parent.height, dhead+dlines preferred + padding); named dhead and dlines.
