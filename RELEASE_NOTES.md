@@ -1,3 +1,14 @@
+## 0.0.53
+
+The save row says why it will not save.
+
+### Instance overview
+
+- The memory field takes an empty value or a number of MB, 512 or more. Anything else, "200" or a word, could still be typed and the save button still looked ready, and pressing it only produced the error message. The button is disabled while the value cannot be saved, Enter does nothing, and a line under the row says what the field wants.
+- Checked on Linux in the window on this build: with 200 in the field the line appears and save is greyed, and Enter left max_mem_mb at 4096. Typing 4096 again brings save back.
+
+Windows and macOS await real-machine confirmation.
+
 ## 0.0.52
 
 The apply version button waits for a version.
