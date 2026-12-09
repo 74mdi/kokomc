@@ -709,7 +709,7 @@ export component AppWindow inherits Window {
                     spacing: Tokens.s2;
                     alignment: start;
                     Heading { text: "settings"; }
-                    Toggle { text: "dark theme"; checked <=> root.dark; }
+                    Toggle { text: "dark theme"; checked <=> root.dark; toggled(v) => { root.setting-str-changed("theme", v ? "dark" : "light"); } }
                     Toggle { text: "reduce motion"; checked <=> root.reduce-motion; toggled(v) => { root.setting-changed("reduce_motion", v); } }
                     Toggle { text: "offline mode (no network at all)"; checked <=> root.offline-mode; toggled(v) => { root.setting-changed("offline_mode", v); } }
                     Toggle { text: "Discord status while playing"; checked <=> root.discord-presence; toggled(v) => { root.setting-changed("discord_presence", v); } }
