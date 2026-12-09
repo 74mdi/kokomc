@@ -1,3 +1,17 @@
+## 0.0.37
+
+Settings backups no longer carry the CurseForge key, and FTB installs show progress.
+
+### Security fix
+
+- Settings backups made on 0.0.35 and 0.0.36 contain your CurseForge API key in plain text, because the backup copied settings.toml as it was. From this version a settings backup leaves the key out, and restoring a backup keeps the key already on your machine. If you made a settings zip on 0.0.35 or 0.0.36 and set a CurseForge key, keep that zip private and do not share it. Consider replacing the key on CurseForge's side if the zip went anywhere.
+- Checked: a test with a fake key confirms the backup has no key and a restore keeps the local one.
+
+### Modpacks
+
+- Installing an FTB pack from the modpack browser showed "installing 1 pack(s)..." until it finished, which for a big pack is minutes of nothing. It now shows "files N/M" like the Modrinth packs do. `kokomc import ftb:ID` prints the same lines.
+- Checked on Linux: the GUI download of Stoneblock 2 showed "ftb:4: files 1/1421" while installing, and a CLI import printed 1421 progress lines and created the instance. Windows and macOS await real-machine confirmation.
+
 ## 0.0.36
 
 FTB packs in the modpack browser.
