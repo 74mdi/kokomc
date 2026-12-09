@@ -19,7 +19,7 @@ Status column for kokomc: PORT (keep), MERGE (keep, simplified), DROP (see Dropp
 | 10 | Offline accounts (first-class) | `account add-offline/use/rename/remove`, `offline`, `accounts` | Account page | accounts.rs 10 unit; qa p5-no-network-launch | PORT |
 | 11 | Microsoft device-code login, tokens in OS keyring | `login` | Account page | auth.rs 4 unit; core tests/auth.rs (mock) | PORT |
 | 12 | Skin and cape manager (Microsoft only) | `skin show/set/cape` | none | skins.rs 4 unit; tests/skins.rs (mock) | PORT (small) |
-| 13 | Instances: create, show, set, duplicate, rename, delete, groups, notes | `create`, `instance ...`, `list` | Instances page | instance.rs 7 unit | PORT |
+| 13 | Instances: create, show, set, duplicate, rename, delete, groups, notes | `create`, `instance ...`, `list` | Instances page (delete sits in the overview with a two-step confirm) | instance.rs 7 unit | PORT |
 | 14 | Instance shortcut (Linux .desktop) | `instance shortcut` | none | shortcut.rs 2 unit | PORT |
 | 15 | Fabric, Quilt, LegacyFabric install | `create --loader` | Create | qa phase 2 | PORT |
 | 16 | Forge, NeoForge install (installer jar) | `create --loader` | Create | forge.rs 10 unit; qa phase 2 | PORT |
@@ -105,7 +105,7 @@ All are back, each with its unit tests, marked UNTESTED where no machine here ca
 ## Gaps against the owner's brief (checked in the code 2026-12-06)
 Present: `doctor --bundle` (local zip, secrets removed), portable mode (a `kokomc-portable` file next to the exe), reduce-motion setting, Legacy Fabric and Babric names in the loader code, Bedrock stable/beta channel.
 Man page: `kokomc man` prints roff built from the command tree (1 unit test, the roff text was read, never rendered with man (not installed here)).
-Missing, not started: Technic and ATLauncher pack imports, a stable/beta channel for the launcher's own self-update (only the Bedrock client has one), GUI screens for loadouts, lockfile, options sync, log share and local server, a tasks panel with pause, cancel and retry, per-screen reference-image diffs and a keyboard-only audit.
+Missing, not started: Technic and ATLauncher pack imports, a tasks panel that pauses, cancels and retries each task on its own, per-screen reference-image diffs and a keyboard-only audit.
 
 ## Update channel (0.0.6)
 
@@ -124,3 +124,10 @@ Activity page has "stop game" (sends Ctrl+C to the launch process so the game cl
 
 ## Activity: download progress bar (after 0.0.10)
 The launch row's bar fills by files downloaded (from the launch process's "downloaded A/B files" lines) instead of the sliding pulse. It is a file-count bar, not per-file bytes. The line parser is unit-tested. The bar render was not seen live: the test download finished before a screenshot (files were cached), so it is compile-only for the visual.
+
+## Delete an instance from the window (0.0.43)
+
+The overview tab ends with "delete instance". The first click arms it (the label turns red and reads "sure? worlds too"); a click at least 0.7s later deletes the folder and returns to the instances list with a toast. The arming lives in the launcher, not the button, so a habit double-click cannot wipe an instance before the label is read, and switching to another instance re-arms. Deleting is refused while that instance is running. Checked on Linux in the window: a double-click only armed it, a later click deleted "Old school" and left the other instance alone. Windows and macOS await real-machine confirmation.
+
+The instances filter now says "Nothing matches <text>. Clear the filter to see every instance again." instead of claiming there are no instances at all.
+
