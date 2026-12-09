@@ -134,6 +134,19 @@ fn srv_refresh(w: &AppWindow, root: &std::path::Path) {
     }
 }
 
+/// The instances page filter: name, version or loader, case-insensitive.
+fn filter_instances(rows: Vec<InstanceRow>, q: &str) -> Vec<InstanceRow> {
+    let q = q.to_lowercase();
+    rows.into_iter()
+        .filter(|r| {
+            q.is_empty()
+                || r.name.to_lowercase().contains(&q)
+                || r.mc.to_lowercase().contains(&q)
+                || r.loader.to_lowercase().contains(&q)
+        })
+        .collect()
+}
+
 fn instances_label(n: usize) -> String {
     if n == 1 {
         "1 instance".into()
@@ -443,6 +456,7 @@ fn detail(w: &AppWindow, layout: &Layout, id: &str) {
     let Ok(i) = Instance::load(&layout.instances().join(id)) else {
         return toast(w, "could not open instance");
     };
+    w.set_d_del_confirm(false);
     w.set_d_name(i.config.name.clone().into());
     w.set_d_edit_name(i.config.name.clone().into());
     w.set_d_edit_java(i.config.java_path.clone().into());
@@ -1088,22 +1102,12 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
         let layout = layout.clone();
         let filter = all_rows.clone();
         let refresh = move |w: &AppWindow, layout: &Layout, q: &str| {
-            let q = q.to_lowercase();
-            let rows: Vec<InstanceRow> = instance_rows(layout)
-                .into_iter()
-                .filter(|r| {
-                    q.is_empty()
-                        || r.name.to_lowercase().contains(&q)
-                        || r.mc.to_lowercase().contains(&q)
-                        || r.loader.to_lowercase().contains(&q)
-                })
-                .collect();
             if let Some(m) = w
                 .get_instances()
                 .as_any()
                 .downcast_ref::<VecModel<InstanceRow>>()
             {
-                m.set_vec(rows);
+                m.set_vec(filter_instances(instance_rows(layout), q));
             }
         };
         let refresh = Rc::new(refresh);
@@ -1251,6 +1255,58 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                     toast(&w, &format!("duplicated as {}", n.config.name));
                 }
                 Err(e) => toast(&w, &format!("could not duplicate: {e}")),
+            }
+        });
+    }
+    {
+        let weak = w.as_weak();
+        let layout = layout.clone();
+        let cur = cur_for_save.clone();
+        // First click arms, a later click deletes. A fast second click from a habit double-click
+        // stays armed instead of wiping the instance before anyone read the label.
+        let armed: Rc<std::cell::RefCell<Option<(std::time::Instant, String)>>> =
+            Default::default();
+        w.on_delete_instance(move || {
+            let Some(w) = weak.upgrade() else { return };
+            let id = cur.borrow().clone();
+            // the button must still be showing the armed label, and the arm must be old enough
+            let ready = w.get_d_del_confirm()
+                && match armed.borrow().as_ref() {
+                    Some((at, who)) if *who == id => {
+                        at.elapsed() >= std::time::Duration::from_millis(700)
+                    }
+                    _ => false,
+                };
+            if !ready {
+                *armed.borrow_mut() = Some((std::time::Instant::now(), id));
+                w.set_d_del_confirm(true);
+                return;
+            }
+            *armed.borrow_mut() = None;
+            w.set_d_del_confirm(false);
+            if w.get_running_id().as_str() == id {
+                toast(&w, "stop the game before deleting it");
+                return;
+            }
+            let Ok(i) = Instance::load(&layout.instances().join(&id)) else {
+                return toast(&w, "could not open instance");
+            };
+            let name = i.config.name.clone();
+            match i.delete() {
+                Ok(()) => {
+                    set_instance_list(&w, &layout);
+                    let q = w.get_filter_text().to_string();
+                    if let Some(m) = w
+                        .get_instances()
+                        .as_any()
+                        .downcast_ref::<VecModel<InstanceRow>>()
+                    {
+                        m.set_vec(filter_instances(instance_rows(&layout), &q));
+                    }
+                    w.set_page(0);
+                    toast(&w, &format!("deleted {name}"));
+                }
+                Err(e) => toast(&w, &format!("could not delete it: {e}")),
             }
         });
     }

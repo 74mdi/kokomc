@@ -1,3 +1,14 @@
+## 0.0.43
+
+You can delete an instance from the window now.
+
+### Instances
+
+- The window had no way to delete an instance: the command line could, the app could not. The overview tab now ends with "delete instance". The first click arms it (the label turns red and reads "sure? worlds too"), and a click at least 0.7s later deletes the folder and puts you back on the instances list.
+- A double-click cannot blow through that confirm. The arming is remembered by the launcher rather than the button, so a fast second click only keeps it armed, and opening a different instance starts over. Deleting is refused while that instance is running.
+- The instances filter said "No instances yet" whenever it matched nothing, which read like the list had been wiped. It now says "Nothing matches <text>. Clear the filter to see every instance again."
+- Checked on Linux in the window: a double-click only armed the button, a later click deleted the instance and left the other one alone, and the filter message appeared for a search with no hits. Windows and macOS await real-machine confirmation.
+
 ## 0.0.42
 
 The server page shows what you already set up.
