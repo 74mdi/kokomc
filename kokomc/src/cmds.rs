@@ -697,7 +697,8 @@ pub(crate) async fn local_server(
             let d = downloader(settings)?;
             let jar = ls::resolve(&d, &ls::Endpoints::default(), kind, &mc).await?;
             ls::install(&d, &dir, &jar).await?;
-            std::fs::write(dir.join(".kokomc-server"), format!("{mc}\n"))?;
+            ls::write_mc(&dir, &mc)?;
+            ls::write_kind(&dir, kind)?;
             if accept_eula {
                 ls::accept_eula(&dir)?;
             }
@@ -741,7 +742,7 @@ pub(crate) async fn local_server(
             if !ls::eula_accepted(&dir) {
                 return Err("the Minecraft EULA is not accepted for this server. Read https://aka.ms/MinecraftEULA, then run setup again with --accept-eula".into());
             }
-            let mc = std::fs::read_to_string(dir.join(".kokomc-server")).unwrap_or_default();
+            let mc = ls::read_mc(&dir);
             let need = ls::server_java_major(mc.trim());
             let installs = kokomc_core::java::detect(layout).await;
             let java = match kokomc_core::java::pick(&installs, need) {
@@ -770,10 +771,13 @@ pub(crate) async fn local_server(
             println!("server stopped ({status})");
         }
         LocalServerCmd::List => {
-            for e in std::fs::read_dir(&root).into_iter().flatten().flatten() {
-                if e.path().join("server.jar").is_file() {
-                    println!("{}", e.file_name().to_string_lossy());
-                }
+            for e in ls::list(&root) {
+                println!(
+                    "{}\t{}\t{}",
+                    e.name,
+                    if e.mc.is_empty() { "-" } else { e.mc.as_str() },
+                    ls::kind_label(e.kind)
+                );
             }
         }
     }

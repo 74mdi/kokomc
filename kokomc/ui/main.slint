@@ -165,7 +165,7 @@ export component AppWindow inherits Window {
     in property <[Row]> backup-rows: [];
     callback refresh-total();
     in property <string> total-played: "";
-    changed page => { if (self.page == 7) { self.refresh-total(); } }
+    changed page => { if (self.page == 7) { self.refresh-total(); } if (self.page == 8) { self.srv-refresh(); } }
     callback lock-pin();
     in-out property <string> d-sync-from: "";
     callback options-sync(string);
@@ -191,6 +191,10 @@ export component AppWindow inherits Window {
     callback bedrock-remove(string);
     callback bedrock-backend(string);
     in-out property <bool> srv-running: false;
+    in property <[Row]> srv-list: [];
+    in-out property <bool> srv-ready: false;
+    callback srv-refresh();
+    callback srv-open(string);
     callback srv-setup();
     callback srv-start();
     callback srv-stop();
@@ -565,10 +569,23 @@ export component AppWindow inherits Window {
                     alignment: start;
                     Heading { text: "local server"; }
                     Label { text: "Run a server on this machine. Paper also takes Geyser so Bedrock players can join."; wrap: word-wrap; }
+                    Label { text: "set up here"; }
+                    for s in root.srv-list: Rectangle {
+                        height: 34px;
+                        HorizontalLayout {
+                            spacing: Tokens.s3;
+                            Text { text: s.a; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-base; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
+                            Text { text: s.b; color: Tokens.ink2; font-family: Tokens.font; font-size: Tokens.t-sm; vertical-alignment: center; width: 90px; }
+                            Text { text: s.c; color: Tokens.ink3; font-family: Tokens.font; font-size: Tokens.t-sm; vertical-alignment: center; width: 70px; }
+                            KButton { text: "open"; clicked => { root.srv-open(s.a); } }
+                        }
+                        Rectangle { y: parent.height - 1px; height: 1px; background: Tokens.line; }
+                    }
+                    if root.srv-list.length == 0: Label { text: "nothing set up yet. Name one below, pick a version, then press set up."; wrap: word-wrap; }
                     Label { text: "name, minecraft version, kind (click to switch)"; color: Tokens.ink3; }
                     HorizontalLayout {
                         spacing: Tokens.s2;
-                        KInput { text <=> root.srv-name; placeholder-text: "server name"; }
+                        KInput { text <=> root.srv-name; placeholder-text: "server name"; edited(t) => { root.srv-refresh(); } }
                         KInput { text <=> root.srv-mc; placeholder-text: "minecraft version"; }
                         KButton { text: "kind: " + root.srv-kind; clicked => { root.srv-kind = root.srv-kind == "paper" ? "vanilla" : root.srv-kind == "vanilla" ? "fabric" : "paper"; } }
                     }
@@ -576,8 +593,8 @@ export component AppWindow inherits Window {
                         spacing: Tokens.s2;
                         KButton { text: root.srv-eula ? "EULA accepted" : "accept the Minecraft EULA"; primary: root.srv-eula; clicked => { root.srv-eula = !root.srv-eula; } }
                         KButton { text: "set up"; enabled: !root.srv-running; clicked => { root.srv-setup(); } }
-                        KButton { text: "geyser"; enabled: !root.srv-running; clicked => { root.srv-geyser(); } }
-                        KButton { text: root.srv-running ? "stop" : "start"; primary: !root.srv-running; clicked => { if (root.srv-running) { root.srv-stop(); } else { root.srv-start(); } } }
+                        KButton { text: "geyser"; enabled: !root.srv-running && root.srv-ready && root.srv-kind == "paper"; clicked => { root.srv-geyser(); } }
+                        KButton { text: root.srv-running ? "stop" : "start"; primary: !root.srv-running; enabled: root.srv-running || root.srv-ready; clicked => { if (root.srv-running) { root.srv-stop(); } else { root.srv-start(); } } }
                     }
                     Label { text: "EULA: https://aka.ms/MinecraftEULA . kokomc never accepts it for you."; wrap: word-wrap; }
                     Label { text: root.srv-status; wrap: word-wrap; }
