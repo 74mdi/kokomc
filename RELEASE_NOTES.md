@@ -1,3 +1,19 @@
+## 0.0.48
+
+Enter now works in the server form and in the version field of the new-instance sheet.
+
+### Servers
+
+- The server form wanted a name and a Minecraft version, and then a click on set up. Enter in either field now starts the same set up, with the checks the button already runs: a name that is not a plain folder name stops with its message, an empty version stops with "enter a Minecraft version", and Enter does nothing while a server is running.
+- Checked on Linux in the window: with the name probe and version 1.21.1, Enter in the version field set the server up and the paper jar landed in servers/probe. With the fields empty, Enter showed the same two messages the button gives.
+
+### New instances
+
+- The sheet created the instance when you pressed Enter in the name field, but Enter in the version field did nothing, so the last thing you typed needed a click on create. Both fields create now, with the same reset afterwards.
+- Checked on Linux in the window: name entertest, version 1.21.1, Enter in the version field, and the sheet closed with the instance in the list.
+
+Windows and macOS await real-machine confirmation.
+
 ## 0.0.47
 
 The theme you pick is remembered.
