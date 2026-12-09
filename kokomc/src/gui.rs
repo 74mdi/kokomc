@@ -345,6 +345,24 @@ fn total_played_text(secs: u64, n: usize) -> String {
     }
 }
 
+/// Two-step destructive clicks: the first press arms, a press at least 0.7s later acts.
+/// A habit double-click only arms, so nothing is wiped before the label is read.
+#[derive(Default)]
+struct Arm(std::cell::RefCell<Option<(std::time::Instant, String)>>);
+
+impl Arm {
+    fn ready(&self, key: &str) -> bool {
+        matches!(self.0.borrow().as_ref(), Some((at, k)) if k == key
+            && at.elapsed() >= std::time::Duration::from_millis(700))
+    }
+    fn arm(&self, key: &str) {
+        *self.0.borrow_mut() = Some((std::time::Instant::now(), key.to_string()));
+    }
+    fn clear(&self) {
+        *self.0.borrow_mut() = None;
+    }
+}
+
 fn toast(w: &AppWindow, text: &str) {
     w.set_toast_text(text.into());
     w.set_toast_shown(true);
@@ -904,6 +922,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
     w.set_discord_presence(settings.discord_presence);
     w.set_discord_app_id(settings.discord_app_id.clone().into());
     w.set_cf_key(settings.curseforge_api_key.clone().into());
+    w.set_ms_id(settings.ms_client_id.clone().into());
     let inst = Rc::new(VecModel::from(instance_rows(&layout)));
     let accts = Rc::new(VecModel::from(account_rows(&layout)));
     w.set_instances(ModelRc::from(inst.clone()));
@@ -1262,27 +1281,17 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
         let weak = w.as_weak();
         let layout = layout.clone();
         let cur = cur_for_save.clone();
-        // First click arms, a later click deletes. A fast second click from a habit double-click
-        // stays armed instead of wiping the instance before anyone read the label.
-        let armed: Rc<std::cell::RefCell<Option<(std::time::Instant, String)>>> =
-            Default::default();
+        let armed: Rc<Arm> = Rc::new(Arm::default());
         w.on_delete_instance(move || {
             let Some(w) = weak.upgrade() else { return };
             let id = cur.borrow().clone();
-            // the button must still be showing the armed label, and the arm must be old enough
-            let ready = w.get_d_del_confirm()
-                && match armed.borrow().as_ref() {
-                    Some((at, who)) if *who == id => {
-                        at.elapsed() >= std::time::Duration::from_millis(700)
-                    }
-                    _ => false,
-                };
-            if !ready {
-                *armed.borrow_mut() = Some((std::time::Instant::now(), id));
+            // the button must still show the armed label, and the arm must be old enough
+            if !(w.get_d_del_confirm() && armed.ready(&id)) {
+                armed.arm(&id);
                 w.set_d_del_confirm(true);
                 return;
             }
-            *armed.borrow_mut() = None;
+            armed.clear();
             w.set_d_del_confirm(false);
             if w.get_running_id().as_str() == id {
                 toast(&w, "stop the game before deleting it");
@@ -3018,8 +3027,24 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
         let weak = w.as_weak();
         let layout = layout.clone();
         let accts = accts.clone();
+        let armed: Rc<Arm> = Rc::new(Arm::default());
         w.on_remove_account(move |uuid| {
             let Some(w) = weak.upgrade() else { return };
+            let uuid = uuid.to_string();
+            let name = w
+                .get_accounts()
+                .iter()
+                .find(|r| r.uuid.as_str() == uuid)
+                .map(|r| r.name.to_string())
+                .unwrap_or_default();
+            // a Microsoft account loses its saved sign-in here, so ask twice
+            if !(w.get_acc_del().as_str() == uuid && armed.ready(&uuid)) {
+                armed.arm(&uuid);
+                w.set_acc_del(uuid.as_str().into());
+                return;
+            }
+            armed.clear();
+            w.set_acc_del("".into());
             let path = layout.accounts_file();
             let res = Accounts::load(&path).and_then(|mut a| {
                 a.remove(uuid.as_str(), &kokomc_core::platform::Keychain)?;
@@ -3028,10 +3053,107 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             match res {
                 Ok(()) => {
                     accts.set_vec(account_rows(&layout));
-                    toast(&w, "account removed");
+                    toast(
+                        &w,
+                        &if name.is_empty() {
+                            "account removed".to_string()
+                        } else {
+                            format!("removed the account {name}")
+                        },
+                    );
                 }
                 Err(e) => toast(&w, &format!("could not remove the account: {e}")),
             }
+        });
+    }
+    {
+        let weak = w.as_weak();
+        let layout = layout.clone();
+        w.on_login_microsoft(move || {
+            let Some(w) = weak.upgrade() else { return };
+            if w.get_login_busy() {
+                return;
+            }
+            let root = layout.root().to_path_buf();
+            let weak = w.as_weak();
+            w.set_login_busy(true);
+            w.set_login_status("asking Microsoft for a code...".into());
+            std::thread::spawn(move || {
+                let Ok(exe) = std::env::current_exe() else {
+                    return;
+                };
+                let mut cmd =
+                    kokomc_core::platform::with_no_window(std::process::Command::new(&exe));
+                cmd.arg("--data-dir")
+                    .arg(&root)
+                    .arg("login")
+                    .stdin(std::process::Stdio::null())
+                    .stdout(std::process::Stdio::piped())
+                    .stderr(std::process::Stdio::piped());
+                let mut child = match cmd.spawn() {
+                    Ok(c) => c,
+                    Err(e) => {
+                        let msg = format!("could not start the sign-in: {e}");
+                        let _ = weak.upgrade_in_event_loop(move |w| {
+                            w.set_login_status(msg.into());
+                            w.set_login_busy(false);
+                        });
+                        return;
+                    }
+                };
+                let err = child.stderr.take();
+                let err_t = std::thread::spawn(move || {
+                    use std::io::Read;
+                    let mut s = String::new();
+                    if let Some(mut e) = err {
+                        let _ = e.read_to_string(&mut s);
+                    }
+                    s
+                });
+                use std::io::BufRead;
+                let mut last = String::new();
+                if let Some(out) = child.stdout.take() {
+                    for line in std::io::BufReader::new(out).lines() {
+                        let Ok(line) = line else { break };
+                        last = line.clone();
+                        let shown = if line.starts_with("Open ") {
+                            format!("{line}   (this page fills in when you finish)")
+                        } else {
+                            line
+                        };
+                        let _ =
+                            weak.upgrade_in_event_loop(move |w| w.set_login_status(shown.into()));
+                    }
+                }
+                let ok = child.wait().map(|s| s.success()).unwrap_or(false);
+                let errtxt = err_t.join().unwrap_or_default();
+                let e = errtxt.lines().last().unwrap_or("").trim();
+                let e = e.strip_prefix("error: ").unwrap_or(e).to_string();
+                let why = if e.is_empty() { last.clone() } else { e };
+                let msg = if ok {
+                    format!("{last}. That account is ready to use.")
+                } else if why.contains("client id") {
+                    "sign-in needs a Microsoft client id. Paste one in settings, then press sign in again."
+                        .to_string()
+                } else {
+                    format!("sign-in did not finish: {why}")
+                };
+                let _ = weak.upgrade_in_event_loop(move |w| {
+                    w.set_login_status(msg.into());
+                    w.set_login_busy(false);
+                    // rebuild the layout here: it is not Send, the path is
+                    if let Some(m) = w
+                        .get_accounts()
+                        .as_any()
+                        .downcast_ref::<VecModel<AccountRow>>()
+                    {
+                        m.set_vec(account_rows(&Layout::new(root)));
+                    }
+                    if ok {
+                        toast(&w, "signed in");
+                    }
+                });
+            });
         });
     }
     {
