@@ -175,6 +175,16 @@ fn vanilla_create_inside_tokio_context_does_not_panic() {
     });
 }
 
+// Regression: the settings page has a microsoft client id field since 0.0.44, but
+// the string-setting handler had no arm for it and returned early, so the value
+// was never written to settings.toml and sign-in kept asking for one.
+fn ms_client_id_setting_persists() {
+    let (d, w) = window();
+    w.invoke_setting_str_changed("ms_client_id".into(), "abc-123".into());
+    let s = Settings::load(&Layout::new(d.path().join("data")).settings_file()).unwrap();
+    assert_eq!(s.ms_client_id, "abc-123");
+}
+
 // Regression: a sign-in that never finishes used to leave the button stuck on
 // "waiting for Microsoft..." with no way out. Cancel must clear the busy flag
 // and say so, so the button comes back and can be pressed again.
@@ -198,4 +208,5 @@ fn gui_suite() {
     nav_click_changes_page();
     unicode_instance_name_creates_cleanly();
     cancel_clears_a_pending_sign_in();
+    ms_client_id_setting_persists();
 }
