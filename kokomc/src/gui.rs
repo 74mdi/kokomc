@@ -2,7 +2,7 @@
 //! and turns callbacks into core calls.
 
 use kokomc_core::accounts::{AccountKind, Accounts};
-use kokomc_core::instance::{Instance, InstanceConfig, Loader};
+use kokomc_core::instance::{Instance, InstanceConfig, Loader, LoaderKind};
 use kokomc_core::settings::Settings;
 use kokomc_core::Layout;
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
@@ -470,6 +470,33 @@ fn cache_project_icons(
     paths
 }
 
+/// The loader tabs on the instance page, in the order they are drawn.
+fn loader_index(k: LoaderKind) -> i32 {
+    match k {
+        LoaderKind::Vanilla => 0,
+        LoaderKind::Fabric => 1,
+        LoaderKind::Quilt => 2,
+        LoaderKind::Forge => 3,
+        LoaderKind::Neoforge => 4,
+        LoaderKind::LegacyFabric => 5,
+        LoaderKind::Babric => 6,
+        LoaderKind::LiteLoader => 7,
+    }
+}
+
+fn loader_kind(index: i32) -> LoaderKind {
+    match index {
+        1 => LoaderKind::Fabric,
+        2 => LoaderKind::Quilt,
+        3 => LoaderKind::Forge,
+        4 => LoaderKind::Neoforge,
+        5 => LoaderKind::LegacyFabric,
+        6 => LoaderKind::Babric,
+        7 => LoaderKind::LiteLoader,
+        _ => LoaderKind::Vanilla,
+    }
+}
+
 fn detail(w: &AppWindow, layout: &Layout, id: &str) {
     let Ok(i) = Instance::load(&layout.instances().join(id)) else {
         return toast(w, "could not open instance");
@@ -479,6 +506,9 @@ fn detail(w: &AppWindow, layout: &Layout, id: &str) {
     w.set_d_edit_name(i.config.name.clone().into());
     w.set_d_edit_java(i.config.java_path.clone().into());
     w.set_d_edit_notes(i.config.notes.clone().into());
+    w.set_d_edit_mc(i.config.mc_version.clone().into());
+    w.set_d_edit_loader(loader_index(i.config.loader.kind));
+    w.set_d_mc_confirm(false);
     w.set_d_edit_mem(
         i.config
             .max_mem_mb
@@ -1140,6 +1170,49 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                 *filter.borrow_mut() = t.to_string();
                 if let Some(w) = weak.upgrade() {
                     refresh(&w, &layout, t.as_str());
+                }
+            });
+        }
+        {
+            let weak = weak.clone();
+            let layout = layout.clone();
+            let refresh = refresh.clone();
+            let cur = cur_for_save.clone();
+            w.on_save_version(move |mc, loader| {
+                let Some(w) = weak.upgrade() else { return };
+                let id = cur.borrow().clone();
+                let Ok(mut i) = Instance::load(&layout.instances().join(&id)) else {
+                    return toast(&w, "could not open instance");
+                };
+                let mc = mc.trim().to_string();
+                if mc.is_empty() {
+                    return toast(&w, "enter a Minecraft version");
+                }
+                let kind = loader_kind(loader);
+                let same = i.config.mc_version == mc && i.config.loader.kind == kind;
+                i.config.mc_version = mc;
+                if i.config.loader.kind != kind {
+                    // A loader version belongs to one loader, so clear it and let the next
+                    // launch resolve the newest build for the kind that was picked.
+                    i.config.loader = Loader {
+                        kind,
+                        version: String::new(),
+                    };
+                }
+                match i.save() {
+                    Ok(()) => {
+                        refresh(&w, &layout, "");
+                        detail(&w, &layout, &id);
+                        toast(
+                            &w,
+                            if same {
+                                "nothing changed"
+                            } else {
+                                "version saved"
+                            },
+                        );
+                    }
+                    Err(e) => toast(&w, &format!("could not save: {e}")),
                 }
             });
         }
@@ -3475,6 +3548,29 @@ mod files_fraction_tests {
             .unwrap();
         assert!(i.is_bedrock());
         assert!(i.config.bedrock_isolated);
+    }
+
+    #[test]
+    fn version_and_loader_survive_a_reload() {
+        let d = tempfile::tempdir().unwrap();
+        let layout = kokomc_core::Layout::new(d.path());
+        super::create_instance(&layout, "Probe", "1.21.1", "vanilla").unwrap();
+        let dir = layout
+            .instances()
+            .join(kokomc_core::instance::slug("Probe"));
+        use kokomc_core::instance::{Instance, Loader, LoaderKind};
+        let mut i = Instance::load(&dir).unwrap();
+        i.config.mc_version = "1.20.1".into();
+        i.config.loader = Loader {
+            kind: LoaderKind::Fabric,
+            version: String::new(),
+        };
+        i.save().unwrap();
+        let again = Instance::load(&dir).unwrap();
+        assert_eq!(again.config.mc_version, "1.20.1");
+        assert_eq!(again.config.loader.kind, LoaderKind::Fabric);
+        assert_eq!(super::loader_index(LoaderKind::Fabric), 1);
+        assert_eq!(super::loader_kind(1), LoaderKind::Fabric);
     }
 
     #[test]
