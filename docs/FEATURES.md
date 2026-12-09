@@ -151,3 +151,7 @@ Enter in the server form's name or minecraft version field runs set up, the same
 
 The overview tab carries a minecraft version field, tabs for vanilla, fabric, quilt, forge and neoforge, and an apply button that arms on the first click (danger, "sure? mods") and applies on the second; Enter in the version field applies at once. A loader change clears the stored loader version so the next launch resolves the newest build for the new loader. The page scrolls, since the section pushed the old last rows past the window. Checked on Linux in the window: 1.21.1 Vanilla to 1.20.1 Fabric by button and to 1.20.4 by Enter, with instance.cfg and the header following each change. Windows and macOS await real-machine confirmation.
 
+## Pages that scroll (0.0.50)
+
+The accounts page, the local server page and the activity page scroll now, so a long account list, several set-up servers or a pile of finished launches no longer push their controls past the bottom edge. Checked on Linux in the window with ten offline profiles on the accounts page; the server and activity pages are the same wrapper and are checked in CI only. Windows and macOS await real-machine confirmation.
+
