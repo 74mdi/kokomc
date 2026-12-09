@@ -289,3 +289,8 @@ NOT TESTED list in qa/REPORT.md draft notes + last parent report. Old repo ~/kl 
 - Window check on the 0.0.52 build: field cleared, button greyed, Enter left instance.cfg at 1.20.4.
 - Gates on this tree: cargo fmt, clippy --workspace --all-targets -D warnings, cargo test --workspace, scripts/audit-files.sh.
 
+## 0.0.53
+- main.slint: a mem-ok guard (empty or 512 or more) disables the save button, ignores Enter in the name and memory fields, and shows a line under the row explaining the field.
+- Window check on the 0.0.53 build: 200 in the memory field showed the line, greyed save, and Enter left max_mem_mb at 4096.
+- Gates on this tree: cargo fmt, clippy --workspace --all-targets -D warnings, cargo test --workspace, scripts/audit-files.sh.
+
