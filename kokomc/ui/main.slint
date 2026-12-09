@@ -576,7 +576,8 @@ export component AppWindow inherits Window {
             // local server
             PageSlot {
                 shown: root.page == 8;
-                VerticalLayout {
+                Flickable {
+                    VerticalLayout {
                     padding: Tokens.s5;
                     spacing: Tokens.s3;
                     alignment: start;
@@ -612,11 +613,13 @@ export component AppWindow inherits Window {
                     Label { text: "EULA: https://aka.ms/MinecraftEULA . kokomc never accepts it for you."; wrap: word-wrap; }
                     Label { text: root.srv-status; wrap: word-wrap; }
                 }
+                }
             }
             // activity
             PageSlot {
                 shown: root.page == 7;
-                VerticalLayout {
+                Flickable {
+                    VerticalLayout {
                     padding: Tokens.s5;
                     spacing: Tokens.s3;
                     alignment: start;
@@ -645,6 +648,7 @@ export component AppWindow inherits Window {
                     }
                     if root.activity.length == 0: Label { text: "nothing running. Launches and downloads show up here."; }
                 }
+                }
             }
             // accounts
             Rectangle {
@@ -653,6 +657,7 @@ export component AppWindow inherits Window {
                 visible: self.opacity > 0.01;
                 animate x { duration: Tokens.d-ui; easing: Tokens.e-out; }
                 animate opacity { duration: Tokens.d-ui; easing: Tokens.e-out; }
+                Flickable {
                 VerticalLayout {
                     padding: Tokens.s5;
                     spacing: Tokens.s3;
@@ -699,6 +704,7 @@ export component AppWindow inherits Window {
                     }
                     if root.login-status != "": Label { text: root.login-status; wrap: word-wrap; }
                 }
+            }
             }
             // settings
             Rectangle {

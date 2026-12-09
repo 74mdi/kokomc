@@ -1,3 +1,15 @@
+## 0.0.50
+
+Pages whose lists can grow scroll now.
+
+### Accounts, local server, activity
+
+- The accounts page, the local server page and the activity page drew their content straight into the window. With enough accounts, set-up servers or finished launches the rows ran past the bottom edge and the controls underneath could not be reached at all. All three scroll now.
+- Checked on Linux in the window: ten offline profiles filled the accounts page and the wheel brought the "offline name", "add offline" and "sign in with microsoft" row back into view. The server and activity pages use the same wrapper and are checked in CI only, because no machine here has enough servers or launch rows to overflow them.
+- The instance overview got the same treatment in 0.0.49.
+
+Windows and macOS await real-machine confirmation.
+
 ## 0.0.49
 
 An instance's Minecraft version and loader can be changed from the window.
