@@ -1,3 +1,14 @@
+## 0.0.52
+
+The apply version button waits for a version.
+
+### Instance overview
+
+- With the version field empty, the apply version button could still be pressed and Enter could still arm it. Confirming either way only ended in the "enter a Minecraft version" message, so the button offered a change that could not be made. It is disabled while the field is empty now, and Enter does nothing until a version is typed. That is the rule the save button next to the name field already followed.
+- Checked on Linux in the window on this build: with the field cleared, the button greyed out and Enter left instance.cfg untouched.
+
+Windows and macOS await real-machine confirmation.
+
 ## 0.0.51
 
 The version field asks before it changes anything.
