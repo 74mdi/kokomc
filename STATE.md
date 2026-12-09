@@ -274,3 +274,8 @@ NOT TESTED list in qa/REPORT.md draft notes + last parent report. Old repo ~/kl 
 - Window checks on the 0.0.49 build: the two-step apply took probe2 from 1.21.1 Vanilla to 1.20.1 Fabric, Enter in the version field took it to 1.20.4, instance.cfg showed mc_version and loader kind = "fabric" with an empty loader version, and the header and summary rows followed.
 - Gates on this tree: cargo fmt, clippy --workspace --all-targets -D warnings, cargo test --workspace (262 + 20 + 7 pass), scripts/audit-files.sh.
 
+## 0.0.50
+- main.slint: the accounts page, the local server page and the activity page each wrap their VerticalLayout in a Flickable; nothing else changes.
+- Window check on the 0.0.50 build: ten offline profiles on the accounts page, wheel scroll brought the add-offline row and the sign-in button into view.
+- Gates on this tree: cargo fmt, clippy --workspace --all-targets -D warnings, cargo test --workspace, scripts/audit-files.sh.
+
