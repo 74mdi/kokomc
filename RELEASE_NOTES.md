@@ -1,3 +1,17 @@
+## 0.0.49
+
+An instance's Minecraft version and loader can be changed from the window.
+
+### Instances
+
+- The overview tab said "versions and loaders: kokomc instance --help" and left it at that, so moving an instance to another Minecraft version or loader meant the command line. The overview now has a version field and tabs for vanilla, fabric, quilt, forge and neoforge, with one button to apply them.
+- Applying takes two clicks: the first turns the button red and reads "sure? mods", because the mods in an instance are built for one version and one loader. Your worlds stay where they are, and the line above the field says so. Enter in the version field applies straight away, the way Enter works in the other detail fields.
+- Picking a different loader clears the stored loader version, so the next launch resolves the newest build for the loader you picked instead of reusing one that belonged to the old loader.
+- The overview page scrolls now. The new section pushed its last rows past the bottom of the window, and a page that ends below the window with no way to reach the rest is worse than the space it replaced.
+- Checked on Linux in the window: probe2 went from 1.21.1 Vanilla to 1.20.1 Fabric with the two-step button, then to 1.20.4 with Enter in the version field; instance.cfg carried mc_version and the loader kind each time and the header followed. A headless test covers the save and the reload.
+
+Windows and macOS await real-machine confirmation.
+
 ## 0.0.48
 
 Enter now works in the server form and in the version field of the new-instance sheet.
