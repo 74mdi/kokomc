@@ -147,3 +147,7 @@ Checked on Linux in the window: the button started the flow and the page reporte
 
 Enter in the server form's name or minecraft version field runs set up, the same callback the set up button runs, and stays inert while a server is running. Enter in the new-instance sheet's version field creates the instance, which the name field already did. The checks behind both are the ones gui.rs already had. Checked on Linux in the window: Enter with name probe and 1.21.1 wrote servers/probe/server.jar, Enter with an empty version showed "enter a Minecraft version", Enter with an empty name showed "server name must be a plain folder name", and Enter in the version field created entertest 1.21.1. Windows and macOS await real-machine confirmation.
 
+## Changing an instance's version and loader from the window (0.0.49)
+
+The overview tab carries a minecraft version field, tabs for vanilla, fabric, quilt, forge and neoforge, and an apply button that arms on the first click (danger, "sure? mods") and applies on the second; Enter in the version field applies at once. A loader change clears the stored loader version so the next launch resolves the newest build for the new loader. The page scrolls, since the section pushed the old last rows past the window. Checked on Linux in the window: 1.21.1 Vanilla to 1.20.1 Fabric by button and to 1.20.4 by Enter, with instance.cfg and the header following each change. Windows and macOS await real-machine confirmation.
+
