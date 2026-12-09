@@ -923,6 +923,8 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
     w.set_discord_app_id(settings.discord_app_id.clone().into());
     w.set_cf_key(settings.curseforge_api_key.clone().into());
     w.set_ms_id(settings.ms_client_id.clone().into());
+    // the theme toggle was never written back, so a light choice was lost on restart
+    w.set_dark(settings.theme != "light");
     let inst = Rc::new(VecModel::from(instance_rows(&layout)));
     let accts = Rc::new(VecModel::from(account_rows(&layout)));
     w.set_instances(ModelRc::from(inst.clone()));
@@ -3002,6 +3004,13 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                 "discord_app_id" => s.discord_app_id = value.to_string(),
                 "curseforge_api_key" => s.curseforge_api_key = value.trim().to_string(),
                 "ms_client_id" => s.ms_client_id = value.trim().to_string(),
+                "theme" => {
+                    s.theme = if value == "light" {
+                        "light".into()
+                    } else {
+                        "dark".into()
+                    }
+                }
                 _ => return,
             }
             let _ = s.save(&path);

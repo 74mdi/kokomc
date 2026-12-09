@@ -1,3 +1,13 @@
+## 0.0.47
+
+The theme you pick is remembered.
+
+### Settings
+
+- The dark theme switch only changed the window in front of you. It never wrote the choice down, so the next start was dark again however many times you turned it off. The choice is saved now, and the window opens with it.
+- Settings has carried a theme value since the first release, but nothing read it when the window started either. Both ends are wired now, so "dark theme" off means light on every launch.
+- Checked on Linux in the window: turning the switch off wrote theme = "light" to settings.toml, the window went light straight away, and the next launch started light with a light title bar too. The headless window test covers the write and the startup read. Windows and macOS await real-machine confirmation.
+
 ## 0.0.46
 
 The microsoft client id field saves now, and Enter saves the field you are typing in.
