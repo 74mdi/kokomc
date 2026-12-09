@@ -267,3 +267,10 @@ NOT TESTED list in qa/REPORT.md draft notes + last parent report. Old repo ~/kl 
 - Window checks on the 0.0.48 build: Enter in the version field created "entertest" 1.21.1 and closed the sheet; Enter in the server form with the name probe and 1.21.1 set up the server and downloaded servers/probe/server.jar; empty fields showed the same two messages the button gives.
 - Gates on this tree: cargo fmt, clippy --workspace --all-targets -D warnings, cargo test --workspace (262 + 19 + 7 pass), scripts/audit-files.sh.
 
+## 0.0.49
+- main.slint: the instance overview's "versions and loaders: kokomc instance --help" line is replaced by a version field, five loader tabs and an apply button that arms first (danger, "sure? mods"); the tab 0 content is wrapped in a Flickable because the new section overflowed the window.
+- gui.rs: on_save_version loads the instance by the current id, rejects an empty version, clears the loader version when the loader kind changes, saves, refreshes the list and the detail, and toasts; loader_index and loader_kind map the tab order; detail() seeds d-edit-mc and d-edit-loader and resets d-mc-confirm.
+- gui tests: version_and_loader_survive_a_reload.
+- Window checks on the 0.0.49 build: the two-step apply took probe2 from 1.21.1 Vanilla to 1.20.1 Fabric, Enter in the version field took it to 1.20.4, instance.cfg showed mc_version and loader kind = "fabric" with an empty loader version, and the header and summary rows followed.
+- Gates on this tree: cargo fmt, clippy --workspace --all-targets -D warnings, cargo test --workspace (262 + 20 + 7 pass), scripts/audit-files.sh.
+
