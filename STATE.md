@@ -252,3 +252,7 @@ NOT TESTED list in qa/REPORT.md draft notes + last parent report. Old repo ~/kl 
 - tests.rs: cancel_clears_a_pending_sign_in in the gui_suite.
 - docs/FEATURES.md: cancel line in the sign-in section.
 
+## 0.0.46
+- main.slint: accepted handlers on the seven settings inputs (discord app id, min/max memory, downloads at once, curseforge key, microsoft client id) and on the accounts offline name field, each mirroring its save button.
+- gui.rs: setting_str_changed gained the missing "ms_client_id" arm (0.0.44 shipped the field without it, so the value was never saved); tests.rs: ms_client_id_setting_persists.
+

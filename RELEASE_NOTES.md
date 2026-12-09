@@ -1,3 +1,14 @@
+## 0.0.46
+
+The microsoft client id field saves now, and Enter saves the field you are typing in.
+
+### Settings and accounts
+
+- The microsoft client id field did not save. It arrived in 0.0.44, but the settings handler had no case for it and quietly dropped the value, so settings.toml stayed empty and sign-in kept saying it needed a client id no matter how many times you pasted one. Paste the id, press save or Enter, and it is written.
+- Most settings fields only saved through their save button: the discord app id, the two new-instance memory limits, downloads at once, the curseforge key and the microsoft client id. Enter now saves any of them, the way Enter already worked in the new-instance sheet and the instance detail fields.
+- The offline name field on the accounts page does the same: type a name, press Enter, and the profile is added and the field cleared.
+- Checked on Linux in the window: typing a client id and pressing Enter wrote ms_client_id to settings.toml, and a headless window test covers the handler. Windows and macOS await real-machine confirmation.
+
 ## 0.0.45
 
 A sign-in that never finishes can be stopped.
