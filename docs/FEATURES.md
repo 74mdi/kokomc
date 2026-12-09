@@ -159,3 +159,7 @@ The accounts page, the local server page and the activity page scroll now, so a 
 
 Enter in the version field and the apply version button now share one confirmation: the first press arms it (the button turns red and reads "sure? mods"), the second press saves. Editing the version, picking another loader tab or opening another instance disarms it. Checked on Linux in the window; Windows and macOS await real-machine confirmation.
 
+## The apply version button needs a version (0.0.52)
+
+The apply version button is disabled while the version field is empty, and Enter in that field does nothing until a version is typed, the same rule the save button next to the name field follows. Checked on Linux in the window; Windows and macOS await real-machine confirmation.
+
