@@ -2208,7 +2208,29 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             };
             let slug = row.slug.to_string();
             let title = row.title.to_string();
+            let desc = row.desc.to_string();
             drop(model);
+            // FTB packs have no Modrinth page: show the blurb the search already returned.
+            if slug.starts_with("ftb:") {
+                let mut lines: Vec<Row> = crate::markdown::to_lines(&desc)
+                    .into_iter()
+                    .map(|l| Row {
+                        a: "".into(),
+                        b: l.text.into(),
+                        c: "".into(),
+                        icon: slint::Image::default(),
+                    })
+                    .collect();
+                lines.push(Row {
+                    a: "".into(),
+                    b: "Installs as a new instance. Pick it and press download selected.".into(),
+                    c: "".into(),
+                    icon: slint::Image::default(),
+                });
+                w.set_detail_lines(ModelRc::from(Rc::new(VecModel::from(lines))));
+                w.set_detail_title(title.into());
+                return;
+            }
             let exe = match std::env::current_exe() {
                 Ok(e) => e,
                 Err(_) => return,
