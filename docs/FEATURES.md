@@ -163,3 +163,7 @@ Enter in the version field and the apply version button now share one confirmati
 
 The apply version button is disabled while the version field is empty, and Enter in that field does nothing until a version is typed, the same rule the save button next to the name field follows. Checked on Linux in the window; Windows and macOS await real-machine confirmation.
 
+## The save row explains itself (0.0.53)
+
+The memory field takes an empty value or a number of MB, 512 or more. While the typed value cannot be saved, the save button is disabled, Enter does nothing and a line under the row says what the field wants. Checked on Linux in the window; Windows and macOS await real-machine confirmation.
+
