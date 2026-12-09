@@ -261,3 +261,9 @@ NOT TESTED list in qa/REPORT.md draft notes + last parent report. Old repo ~/kl 
 - gui.rs: "theme" arm in setting_str_changed; build() reads settings.theme and calls set_dark(theme != "light"), which was never read at startup.
 - tests.rs: theme_choice_persists (writes the setting, then builds a second window and asserts it starts light).
 
+## 0.0.48
+- main.slint: accepted handlers on the server form's name and minecraft version fields (both call root.srv-setup, guarded while a server is running) and on the new-instance sheet's version field (mcv calls nm.accepted, so both fields create with the same reset).
+- No Rust change; the validation lives in gui.rs already (name is a plain folder name, version is not empty, both toast the reason), so the Enter keys add no new code path.
+- Window checks on the 0.0.48 build: Enter in the version field created "entertest" 1.21.1 and closed the sheet; Enter in the server form with the name probe and 1.21.1 set up the server and downloaded servers/probe/server.jar; empty fields showed the same two messages the button gives.
+- Gates on this tree: cargo fmt, clippy --workspace --all-targets -D warnings, cargo test --workspace (262 + 19 + 7 pass), scripts/audit-files.sh.
+

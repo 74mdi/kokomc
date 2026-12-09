@@ -594,8 +594,8 @@ export component AppWindow inherits Window {
                     Label { text: "name, minecraft version, kind (click to switch)"; color: Tokens.ink3; }
                     HorizontalLayout {
                         spacing: Tokens.s2;
-                        KInput { text <=> root.srv-name; placeholder-text: "server name"; edited(t) => { root.srv-refresh(); } }
-                        KInput { text <=> root.srv-mc; placeholder-text: "minecraft version"; }
+                        KInput { text <=> root.srv-name; placeholder-text: "server name"; edited(t) => { root.srv-refresh(); } accepted => { if (!root.srv-running) { root.srv-setup(); } } }
+                        KInput { text <=> root.srv-mc; placeholder-text: "minecraft version"; accepted => { if (!root.srv-running) { root.srv-setup(); } } }
                         KButton { text: "kind: " + root.srv-kind; clicked => { root.srv-kind = root.srv-kind == "paper" ? "vanilla" : root.srv-kind == "vanilla" ? "fabric" : "paper"; } }
                     }
                     HorizontalLayout {
@@ -843,7 +843,7 @@ export component AppWindow inherits Window {
                 FocusScope { height: 0px; focus-gained => { cn.focus-button(); } }
                 Heading { text: "new instance"; }
                 nm := KInput { placeholder-text: "name"; accepted => { if (nm.text != "") { root.create-instance(nm.text, mcv.text, root.new-loader == 1 ? "fabric" : root.new-loader == 2 ? "quilt" : root.new-loader == 3 ? "forge" : root.new-loader == 4 ? "neoforge" : root.new-loader == 5 ? "liteloader" : root.new-loader == 6 ? "bedrock" : "vanilla"); root.new-open = false; nm.text = ""; mcv.text = ""; root.new-loader = 0; } } }
-                mcv := KInput { enabled: root.new-loader != 6; placeholder-text: root.new-loader == 6 ? "not used for Bedrock" : "Minecraft version (empty = newest release)"; }
+                mcv := KInput { enabled: root.new-loader != 6; placeholder-text: root.new-loader == 6 ? "not used for Bedrock" : "Minecraft version (empty = newest release)"; accepted => { nm.accepted(); } }
                 Label { text: "loader"; }
                 HorizontalLayout {
                     Tab { text: "vanilla"; active: root.new-loader == 0; clicked => { root.new-loader = 0; } }

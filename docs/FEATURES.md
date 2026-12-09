@@ -143,3 +143,7 @@ A sign-in that hangs can be stopped (0.0.45): a "cancel" button appears next to 
 
 Checked on Linux in the window: the button started the flow and the page reported the missing client id, and the armed remove asked and then removed the account. A completed sign-in against the real Microsoft servers has not been run (no account available here), and Windows and macOS await real-machine confirmation.
 
+## Enter in the server form and the new-instance version field (0.0.48)
+
+Enter in the server form's name or minecraft version field runs set up, the same callback the set up button runs, and stays inert while a server is running. Enter in the new-instance sheet's version field creates the instance, which the name field already did. The checks behind both are the ones gui.rs already had. Checked on Linux in the window: Enter with name probe and 1.21.1 wrote servers/probe/server.jar, Enter with an empty version showed "enter a Minecraft version", Enter with an empty name showed "server name must be a plain folder name", and Enter in the version field created entertest 1.21.1. Windows and macOS await real-machine confirmation.
+
