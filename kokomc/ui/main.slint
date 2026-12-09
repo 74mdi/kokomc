@@ -1082,7 +1082,7 @@ export component AppWindow inherits Window {
                     spacing: Tokens.s2;
                     HorizontalLayout {
                         spacing: Tokens.s2;
-                        Heading { text: root.detail-title; horizontal-stretch: 1; }
+                        Heading { text: root.detail-title; horizontal-stretch: 1; wrap: word-wrap; }
                         KButton { text: "close"; clicked => { root.detail-title = ""; } }
                     }
                     Flickable {

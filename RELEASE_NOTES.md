@@ -1,3 +1,12 @@
+## 0.0.40
+
+Details on FTB packs.
+
+### Modpacks
+
+- Pressing "details" on an FTB row in the modpack browser showed a long title running off the panel and "could not load details", because details only knew Modrinth. It now shows the pack's short description and a line saying how it installs. Long titles in the details panel wrap instead of running off.
+- Checked on Linux: the details panel for "FTB Presents Stoneblock 2" shows the description with the title wrapped. Windows and macOS await real-machine confirmation.
+
 ## 0.0.39
 
 The CurseForge key is hidden by default.
