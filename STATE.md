@@ -284,3 +284,8 @@ NOT TESTED list in qa/REPORT.md draft notes + last parent report. Old repo ~/kl 
 - Window check on the 0.0.51 build: one Enter armed the button and left instance.cfg at 1.20.4, a second Enter wrote 1.21; editing the field or picking another loader tab disarmed without saving.
 - Gates on this tree: cargo fmt, clippy --workspace --all-targets -D warnings, cargo test --workspace, scripts/audit-files.sh.
 
+## 0.0.52
+- main.slint: the apply version button is disabled while the version field is empty, and Enter in that field does nothing until a version is typed.
+- Window check on the 0.0.52 build: field cleared, button greyed, Enter left instance.cfg at 1.20.4.
+- Gates on this tree: cargo fmt, clippy --workspace --all-targets -D warnings, cargo test --workspace, scripts/audit-files.sh.
+
