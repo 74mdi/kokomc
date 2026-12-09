@@ -1,3 +1,12 @@
+## 0.0.36
+
+FTB packs in the modpack browser.
+
+### Modpacks
+
+- Searching in the modpack browser (new instance > modpack) now also lists FTB packs, marked "(FTB)", next to the Modrinth ones. Ticking one and pressing download selected makes it a new instance, the same way `kokomc import ftb:ID` does.
+- Checked: the search lists FTB packs in the GUI on Linux, and `kokomc import ftb:4` created a 1.12.2 Forge instance from the CLI. Not checked: pressing download on an FTB row in the GUI end to end, launching an installed pack, Windows and macOS on real machines.
+
 ## 0.0.35
 
 A place for the CurseForge key.
