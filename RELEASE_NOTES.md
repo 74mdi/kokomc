@@ -1,3 +1,13 @@
+## 0.0.38
+
+The settings file is now private to your user.
+
+### Security
+
+- settings.toml can hold your CurseForge key. On Linux and macOS it is now saved readable by your user only (mode 600) instead of the default, which let other users on the same machine read it. The mode is applied the next time settings are saved, so change any setting once to fix an existing file.
+- Windows has no change here: the file stays in your user profile folder, which is already private to your account by default. That is untested on a real machine.
+- Checked on Linux: a unit test confirms the mode. With this build, `backup-settings` on a file holding a fake key gave a zip with no key, and `restore-settings` kept the key and left the file at mode 600. macOS and Windows await real-machine confirmation.
+
 ## 0.0.37
 
 Settings backups no longer carry the CurseForge key, and FTB installs show progress.
