@@ -42,11 +42,20 @@ component InstanceCard inherits Rectangle {
     height: 58px;
     border-width: 1px;
     border-radius: Tokens.r-lg;
-    border-color: ta.has-hover ? Tokens.accent : Tokens.line;
-    background: ta.has-hover ? Tokens.surface2 : Tokens.surface;
+    border-color: (ta.has-hover || fs.has-focus) ? Tokens.accent : Tokens.line;
+    background: (ta.has-hover || fs.has-focus) ? Tokens.surface2 : Tokens.surface;
     animate background { duration: Tokens.d-hover; easing: Tokens.e-out; }
     animate border-color { duration: Tokens.d-hover; easing: Tokens.e-out; }
-    ta := TouchArea { clicked => { root.open(); } mouse-cursor: pointer; }
+    // The card itself is reachable: Tab stops here before the play button, and Enter or Space
+    // opens the instance the same way a click does.
+    fs := FocusScope {
+        key-pressed(e) => {
+            if (e.text == " " || e.text == "\n") { root.open(); return accept; }
+            Keys.text = e.text; Keys.control = e.modifiers.control; Keys.seq += 1;
+            reject
+        }
+    }
+    ta := TouchArea { clicked => { fs.focus(); root.open(); } mouse-cursor: pointer; }
     VerticalLayout {
         padding: Tokens.s3;
         spacing: Tokens.s1;
