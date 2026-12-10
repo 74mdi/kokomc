@@ -1,3 +1,21 @@
+## 0.0.75
+
+The activity page remembers the last launch after a restart.
+
+### Last launch
+
+- A game you started used to be forgotten the moment the window closed. After a crash and a restart the activity page said "nothing running", with no sign of what had happened, and "retry last launch" was greyed out even though you had started something a minute earlier.
+- The launcher now notes the launch as it starts one and again when it ends, and reads that note back when it starts. The activity page shows a line above the list, `last launch: probe, stopped at 22:03`, and retry works from the first second after a restart.
+- The line says how it ended: finished cleanly, stopped, crashed, or, when kokomc closed while the game was still up, that it was running when kokomc closed. It does not claim to know how a game ended when it was never told.
+- The note is its own small file under `cache`, not a setting, so writing it cannot race a settings save. A missing or damaged file reads as no note and the page falls back to what it did before.
+
+### Labels
+
+- Checked in the window on Linux with the v0.0.75 build (footer reads v0.0.75), against a data directory holding one 1.21.4 instance: starting it showed `last launch: probe, running since 22:03` with the row live underneath; stopping it turned the line into `last launch: probe, stopped at 22:03`; closing the launcher and starting it again brought the page back with the same line and retry enabled; clicking retry started the instance again and the line went back to running.
+- The file on disk after the stop read `{"instance": "probe", "outcome": "stopped", "at": "22:03"}`.
+- The crashed wording shares the exit branch the crash report already used. No crash was produced in this window, so that one line is code-level only.
+- Windows and macOS await real-machine confirmation.
+
 ## 0.0.74
 
 The Minecraft version boxes suggest versions as you type.

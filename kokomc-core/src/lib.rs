@@ -25,6 +25,7 @@ pub mod install;
 pub mod instance;
 pub mod java;
 pub mod java_manager;
+pub mod lastlaunch;
 pub mod launch;
 pub mod launcher;
 pub mod layout;
