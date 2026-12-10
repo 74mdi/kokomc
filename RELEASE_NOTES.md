@@ -4,7 +4,7 @@ The flatpak bundle builds again, and the java page says which version goes with 
 
 ### Packaging
 
-- 0.0.70's tag build failed on the flatpak job: the runner image GitHub hands out for ubuntu-latest no longer carries the flatpak packages, so the install step found nothing and the release was skipped. That job now runs on a pinned ubuntu-24.04 image with universe enabled, which is the image the freedesktop 23.08 recipe builds on. Checked in CI only; the bundle itself awaits a real-machine install.
+- 0.0.70's tag build failed on the flatpak job, and the next run failed on the test job: the image GitHub hands out for ubuntu-latest stopped carrying the packages both jobs install, so the install step found nothing and the release was skipped. The flatpak job now runs on a pinned ubuntu-24.04 image, and the jobs that install the X11 and font development packages enable universe first. Checked in CI only; the flatpak bundle itself awaits a real-machine install.
 - 0.0.70's code is unchanged in this release and ships here.
 
 ### Java
