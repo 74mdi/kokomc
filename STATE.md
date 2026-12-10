@@ -337,3 +337,8 @@ NOT TESTED list in qa/REPORT.md draft notes + last parent report. Old repo ~/kl 
 - main.slint: the filter field's accepted handler opens the only remaining match (open-instance, tab 0, page 4); the Esc branch no longer clears nm, mcv and new-loader, so every dismissal path keeps the draft.
 - Window check on the 0.0.60 build: Enter in the filter with one match opened the instance page; a typed name survived Esc and came back on Ctrl+N. Report image /downloads/b60-draft.png (980x640, footer v0.0.60).
 - Gates on this tree: cargo fmt, clippy --workspace --all-targets -D warnings, cargo test --workspace, scripts/audit-files.sh.
+
+## 0.0.61
+- main.slint: the filter field's accepted handler calls keys.focus() after opening the instance, since the field it was focused in belongs to the page that is hidden by the switch.
+- Window check on the 0.0.61 build: filter to one instance, Enter opened its page, Ctrl+N then opened the new instance sheet. Report image /downloads/b61-keys.png (980x640, footer v0.0.61).
+- Gates on this tree: cargo fmt, clippy --workspace --all-targets -D warnings, cargo test --workspace, scripts/audit-files.sh.
