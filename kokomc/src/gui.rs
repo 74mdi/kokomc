@@ -375,6 +375,59 @@ fn build_rows(root: &std::path::Path) -> Vec<Row> {
 
 /// The server page's list of set-up servers, and whether the name in the form is one of them.
 /// Cheap enough to re-run on every keystroke in the name field.
+/// How many version suggestions a version box shows. The new instance sheet grows by this many
+/// rows, so a short list keeps the sheet a sane height.
+const HIT_LIMIT: usize = 4;
+
+/// Version ids to suggest for what has been typed so far, newest first, from the cached manifest.
+/// A number-like query (or none) offers releases only; anything with letters in it, such as a
+/// snapshot name, searches every kind. Ids that start with the query come before ones that only
+/// contain it. Each entry carries its kind so a snapshot is not mistaken for a release.
+fn version_hits(
+    manifest: &kokomc_core::meta::mojang::Manifest,
+    query: &str,
+    limit: usize,
+) -> Vec<(String, &'static str)> {
+    use kokomc_core::meta::mojang::VersionKind;
+    let q = query.trim().to_lowercase();
+    let numeric = q.chars().all(|c| c.is_ascii_digit() || c == '.');
+    let kind_label = |k: &VersionKind| match k {
+        VersionKind::Release => "release",
+        VersionKind::Snapshot => "snapshot",
+        _ => "old version",
+    };
+    let pool = manifest
+        .versions
+        .iter()
+        .filter(|v| !numeric || matches!(v.kind, VersionKind::Release));
+    let (mut starts, mut has) = (Vec::new(), Vec::new());
+    for v in pool {
+        let id = v.id.to_lowercase();
+        if id.starts_with(&q) {
+            starts.push(v);
+        } else if id.contains(&q) {
+            has.push(v);
+        }
+    }
+    starts
+        .into_iter()
+        .chain(has)
+        .take(limit)
+        .map(|v| (v.id.clone(), kind_label(&v.kind)))
+        .collect()
+}
+
+fn hit_rows(hits: Vec<(String, &'static str)>) -> Vec<Row> {
+    hits.into_iter()
+        .map(|(id, kind)| Row {
+            a: id.into(),
+            b: kind.into(),
+            c: SharedString::new(),
+            icon: slint::Image::default(),
+        })
+        .collect()
+}
+
 /// The newest release in the cached Mojang manifest, if the launcher ever fetched it.
 fn cached_newest_release(cache: &std::path::Path) -> Option<String> {
     let text = std::fs::read_to_string(cache.join("version_manifest.json")).ok()?;
@@ -1484,6 +1537,65 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
         "close" => 2,
         _ => 0,
     });
+    // Version suggestions under the three Minecraft version boxes. Read from the cached Mojang
+    // list; with no cache yet, fetch it once in the background (unless offline) so a first-time
+    // user sees versions too.
+    {
+        let weak = w.as_weak();
+        let layout = layout.clone();
+        let may_fetch = settings.fetch_version_manifest && !settings.offline_mode;
+        let conc = settings.download_concurrency;
+        let fetching = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+        w.on_version_query(move |q, which| {
+            let q = q.to_string();
+            let cache = layout.cache().join("version_manifest.json");
+            let cached = std::fs::read_to_string(&cache)
+                .ok()
+                .and_then(|t| kokomc_core::meta::mojang::Manifest::parse(&t).ok());
+            if let Some(m) = cached {
+                if let Some(w) = weak.upgrade() {
+                    let hits = hit_rows(version_hits(&m, &q, HIT_LIMIT));
+                    w.set_ver_for(which);
+                    w.set_ver_hits(ModelRc::from(Rc::new(VecModel::from(hits))));
+                }
+                return;
+            }
+            if !may_fetch || fetching.swap(true, std::sync::atomic::Ordering::SeqCst) {
+                return;
+            }
+            let (weak, layout, fetching) = (weak.clone(), (*layout).clone(), fetching.clone());
+            std::thread::spawn(move || {
+                let manifest = tokio::runtime::Builder::new_current_thread()
+                    .enable_all()
+                    .build()
+                    .ok()
+                    .and_then(|rt| {
+                        let dl = kokomc_core::download::Downloader::new(
+                            conc,
+                            concat!(
+                                "kokomc/",
+                                env!("CARGO_PKG_VERSION"),
+                                " (https://github.com/74mdi/kokomc)"
+                            ),
+                        )
+                        .ok()?;
+                        let inst = kokomc_core::install::Installer::new(layout, dl);
+                        rt.block_on(inst.manifest()).ok()
+                    });
+                fetching.store(false, std::sync::atomic::Ordering::SeqCst);
+                if let Some(m) = manifest {
+                    let hits = version_hits(&m, &q, HIT_LIMIT);
+                    let _ = weak.upgrade_in_event_loop(move |w| {
+                        if w.get_ver_for() == which || w.get_ver_for() == 0 {
+                            let hits = hit_rows(hits);
+                            w.set_ver_for(which);
+                            w.set_ver_hits(ModelRc::from(Rc::new(VecModel::from(hits))));
+                        }
+                    });
+                }
+            });
+        });
+    }
     w.set_def_min_mem(settings.default_min_mem_mb.to_string().into());
     w.set_def_max_mem(settings.default_max_mem_mb.to_string().into());
     w.set_dl_concurrency(settings.download_concurrency.to_string().into());
@@ -4385,5 +4497,57 @@ mod files_fraction_tests {
             super::progress_fraction("downloaded 50/200 files"),
             Some(0.25)
         );
+    }
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used, clippy::expect_used)]
+mod version_hit_tests {
+    use super::version_hits;
+
+    fn manifest() -> kokomc_core::meta::mojang::Manifest {
+        let e = |id: &str, kind: &str| {
+            format!(r#"{{"id":"{id}","type":"{kind}","url":"u","sha1":"s","releaseTime":"t"}}"#)
+        };
+        let json = format!(
+            r#"{{"latest":{{"release":"1.21.8","snapshot":"25w01a"}},"versions":[{},{},{},{},{}]}}"#,
+            e("25w01a", "snapshot"),
+            e("1.21.8", "release"),
+            e("1.21", "release"),
+            e("1.8.9", "release"),
+            e("b1.7.3", "old_beta")
+        );
+        kokomc_core::meta::mojang::Manifest::parse(&json).unwrap()
+    }
+
+    #[test]
+    fn nothing_typed_lists_releases_newest_first() {
+        let h = version_hits(&manifest(), "", 6);
+        let ids: Vec<&str> = h.iter().map(|(id, _)| id.as_str()).collect();
+        assert_eq!(ids, vec!["1.21.8", "1.21", "1.8.9"]);
+        assert_eq!(h[0].1, "release");
+    }
+
+    #[test]
+    fn a_prefix_comes_before_a_contains_match() {
+        let h = version_hits(&manifest(), "1.8", 6);
+        assert_eq!(h[0].0, "1.8.9");
+    }
+
+    #[test]
+    fn a_name_with_letters_searches_snapshots_and_old_versions() {
+        assert_eq!(
+            version_hits(&manifest(), "25w", 6),
+            vec![("25w01a".to_string(), "snapshot")]
+        );
+        assert_eq!(
+            version_hits(&manifest(), "b1", 6),
+            vec![("b1.7.3".to_string(), "old version")]
+        );
+    }
+
+    #[test]
+    fn the_limit_is_kept() {
+        assert_eq!(version_hits(&manifest(), "1.", 2).len(), 2);
     }
 }

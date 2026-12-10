@@ -90,6 +90,19 @@ component InstanceCard inherits Rectangle {
     }
 }
 
+component VersionHits inherits VerticalLayout {
+    in property <[Row]> hits;
+    callback picked(string);
+    spacing: 0px;
+    for h in root.hits: Rectangle {
+        height: 26px;
+        background: ta.has-hover ? Tokens.surface : transparent;
+        Text { x: Tokens.s3; text: h.a; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-base; vertical-alignment: center; }
+        Text { x: 130px; text: h.b; color: Tokens.ink3; font-family: Tokens.font; font-size: Tokens.t-sm; vertical-alignment: center; }
+        ta := TouchArea { clicked => { root.picked(h.a); } mouse-cursor: pointer; }
+    }
+}
+
 component PageSlot inherits Rectangle {
     in property <bool> shown;
     x: shown ? 0px : -Tokens.rise;
@@ -218,6 +231,11 @@ export component AppWindow inherits Window {
     callback log-share-upload();
     in-out property <string> srv-name: "local";
     in-out property <string> srv-mc: "";
+    // Version suggestions under whichever version box is being typed in: 1 new instance sheet,
+    // 2 instance page, 3 server page. Filled from the cached Mojang version list.
+    in-out property <[Row]> ver-hits;
+    in-out property <int> ver-for: 0;
+    callback version-query(string, int);
     // newest release from the cached Mojang manifest, empty when nothing is cached yet
     in property <string> srv-newest-ver: "";
     in-out property <string> srv-kind: "paper";
@@ -551,7 +569,7 @@ export component AppWindow inherits Window {
                         Rectangle { horizontal-stretch: 1; }
                     }
                     Rectangle { height: 1px; background: Tokens.line; }
-                    if root.tab == 0: VerticalLayout { alignment: start; for o in root.d-overview: Rectangle { height: 28px; HorizontalLayout { padding-left: Tokens.s2; spacing: Tokens.s3; Text { text: o.a; color: Tokens.ink3; font-family: Tokens.font; font-size: Tokens.t-sm; vertical-alignment: center; width: 110px; } Text { text: o.b; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-base; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; } } Rectangle { y: parent.height - 1px; height: 1px; background: Tokens.line; } } if root.d-bedrock && root.d-bd-nogame: Label { text: "no game files yet: import your own Minecraft Bedrock APK on the bedrock page, then pick the build below."; wrap: word-wrap; } if !root.d-bedrock: Label { text: "minecraft version and loader"; } if !root.d-bedrock: Label { text: "changing the version keeps your worlds; mods built for the old version may not load."; wrap: word-wrap; } if !root.d-bedrock: HorizontalLayout { spacing: Tokens.s2; KInput { text <=> root.d-edit-mc; placeholder-text: "minecraft version"; width: 150px; accepted => { if (root.d-edit-mc != "") { if (root.d-mc-confirm) { root.d-mc-confirm = false; root.save-version(root.d-edit-mc, root.d-edit-loader); } else { root.d-mc-confirm = true; } } } } Tab { text: "vanilla"; active: root.d-edit-loader == 0; clicked => { root.d-edit-loader = 0; } } Tab { text: "fabric"; active: root.d-edit-loader == 1; clicked => { root.d-edit-loader = 1; } } Tab { text: "quilt"; active: root.d-edit-loader == 2; clicked => { root.d-edit-loader = 2; } } Tab { text: "forge"; active: root.d-edit-loader == 3; clicked => { root.d-edit-loader = 3; } } Tab { text: "neoforge"; active: root.d-edit-loader == 4; clicked => { root.d-edit-loader = 4; } } KButton { text: root.d-mc-confirm ? "sure? mods" : "apply version"; danger: root.d-mc-confirm; enabled: root.d-edit-mc != ""; clicked => { if (root.d-mc-confirm) { root.d-mc-confirm = false; root.save-version(root.d-edit-mc, root.d-edit-loader); } else { root.d-mc-confirm = true; } } } } if root.d-bedrock: Label { text: "game build"; } if root.d-bedrock: HorizontalLayout { spacing: Tokens.s2; Tab { text: "newest"; active: root.d-bd-build == ""; clicked => { root.bedrock-use(""); } } for g in root.d-bd-builds: Tab { text: g.b; active: root.d-bd-build == g.a; clicked => { root.bedrock-use(g.a); } } } Rectangle { height: Tokens.s3; } Label { text: "rename and memory"; } HorizontalLayout { spacing: Tokens.s2; ed-name := KInput { text <=> root.d-edit-name; placeholder-text: "name"; accepted => { if (root.mem-ok) { root.save-detail(root.d-edit-name, root.d-edit-mem, root.d-edit-java, root.d-edit-notes); } } } if !root.d-bedrock: ed-mem := KInput { text <=> root.d-edit-mem; placeholder-text: "max memory MB"; width: 150px; accepted => { if (root.mem-ok) { root.save-detail(root.d-edit-name, root.d-edit-mem, root.d-edit-java, root.d-edit-notes); } } } KButton { text: "save"; enabled: root.d-edit-name != "" && root.mem-ok; clicked => { root.save-detail(root.d-edit-name, root.d-edit-mem, root.d-edit-java, root.d-edit-notes); } } } if !root.d-bedrock && !root.mem-ok: Label { text: "memory is in MB: leave it empty for the default, or give 512 or more"; wrap: word-wrap; } if !root.d-bedrock: HorizontalLayout { spacing: Tokens.s2; KInput { text <=> root.d-edit-java; placeholder-text: "java path (empty = automatic)"; accepted => { root.save-detail(root.d-edit-name, root.d-edit-mem, root.d-edit-java, root.d-edit-notes); } } } HorizontalLayout { spacing: Tokens.s2; KInput { text <=> root.d-edit-notes; placeholder-text: "notes"; accepted => { root.save-detail(root.d-edit-name, root.d-edit-mem, root.d-edit-java, root.d-edit-notes); } } } HorizontalLayout { spacing: Tokens.s2; KButton { text: "duplicate"; clicked => { root.duplicate-instance(); } } KButton { text: "back up instance"; clicked => { root.backup-instance(); } } if !root.d-bedrock: KButton { text: "pin mods"; clicked => { root.lock-pin(); } } if !root.d-bedrock: KButton { text: "check pins"; clicked => { root.lock-check(); } } Rectangle { horizontal-stretch: 1; } KButton { text: root.d-del-confirm ? "sure? worlds too" : "delete instance"; danger: root.d-del-confirm; clicked => { root.delete-instance(); } } } if !root.d-bedrock: Label { text: "copy options from another instance"; wrap: word-wrap; } if !root.d-bedrock: HorizontalLayout { spacing: Tokens.s2; KInput { text <=> root.d-sync-from; placeholder-text: "other instance name"; accepted => { root.options-sync(root.d-sync-from); } } KButton { text: "sync options"; enabled: root.d-sync-from != ""; clicked => { root.options-sync(root.d-sync-from); } } } }
+                    if root.tab == 0: VerticalLayout { alignment: start; for o in root.d-overview: Rectangle { height: 28px; HorizontalLayout { padding-left: Tokens.s2; spacing: Tokens.s3; Text { text: o.a; color: Tokens.ink3; font-family: Tokens.font; font-size: Tokens.t-sm; vertical-alignment: center; width: 110px; } Text { text: o.b; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-base; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; } } Rectangle { y: parent.height - 1px; height: 1px; background: Tokens.line; } } if root.d-bedrock && root.d-bd-nogame: Label { text: "no game files yet: import your own Minecraft Bedrock APK on the bedrock page, then pick the build below."; wrap: word-wrap; } if !root.d-bedrock: Label { text: "minecraft version and loader"; } if !root.d-bedrock: Label { text: "changing the version keeps your worlds; mods built for the old version may not load."; wrap: word-wrap; } if !root.d-bedrock: HorizontalLayout { spacing: Tokens.s2; KInput { text <=> root.d-edit-mc; edited(t) => { root.version-query(t, 2); } placeholder-text: "minecraft version"; width: 150px; accepted => { if (root.d-edit-mc != "") { if (root.d-mc-confirm) { root.d-mc-confirm = false; root.save-version(root.d-edit-mc, root.d-edit-loader); } else { root.d-mc-confirm = true; } } } } Tab { text: "vanilla"; active: root.d-edit-loader == 0; clicked => { root.d-edit-loader = 0; } } Tab { text: "fabric"; active: root.d-edit-loader == 1; clicked => { root.d-edit-loader = 1; } } Tab { text: "quilt"; active: root.d-edit-loader == 2; clicked => { root.d-edit-loader = 2; } } Tab { text: "forge"; active: root.d-edit-loader == 3; clicked => { root.d-edit-loader = 3; } } Tab { text: "neoforge"; active: root.d-edit-loader == 4; clicked => { root.d-edit-loader = 4; } } KButton { text: root.d-mc-confirm ? "sure? mods" : "apply version"; danger: root.d-mc-confirm; enabled: root.d-edit-mc != ""; clicked => { if (root.d-mc-confirm) { root.d-mc-confirm = false; root.save-version(root.d-edit-mc, root.d-edit-loader); } else { root.d-mc-confirm = true; } } } } if root.ver-for == 2: VersionHits { hits: root.ver-hits; picked(v) => { root.d-edit-mc = v; root.ver-hits = []; } } if root.d-bedrock: Label { text: "game build"; } if root.d-bedrock: HorizontalLayout { spacing: Tokens.s2; Tab { text: "newest"; active: root.d-bd-build == ""; clicked => { root.bedrock-use(""); } } for g in root.d-bd-builds: Tab { text: g.b; active: root.d-bd-build == g.a; clicked => { root.bedrock-use(g.a); } } } Rectangle { height: Tokens.s3; } Label { text: "rename and memory"; } HorizontalLayout { spacing: Tokens.s2; ed-name := KInput { text <=> root.d-edit-name; placeholder-text: "name"; accepted => { if (root.mem-ok) { root.save-detail(root.d-edit-name, root.d-edit-mem, root.d-edit-java, root.d-edit-notes); } } } if !root.d-bedrock: ed-mem := KInput { text <=> root.d-edit-mem; placeholder-text: "max memory MB"; width: 150px; accepted => { if (root.mem-ok) { root.save-detail(root.d-edit-name, root.d-edit-mem, root.d-edit-java, root.d-edit-notes); } } } KButton { text: "save"; enabled: root.d-edit-name != "" && root.mem-ok; clicked => { root.save-detail(root.d-edit-name, root.d-edit-mem, root.d-edit-java, root.d-edit-notes); } } } if !root.d-bedrock && !root.mem-ok: Label { text: "memory is in MB: leave it empty for the default, or give 512 or more"; wrap: word-wrap; } if !root.d-bedrock: HorizontalLayout { spacing: Tokens.s2; KInput { text <=> root.d-edit-java; placeholder-text: "java path (empty = automatic)"; accepted => { root.save-detail(root.d-edit-name, root.d-edit-mem, root.d-edit-java, root.d-edit-notes); } } } HorizontalLayout { spacing: Tokens.s2; KInput { text <=> root.d-edit-notes; placeholder-text: "notes"; accepted => { root.save-detail(root.d-edit-name, root.d-edit-mem, root.d-edit-java, root.d-edit-notes); } } } HorizontalLayout { spacing: Tokens.s2; KButton { text: "duplicate"; clicked => { root.duplicate-instance(); } } KButton { text: "back up instance"; clicked => { root.backup-instance(); } } if !root.d-bedrock: KButton { text: "pin mods"; clicked => { root.lock-pin(); } } if !root.d-bedrock: KButton { text: "check pins"; clicked => { root.lock-check(); } } Rectangle { horizontal-stretch: 1; } KButton { text: root.d-del-confirm ? "sure? worlds too" : "delete instance"; danger: root.d-del-confirm; clicked => { root.delete-instance(); } } } if !root.d-bedrock: Label { text: "copy options from another instance"; wrap: word-wrap; } if !root.d-bedrock: HorizontalLayout { spacing: Tokens.s2; KInput { text <=> root.d-sync-from; placeholder-text: "other instance name"; accepted => { root.options-sync(root.d-sync-from); } } KButton { text: "sync options"; enabled: root.d-sync-from != ""; clicked => { root.options-sync(root.d-sync-from); } } } }
                     if root.tab == 1: VerticalLayout {
                         alignment: start;
                         HorizontalLayout {
@@ -681,10 +699,11 @@ export component AppWindow inherits Window {
                     HorizontalLayout {
                         spacing: Tokens.s2;
                         KInput { text <=> root.srv-name; placeholder-text: "server name"; edited(t) => { root.srv-refresh(); } accepted => { if (!root.srv-running) { root.srv-setup(); } } }
-                        KInput { text <=> root.srv-mc; placeholder-text: "minecraft version"; accepted => { if (!root.srv-running) { root.srv-setup(); } } }
+                        KInput { text <=> root.srv-mc; edited(t) => { root.version-query(t, 3); } placeholder-text: "minecraft version"; accepted => { if (!root.srv-running) { root.srv-setup(); } } }
                         KButton { text: "newest"; enabled: root.srv-newest-ver != ""; clicked => { root.srv-use-newest(); } }
                         KButton { text: "kind: " + root.srv-kind; clicked => { root.srv-kind = root.srv-kind == "paper" ? "vanilla" : root.srv-kind == "vanilla" ? "fabric" : "paper"; } }
                     }
+                    if root.ver-for == 3: VersionHits { hits: root.ver-hits; picked(v) => { root.srv-mc = v; root.ver-hits = []; } }
                     HorizontalLayout {
                         spacing: Tokens.s2;
                         KButton { text: root.srv-eula ? "EULA accepted" : "accept the Minecraft EULA"; primary: root.srv-eula; clicked => { root.srv-eula = !root.srv-eula; } }
@@ -944,7 +963,8 @@ export component AppWindow inherits Window {
         TouchArea { clicked => { root.new-open = false; } }
         Rectangle {
             width: 680px;
-            height: 258px;
+            // Grows with the version suggestions so they never spill past the sheet.
+            height: 258px + (root.ver-for == 1 && root.new-loader != 6 ? root.ver-hits.length * 26px : 0px);
             background: Tokens.surface;
             border-width: 1px;
             border-color: Tokens.line;
@@ -957,7 +977,8 @@ export component AppWindow inherits Window {
                 Heading { text: "new instance"; }
                 nm := KInput { placeholder-text: "name"; accepted => { if (nm.text != "") { root.create-instance(nm.text, mcv.text, root.new-loader == 1 ? "fabric" : root.new-loader == 2 ? "quilt" : root.new-loader == 3 ? "forge" : root.new-loader == 4 ? "neoforge" : root.new-loader == 5 ? "liteloader" : root.new-loader == 6 ? "bedrock" : "vanilla"); root.new-open = false; nm.text = ""; mcv.text = ""; root.new-loader = 0; } } }
                 if nm.text == "": Label { text: "a name is needed before the instance can be created"; wrap: word-wrap; }
-                mcv := KInput { enabled: root.new-loader != 6; placeholder-text: root.new-loader == 6 ? "not used for Bedrock" : "Minecraft version (empty = newest release)"; accepted => { nm.accepted(); } }
+                mcv := KInput { edited(t) => { root.version-query(t, 1); } enabled: root.new-loader != 6; placeholder-text: root.new-loader == 6 ? "not used for Bedrock" : "Minecraft version (empty = newest release)"; accepted => { nm.accepted(); } }
+                if root.ver-for == 1 && root.new-loader != 6: VersionHits { hits: root.ver-hits; picked(v) => { mcv.text = v; root.ver-hits = []; } }
                 Label { text: "loader"; }
                 HorizontalLayout {
                     Tab { text: "vanilla"; active: root.new-loader == 0; clicked => { root.new-loader = 0; } }

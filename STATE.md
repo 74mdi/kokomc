@@ -404,3 +404,7 @@ Real-machine evidence this day, no code change: the 0.0.71 AppImage from the rel
 # KOKOMC state — 2026-12-10 17:50Z
 
 Round 0.0.73: first-run CLI messages. launch/skin with no account name the offline profile, import names a missing path, import --help documents ftb:ID and mods ftb-search. Live check: ftb:19 installed (547 files) and launched to the display error in a headless shell.
+
+# KOKOMC state — 2026-12-10 17:56Z
+
+Round 0.0.74 (user steering): version suggestions under the three Minecraft version boxes, from the cached Mojang manifest, newest first with the kind beside each. Clicking fills the box. Checked in the window on the v0.0.74 build for all three boxes. Background fetch path not exercised (cache was present).
