@@ -1,3 +1,13 @@
+## 0.0.63
+
+A new Bedrock instance says it has no game files.
+
+### Bedrock
+
+- The overview of a Bedrock instance now shows the game build it will use, and says none yet while nothing is imported. Before this a fresh Bedrock instance looked ready to play, and the only sign that it was not came when the launch failed.
+- When nothing is imported, a line under the table says where the files come from: import your own Minecraft Bedrock APK on the bedrock page, then pick the build below. kokomc still never downloads the game.
+- Checked on Linux in the window on this build: a new Bedrock instance with no APK showed game files: none yet and the import line, and the same page for an instance whose build is imported shows the build label (the four label cases are covered by unit tests, checked in CI). Windows and macOS await real-machine confirmation.
+
 ## 0.0.62
 
 Installing a modpack opens the instance it made.
