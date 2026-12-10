@@ -226,3 +226,7 @@ Pressing play on a Bedrock instance with no imported game opens the bedrock page
 ## Packaging
 
 - The flatpak job runs on a pinned ubuntu-24.04 image with universe enabled, because the ubuntu-latest image no longer carries the flatpak packages.
+
+## An instance says which pack it came from (0.0.72)
+
+A pack install records the pack name and version on the instance. The instance card names that pack where a plain instance names its loader, and the instance page's overview has a pack row: the name and version, or "not from a pack". The card's second line keeps clear of the play button and elides rather than running under it. `instance show` and `instance list --json` carry `pack` and `pack_version`. Checked in the window on Linux with a hand-written pack record; Windows and macOS await real-machine confirmation.
