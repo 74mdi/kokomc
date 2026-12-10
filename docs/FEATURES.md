@@ -186,3 +186,7 @@ Opening an instance with Enter in the filter moves the keyboard back to the wind
 ## A pack install opens its instance (0.0.62)
 
 Installing a modpack from the browse sheet now opens the instance the pack created instead of leaving you in the sheet. When one new instance appears, the sheet closes and its page is on screen; a multi-pack install stays in the sheet. Checked on Linux in the window; Windows and macOS await real-machine confirmation.
+
+## Bedrock says when the game files are missing (0.0.63)
+
+A Bedrock instance's overview shows the game build it will use, or "none yet" while no APK is imported, with a line pointing at the bedrock page where you import your own APK. kokomc still never downloads the game. Checked on Linux in the window for the empty case; the imported-build labels are covered by unit tests in CI; Windows and macOS await real-machine confirmation.
