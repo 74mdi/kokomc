@@ -1313,10 +1313,10 @@ async fn run(cli: Cli) -> R<()> {
         Cmd::Login => {
             let auth = Auth::new(&settings.client_id(), downloader(&settings)?)?;
             let code = auth.start_device().await?;
-            println!(
-                "Open {} and enter the code {}",
-                code.verification_uri, code.user_code
-            );
+            // Two plain lines instead of one sentence: the launcher's accounts page
+            // shows the code on its own, with a copy button, and opens the page itself.
+            println!("open {}", code.verification_uri);
+            println!("code {}", code.user_code);
             let _ = kokomc_core::platform::open_url(&code.verification_uri);
             let tokens = auth.finish_device(&code).await?;
             let session = auth.minecraft_session(&tokens.access_token).await?;

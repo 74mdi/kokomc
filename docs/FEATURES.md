@@ -212,3 +212,9 @@ Pressing play on a Bedrock instance with no imported game opens the bedrock page
 ## Local server version
 
 - The local server page fills its version box with the newest release from the cached version list, offers a newest button, and says what to type when nothing is cached.
+
+## Microsoft sign-in
+
+- The accounts page shows the device code on its own in large type while a sign-in runs, with a copy code button and an open the page button, instead of hiding it in a status sentence.
+- An empty accounts page says what an offline profile and a Microsoft account each get you.
+- The code disappears when the sign-in finishes, is cancelled or fails.

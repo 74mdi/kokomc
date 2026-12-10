@@ -358,6 +358,11 @@ export component AppWindow inherits Window {
     callback cancel-login();
     in-out property <bool> login-busy: false;
     in-out property <string> login-status: "";
+    // The device-code sign-in, split out of the login output: the code to type and
+    // the page to type it on, so the code can sit on its own with a copy button.
+    in-out property <string> login-code: "";
+    in-out property <string> login-url: "";
+    callback copy-text(string);
     callback check-update-now();
     callback apply-update();
     callback setting-changed(string, bool);
@@ -735,6 +740,26 @@ export component AppWindow inherits Window {
                     alignment: start;
                     Heading { text: "accounts"; }
                     Label { text: "Offline profiles are first-class. A Microsoft account is only needed for online servers."; wrap: word-wrap; }
+                    if root.accounts.length == 0: Label { text: "no accounts yet. an offline profile plays singleplayer and LAN, and any server that does not check accounts. an online-mode server asks for a Microsoft account."; wrap: word-wrap; }
+                    if root.login-busy && root.login-code != "": Rectangle {
+                        height: 84px;
+                        border-width: 1px;
+                        border-color: Tokens.accent;
+                        background: Tokens.surface;
+                        HorizontalLayout {
+                            padding: Tokens.s3;
+                            spacing: Tokens.s3;
+                            VerticalLayout {
+                                alignment: center;
+                                spacing: 2px;
+                                Label { text: "type this code on the Microsoft page"; }
+                                Text { text: root.login-code; color: Tokens.ink; font-family: Tokens.font; font-size: 26px; letter-spacing: 2px; }
+                            }
+                            Rectangle { horizontal-stretch: 1; }
+                            KButton { text: "copy code"; clicked => { root.copy-text(root.login-code); } }
+                            KButton { text: "open the page"; primary: true; enabled: root.login-url != ""; clicked => { root.open-url(root.login-url); } }
+                        }
+                    }
                     for a[i] in root.accounts: Rectangle {
                         height: 40px;
                         border-width: 1px;
