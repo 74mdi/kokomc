@@ -342,6 +342,55 @@ fn build_rows(root: &std::path::Path) -> Vec<Row> {
 
 /// The server page's list of set-up servers, and whether the name in the form is one of them.
 /// Cheap enough to re-run on every keystroke in the name field.
+/// The newest release in the cached Mojang manifest, if the launcher ever fetched it.
+fn cached_newest_release(cache: &std::path::Path) -> Option<String> {
+    let text = std::fs::read_to_string(cache.join("version_manifest.json")).ok()?;
+    let m = kokomc_core::meta::mojang::Manifest::parse(&text).ok()?;
+    let id = m.latest.release.trim().to_string();
+    if id.is_empty() {
+        None
+    } else {
+        Some(id)
+    }
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used, clippy::expect_used)]
+mod newest_release_tests {
+    use super::cached_newest_release;
+
+    fn scratch(name: &str) -> std::path::PathBuf {
+        let dir = std::env::temp_dir().join(format!("kokomc-manifest-{name}"));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("scratch dir");
+        dir
+    }
+
+    #[test]
+    fn reads_the_release_from_a_cached_manifest() {
+        let dir = scratch("ok");
+        let json = r#"{"latest":{"release":"1.21.8","snapshot":"25w01a"},"versions":[]}"#;
+        std::fs::write(dir.join("version_manifest.json"), json).expect("manifest");
+        assert_eq!(cached_newest_release(&dir), Some("1.21.8".to_string()));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn no_cache_means_no_default() {
+        let dir = scratch("none");
+        assert_eq!(cached_newest_release(&dir), None);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_broken_cache_does_not_take_the_page_down() {
+        let dir = scratch("broken");
+        std::fs::write(dir.join("version_manifest.json"), "not json").expect("manifest");
+        assert_eq!(cached_newest_release(&dir), None);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
 fn srv_refresh(w: &AppWindow, root: &std::path::Path) {
     use kokomc_core::localserver as ls;
     let servers = ls::list(&root.join("servers"));
@@ -1223,6 +1272,14 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
         w.set_bedrock_info(info.into());
         w.set_bd_ready(kokomc_core::bedrock::detect(&data).is_some());
         w.set_builds(ModelRc::from(Rc::new(VecModel::from(build_rows(&data)))));
+        // A first server setup needs a real version, and a fixed default goes stale; offer the
+        // newest release from the version list the launcher already cached, if there is one.
+        if let Some(v) = cached_newest_release(&layout.cache()) {
+            w.set_srv_newest_ver(v.as_str().into());
+            if w.get_srv_mc().trim().is_empty() {
+                w.set_srv_mc(v.as_str().into());
+            }
+        }
         srv_refresh(&w, &data);
     }
     {
@@ -1802,6 +1859,21 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
         let weak = w.as_weak();
         let layout2 = layout.clone();
         let slot2 = slot.clone();
+        {
+            let weak = weak.clone();
+            w.on_srv_use_newest(move || {
+                let Some(w) = weak.upgrade() else { return };
+                let v = w.get_srv_newest_ver().to_string();
+                if v.is_empty() {
+                    toast(
+                        &w,
+                        "no version list cached yet: type a version such as 1.21.8",
+                    );
+                    return;
+                }
+                w.set_srv_mc(v.into());
+            });
+        }
         w.on_srv_setup(move || {
             let Some(w) = weak.upgrade() else { return };
             let Some(n) = valid(&w) else { return };
