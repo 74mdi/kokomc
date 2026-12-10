@@ -241,8 +241,9 @@ export component KInput inherits Rectangle {
         edited => { root.edited(self.text); }
         accepted => { root.accepted(); }
         key-pressed(e) => {
-            // a focused TextInput swallows the window shortcuts, so Esc, Ctrl+K and Ctrl+N are forwarded
-            if (e.text == Key.Escape || (e.modifiers.control && (e.text == "k" || e.text == "n" || (e.text >= "1" && e.text <= "8")))) {
+            // a focused TextInput swallows the window shortcuts, so Esc, Ctrl+K, Ctrl+N, Ctrl+F and
+            // the page keys are forwarded
+            if (e.text == Key.Escape || (e.modifiers.control && (e.text == "k" || e.text == "n" || e.text == "f" || (e.text >= "1" && e.text <= "8")))) {
                 Keys.text = e.text; Keys.control = e.modifiers.control; Keys.seq += 1;
             }
             root.key-pressed(e)
