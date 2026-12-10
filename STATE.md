@@ -358,3 +358,9 @@ NOT TESTED list in qa/REPORT.md draft notes + last parent report. Old repo ~/kl 
 - main.slint: the overview tab is a plain VerticalLayout instead of a Flickable. Inside a Flickable the content layout takes its natural width, so a short overview (a Bedrock instance) left the rows at about 420px: the import line wrapped in a narrow column and the bottom buttons were squeezed until their labels were clipped. Three other attempts are recorded in the wake prompt as dead ends (parent.width is circular, a layout id shifted the content, a Rectangle wrapper collapsed the content).
 - Window check on the 0.0.64 build: a Bedrock instance's overview spanned the page with the import line across it and a full duplicate / back up instance / delete instance row; a Fabric instance (49 mods) looked unchanged. Report image /downloads/b64-width.png (980x640, footer v0.0.64).
 - Gates on this tree: cargo fmt, clippy --workspace --all-targets -D warnings, cargo test --workspace (262 + 27 + 7 passed), scripts/audit-files.sh.
+
+## 0.0.65
+- gui.rs: on_play checks a Bedrock instance before spawning the launcher: with no imported build (or with its picked build gone) it toasts and switches to the bedrock page (set_page 6) instead of launching something that can only fail. New helper bedrock_can_play(builds, want) with three unit tests.
+- components.slint: Toast width is min(620px, text preferred width + padding) instead of a fixed 360px, so a longer message is no longer elided mid-word.
+- Window check on the 0.0.65 build: play on a Bedrock instance with no APK opened the bedrock page and showed the full toast. Report image /downloads/b65-bedrockplay.png (980x640, footer v0.0.65).
+- Gates on this tree: cargo fmt, clippy --workspace --all-targets -D warnings, cargo test --workspace (262 + 30 + 7 passed), scripts/audit-files.sh.

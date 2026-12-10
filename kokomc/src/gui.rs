@@ -34,6 +34,15 @@ fn only_new(before: &std::collections::BTreeSet<String>, after: &[String]) -> Op
     }
 }
 
+/// Whether a Bedrock instance has the game files it needs: any imported build when it uses the
+/// newest, or its own build when one is picked.
+fn bedrock_can_play(builds: &[kokomc_core::bedrock::GameBuild], want: &str) -> bool {
+    if builds.is_empty() {
+        return false;
+    }
+    want.is_empty() || builds.iter().any(|b| b.id == want)
+}
+
 /// What the Bedrock overview says about the imported game build: the one this instance uses, or a
 /// plain "none yet" so a fresh instance does not look ready to play.
 fn game_files_label(builds: &[kokomc_core::bedrock::GameBuild], want: &str) -> String {
@@ -48,6 +57,39 @@ fn game_files_label(builds: &[kokomc_core::bedrock::GameBuild], want: &str) -> S
     match found {
         Some(b) => b.label.clone(),
         None => format!("none yet, this instance wants \"{want}\""),
+    }
+}
+
+#[cfg(test)]
+mod bedrock_play_tests {
+    use super::bedrock_can_play;
+    use kokomc_core::bedrock::GameBuild;
+    use std::path::PathBuf;
+
+    fn build(id: &str) -> GameBuild {
+        GameBuild {
+            id: id.into(),
+            label: id.into(),
+            dir: PathBuf::from("/tmp/x"),
+        }
+    }
+
+    #[test]
+    fn nothing_imported_cannot_play() {
+        assert!(!bedrock_can_play(&[], ""));
+        assert!(!bedrock_can_play(&[], "1-21-0"));
+    }
+
+    #[test]
+    fn newest_plays_when_any_build_is_imported() {
+        assert!(bedrock_can_play(&[build("1-21-0")], ""));
+    }
+
+    #[test]
+    fn a_picked_build_must_be_imported() {
+        let b = vec![build("1-21-0"), build("1-20-0")];
+        assert!(bedrock_can_play(&b, "1-20-0"));
+        assert!(!bedrock_can_play(&b, "1-19-0"));
     }
 }
 
@@ -2971,6 +3013,18 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                             app_id: s.discord_app_id.clone(),
                             instance: id.to_string(),
                         });
+                    }
+                }
+            }
+            // A Bedrock instance with no imported game cannot start: send the user to the page
+            // that imports one instead of spawning a launch that can only fail.
+            if let Ok(inst) = Instance::load(&layout.instances().join(id.as_str())) {
+                if inst.config.edition == kokomc_core::instance::Edition::Bedrock {
+                    let builds = kokomc_core::bedrock::list_games(layout.root());
+                    if !bedrock_can_play(&builds, &inst.config.bedrock_game) {
+                        toast(&w, "no game files yet: import your Bedrock APK first");
+                        w.set_page(6);
+                        return;
                     }
                 }
             }
