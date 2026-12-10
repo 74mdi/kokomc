@@ -218,3 +218,7 @@ Pressing play on a Bedrock instance with no imported game opens the bedrock page
 - The accounts page shows the device code on its own in large type while a sign-in runs, with a copy code button and an open the page button, instead of hiding it in a status sentence.
 - An empty accounts page says what an offline profile and a Microsoft account each get you.
 - The code disappears when the sign-in finishes, is cancelled or fails.
+
+## Modpacks
+
+- The modpacks tab says a pack installs as its own instance, labels its button install selected, and takes a typed FTB pack id or Modrinth slug in an install from code row.
