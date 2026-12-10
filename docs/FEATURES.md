@@ -222,3 +222,7 @@ Pressing play on a Bedrock instance with no imported game opens the bedrock page
 ## Modpacks
 
 - The modpacks tab says a pack installs as its own instance, labels its button install selected, and takes a typed FTB pack id or Modrinth slug in an install from code row.
+
+## Packaging
+
+- The flatpak job runs on a pinned ubuntu-24.04 image with universe enabled, because the ubuntu-latest image no longer carries the flatpak packages.
