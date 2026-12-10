@@ -1,3 +1,13 @@
+## 0.0.62
+
+Installing a modpack opens the instance it made.
+
+### Modpacks
+
+- Installing a pack from the browse sheet left you in the sheet, with the new instance somewhere behind it: you had to close the sheet, go back to the grid and find the pack's instance yourself. The install now opens it. When the pack finishes, the sheet closes and the instance page it created is on screen.
+- The jump only happens when the install added exactly one instance, so installing several packs at once leaves you in the sheet with the status lines instead of picking one at random.
+- Checked on Linux in the window on this build: the browse sheet searched "fabulously", the modpacks tab listed Fabulously Optimized, selecting it and pressing download selected installed it, the sheet closed on its own and the Fabulously Optimized page was on screen (26.2 Fabric, 49 mods). Windows and macOS await real-machine confirmation.
+
 ## 0.0.61
 
 Keyboard shortcuts keep working after Enter opens an instance.

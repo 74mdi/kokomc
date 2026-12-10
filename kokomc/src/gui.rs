@@ -25,6 +25,15 @@ fn played(secs: u64) -> String {
     }
 }
 
+/// The one instance that appeared after a pack install, if exactly one did.
+fn only_new(before: &std::collections::BTreeSet<String>, after: &[String]) -> Option<String> {
+    let fresh: Vec<&String> = after.iter().filter(|id| !before.contains(*id)).collect();
+    match fresh.as_slice() {
+        [one] => Some((*one).clone()),
+        _ => None,
+    }
+}
+
 fn instance_rows(layout: &Layout) -> Vec<InstanceRow> {
     Instance::list(&layout.instances())
         .into_iter()
@@ -2553,7 +2562,14 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                 let root = layout.root().to_path_buf();
                 let weak2 = w.as_weak();
                 w.set_browse_status(format!("installing {} pack(s)...", slugs.len()).into());
-                let root2 = root.clone();
+                // A pack install creates an instance; remember what exists so the new one can be
+                // opened when it lands, instead of leaving the user in the sheet.
+                let before: std::collections::BTreeSet<String> =
+                    Instance::list(&layout.instances())
+                        .into_iter()
+                        .flatten()
+                        .map(|i| i.id)
+                        .collect();
                 std::thread::spawn(move || {
                     use std::io::BufRead;
                     let total = slugs.len();
@@ -2610,11 +2626,24 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                                 }
                             }
                         }
-                        let root3 = root2.clone();
+                        let root3 = root.clone();
+                        let before3 = before.clone();
                         let shown = format!("{head}: {msg}");
                         let _ = weak2.upgrade_in_event_loop(move |w| {
                             w.set_browse_status(shown.into());
-                            set_instance_list(&w, &kokomc_core::layout::Layout::new(&root3));
+                            let layout3 = Layout::new(root3);
+                            set_instance_list(&w, &layout3);
+                            let ids: Vec<String> = Instance::list(&layout3.instances())
+                                .into_iter()
+                                .flatten()
+                                .map(|i| i.id)
+                                .collect();
+                            if let Some(id) = only_new(&before3, &ids) {
+                                w.invoke_open_instance(id.into());
+                                w.set_tab(0);
+                                w.set_page(4);
+                                w.set_browse_open(false);
+                            }
                         });
                     }
                 });
@@ -3499,6 +3528,42 @@ fn files_fraction(line: &str) -> Option<f32> {
         return None;
     }
     Some((d / t).clamp(0.0, 1.0))
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used, clippy::expect_used)]
+mod only_new_tests {
+    use super::only_new;
+    use std::collections::BTreeSet;
+
+    fn set(items: &[&str]) -> BTreeSet<String> {
+        items.iter().map(|s| s.to_string()).collect()
+    }
+
+    #[test]
+    fn the_pack_that_just_landed() {
+        let before = set(&["vanilla-one", "two"]);
+        let after = vec![
+            "vanilla-one".to_string(),
+            "two".to_string(),
+            "all of fabric".to_string(),
+        ];
+        assert_eq!(only_new(&before, &after), Some("all of fabric".to_string()));
+    }
+
+    #[test]
+    fn nothing_new_means_no_jump() {
+        let before = set(&["one"]);
+        assert_eq!(only_new(&before, &["one".to_string()]), None);
+        assert_eq!(only_new(&before, &[]), None);
+    }
+
+    #[test]
+    fn two_at_once_is_ambiguous() {
+        let before = set(&["one"]);
+        let after = vec!["one".to_string(), "a".to_string(), "b".to_string()];
+        assert_eq!(only_new(&before, &after), None);
+    }
 }
 
 #[cfg(test)]
