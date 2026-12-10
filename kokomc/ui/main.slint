@@ -69,10 +69,14 @@ component InstanceCard inherits Rectangle {
     changed want => { if (root.idx == root.want) { fs.focus(); } }
     ta := TouchArea { clicked => { fs.focus(); root.open(); } mouse-cursor: pointer; }
     VerticalLayout {
-        padding: Tokens.s3;
+        padding-left: Tokens.s3;
+        padding-top: Tokens.s3;
+        padding-bottom: Tokens.s3;
+        // Keep the text clear of the play button, which sits over the card's right edge.
+        padding-right: 64px + Tokens.s3 + Tokens.s2;
         spacing: Tokens.s1;
         Text { text: data.name; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-md; font-weight: 500; overflow: elide; }
-        Label { text: data.mc + "  " + data.loader + "   " + data.played; }
+        Label { text: data.mc + "  " + data.loader + "   " + data.played; overflow: elide; }
     }
     KButton {
         x: parent.width - self.width - Tokens.s3;

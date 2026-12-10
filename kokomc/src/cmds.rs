@@ -115,6 +115,17 @@ pub(crate) fn account_cmd(
 
 pub(crate) fn instance_json(i: &Instance) -> serde_json::Value {
     let c = &i.config;
+    // The pack this instance came from, so a script can tell two pack instances apart without
+    // reading the pack record file itself.
+    let pack = kokomc_core::modpack::load_state(i);
+    let pack_name = pack
+        .as_ref()
+        .map(|p| p.name.trim().to_string())
+        .filter(|n| !n.is_empty());
+    let pack_version = pack
+        .as_ref()
+        .map(|p| p.version.trim().to_string())
+        .filter(|v| !v.is_empty());
     serde_json::json!({
         "id": i.id,
         "name": c.name,
@@ -123,6 +134,8 @@ pub(crate) fn instance_json(i: &Instance) -> serde_json::Value {
         "loader": c.loader.kind.label(),
         "loader_version": c.loader.version,
         "group": c.group,
+        "pack": pack_name,
+        "pack_version": pack_version,
         "icon": c.icon,
         "notes": c.notes,
         "java": c.java_path,

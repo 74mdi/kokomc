@@ -260,6 +260,33 @@ mod game_files_tests {
     }
 }
 
+/// The pack name an instance was imported from, for the one line an instance card has. None when
+/// the instance was not imported from a pack, so plain instances say nothing about packs.
+fn pack_name(state: Option<kokomc_core::modpack::PackState>) -> Option<String> {
+    let name = state?.name.trim().to_string();
+    if name.is_empty() {
+        None
+    } else {
+        Some(name)
+    }
+}
+
+/// The pack an instance was imported from, as "name version". The version is left out when the
+/// record has none, so a pack without one does not read as "name ".
+fn pack_label(state: Option<kokomc_core::modpack::PackState>) -> Option<String> {
+    let st = state?;
+    let name = st.name.trim().to_string();
+    let version = st.version.trim().to_string();
+    if name.is_empty() {
+        return None;
+    }
+    if version.is_empty() {
+        Some(name)
+    } else {
+        Some(format!("{name} {version}"))
+    }
+}
+
 fn instance_rows(layout: &Layout) -> Vec<InstanceRow> {
     Instance::list(&layout.instances())
         .into_iter()
@@ -271,7 +298,13 @@ fn instance_rows(layout: &Layout) -> Vec<InstanceRow> {
             loader: if i.is_bedrock() {
                 "Bedrock".into()
             } else {
-                i.config.loader.kind.label().into()
+                // A pack brings its own loader, so the card says the pack where a plain
+                // instance says the loader. The overview row on the instance page adds the
+                // version.
+                match pack_name(kokomc_core::modpack::load_state(&i)) {
+                    Some(p) => p.into(),
+                    None => i.config.loader.kind.label().into(),
+                }
             },
             played: played(i.config.play_time_secs).into(),
         })
@@ -756,6 +789,29 @@ mod pack_target_tests {
     }
 
     #[test]
+    fn a_pack_instance_names_its_pack() {
+        use crate::gui::pack_label;
+        let st = |name: &str, version: &str| {
+            Some(kokomc_core::modpack::PackState {
+                format: "ftb".into(),
+                name: name.into(),
+                version: version.into(),
+                files: Default::default(),
+            })
+        };
+        assert_eq!(
+            pack_label(st("Better MC 22", "22.0")).as_deref(),
+            Some("Better MC 22 22.0")
+        );
+        assert_eq!(
+            pack_label(st("Better MC 22", " ")).as_deref(),
+            Some("Better MC 22")
+        );
+        assert_eq!(pack_label(st("  ", "22.0")), None);
+        assert_eq!(pack_label(None), None);
+    }
+
+    #[test]
     fn a_lowercase_slug_is_a_modrinth_pack() {
         assert_eq!(
             pack_target("better-mc"),
@@ -1076,6 +1132,11 @@ fn detail(w: &AppWindow, layout: &Layout, id: &str) {
                 },
             ),
             kv("mods", mod_list.len().to_string()),
+            kv(
+                "pack",
+                pack_label(kokomc_core::modpack::load_state(&i))
+                    .unwrap_or_else(|| "not from a pack".to_string()),
+            ),
             kv("worlds", n_worlds.to_string()),
             kv(
                 "played",
