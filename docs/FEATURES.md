@@ -63,7 +63,7 @@ Status column for kokomc: PORT (keep), MERGE (keep, simplified), DROP (see Dropp
 | 54 | Shell completions | `completions` | none | generated | PORT |
 | 55 | First-run setup | `setup` | Setup page | setup.rs 1 unit | PORT |
 | 56 | Command palette (Ctrl+K) | n/a | palette | none (GUI) | PORT |
-| 57 | Keyboard navigation | n/a | all | none (GUI) | PORT (cards, buttons, tabs, inputs take focus; Enter and Space act; Esc closes) |
+| 57 | Keyboard navigation | n/a | all | none (GUI) | PORT (cards, buttons, tabs, inputs take focus; Enter and Space act; arrows move between instance cards; Esc closes) |
 | 58 | Installer scripts, site | n/a | n/a | test-install.sh 31 checks | PORT (scripts only; site stays in old repo) |
 
 ## Restored features: which surfaces actually exist (2026-12-05)
