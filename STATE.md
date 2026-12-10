@@ -327,3 +327,7 @@ NOT TESTED list in qa/REPORT.md draft notes + last parent report. Old repo ~/kl 
 - main.slint: first run step two takes Enter in the name and version fields (same callback as the create button, inert while either is empty), a line under the fields while either is empty, and the wizard box sizes to wiz-vl.preferred-height instead of a fixed 250px. The Bedrock import label field takes Enter and starts the import when a path is filled in.
 - Window check on the 0.0.58 build: the first run's second step showed the defaults filled and the create button live, emptying the name showed the line and greyed the button, and Enter in the name field created the instance and closed the wizard. Report image /downloads/b58-firstrun.png (980x640, footer v0.0.58).
 - Gates on this tree: cargo fmt, clippy --workspace --all-targets -D warnings, cargo test --workspace, scripts/audit-files.sh.
+
+## 0.0.59
+- main.slint: Ctrl+F sets page 0 and bumps filter-want, and a changed filter-want handler focuses the filter field; Esc clears the filter when no sheet or detail page is open, and otherwise closes what is open as before. components.slint: KInput forwards Ctrl+F through the Keys global with the other window shortcuts.
+- Gates on this tree: cargo fmt, clippy --workspace --all-targets -D warnings, cargo test --workspace, scripts/audit-files.sh.
