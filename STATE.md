@@ -412,3 +412,7 @@ Round 0.0.74 (user steering): version suggestions under the three Minecraft vers
 # KOKOMC state — 2026-12-10 19:36Z
 
 Round 0.0.74 follow-up (parent check): version suggestions now also come up on an empty data dir from one keystroke (download starts at startup, and a box typed in before it lands is filled with whatever it holds when it arrives), releases sort before snapshots and old builds so a number still reaches them, and the arrow keys plus Enter pick the highlighted row instead of submitting the form. Verified in the window on the v0.0.74 build against both a cached list and an empty data directory.
+
+# KOKOMC state — 2026-12-10 22:06Z
+
+Round 0.0.75: the activity page keeps the last launch across restarts. New kokomc-core module lastlaunch.rs writes `<data>/cache/last_launch.json` {instance, outcome, at} with load/save/record and three tests (round trip, nothing saved, damaged file reads as empty); gui.rs records "running" at launch start and the outcome at exit in the wait thread, reads the file back at build and fills last-launch plus a new slint last-note, which words a stale "running" record as "was running when kokomc closed". main.slint shows the line above the activity list. Checked in the window on the v0.0.75 build: launch, stop, restart, retry. Gates clean before the push.

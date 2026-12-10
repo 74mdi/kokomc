@@ -183,6 +183,8 @@ export component AppWindow inherits Window {
     in property <string> running-id;
     in-out property <string> filter-text: "";
     in property <string> last-launch;
+    // How the last launch ended, kept across restarts.
+    in property <string> last-note: "";
     in property <float> launch-frac: 0;
     callback stop-game();
     callback pause-resume();
@@ -768,6 +770,7 @@ export component AppWindow inherits Window {
                     alignment: start;
                     Heading { text: "activity"; }
                     if root.total-played != "": Label { text: root.total-played; }
+                    if root.last-launch != "": Label { text: "last launch: " + root.last-launch + ", " + root.last-note; wrap: word-wrap; }
                     HorizontalLayout {
                         spacing: Tokens.s2;
                         alignment: start;
