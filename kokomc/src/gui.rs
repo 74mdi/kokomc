@@ -647,6 +647,70 @@ impl Arm {
     }
 }
 
+/// One line of `kokomc login` output, split into the parts the accounts page can
+/// show on their own: the page to open, and the code to type on that page.
+#[derive(Debug, PartialEq)]
+enum LoginLine {
+    Url(String),
+    Code(String),
+    Other(String),
+}
+
+fn login_line(line: &str) -> LoginLine {
+    let line = line.trim();
+    if let Some(rest) = line.strip_prefix("open ") {
+        let rest = rest.trim();
+        if !rest.is_empty() {
+            return LoginLine::Url(rest.to_string());
+        }
+    }
+    if let Some(rest) = line.strip_prefix("code ") {
+        let rest = rest.trim();
+        if !rest.is_empty() {
+            return LoginLine::Code(rest.to_string());
+        }
+    }
+    LoginLine::Other(line.to_string())
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used, clippy::expect_used)]
+mod login_line_tests {
+    use super::{login_line, LoginLine};
+
+    #[test]
+    fn the_page_comes_out_of_the_open_line() {
+        assert_eq!(
+            login_line("open https://www.microsoft.com/link"),
+            LoginLine::Url("https://www.microsoft.com/link".to_string())
+        );
+    }
+
+    #[test]
+    fn the_code_comes_out_on_its_own() {
+        assert_eq!(
+            login_line("code K7QP2LM4"),
+            LoginLine::Code("K7QP2LM4".to_string())
+        );
+    }
+
+    #[test]
+    fn anything_else_stays_a_status_line() {
+        assert_eq!(
+            login_line("signed in as hamdi"),
+            LoginLine::Other("signed in as hamdi".to_string())
+        );
+        assert_eq!(login_line("open "), LoginLine::Other("open".to_string()));
+    }
+}
+
+/// Puts text on the system clipboard. arboard is already in the tree through
+/// slint's winit backend, so this adds no new crate.
+fn copy_to_clipboard(text: &str) -> Result<(), String> {
+    let mut clip = arboard::Clipboard::new().map_err(|e| e.to_string())?;
+    clip.set_text(text.to_string()).map_err(|e| e.to_string())
+}
+
 fn toast(w: &AppWindow, text: &str) {
     w.set_toast_text(text.into());
     w.set_toast_shown(true);
@@ -2067,6 +2131,16 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
         .arg(u.as_str())
         .spawn();
     });
+    {
+        let weak = w.as_weak();
+        w.on_copy_text(move |text| {
+            let Some(w) = weak.upgrade() else { return };
+            match copy_to_clipboard(text.as_str()) {
+                Ok(()) => toast(&w, "copied"),
+                Err(e) => toast(&w, &format!("could not copy: {e}")),
+            }
+        });
+    }
     let activity: Rc<VecModel<Row>> = Rc::new(VecModel::default());
     w.set_activity(ModelRc::from(activity.clone()));
     let cur = cur_for_save.clone();
@@ -3601,6 +3675,8 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                 let cancelled = cancelled.clone();
                 cancelled.store(false, std::sync::atomic::Ordering::SeqCst);
                 w.set_login_busy(true);
+                w.set_login_code("".into());
+                w.set_login_url("".into());
                 w.set_login_status("asking Microsoft for a code...".into());
                 std::thread::spawn(move || {
                     let exe = match std::env::current_exe() {
@@ -3652,13 +3728,20 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                         for line in std::io::BufReader::new(out).lines() {
                             let Ok(line) = line else { break };
                             last = line.clone();
-                            let shown = if line.starts_with("Open ") {
-                                format!("{line}   (this page fills in when you finish)")
-                            } else {
-                                line
-                            };
-                            let _ = weak
-                                .upgrade_in_event_loop(move |w| w.set_login_status(shown.into()));
+                            match login_line(&line) {
+                                LoginLine::Url(u) => {
+                                    let _ = weak
+                                        .upgrade_in_event_loop(move |w| w.set_login_url(u.into()));
+                                }
+                                LoginLine::Code(c) => {
+                                    let _ = weak
+                                        .upgrade_in_event_loop(move |w| w.set_login_code(c.into()));
+                                }
+                                LoginLine::Other(t) => {
+                                    let _ = weak
+                                        .upgrade_in_event_loop(move |w| w.set_login_status(t.into()));
+                                }
+                            }
                         }
                     }
                     // reap without holding the lock, so a cancel can still kill the child
@@ -3709,6 +3792,8 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                     };
                     let _ = weak.upgrade_in_event_loop(move |w| {
                         w.set_login_status(msg.into());
+                        w.set_login_code("".into());
+                        w.set_login_url("".into());
                         w.set_login_busy(false);
                         // rebuild the layout here: it is not Send, the path is
                         if let Some(m) = w
@@ -3739,6 +3824,8 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                 }
                 if let Some(w) = weak.upgrade() {
                     w.set_login_status("sign-in cancelled".into());
+                    w.set_login_code("".into());
+                    w.set_login_url("".into());
                     w.set_login_busy(false);
                 }
             });

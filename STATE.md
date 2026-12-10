@@ -376,3 +376,8 @@ NOT TESTED list in qa/REPORT.md draft notes + last parent report. Old repo ~/kl 
 ## 0.0.68
 - gui.rs: cached_newest_release reads layout.cache()/version_manifest.json through kokomc_core::meta::mojang::Manifest; at build time the server page's version box fills from it when empty and srv-newest-ver carries the value; on_srv_use_newest puts it back (toast when nothing is cached). Three unit tests in mod newest_release_tests (good cache, missing cache, broken cache).
 - main.slint: srv-mc defaults to empty instead of a fixed 1.21.1, srv-newest-ver property, srv-use-newest callback, a newest button beside the version box, and a line that names the newest version or tells the user to type one.
+
+## 0.0.69
+- main.rs: `login` prints the page and the code on their own lines (`open <uri>`, `code <CODE>`) instead of one sentence, for the launcher as much as for a terminal.
+- gui.rs: login_line() splits those lines into LoginLine::Url / Code / Other, feeding the new login-url and login-code properties; the code and page are cleared when a sign-in starts, finishes, fails or is cancelled; a copy-text callback puts text on the clipboard through arboard (already in the tree via slint's winit backend, no new crate) with a "copied" toast. Three unit tests in mod login_line_tests.
+- main.slint: login-code / login-url properties and a copy-text callback; the accounts page shows an empty-state sentence when there are no accounts yet, and a sign-in panel with the code at 26px, letter-spaced, plus copy code and open the page buttons.
