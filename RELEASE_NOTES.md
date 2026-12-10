@@ -1,3 +1,12 @@
+## 0.0.55
+
+The window resizes from the top too.
+
+### Window
+
+- The window has no frame, so every edge it can be dragged by is drawn in the app. The top edge and the two top corners were missing: the only way to make the window taller was to drag the bottom edge, and the very top of the window moved it instead. Dragging the top edge now changes the height from above, and the top corners resize both sides, like the bottom ones already did.
+- Checked on Linux in the window on this build: dragging the top edge down shortened the window and the title bar followed, and dragging the top-left corner moved both the left side and the top. Windows and macOS await real-machine confirmation.
+
 ## 0.0.54
 
 Instances open from the keyboard.
