@@ -35,8 +35,14 @@ component WinBtn inherits Rectangle {
 component InstanceCard inherits Rectangle {
     in property <InstanceRow> data;
     in property <bool> running;
+    // Grid position, so the arrow keys can hand focus to a neighbour card.
+    in property <int> idx: 0;
+    in property <int> cols: 1;
+    in property <int> count: 0;
+    in property <int> want: -1;
     callback play;
     callback open;
+    callback move-to(int);
     accessible-role: button;
     accessible-label: data.name;
     height: 58px;
@@ -51,10 +57,15 @@ component InstanceCard inherits Rectangle {
     fs := FocusScope {
         key-pressed(e) => {
             if (e.text == " " || e.text == "\n") { root.open(); return accept; }
+            if (e.text == Key.RightArrow) { if (root.idx + 1 < root.count) { root.move-to(root.idx + 1); } return accept; }
+            if (e.text == Key.LeftArrow) { if (root.idx > 0) { root.move-to(root.idx - 1); } return accept; }
+            if (e.text == Key.DownArrow) { if (root.idx + root.cols < root.count) { root.move-to(root.idx + root.cols); } return accept; }
+            if (e.text == Key.UpArrow) { if (root.idx - root.cols >= 0) { root.move-to(root.idx - root.cols); } return accept; }
             Keys.text = e.text; Keys.control = e.modifiers.control; Keys.seq += 1;
             reject
         }
     }
+    changed want => { if (root.idx == root.want) { fs.focus(); } }
     ta := TouchArea { clicked => { fs.focus(); root.open(); } mouse-cursor: pointer; }
     VerticalLayout {
         padding: Tokens.s3;
@@ -178,6 +189,8 @@ export component AppWindow inherits Window {
     callback duplicate-instance();
     callback delete-instance();
     in-out property <bool> d-del-confirm: false;
+    // The card the arrow keys asked to focus; -1 means none.
+    in-out property <int> card-want: -1;
     callback backup-instance();
     callback backup-settings();
     callback restore-backup(string);
@@ -457,6 +470,11 @@ export component AppWindow inherits Window {
                             width: grid.w;
                             data: r;
                             running: root.running-id == r.id;
+                            idx: i;
+                            cols: grid.cols;
+                            count: root.instances.length;
+                            want: root.card-want;
+                            move-to(t) => { root.card-want = t; }
                             play => { root.play(r.id); }
                             open => { root.open-instance(r.id); root.tab = 0; root.page = 4; }
                         }
