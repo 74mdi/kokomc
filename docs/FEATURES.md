@@ -230,3 +230,7 @@ Pressing play on a Bedrock instance with no imported game opens the bedrock page
 ## An instance says which pack it came from (0.0.72)
 
 A pack install records the pack name and version on the instance. The instance card names that pack where a plain instance names its loader, and the instance page's overview has a pack row: the name and version, or "not from a pack". The card's second line keeps clear of the play button and elides rather than running under it. `instance show` and `instance list --json` carry `pack` and `pack_version`. Checked in the window on Linux with a hand-written pack record; Windows and macOS await real-machine confirmation.
+
+## First-run messages (0.0.73)
+
+`launch` with no account points at the offline profile as well as the Microsoft sign-in, `import` names a path that does not exist, and `import --help` documents FTB ids and where to find them. An FTB pack (Skyfactory 2.5) was installed and launched through the CLI on Linux against the live API; the game itself stopped for want of a display in a headless shell. Windows and macOS await real-machine confirmation.
