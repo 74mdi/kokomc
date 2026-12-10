@@ -1,3 +1,13 @@
+## 0.0.68
+
+The local server page starts from a version that exists.
+
+### Servers
+
+- The version box on the local server page came prefilled with a fixed 1.21.1, which was a real version once and now just quietly sets up an old server. It fills itself with the newest release from the version list kokomc already keeps for instances, there is a newest button to put that version back after you have typed something else, and the page says which version that is.
+- With no version list cached yet the box stays empty and the page says what to do: type a version such as 1.21.8, or launch any instance once so kokomc fetches the list.
+- Checked on Linux in the window on this build: with a cached version list the page filled the version box with 1.21.8 and named it in the line below, the newest button put 1.21.8 back after 1.20.1 was typed over it, and with no cached list the box stayed empty with the sentence saying what to type. Windows and macOS await real-machine confirmation.
+
 ## 0.0.67
 
 The bedrock page names the backend step, and play says so before it fails.

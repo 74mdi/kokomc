@@ -372,3 +372,7 @@ NOT TESTED list in qa/REPORT.md draft notes + last parent report. Old repo ~/kl 
 ## 0.0.67
 - gui.rs: on_play checks the backend as well as the game files for a Bedrock instance and toasts "the bedrock backend is not set up yet: download it on the bedrock page" before opening the bedrock page; set_bd_ready at build time; a finished backend install refreshes the backend line and the button set in the event loop.
 - main.slint: bd-ready property; the page explains the backend step when it is missing, and the backend row shows one primary "download backend" button until it is installed, then check for update / update now.
+
+## 0.0.68
+- gui.rs: cached_newest_release reads layout.cache()/version_manifest.json through kokomc_core::meta::mojang::Manifest; at build time the server page's version box fills from it when empty and srv-newest-ver carries the value; on_srv_use_newest puts it back (toast when nothing is cached). Three unit tests in mod newest_release_tests (good cache, missing cache, broken cache).
+- main.slint: srv-mc defaults to empty instead of a fixed 1.21.1, srv-newest-ver property, srv-use-newest callback, a newest button beside the version box, and a line that names the newest version or tells the user to type one.
