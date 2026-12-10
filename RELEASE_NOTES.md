@@ -1,3 +1,12 @@
+## 0.0.61
+
+Keyboard shortcuts keep working after Enter opens an instance.
+
+### Instances
+
+- Pressing Enter in the filter to open an instance left the keyboard on the filter field, and the instances page that holds it had just been hidden. Ctrl+N, Ctrl+K and the page keys then went nowhere until you clicked something. Opening an instance that way hands the keyboard back to the window now, so the shortcuts work straight away.
+- Checked on Linux in the window on this build: with the grid filtered to one instance, Enter opened its page and Ctrl+N opened the new instance sheet right after it. Windows and macOS await real-machine confirmation.
+
 ## 0.0.60
 
 Two small keyboard fixes around the instances page.

@@ -178,3 +178,7 @@ Ctrl+F switches to the instances page and focuses the filter field; it works fro
 ## Enter in the filter, and a sheet that keeps your draft (0.0.60)
 
 Enter in the instances filter opens the only instance the search leaves. Dismissing the new instance sheet, by Esc, the cancel button or a click beside it, keeps the typed name, version and loader tab; only a successful create clears them. Checked on Linux in the window; Windows and macOS await real-machine confirmation.
+
+## Shortcuts survive Enter in the filter (0.0.61)
+
+Opening an instance with Enter in the filter moves the keyboard back to the window, so Ctrl+N, Ctrl+K and the page keys keep working on the page that just opened. Checked on Linux in the window; Windows and macOS await real-machine confirmation.
