@@ -1,3 +1,17 @@
+## 0.0.72
+
+An instance says which modpack it came from.
+
+### Modpacks
+
+- A pack install already recorded the pack name and version on the instance, and nothing showed it: three pack instances looked alike, and the only way to tell them apart was to open the pack record file. An instance card now names the pack where a plain instance names its loader, and the instance page has a pack row with the name and version, or "not from a pack" for an instance you built yourself.
+- The card's second line stopped short of the play button and elides when it is too long, instead of running underneath the button as it did once that line had a pack name in it.
+- `kokomc instance show` and `kokomc instance list --json` carry the pack name and version, so a script can tell pack instances apart without reading the record file.
+
+### Labels
+
+- Checked in the window on Linux against a pack record written by hand; the pack record itself comes from the FTB and Modrinth install paths, which the pack tests cover in CI. Windows and macOS await real-machine confirmation.
+
 ## 0.0.71
 
 The flatpak bundle builds again, and the java page says which version goes with what.

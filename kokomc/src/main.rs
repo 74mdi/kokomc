@@ -5,6 +5,8 @@
 // Windows). Debug builds keep the console so logs stay visible while
 // developing.
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+// The instance JSON gained two pack fields and the serde_json object literal needs more headroom.
+#![recursion_limit = "256"]
 
 mod cmds;
 mod gui;
