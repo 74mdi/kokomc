@@ -1,3 +1,17 @@
+## 0.0.73
+
+The command line stops sending a first-time user down dead ends.
+
+### First run
+
+- `kokomc launch` with no account said "run `kokomc login` first", which reads as if a Microsoft account were required. It now also names the offline profile: `kokomc account add-offline NAME`. The skin command's no-account message says the same.
+- `kokomc import` on a path that does not exist said "io: No such file or directory" without naming the path. It now names it and lists what import takes: a .mrpack, a CurseForge zip, a Prism or MultiMC folder, or an FTB id.
+- `kokomc import --help` did not mention FTB packs at all. It now says `ftb:96` works and that `kokomc mods ftb-search NAME` finds the ids.
+
+### Labels
+
+- Ran on Linux against the live FTB API: `mods ftb-search`, then `import ftb:19` installed Skyfactory 2.5 (547 files, 1.7.10 Forge), `instance show` named the pack and version, and `launch` ran the game until it stopped for want of a display in this headless shell. Windows and macOS await real-machine confirmation.
+
 ## 0.0.72
 
 An instance says which modpack it came from.
