@@ -596,6 +596,7 @@ export component AppWindow inherits Window {
                     Label { text: "Runtimes kokomc installed. The right one is fetched on first launch; add another here."; wrap: word-wrap; }
                     for j in root.javas: RowItem { data: j; }
                     if root.javas.length == 0: Label { text: "none yet"; }
+                    Label { text: "1.20.5 and newer need java 21, 1.18 to 1.20.4 need 17, older versions 8."; wrap: word-wrap; }
                     Label { text: "install a runtime"; }
                     HorizontalLayout {
                         spacing: Tokens.s2;
