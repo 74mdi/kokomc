@@ -345,5 +345,5 @@ NOT TESTED list in qa/REPORT.md draft notes + last parent report. Old repo ~/kl 
 
 ## 0.0.62
 - gui.rs: on_browse_download's modpack branch snapshots the instance ids before the install, and after the pack-install child exits the event loop callback refreshes the grid (set_instance_list) and, when exactly one new id appeared, calls invoke_open_instance plus tab 0, page 4, browse_open false. The closure only carries the data dir PathBuf and the id set, since upgrade_in_event_loop needs Send. New helper only_new(before, after) with unit tests (one new id -> Some, none or two -> None).
-- Window check on the 0.0.62 build: GUITEST. Report image /downloads/b62-pack.png (980x640, footer v0.0.62).
+- Window check on the 0.0.62 build: the browse sheet searched "fabulously", the modpacks tab listed Fabulously Optimized, selecting it and pressing download selected installed it, the sheet closed on its own and the Fabulously Optimized page was on screen (26.2 Fabric, 49 mods), so the sheet closed and the new instance page opened by itself. Report image /downloads/b62-pack.png (980x640, footer v0.0.62).
 - Gates on this tree: cargo fmt, clippy --workspace --all-targets -D warnings, cargo test --workspace (262 + 23 + 7 passed), scripts/audit-files.sh.
