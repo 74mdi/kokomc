@@ -364,3 +364,7 @@ NOT TESTED list in qa/REPORT.md draft notes + last parent report. Old repo ~/kl 
 - components.slint: Toast width is min(620px, text preferred width + padding) instead of a fixed 360px, so a longer message is no longer elided mid-word.
 - Window check on the 0.0.65 build: play on a Bedrock instance with no APK opened the bedrock page and showed the full toast. Report image /downloads/b65-bedrockplay.png (980x640, footer v0.0.65).
 - Gates on this tree: cargo fmt, clippy --workspace --all-targets -D warnings, cargo test --workspace (262 + 30 + 7 passed), scripts/audit-files.sh.
+
+## 0.0.66
+- main.slint: new PickRow struct, pick-open / pick-dir / pick-note / pick-rows properties and pick-open-at / pick-up / pick-enter callbacks; a browse button on the bedrock page next to the path box; a picker sheet (folders first, then .apk files, sized to the folder) that fills bd-path; a clearer empty state ("browse to the .apk you downloaded from your own Google Play purchase, then press import").
+- gui.rs: is_apk / apk_rows / pick_start helpers plus the three picker handlers; the import handler now refuses a missing file and a non-.apk file with plain sentences before spawning the CLI. Four unit tests in mod pick_tests.

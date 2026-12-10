@@ -198,3 +198,8 @@ The overview tab no longer stops at the width of its own table, so on a page wit
 ## Bedrock play points at the import (0.0.65)
 
 Pressing play on a Bedrock instance with no imported game opens the bedrock page with a toast saying the game files are missing, instead of launching something that can only fail. Toasts size to their message up to 620px so the text is no longer cut off. Checked on Linux in the window; Windows and macOS await real-machine confirmation.
+
+## Bedrock APK import
+
+- Browse for the APK from the bedrock page instead of typing a path: the sheet opens at Downloads (or the folder of the path already typed), shows folders first and then .apk files, and a click fills the path box.
+- The path box still takes a typed path; a missing file or a file that is not an .apk is refused with a plain sentence before the importer runs.
