@@ -167,3 +167,6 @@ The apply version button is disabled while the version field is empty, and Enter
 
 The memory field takes an empty value or a number of MB, 512 or more. While the typed value cannot be saved, the save button is disabled, Enter does nothing and a line under the row says what the field wants. Checked on Linux in the window; Windows and macOS await real-machine confirmation.
 
+## The first run takes Enter (0.0.58)
+
+On the first instance step of the first run, Enter in the name or version field creates the instance, the same callback the create button runs, and it does nothing while either field is empty; a line under the fields says a name and a version are needed. The wizard box sizes to its content instead of a fixed 250px, so the line fits. Enter in the label field of the Bedrock import row starts the import when a path is filled in. Checked on Linux in the window; Windows and macOS await real-machine confirmation.
