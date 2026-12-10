@@ -305,3 +305,8 @@ NOT TESTED list in qa/REPORT.md draft notes + last parent report. Old repo ~/kl 
 - Window check on the 0.0.55 build: dragging the top edge changed the height from above and the top-left corner changed both the left side and the top.
 - Gates on this tree: cargo fmt, clippy --workspace --all-targets -D warnings, cargo test --workspace, scripts/audit-files.sh.
 
+## 0.0.56
+- main.slint: InstanceCard gets idx, cols, count and want, a move-to(int) callback, and left/right/up/down handling in its FocusScope; the card focuses itself in changed want when the wanted index is its own; root.card-want carries the request and the grid wires idx, grid.cols, root.instances.length and want.
+- Window check on the 0.0.56 build: with three instances, Tab reached the first card, the right arrow moved the border to the second, the down arrow moved it to the card below, Enter opened the focused card.
+- Gates on this tree: cargo fmt, clippy --workspace --all-targets -D warnings, cargo test --workspace, scripts/audit-files.sh.
+
