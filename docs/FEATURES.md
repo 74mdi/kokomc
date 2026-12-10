@@ -105,7 +105,7 @@ All are back, each with its unit tests, marked UNTESTED where no machine here ca
 ## Gaps against the owner's brief (checked in the code 2026-12-06)
 Present: `doctor --bundle` (local zip, secrets removed), portable mode (a `kokomc-portable` file next to the exe), reduce-motion setting, Legacy Fabric and Babric names in the loader code, Bedrock stable/beta channel.
 Man page: `kokomc man` prints roff built from the command tree (1 unit test, the roff text was read, never rendered with man (not installed here)).
-Missing, not started: Technic and ATLauncher pack imports, a tasks panel that pauses, cancels and retries each task on its own, per-screen reference-image diffs and a keyboard-only audit (instance cards and the main controls are reachable now; the rest is untested).
+Missing, not started: Technic and ATLauncher pack imports, a tasks panel that pauses, cancels and retries each task on its own, per-screen reference-image diffs and a keyboard-only audit (instance cards and the main controls are reachable now; the rest is untested); window resize from the top edge and top corners is new in 0.0.55.
 
 ## Update channel (0.0.6)
 

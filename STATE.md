@@ -299,3 +299,9 @@ NOT TESTED list in qa/REPORT.md draft notes + last parent report. Old repo ~/kl 
 - Window check on the 0.0.54 build: Tab from the sidebar reached the first card with the accent border, Enter opened its overview, Esc returned.
 - Gates on this tree: cargo fmt, clippy --workspace --all-targets -D warnings, cargo test --workspace, scripts/audit-files.sh.
 
+## 0.0.55
+- main.slint: three more resize strips at the top of the window, the north edge (6px) and the two top corners (12px), each starting the OS resize on a left press; they sit above the title bar, so the top 6px resizes rather than drags.
+- gui.rs: win-resize-start maps "n", "nw" and "ne" to the matching ResizeDirection.
+- Window check on the 0.0.55 build: dragging the top edge changed the height from above and the top-left corner changed both the left side and the top.
+- Gates on this tree: cargo fmt, clippy --workspace --all-targets -D warnings, cargo test --workspace, scripts/audit-files.sh.
+
