@@ -213,7 +213,9 @@ export component AppWindow inherits Window {
     callback log-share-prepare();
     callback log-share-upload();
     in-out property <string> srv-name: "local";
-    in-out property <string> srv-mc: "1.21.1";
+    in-out property <string> srv-mc: "";
+    // newest release from the cached Mojang manifest, empty when nothing is cached yet
+    in property <string> srv-newest-ver: "";
     in-out property <string> srv-kind: "paper";
     in-out property <bool> srv-eula: false;
     in-out property <string> srv-status: "";
@@ -242,6 +244,7 @@ export component AppWindow inherits Window {
     callback srv-refresh();
     callback srv-open(string);
     callback srv-setup();
+    callback srv-use-newest();
     callback srv-start();
     callback srv-stop();
     callback srv-geyser();
@@ -667,6 +670,7 @@ export component AppWindow inherits Window {
                         spacing: Tokens.s2;
                         KInput { text <=> root.srv-name; placeholder-text: "server name"; edited(t) => { root.srv-refresh(); } accepted => { if (!root.srv-running) { root.srv-setup(); } } }
                         KInput { text <=> root.srv-mc; placeholder-text: "minecraft version"; accepted => { if (!root.srv-running) { root.srv-setup(); } } }
+                        KButton { text: "newest"; enabled: root.srv-newest-ver != ""; clicked => { root.srv-use-newest(); } }
                         KButton { text: "kind: " + root.srv-kind; clicked => { root.srv-kind = root.srv-kind == "paper" ? "vanilla" : root.srv-kind == "vanilla" ? "fabric" : "paper"; } }
                     }
                     HorizontalLayout {
@@ -677,6 +681,7 @@ export component AppWindow inherits Window {
                         KButton { text: root.srv-running ? "stop" : "start"; primary: !root.srv-running; enabled: root.srv-running || root.srv-ready; clicked => { if (root.srv-running) { root.srv-stop(); } else { root.srv-start(); } } }
                     }
                     Label { text: "EULA: https://aka.ms/MinecraftEULA . kokomc never accepts it for you."; wrap: word-wrap; }
+                    Label { text: root.srv-newest-ver != "" ? "newest release in your cached version list: " + root.srv-newest-ver + ". press newest to use it." : "no version list cached yet: type a version such as 1.21.8, or launch any instance once and kokomc fetches the list."; wrap: word-wrap; }
                     Label { text: root.srv-status; wrap: word-wrap; }
                 }
                 }

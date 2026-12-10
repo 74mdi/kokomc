@@ -3,7 +3,7 @@ resolver = "2"
 members = ["kokomc-core", "kokomc"]
 
 [workspace.package]
-version = "0.0.67"
+version = "0.0.68"
 edition = "2021"
 license = "MIT"
 authors = ["7amdi <https://7amdi.is-a.dev>"]

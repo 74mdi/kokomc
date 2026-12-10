@@ -208,3 +208,7 @@ Pressing play on a Bedrock instance with no imported game opens the bedrock page
 
 - The bedrock page names the mcpelauncher backend as its own step and offers a single "download backend" button until it is installed; afterwards the usual check for update / update now pair returns.
 - Play on a Bedrock instance with game files but no backend says so and opens that page instead of starting a launch that cannot work.
+
+## Local server version
+
+- The local server page fills its version box with the newest release from the cached version list, offers a newest button, and says what to type when nothing is cached.
