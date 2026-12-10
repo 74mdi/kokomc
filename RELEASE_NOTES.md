@@ -1,3 +1,14 @@
+## 0.0.58
+
+The first screen a new install shows takes Enter.
+
+### First run
+
+- On the first instance step, Enter in the name or version field did nothing, so the only way on was the mouse. Enter in either field now creates the instance, the same path the create button runs.
+- While a field is empty the create button stays greyed and a line under the fields says a name and a version are needed before the instance can be created. The wizard box sizes to what it holds now, so that line does not push the buttons past the edge.
+- The Bedrock import row takes Enter in its label field too: with a path filled in, Enter starts the import the button starts.
+- Checked on Linux in the window on this build: the second step of the first run showed the name and version filled and the create button live; emptying the name put the line under the fields and greyed the button; typing a name and pressing Enter in that field created the instance and closed the wizard. Windows and macOS await real-machine confirmation.
+
 ## 0.0.57
 
 The new instance sheet says what it waits for.

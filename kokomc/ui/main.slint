@@ -595,7 +595,7 @@ export component AppWindow inherits Window {
                     HorizontalLayout {
                         spacing: Tokens.s2;
                         KInput { text <=> root.bd-path; placeholder-text: "path to your .apk or .apks file"; accepted => { root.bd-status = "importing..."; root.bedrock-import(root.bd-path, root.bd-label); } }
-                        KInput { text <=> root.bd-label; placeholder-text: "label"; }
+                        KInput { text <=> root.bd-label; placeholder-text: "label"; accepted => { if (root.bd-path != "") { root.bd-status = "importing..."; root.bedrock-import(root.bd-path, root.bd-label); } } }
                         KButton { text: "import"; primary: true; enabled: root.bd-path != ""; clicked => { root.bd-status = "importing..."; root.bedrock-import(root.bd-path, root.bd-label); } }
                     }
                     Label { text: root.bd-status; wrap: word-wrap; }
@@ -954,9 +954,9 @@ export component AppWindow inherits Window {
             padding: Tokens.s6;
             Rectangle {
                 width: 380px;
-                height: 250px;
+                height: wiz-vl.preferred-height;
                 x: (parent.width - self.width) / 2;
-                VerticalLayout {
+                wiz-vl := VerticalLayout {
                     spacing: Tokens.s3;
                     alignment: start;
                     Label { text: "welcome " + (root.wiz + 1) + " / 2"; }
@@ -971,8 +971,9 @@ export component AppWindow inherits Window {
                         spacing: Tokens.s3;
                         Heading { text: "first instance"; }
                         Label { text: "Pick a Minecraft version. Java and game files download on first play."; wrap: word-wrap; }
-                        wi := KInput { placeholder-text: "name"; text: "Minecraft"; }
-                        wv := KInput { placeholder-text: "version, e.g. 1.21.1"; text: "1.21.1"; }
+                        wi := KInput { placeholder-text: "name"; text: "Minecraft"; accepted => { if (wi.text != "" && wv.text != "") { root.create-instance(wi.text, wv.text, "vanilla"); root.first-run-done(); root.first-run = false; } } }
+                        wv := KInput { placeholder-text: "version, e.g. 1.21.1"; text: "1.21.1"; accepted => { if (wi.text != "" && wv.text != "") { root.create-instance(wi.text, wv.text, "vanilla"); root.first-run-done(); root.first-run = false; } } }
+                        if wi.text == "" || wv.text == "": Label { text: "a name and a version are needed before the instance can be created"; wrap: word-wrap; }
                         HorizontalLayout {
                             spacing: Tokens.s2;
                             alignment: end;
