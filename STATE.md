@@ -353,3 +353,8 @@ NOT TESTED list in qa/REPORT.md draft notes + last parent report. Old repo ~/kl 
 - main.slint: d-bd-nogame property plus a wrapped line under the overview table telling the user to import their own APK on the bedrock page.
 - Window check on the 0.0.63 build: a fresh Bedrock instance showed "game files  none yet" and the import line under the table. Report image /downloads/b63-bedrock.png (980x640, footer v0.0.63). The imported-build labels are unit tested only (checked in CI).
 - Gates on this tree: cargo fmt, clippy --workspace --all-targets -D warnings, cargo test --workspace (262 + 27 + 7 passed), scripts/audit-files.sh.
+
+## 0.0.64
+- main.slint: the overview tab is a plain VerticalLayout instead of a Flickable. Inside a Flickable the content layout takes its natural width, so a short overview (a Bedrock instance) left the rows at about 420px: the import line wrapped in a narrow column and the bottom buttons were squeezed until their labels were clipped. Three other attempts are recorded in the wake prompt as dead ends (parent.width is circular, a layout id shifted the content, a Rectangle wrapper collapsed the content).
+- Window check on the 0.0.64 build: a Bedrock instance's overview spanned the page with the import line across it and a full duplicate / back up instance / delete instance row; a Fabric instance (49 mods) looked unchanged. Report image /downloads/b64-width.png (980x640, footer v0.0.64).
+- Gates on this tree: cargo fmt, clippy --workspace --all-targets -D warnings, cargo test --workspace (262 + 27 + 7 passed), scripts/audit-files.sh.
