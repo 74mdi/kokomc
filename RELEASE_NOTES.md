@@ -1,3 +1,18 @@
+## 0.0.71
+
+The flatpak bundle builds again, and the java page says which version goes with what.
+
+### Packaging
+
+- 0.0.70's tag build failed on the flatpak job: the runner image GitHub hands out for ubuntu-latest no longer carries the flatpak packages, so the install step found nothing and the release was skipped. That job now runs on a pinned ubuntu-24.04 image with universe enabled, which is the image the freedesktop 23.08 recipe builds on. Checked in CI only; the bundle itself awaits a real-machine install.
+- 0.0.70's code is unchanged in this release and ships here.
+
+### Java
+
+- The java page says which major version goes with which Minecraft version: 1.20.5 and newer need 21, 1.18 to 1.20.4 need 17, older versions 8. The page already said the right runtime is fetched on first launch, but the install box only offered "major version, like 21".
+
+## 0.0.70
+
 ## 0.0.70
 
 The modpacks tab installs a pack from a code, and says what a pack does.
