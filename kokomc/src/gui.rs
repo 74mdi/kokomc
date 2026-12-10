@@ -34,6 +34,65 @@ fn only_new(before: &std::collections::BTreeSet<String>, after: &[String]) -> Op
     }
 }
 
+/// What the Bedrock overview says about the imported game build: the one this instance uses, or a
+/// plain "none yet" so a fresh instance does not look ready to play.
+fn game_files_label(builds: &[kokomc_core::bedrock::GameBuild], want: &str) -> String {
+    if builds.is_empty() {
+        return "none yet".to_string();
+    }
+    let found = if want.is_empty() {
+        builds.first()
+    } else {
+        builds.iter().find(|b| b.id == want)
+    };
+    match found {
+        Some(b) => b.label.clone(),
+        None => format!("none yet, this instance wants \"{want}\""),
+    }
+}
+
+#[cfg(test)]
+mod game_files_tests {
+    use super::game_files_label;
+    use kokomc_core::bedrock::GameBuild;
+    use std::path::PathBuf;
+
+    fn build(id: &str, label: &str) -> GameBuild {
+        GameBuild {
+            id: id.into(),
+            label: label.into(),
+            dir: PathBuf::from("/tmp/x"),
+        }
+    }
+
+    #[test]
+    fn nothing_imported_says_none_yet() {
+        assert_eq!(game_files_label(&[], ""), "none yet");
+        assert_eq!(game_files_label(&[], "1.21.0"), "none yet");
+    }
+
+    #[test]
+    fn newest_build_is_shown_when_no_build_is_picked() {
+        let b = vec![build("1-21-0", "1.21.0"), build("1-20-0", "1.20.0")];
+        assert_eq!(game_files_label(&b, ""), "1.21.0");
+    }
+
+    #[test]
+    fn a_picked_build_is_shown_by_its_label() {
+        let b = vec![build("1-21-0", "1.21.0"), build("1-20-0", "1.20.0")];
+        assert_eq!(game_files_label(&b, "1-20-0"), "1.20.0");
+    }
+
+    #[test]
+    fn a_picked_build_that_is_gone_is_named() {
+        let b = vec![build("1-21-0", "1.21.0")];
+        assert_eq!(
+            game_files_label(&b, "1-19-0"),
+            "none yet, this instance wants \"1-19-0\""
+        );
+    }
+}
+
 fn instance_rows(layout: &Layout) -> Vec<InstanceRow> {
     Instance::list(&layout.instances())
         .into_iter()
@@ -568,8 +627,13 @@ fn detail(w: &AppWindow, layout: &Layout, id: &str) {
     };
     let overview = if bedrock {
         let packs = kokomc_core::bedrock_packs::scan(&i).len();
+        let builds = kokomc_core::bedrock::list_games(layout.root());
         vec![
             kv("edition", "Bedrock".to_string()),
+            kv(
+                "game files",
+                game_files_label(&builds, &i.config.bedrock_game),
+            ),
             kv("packs", packs.to_string()),
             kv("worlds", n_worlds.to_string()),
             kv(
@@ -712,6 +776,7 @@ fn detail(w: &AppWindow, layout: &Layout, id: &str) {
                 icon: slint::Image::default(),
             })
             .collect();
+        w.set_d_bd_nogame(builds.is_empty());
         w.set_d_bd_builds(ModelRc::from(Rc::new(VecModel::from(builds))));
     }
     let shots: Vec<slint::Image> = if bedrock {
