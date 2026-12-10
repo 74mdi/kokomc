@@ -194,3 +194,7 @@ A Bedrock instance's overview shows the game build it will use, or "none yet" wh
 ## The instance page fills the window (0.0.64)
 
 The overview tab no longer stops at the width of its own table, so on a page with short details the rows, the fields and the button row at the bottom use the full width instead of being squeezed and clipped. Checked on Linux in the window; Windows and macOS await real-machine confirmation.
+
+## Bedrock play points at the import (0.0.65)
+
+Pressing play on a Bedrock instance with no imported game opens the bedrock page with a toast saying the game files are missing, instead of launching something that can only fail. Toasts size to their message up to 620px so the text is no longer cut off. Checked on Linux in the window; Windows and macOS await real-machine confirmation.
