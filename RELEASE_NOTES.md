@@ -1,3 +1,13 @@
+## 0.0.65
+
+Bedrock says what to do before it can play, and toasts fit their message.
+
+### Bedrock
+
+- Pressing play on a Bedrock instance with no imported game started a launch that could only fail; the crash dialog explained it afterwards. The play button now opens the bedrock page and says the game files are missing, which is the page where you import your own APK.
+- Toasts were a fixed 360px box, so a longer message was cut off mid-word and the one thing it had to say was the part that went missing. A toast sizes to its message now, up to 620px.
+- Checked on Linux in the window on this build: with no APK imported, play on the Bedrock instance opened the bedrock page and the toast read "no game files yet: import your Bedrock APK first" in full. Windows and macOS await real-machine confirmation.
+
 ## 0.0.64
 
 The instance page uses the whole width.
