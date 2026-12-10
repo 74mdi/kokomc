@@ -342,3 +342,8 @@ NOT TESTED list in qa/REPORT.md draft notes + last parent report. Old repo ~/kl 
 - main.slint: the filter field's accepted handler calls keys.focus() after opening the instance, since the field it was focused in belongs to the page that is hidden by the switch.
 - Window check on the 0.0.61 build: filter to one instance, Enter opened its page, Ctrl+N then opened the new instance sheet. Report image /downloads/b61-keys.png (980x640, footer v0.0.61).
 - Gates on this tree: cargo fmt, clippy --workspace --all-targets -D warnings, cargo test --workspace, scripts/audit-files.sh.
+
+## 0.0.62
+- gui.rs: on_browse_download's modpack branch snapshots the instance ids before the install, and after the pack-install child exits the event loop callback refreshes the grid (set_instance_list) and, when exactly one new id appeared, calls invoke_open_instance plus tab 0, page 4, browse_open false. The closure only carries the data dir PathBuf and the id set, since upgrade_in_event_loop needs Send. New helper only_new(before, after) with unit tests (one new id -> Some, none or two -> None).
+- Window check on the 0.0.62 build: GUITEST. Report image /downloads/b62-pack.png (980x640, footer v0.0.62).
+- Gates on this tree: cargo fmt, clippy --workspace --all-targets -D warnings, cargo test --workspace (262 + 23 + 7 passed), scripts/audit-files.sh.
