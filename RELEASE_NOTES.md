@@ -1,3 +1,15 @@
+## 0.0.69
+
+Signing in to Microsoft now shows the code where you can read it.
+
+### Accounts
+
+- The sign-in is a device code: Microsoft shows a page, you type a short code on it. That code used to arrive inside one long sentence in the status line, next to the address of the page, so the thing you actually have to type was buried in a paragraph. The code now sits on its own in large type, with a copy code button beside it and an open the page button that takes you straight to the Microsoft page.
+- With no accounts yet the page says what the two options get you: an offline profile plays singleplayer and LAN and any server that does not check accounts, and an online-mode server asks for a Microsoft account. Before, an empty accounts page was just a heading and the buttons.
+- The code clears itself when the sign-in finishes, is cancelled, or fails, so a dead code is never left sitting on the page.
+
+## 0.0.68
+
 ## 0.0.68
 
 The local server page starts from a version that exists.

@@ -25,6 +25,9 @@ slint = { version = "=1.19.1", default-features = false, features = ["std", "bac
 # (slint's own image dep + image-webp via resvg), so this adds no new crate,
 # only turns features on for the shared copy. Modrinth icons are often webp.
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp"] }
+# arboard: the clipboard for "copy code" on the accounts page. It is already in the
+# tree through slint's winit backend, so this adds no new crate, only a direct dep.
+arboard = "3"
 
 [dev-dependencies]
 i-slint-backend-testing = "=1.19.1"
