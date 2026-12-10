@@ -277,41 +277,53 @@ NOT TESTED list in qa/REPORT.md draft notes + last parent report. Old repo ~/kl 
 ## 0.0.50
 - main.slint: the accounts page, the local server page and the activity page each wrap their VerticalLayout in a Flickable; nothing else changes.
 - Window check on the 0.0.50 build: ten offline profiles on the accounts page, wheel scroll brought the add-offline row and the sign-in button into view.
+- Window check on the 0.0.58 build: the first run's second step showed the defaults filled and the create button live, emptying the name showed the line and greyed the button, and Enter in the name field created the instance and closed the wizard. Report image /downloads/b58-firstrun.png (980x640, footer v0.0.58).
 - Gates on this tree: cargo fmt, clippy --workspace --all-targets -D warnings, cargo test --workspace, scripts/audit-files.sh.
 
 ## 0.0.51
 - main.slint: Enter in the version field arms and confirms through the same d-mc-confirm flag the apply button uses; changed d-edit-mc and changed d-edit-loader clear the flag, and opening another instance already cleared it.
 - Window check on the 0.0.51 build: one Enter armed the button and left instance.cfg at 1.20.4, a second Enter wrote 1.21; editing the field or picking another loader tab disarmed without saving.
+- Window check on the 0.0.58 build: the first run's second step showed the defaults filled and the create button live, emptying the name showed the line and greyed the button, and Enter in the name field created the instance and closed the wizard. Report image /downloads/b58-firstrun.png (980x640, footer v0.0.58).
 - Gates on this tree: cargo fmt, clippy --workspace --all-targets -D warnings, cargo test --workspace, scripts/audit-files.sh.
 
 ## 0.0.52
 - main.slint: the apply version button is disabled while the version field is empty, and Enter in that field does nothing until a version is typed.
 - Window check on the 0.0.52 build: field cleared, button greyed, Enter left instance.cfg at 1.20.4.
+- Window check on the 0.0.58 build: the first run's second step showed the defaults filled and the create button live, emptying the name showed the line and greyed the button, and Enter in the name field created the instance and closed the wizard. Report image /downloads/b58-firstrun.png (980x640, footer v0.0.58).
 - Gates on this tree: cargo fmt, clippy --workspace --all-targets -D warnings, cargo test --workspace, scripts/audit-files.sh.
 
 ## 0.0.53
 - main.slint: a mem-ok guard (empty or 512 or more) disables the save button, ignores Enter in the name and memory fields, and shows a line under the row explaining the field.
 - Window check on the 0.0.53 build: 200 in the memory field showed the line, greyed save, and Enter left max_mem_mb at 4096.
+- Window check on the 0.0.58 build: the first run's second step showed the defaults filled and the create button live, emptying the name showed the line and greyed the button, and Enter in the name field created the instance and closed the wizard. Report image /downloads/b58-firstrun.png (980x640, footer v0.0.58).
 - Gates on this tree: cargo fmt, clippy --workspace --all-targets -D warnings, cargo test --workspace, scripts/audit-files.sh.
 
 ## 0.0.54
 - main.slint: InstanceCard gets a FocusScope before the play button; Enter or Space calls open(), unhandled keys go to the Keys global, and the card border and background light up on focus like a hover.
 - Window check on the 0.0.54 build: Tab from the sidebar reached the first card with the accent border, Enter opened its overview, Esc returned.
+- Window check on the 0.0.58 build: the first run's second step showed the defaults filled and the create button live, emptying the name showed the line and greyed the button, and Enter in the name field created the instance and closed the wizard. Report image /downloads/b58-firstrun.png (980x640, footer v0.0.58).
 - Gates on this tree: cargo fmt, clippy --workspace --all-targets -D warnings, cargo test --workspace, scripts/audit-files.sh.
 
 ## 0.0.55
 - main.slint: three more resize strips at the top of the window, the north edge (6px) and the two top corners (12px), each starting the OS resize on a left press; they sit above the title bar, so the top 6px resizes rather than drags.
 - gui.rs: win-resize-start maps "n", "nw" and "ne" to the matching ResizeDirection.
 - Window check on the 0.0.55 build: dragging the top edge changed the height from above and the top-left corner changed both the left side and the top.
+- Window check on the 0.0.58 build: the first run's second step showed the defaults filled and the create button live, emptying the name showed the line and greyed the button, and Enter in the name field created the instance and closed the wizard. Report image /downloads/b58-firstrun.png (980x640, footer v0.0.58).
 - Gates on this tree: cargo fmt, clippy --workspace --all-targets -D warnings, cargo test --workspace, scripts/audit-files.sh.
 
 ## 0.0.56
 - main.slint: InstanceCard gets idx, cols, count and want, a move-to(int) callback, and left/right/up/down handling in its FocusScope; the card focuses itself in changed want when the wanted index is its own; root.card-want carries the request and the grid wires idx, grid.cols, root.instances.length and want.
 - Window check on the 0.0.56 build: with three instances, Tab reached the first card, the right arrow moved the border to the second, the down arrow moved it to the card below, Enter opened the focused card.
+- Window check on the 0.0.58 build: the first run's second step showed the defaults filled and the create button live, emptying the name showed the line and greyed the button, and Enter in the name field created the instance and closed the wizard. Report image /downloads/b58-firstrun.png (980x640, footer v0.0.58).
 - Gates on this tree: cargo fmt, clippy --workspace --all-targets -D warnings, cargo test --workspace, scripts/audit-files.sh.
 
 ## 0.0.57
 - main.slint: a line under the new instance name field, shown while the name is empty, that says a name is needed before the instance can be created.
 - Window check on the 0.0.57 build: Ctrl+N opened the sheet with the line and a greyed create button, typing a name removed the line and enabled the button.
+- Window check on the 0.0.58 build: the first run's second step showed the defaults filled and the create button live, emptying the name showed the line and greyed the button, and Enter in the name field created the instance and closed the wizard. Report image /downloads/b58-firstrun.png (980x640, footer v0.0.58).
 - Gates on this tree: cargo fmt, clippy --workspace --all-targets -D warnings, cargo test --workspace, scripts/audit-files.sh.
 
+## 0.0.58
+- main.slint: first run step two takes Enter in the name and version fields (same callback as the create button, inert while either is empty), a line under the fields while either is empty, and the wizard box sizes to wiz-vl.preferred-height instead of a fixed 250px. The Bedrock import label field takes Enter and starts the import when a path is filled in.
+- Window check on the 0.0.58 build: the first run's second step showed the defaults filled and the create button live, emptying the name showed the line and greyed the button, and Enter in the name field created the instance and closed the wizard. Report image /downloads/b58-firstrun.png (980x640, footer v0.0.58).
+- Gates on this tree: cargo fmt, clippy --workspace --all-targets -D warnings, cargo test --workspace, scripts/audit-files.sh.
