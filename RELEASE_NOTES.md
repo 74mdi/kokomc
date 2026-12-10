@@ -16,6 +16,10 @@ The Minecraft version boxes suggest versions as you type.
 - Against an empty data directory with no cached list: one keystroke (`1`) brought the list up once the download landed, with no second keystroke; two presses of the down arrow moved the highlight to 1.21.9, and Enter put 1.21.9 in the box and closed the list without creating an instance. Typing `25w` listed 25w46a, 25w45a, 25w44a and 25w43a marked snapshot.
 - Windows and macOS await real-machine confirmation.
 
+### Build notes
+
+- The test job is pinned to ubuntu-22.04. The ubuntu-latest image moved to 26.04, which no longer carries the X11 and font development packages the GUI tests link against, so the install step failed before any test ran.
+
 ## 0.0.73
 
 The command line stops sending a first-time user down dead ends.
