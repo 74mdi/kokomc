@@ -381,3 +381,7 @@ NOT TESTED list in qa/REPORT.md draft notes + last parent report. Old repo ~/kl 
 - main.rs: `login` prints the page and the code on their own lines (`open <uri>`, `code <CODE>`) instead of one sentence, for the launcher as much as for a terminal.
 - gui.rs: login_line() splits those lines into LoginLine::Url / Code / Other, feeding the new login-url and login-code properties; the code and page are cleared when a sign-in starts, finishes, fails or is cancelled; a copy-text callback puts text on the clipboard through arboard (already in the tree via slint's winit backend, no new crate) with a "copied" toast. Three unit tests in mod login_line_tests.
 - main.slint: login-code / login-url properties and a copy-text callback; the accounts page shows an empty-state sentence when there are no accounts yet, and a sign-in panel with the code at 26px, letter-spaced, plus copy code and open the page buttons.
+
+## 0.0.70
+- gui.rs: pack_target() reads a typed pack code (number or ftb:<n> -> FTB, lowercase slug -> Modrinth) with three unit tests in mod pack_target_tests; stream_pack() and open_new_instance() pull the pack install plumbing out of the bulk loop so the code path and the selected rows behave the same; on_pack_from_code installs the code and opens the new instance.
+- main.slint: pack-from-code callback; on the modpacks tab a line saying a pack installs as its own instance, an install from code row with a code box and button, and the sheet button reading install selected instead of download selected.
