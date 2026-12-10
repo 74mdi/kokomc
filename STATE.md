@@ -385,3 +385,7 @@ NOT TESTED list in qa/REPORT.md draft notes + last parent report. Old repo ~/kl 
 ## 0.0.70
 - gui.rs: pack_target() reads a typed pack code (number or ftb:<n> -> FTB, lowercase slug -> Modrinth) with three unit tests in mod pack_target_tests; stream_pack() and open_new_instance() pull the pack install plumbing out of the bulk loop so the code path and the selected rows behave the same; on_pack_from_code installs the code and opens the new instance.
 - main.slint: pack-from-code callback; on the modpacks tab a line saying a pack installs as its own instance, an install from code row with a code box and button, and the sheet button reading install selected instead of download selected.
+
+## 0.0.71
+- .github/workflows/ci.yml: the flatpak job pins runs-on ubuntu-24.04 and enables universe before installing flatpak and flatpak-builder; 0.0.70's tag run failed on ubuntu-latest with "Unable to locate package flatpak", which skipped the release.
+- main.slint: the java page says which major version goes with which Minecraft version (1.20.5+ 21, 1.18 to 1.20.4 17, older 8).
