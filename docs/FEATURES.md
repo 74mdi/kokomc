@@ -174,3 +174,7 @@ On the first instance step of the first run, Enter in the name or version field 
 ## Find, and clear the filter with Esc (0.0.59)
 
 Ctrl+F switches to the instances page and focuses the filter field; it works from a text field too, since the filter is a window shortcut rather than a text command. Esc with nothing open clears the filter, and Esc still closes whatever sheet is open first. Checked on Linux in the window; Windows and macOS await real-machine confirmation.
+
+## Enter in the filter, and a sheet that keeps your draft (0.0.60)
+
+Enter in the instances filter opens the only instance the search leaves. Dismissing the new instance sheet, by Esc, the cancel button or a click beside it, keeps the typed name, version and loader tab; only a successful create clears them. Checked on Linux in the window; Windows and macOS await real-machine confirmation.
