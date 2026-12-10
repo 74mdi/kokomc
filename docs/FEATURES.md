@@ -170,3 +170,7 @@ The memory field takes an empty value or a number of MB, 512 or more. While the 
 ## The first run takes Enter (0.0.58)
 
 On the first instance step of the first run, Enter in the name or version field creates the instance, the same callback the create button runs, and it does nothing while either field is empty; a line under the fields says a name and a version are needed. The wizard box sizes to its content instead of a fixed 250px, so the line fits. Enter in the label field of the Bedrock import row starts the import when a path is filled in. Checked on Linux in the window; Windows and macOS await real-machine confirmation.
+
+## Find, and clear the filter with Esc (0.0.59)
+
+Ctrl+F switches to the instances page and focuses the filter field; it works from a text field too, since the filter is a window shortcut rather than a text command. Esc with nothing open clears the filter, and Esc still closes whatever sheet is open first. Checked on Linux in the window; Windows and macOS await real-machine confirmation.

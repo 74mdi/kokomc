@@ -1,3 +1,13 @@
+## 0.0.59
+
+Find your instances from the keyboard, and clear the filter with Esc.
+
+### Instances
+
+- Ctrl+F jumps to the instances page and puts the cursor in the filter field, so you can start typing a name without reaching for the mouse.
+- Esc in the filter now clears it. Before this, the filter kept its text and the only way back to the full list was to delete the search by hand.
+- Checked on Linux in the window on this build: typing zzz in the filter showed the nothing matches line, Esc put the full list back, and Ctrl+F put the cursor in the filter so typing min narrowed the grid. Windows and macOS await real-machine confirmation.
+
 ## 0.0.58
 
 The first screen a new install shows takes Enter.
