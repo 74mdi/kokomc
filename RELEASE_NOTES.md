@@ -1,3 +1,13 @@
+## 0.0.56
+
+Arrow keys move between instances.
+
+### Instances
+
+- A focused instance card now takes the arrow keys: left and right move to the card beside it, up and down move a row, and the focus border follows. Before this, the only way along the grid was Tab, which also stops on every card's play button, so crossing a row of ten instances meant twenty presses.
+- The arrows stop at the edges of the grid instead of wrapping to a card in another row.
+- Checked on Linux in the window on this build: with three instances, Tab reached the first card, the right arrow moved the border to the second, the down arrow to the card below the first column, and Enter opened whichever card held the border. Windows and macOS await real-machine confirmation.
+
 ## 0.0.55
 
 The window resizes from the top too.
