@@ -1,3 +1,18 @@
+## 0.0.74
+
+The Minecraft version boxes suggest versions as you type.
+
+### Versions as you type
+
+- The three places that take a Minecraft version - the new instance sheet, an instance's own version box on its overview, and the local server page - used to be blank boxes you had to know a version name for. Typing in any of them now lists matching versions from the version list the launcher already cached, newest first, with the kind beside each one so a snapshot is not mistaken for a release.
+- Numbers match releases only, which keeps old betas and snapshots out of the way; anything with letters in it, such as `25w`, searches every kind. Versions that start with what you typed come before ones that only contain it.
+- Clicking a suggestion fills the box and clears the list. The new instance sheet grows to fit the list and shrinks back when it clears, so nothing spills past the sheet.
+- With nothing cached yet, the first keystroke fetches the version list once in the background, unless you have turned off the version manifest fetch or are offline. Then the list fills in when it arrives.
+
+### Labels
+
+- Checked in the window on Linux with the v0.0.74 build (footer reads v0.0.74) against the cached version list: typing `1.2` in the new instance sheet listed 1.21.11, 1.21.10, 1.21.9, 1.21.8; clicking 1.21.9 filled the box; the instance overview and the server page listed the same way for `1.2` and `1.20`. The background fetch path was not exercised here because the cache was already there. Windows and macOS await real-machine confirmation.
+
 ## 0.0.73
 
 The command line stops sending a first-time user down dead ends.
