@@ -711,6 +711,134 @@ fn copy_to_clipboard(text: &str) -> Result<(), String> {
     clip.set_text(text.to_string()).map_err(|e| e.to_string())
 }
 
+/// What a typed pack code means: an FTB pack id, or a Modrinth project slug.
+#[derive(Debug, PartialEq)]
+enum PackTarget {
+    Ftb(String),
+    Slug(String),
+}
+
+/// Reads a typed pack code. A bare number or `ftb:123` is an FTB pack id; a
+/// lowercase slug is a Modrinth project. Anything else is not a pack code.
+fn pack_target(text: &str) -> Option<PackTarget> {
+    let t = text.trim();
+    if t.is_empty() {
+        return None;
+    }
+    if let Some(rest) = t.strip_prefix("ftb:") {
+        let rest = rest.trim();
+        if rest.is_empty() || !rest.chars().all(|c| c.is_ascii_digit()) {
+            return None;
+        }
+        return Some(PackTarget::Ftb(rest.to_string()));
+    }
+    if t.chars().all(|c| c.is_ascii_digit()) {
+        return Some(PackTarget::Ftb(t.to_string()));
+    }
+    if t.chars()
+        .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
+    {
+        return Some(PackTarget::Slug(t.to_string()));
+    }
+    None
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used, clippy::expect_used)]
+mod pack_target_tests {
+    use super::{pack_target, PackTarget};
+
+    #[test]
+    fn a_number_is_an_ftb_pack() {
+        assert_eq!(pack_target("96"), Some(PackTarget::Ftb("96".into())));
+        assert_eq!(pack_target(" ftb:96 "), Some(PackTarget::Ftb("96".into())));
+        assert_eq!(pack_target("ftb: 96"), Some(PackTarget::Ftb("96".into())));
+    }
+
+    #[test]
+    fn a_lowercase_slug_is_a_modrinth_pack() {
+        assert_eq!(
+            pack_target("better-mc"),
+            Some(PackTarget::Slug("better-mc".into()))
+        );
+    }
+
+    #[test]
+    fn anything_else_is_not_a_pack_code() {
+        assert_eq!(pack_target(""), None);
+        assert_eq!(pack_target("ftb:"), None);
+        assert_eq!(pack_target("ftb:abc"), None);
+        assert_eq!(pack_target("Better MC"), None);
+    }
+}
+
+/// Runs one pack install and streams its output into the sheet's status line.
+/// Returns the last thing the install said, or the failure.
+fn stream_pack(
+    weak: slint::Weak<AppWindow>,
+    head: String,
+    mut cmd: std::process::Command,
+) -> String {
+    use std::io::BufRead;
+    let mut msg = String::from("failed");
+    let child = cmd
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped())
+        .spawn();
+    match child {
+        Err(e) => msg = e.to_string(),
+        Ok(mut c) => {
+            let err = c.stderr.take();
+            let err_t = std::thread::spawn(move || {
+                let mut last = String::new();
+                if let Some(e) = err {
+                    for l in std::io::BufReader::new(e).lines().map_while(Result::ok) {
+                        last = l;
+                    }
+                }
+                last
+            });
+            if let Some(out) = c.stdout.take() {
+                for line in std::io::BufReader::new(out).lines().map_while(Result::ok) {
+                    msg = line.clone();
+                    let shown = format!("{head}: {line}");
+                    let w2 = weak.clone();
+                    let _ = w2.upgrade_in_event_loop(move |w| w.set_browse_status(shown.into()));
+                }
+            }
+            let ok = c.wait().map(|s| s.success()).unwrap_or(false);
+            let e = err_t.join().unwrap_or_default();
+            if !ok {
+                msg = if e.is_empty() { msg } else { e };
+                msg = format!("failed: {msg}");
+            }
+        }
+    }
+    msg
+}
+
+/// After a pack install: refresh the instance list and open the instance that
+/// was not there before, so the new pack does not leave the user in the sheet.
+fn open_new_instance(
+    w: &AppWindow,
+    root: &std::path::Path,
+    before: &std::collections::BTreeSet<String>,
+) {
+    let layout = Layout::new(root);
+    set_instance_list(w, &layout);
+    let ids: Vec<String> = Instance::list(&layout.instances())
+        .into_iter()
+        .flatten()
+        .map(|i| i.id)
+        .collect();
+    if let Some(id) = only_new(before, &ids) {
+        w.invoke_open_instance(id.into());
+        w.set_tab(0);
+        w.set_page(4);
+        w.set_browse_open(false);
+    }
+}
+
 fn toast(w: &AppWindow, text: &str) {
     w.set_toast_text(text.into());
     w.set_toast_shown(true);
@@ -2805,6 +2933,58 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
         });
     }
     {
+        // A pack code typed on the modpacks tab: an FTB id or a Modrinth slug installs
+        // the same way the selected rows do, as its own instance.
+        let weak = w.as_weak();
+        let layout = layout.clone();
+        w.on_pack_from_code(move |text| {
+            let Some(w) = weak.upgrade() else { return };
+            let Some(target) = pack_target(text.as_str()) else {
+                w.set_browse_status(
+                    "that is not a pack code. try a number like 96, ftb:96, or a slug like better-mc"
+                        .into(),
+                );
+                return;
+            };
+            let Ok(exe) = std::env::current_exe() else {
+                return;
+            };
+            let root = layout.root().to_path_buf();
+            let before: std::collections::BTreeSet<String> = Instance::list(&layout.instances())
+                .into_iter()
+                .flatten()
+                .map(|i| i.id)
+                .collect();
+            let head = match &target {
+                PackTarget::Ftb(id) => format!("ftb:{id}"),
+                PackTarget::Slug(slug) => slug.clone(),
+            };
+            w.set_browse_status(format!("installing {head}...").into());
+            let weak2 = w.as_weak();
+            std::thread::spawn(move || {
+                let mut cmd =
+                    kokomc_core::platform::with_no_window(std::process::Command::new(&exe));
+                cmd.arg("--data-dir").arg(&root);
+                match &target {
+                    PackTarget::Ftb(id) => {
+                        cmd.arg("import").arg(format!("ftb:{id}"));
+                    }
+                    PackTarget::Slug(slug) => {
+                        cmd.arg("mods").arg("pack-install").arg(slug);
+                    }
+                }
+                let msg = stream_pack(weak2.clone(), head.clone(), cmd);
+                let shown = format!("{head}: {msg}");
+                let root3 = root.clone();
+                let before3 = before.clone();
+                let _ = weak2.upgrade_in_event_loop(move |w| {
+                    w.set_browse_status(shown.into());
+                    open_new_instance(&w, &root3, &before3);
+                });
+            });
+        });
+    }
+    {
         let weak = w.as_weak();
         let layout = layout.clone();
         let cur = cur_for_save.clone();
@@ -3025,7 +3205,6 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                         .map(|i| i.id)
                         .collect();
                 std::thread::spawn(move || {
-                    use std::io::BufRead;
                     let total = slugs.len();
                     for (n, slug) in slugs.iter().enumerate() {
                         let head = if total > 1 {
@@ -3041,63 +3220,13 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                         } else {
                             cmd.arg("mods").arg("pack-install").arg(slug);
                         }
-                        let child = cmd
-                            .stdout(std::process::Stdio::piped())
-                            .stderr(std::process::Stdio::piped())
-                            .spawn();
-                        let mut msg = String::from("failed");
-                        match child {
-                            Err(e) => msg = e.to_string(),
-                            Ok(mut c) => {
-                                let err = c.stderr.take();
-                                let err_t = std::thread::spawn(move || {
-                                    let mut last = String::new();
-                                    if let Some(e) = err {
-                                        for l in
-                                            std::io::BufReader::new(e).lines().map_while(Result::ok)
-                                        {
-                                            last = l;
-                                        }
-                                    }
-                                    last
-                                });
-                                if let Some(out) = c.stdout.take() {
-                                    for line in
-                                        std::io::BufReader::new(out).lines().map_while(Result::ok)
-                                    {
-                                        msg = line.clone();
-                                        let shown = format!("{head}: {line}");
-                                        let _ = weak2.upgrade_in_event_loop(move |w| {
-                                            w.set_browse_status(shown.into())
-                                        });
-                                    }
-                                }
-                                let ok = c.wait().map(|s| s.success()).unwrap_or(false);
-                                let e = err_t.join().unwrap_or_default();
-                                if !ok {
-                                    msg = if e.is_empty() { msg } else { e };
-                                    msg = format!("failed: {msg}");
-                                }
-                            }
-                        }
+                        let msg = stream_pack(weak2.clone(), head.clone(), cmd);
                         let root3 = root.clone();
                         let before3 = before.clone();
                         let shown = format!("{head}: {msg}");
                         let _ = weak2.upgrade_in_event_loop(move |w| {
                             w.set_browse_status(shown.into());
-                            let layout3 = Layout::new(root3);
-                            set_instance_list(&w, &layout3);
-                            let ids: Vec<String> = Instance::list(&layout3.instances())
-                                .into_iter()
-                                .flatten()
-                                .map(|i| i.id)
-                                .collect();
-                            if let Some(id) = only_new(&before3, &ids) {
-                                w.invoke_open_instance(id.into());
-                                w.set_tab(0);
-                                w.set_page(4);
-                                w.set_browse_open(false);
-                            }
+                            open_new_instance(&w, &root3, &before3);
                         });
                     }
                 });

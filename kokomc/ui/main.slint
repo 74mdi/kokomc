@@ -264,6 +264,8 @@ export component AppWindow inherits Window {
     callback browse-toggle(int);
     callback browse-info(int);
     callback browse-download();
+    // A typed pack code (FTB id or Modrinth slug) installs as its own instance.
+    callback pack-from-code(string);
     callback import-zip();
     in property <[image]> d-shots;
     in property <string> mods-status: "";
@@ -1217,10 +1219,16 @@ export component AppWindow inherits Window {
                     Tab { text: "resource packs"; active: root.browse-kind == 2; clicked => { root.browse-kind = 2; root.browse-search(""); } }
                     Tab { text: "modpacks"; active: root.browse-kind == 3; clicked => { root.browse-kind = 3; root.browse-search(""); } }
                 }
+                if root.browse-kind == 3: Label { text: "a pack installs as its own instance with the loader and version it asks for, then opens. the instance you were on is not touched."; wrap: word-wrap; }
                 HorizontalLayout {
                     spacing: Tokens.s2;
                     q := KInput { placeholder-text: "search"; accepted => { root.browse-search(q.text); } }
                     KButton { text: "search"; clicked => { root.browse-search(q.text); } }
+                }
+                if root.browse-kind == 3: HorizontalLayout {
+                    spacing: Tokens.s2;
+                    pc := KInput { placeholder-text: "pack code or modrinth slug, like 96 or better-mc"; accepted => { if (pc.text != "") { root.pack-from-code(pc.text); pc.text = ""; } } }
+                    KButton { text: "install from code"; enabled: pc.text != ""; clicked => { root.pack-from-code(pc.text); pc.text = ""; } }
                 }
                 Flickable {
                     vertical-stretch: 1;
@@ -1269,7 +1277,7 @@ export component AppWindow inherits Window {
                 }
                 HorizontalLayout {
                     spacing: Tokens.s2;
-                    dsel := KButton { text: "download selected"; primary: true; clicked => { root.browse-download(); } }
+                    dsel := KButton { text: root.browse-kind == 3 ? "install selected" : "download selected"; primary: true; clicked => { root.browse-download(); } }
                     Label { text: root.browse-status; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
                 }
                 // Focus trap: Tab past the last control returns to search (unless the details pane is open).
