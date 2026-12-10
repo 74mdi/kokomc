@@ -404,3 +404,11 @@ Real-machine evidence this day, no code change: the 0.0.71 AppImage from the rel
 # KOKOMC state — 2026-12-10 17:50Z
 
 Round 0.0.73: first-run CLI messages. launch/skin with no account name the offline profile, import names a missing path, import --help documents ftb:ID and mods ftb-search. Live check: ftb:19 installed (547 files) and launched to the display error in a headless shell.
+
+# KOKOMC state — 2026-12-10 17:56Z
+
+Round 0.0.74 (user steering): version suggestions under the three Minecraft version boxes, from the cached Mojang manifest, newest first with the kind beside each. Clicking fills the box. Checked in the window on the v0.0.74 build for all three boxes. Background fetch path not exercised (cache was present).
+
+# KOKOMC state — 2026-12-10 19:36Z
+
+Round 0.0.74 follow-up (parent check): version suggestions now also come up on an empty data dir from one keystroke (download starts at startup, and a box typed in before it lands is filled with whatever it holds when it arrives), releases sort before snapshots and old builds so a number still reaches them, and the arrow keys plus Enter pick the highlighted row instead of submitting the form. Verified in the window on the v0.0.74 build against both a cached list and an empty data directory.

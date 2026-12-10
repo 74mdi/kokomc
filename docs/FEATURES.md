@@ -234,3 +234,7 @@ A pack install records the pack name and version on the instance. The instance c
 ## First-run messages (0.0.73)
 
 `launch` with no account points at the offline profile as well as the Microsoft sign-in, `import` names a path that does not exist, and `import --help` documents FTB ids and where to find them. An FTB pack (Skyfactory 2.5) was installed and launched through the CLI on Linux against the live API; the game itself stopped for want of a display in a headless shell. Windows and macOS await real-machine confirmation.
+
+## Version suggestions (0.0.74)
+
+The new instance sheet, an instance's version box and the local server page list matching Minecraft versions as you type, with the kind beside each (release, snapshot, old version). Releases come before snapshots and old builds, and versions that start with what was typed come before ones that only contain it. Clicking a suggestion fills the box; the arrow keys walk the list, Enter takes the highlighted row instead of submitting the form, and Escape closes it. The list comes from the Mojang manifest, which the launcher starts downloading at startup when the cache is missing; a box typed in before it lands is filled when it arrives, so one keystroke is enough. Checked in the window on Linux both against a cached list and against an empty data directory.

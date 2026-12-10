@@ -6,7 +6,7 @@ on:
   pull_request:
 
 env:
-  VERSION: 0.0.73
+  VERSION: 0.0.74
 
 jobs:
   audit:
@@ -19,7 +19,9 @@ jobs:
         run: pip install pillow && python3 scripts/check-icon.py
 
   test:
-    runs-on: ubuntu-latest
+    # Pinned: ubuntu-latest moved to 26.04, which no longer carries the X11 and font dev
+    # packages the GUI tests link against.
+    runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
       - run: sudo add-apt-repository -y universe && sudo apt-get update && sudo apt-get install -y libfontconfig1-dev libxkbcommon-dev libx11-dev
