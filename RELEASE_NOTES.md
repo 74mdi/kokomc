@@ -1,3 +1,13 @@
+## 0.0.60
+
+Two small keyboard fixes around the instances page.
+
+### Instances
+
+- Enter in the filter opens the instance it leaves behind when the search narrows the grid to one, so a name and Enter gets you to its page.
+- Dismissing the new instance sheet keeps what you typed. The cancel button and a click beside the sheet already did, but Esc wiped the name, the version and the loader tab, so the same sheet behaved two ways. Every way out keeps the draft now, and only a finished create clears it.
+- Checked on Linux in the window on this build: with the grid filtered to one instance, Enter in the filter opened that instance's page; typing a name in the new instance sheet and pressing Esc closed it, and Ctrl+N again showed the same name still in the field. Windows and macOS await real-machine confirmation.
+
 ## 0.0.59
 
 Find your instances from the keyboard, and clear the filter with Esc.

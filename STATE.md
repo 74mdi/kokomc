@@ -332,3 +332,8 @@ NOT TESTED list in qa/REPORT.md draft notes + last parent report. Old repo ~/kl 
 - main.slint: Ctrl+F sets page 0 and bumps filter-want, and a changed filter-want handler focuses the filter field; Esc clears the filter when no sheet or detail page is open, and otherwise closes what is open as before. components.slint: KInput forwards Ctrl+F through the Keys global with the other window shortcuts.
 - Window check on the 0.0.59 build: typing zzz in the filter showed the nothing matches line, Esc cleared it and the grid came back, Ctrl+F focused the filter and typing min narrowed the grid. Report image /downloads/b59-filter.png (980x640, footer v0.0.59).
 - Gates on this tree: cargo fmt, clippy --workspace --all-targets -D warnings, cargo test --workspace, scripts/audit-files.sh.
+
+## 0.0.60
+- main.slint: the filter field's accepted handler opens the only remaining match (open-instance, tab 0, page 4); the Esc branch no longer clears nm, mcv and new-loader, so every dismissal path keeps the draft.
+- Window check on the 0.0.60 build: Enter in the filter with one match opened the instance page; a typed name survived Esc and came back on Ctrl+N. Report image /downloads/b60-draft.png (980x640, footer v0.0.60).
+- Gates on this tree: cargo fmt, clippy --workspace --all-targets -D warnings, cargo test --workspace, scripts/audit-files.sh.

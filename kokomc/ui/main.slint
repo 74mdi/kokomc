@@ -360,7 +360,7 @@ export component AppWindow inherits Window {
         if (control && text == "f") { root.page = 0; root.filter-want += 1; return true; }
         if (text == Key.Escape) {
             if (root.new-open || root.pal-open || root.browse-open || root.update-open || root.crash-open || root.detail-title != "") {
-                if (root.new-open) { nm.text = ""; mcv.text = ""; root.new-loader = 0; }
+                // dismissing the new instance sheet keeps what was typed, like the cancel button and the scrim
                 root.new-open = false; root.pal-open = false; root.browse-open = false;
                 if (!root.update-busy) { root.update-open = false; }
                 root.crash-open = false; root.detail-title = "";
@@ -469,7 +469,8 @@ export component AppWindow inherits Window {
                         spacing: Tokens.s3;
                         Heading { text: "instances"; vertical-alignment: center; }
                         Label { text: root.home-sub; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
-                        flt := KInput { width: 140px; placeholder-text: "filter"; text <=> root.filter-text; edited(t) => { root.filter-changed(t); } }
+                        // Enter in the filter opens the only instance it leaves, so a search can end in a launch
+                        flt := KInput { width: 140px; placeholder-text: "filter"; text <=> root.filter-text; edited(t) => { root.filter-changed(t); } accepted => { if (root.instances.length == 1) { root.open-instance(root.instances[0].id); root.tab = 0; root.page = 4; } } }
                         KButton { text: "new instance"; primary: true; clicked => { root.new-open = true; nm.focus(); } }
                     }
                     if root.instances.length == 0: Body {
