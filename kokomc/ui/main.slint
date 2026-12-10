@@ -273,6 +273,7 @@ export component AppWindow inherits Window {
     in-out property <bool> first-run: false;
     in-out property <int> wiz: 0;
     in property <string> bedrock-info;
+    in property <bool> bd-ready: false;
     in property <[Row]> builds;
     in property <[Row]> activity;
     in-out property <bool> update-open: false;
@@ -607,6 +608,7 @@ export component AppWindow inherits Window {
                     Heading { text: "bedrock"; }
                     Label { text: root.bedrock-info; wrap: word-wrap; }
                     Label { text: "kokomc never downloads the game. Import your own APK below (CLI: kokomc bedrock-import FILE.apk)."; wrap: word-wrap; }
+                    if !root.bd-ready: Label { text: "before a Bedrock instance can start, download the mcpelauncher backend: kokomc fetches the official build, which takes a minute. it is a separate download from your APK."; wrap: word-wrap; }
                     Label { text: "game builds"; }
                     for b in root.builds: Rectangle {
                         height: 32px;
@@ -631,8 +633,9 @@ export component AppWindow inherits Window {
                     HorizontalLayout {
                         spacing: Tokens.s2;
                         alignment: start;
-                        KButton { text: "check for update"; clicked => { root.bd-status = "checking..."; root.bedrock-backend("check"); } }
-                        KButton { text: "update now"; clicked => { root.bd-status = "updating, this can take a minute..."; root.bedrock-backend("update"); } }
+                        if !root.bd-ready: KButton { text: "download backend"; primary: true; clicked => { root.bd-status = "downloading the backend, this can take a minute..."; root.bedrock-backend("update"); } }
+                        if root.bd-ready: KButton { text: "check for update"; clicked => { root.bd-status = "checking..."; root.bedrock-backend("check"); } }
+                        if root.bd-ready: KButton { text: "update now"; clicked => { root.bd-status = "updating, this can take a minute..."; root.bedrock-backend("update"); } }
                     }
                 }
             }

@@ -1221,6 +1221,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             None => "Bedrock backend: not set up yet. kokomc downloads the official mcpelauncher the first time you launch a Bedrock instance.".to_string(),
         };
         w.set_bedrock_info(info.into());
+        w.set_bd_ready(kokomc_core::bedrock::detect(&data).is_some());
         w.set_builds(ModelRc::from(Rc::new(VecModel::from(build_rows(&data)))));
         srv_refresh(&w, &data);
     }
@@ -1430,20 +1431,35 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                 if !apply {
                     cmd.arg("--check");
                 }
-                let msg = match cmd.output() {
+                let (ok, msg) = match cmd.output() {
                     Ok(o) if o.status.success() => {
                         let out = String::from_utf8_lossy(&o.stdout);
                         // Last line says the result: "up to date", "build to install: ..." or "updated: ...".
-                        out.lines().last().unwrap_or("done").to_string()
+                        (true, out.lines().last().unwrap_or("done").to_string())
                     }
-                    Ok(o) => String::from_utf8_lossy(&o.stderr)
-                        .lines()
-                        .last()
-                        .unwrap_or("failed")
-                        .to_string(),
-                    Err(e) => e.to_string(),
+                    Ok(o) => (
+                        false,
+                        String::from_utf8_lossy(&o.stderr)
+                            .lines()
+                            .last()
+                            .unwrap_or("failed")
+                            .to_string(),
+                    ),
+                    Err(e) => (false, e.to_string()),
                 };
-                let _ = weak2.upgrade_in_event_loop(move |w| w.set_bd_status(msg.into()));
+                let _ = weak2.upgrade_in_event_loop(move |w| {
+                    // A finished install changes the page: the backend line and the button set.
+                    if apply && ok {
+                        let ready = kokomc_core::bedrock::detect(&root);
+                        let info = match &ready {
+                            Some(b) => format!("Bedrock backend: {}", b.label()),
+                            None => "Bedrock backend: not set up yet. kokomc downloads the official mcpelauncher the first time you launch a Bedrock instance.".to_string(),
+                        };
+                        w.set_bedrock_info(info.into());
+                        w.set_bd_ready(ready.is_some());
+                    }
+                    w.set_bd_status(msg.into());
+                });
             });
         });
     }
@@ -3208,6 +3224,13 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                     let builds = kokomc_core::bedrock::list_games(layout.root());
                     if !bedrock_can_play(&builds, &inst.config.bedrock_game) {
                         toast(&w, "no game files yet: import your Bedrock APK first");
+                        w.set_page(6);
+                        return;
+                    }
+                    // Game files are no use without the client they run on: the backend is a
+                    // download of its own, and a first launch should say so up front.
+                    if kokomc_core::bedrock::detect(layout.root()).is_none() {
+                        toast(&w, "the bedrock backend is not set up yet: download it on the bedrock page");
                         w.set_page(6);
                         return;
                     }

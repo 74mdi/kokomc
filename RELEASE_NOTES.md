@@ -1,3 +1,13 @@
+## 0.0.67
+
+The bedrock page names the backend step, and play says so before it fails.
+
+### Bedrock
+
+- Bedrock needs two downloads: the mcpelauncher backend and your own APK. The page only mentioned the second one, and its backend buttons read "check for update" and "update now", which do not sound like the thing you need on a fresh install. With no backend yet the page now says that step plainly and the button reads "download backend"; once it is installed the buttons go back to check for update and update now, and the backend line refreshes without a restart.
+- Pressing play on a Bedrock instance with game files but no backend started a launch that could only fail. It now says the backend is missing and opens the bedrock page, the same way the missing-APK case does.
+- Checked on Linux in the window on this build: with a fake imported build and no backend, play on the Bedrock instance opened the bedrock page and the toast read "the bedrock backend is not set up yet: download it on the bedrock page", with the download backend button and the step line on the page. The real download itself awaits real-machine confirmation. Windows and macOS await real-machine confirmation.
+
 ## 0.0.66
 
 The bedrock page can find your APK instead of asking you to type a path.
