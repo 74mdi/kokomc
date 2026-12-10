@@ -773,6 +773,13 @@ fn size_text(bytes: u64) -> String {
 }
 
 /// "45 s", "3 min 12 s", "2 h 05 min" for the activity history.
+/// The local clock as `HH:MM`, for the last-launch record on the activity page.
+fn clock_now() -> String {
+    let secs = kokomc_core::instance::now();
+    let mins = (secs / 60) % (24 * 60);
+    format!("{:02}:{:02}", mins / 60, mins % 60)
+}
+
 fn fmt_duration(secs: u64) -> String {
     if secs < 60 {
         format!("{secs} s")
@@ -1614,6 +1621,24 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
         "close" => 2,
         _ => 0,
     });
+    // What happened the last time a game was launched, kept across restarts so the activity page
+    // can say how it ended and offer to try again.
+    {
+        let last = kokomc_core::lastlaunch::LastLaunch::load(layout.root());
+        if !last.instance.is_empty() {
+            // "running" here means kokomc closed while the game was still up, so the honest
+            // wording is that we do not know how it went.
+            let note = match last.outcome.as_str() {
+                "running" => format!("was running when kokomc closed, around {}", last.at),
+                "finished" => format!("finished cleanly at {}", last.at),
+                "stopped" => format!("stopped at {}", last.at),
+                "crashed" => format!("crashed at {}", last.at),
+                other => format!("{other} at {}", last.at),
+            };
+            w.set_last_launch(last.instance.as_str().into());
+            w.set_last_note(note.as_str().into());
+        }
+    }
     // Version suggestions under the three Minecraft version boxes. Read from the cached Mojang
     // list; with no cache yet, fetch it once in the background (unless offline) so a first-time
     // user sees versions from the first keystroke.
@@ -3797,6 +3822,14 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                     }
                     w.set_running_id(id.clone());
                     w.set_last_launch(id.clone());
+                    let started_at_note = clock_now();
+                    w.set_last_note(format!("running since {started_at_note}").as_str().into());
+                    kokomc_core::lastlaunch::LastLaunch::record(
+                        layout.root(),
+                        &id,
+                        "running",
+                        &started_at_note,
+                    );
                     launch_pid.set(c.id());
                     user_stopped.set(false);
                     let model = w.get_activity();
@@ -3888,6 +3921,23 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                                     w.set_dl_active(false);
                                     w.set_dl_paused(false);
                                     w.set_launch_frac(0.0);
+                                    let outcome = if was_stopped {
+                                        "stopped".to_string()
+                                    } else if ok {
+                                        "finished".to_string()
+                                    } else {
+                                        "crashed".to_string()
+                                    };
+                                    let ended_at_note = clock_now();
+                                    w.set_last_note(
+                                        format!("{outcome} at {ended_at_note}").as_str().into(),
+                                    );
+                                    kokomc_core::lastlaunch::LastLaunch::record(
+                                        layout2.root(),
+                                        &id2,
+                                        &outcome,
+                                        &ended_at_note,
+                                    );
                                     if !ok {
                                         crash_report(&w, &layout2, &id2, &cli_note);
                                     }
