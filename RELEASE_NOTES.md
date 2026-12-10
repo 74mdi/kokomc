@@ -1,3 +1,25 @@
+## 0.0.74
+
+The Minecraft version boxes suggest versions as you type.
+
+### Versions as you type
+
+- The three places that take a Minecraft version - the new instance sheet, an instance's own version box on its overview, and the local server page - used to be blank boxes you had to know a version name for. Typing in any of them now lists matching versions from the version list the launcher already cached, newest first, with the kind beside each one so a snapshot is not mistaken for a release.
+- Releases come first, then snapshots and old builds, so a number like `1` lists the newest releases first while `25` or `25w` still reaches a snapshot. Versions that start with what you typed come before ones that only contain it, and an empty box shows no list at all.
+- Clicking a suggestion fills the box and clears the list. The new instance sheet grows to fit the list and shrinks back when it clears, so nothing spills past the sheet.
+- The arrow keys walk the list and Enter takes the highlighted row, so Enter picks a version instead of submitting the form while the list is open. Escape closes it, and the first row starts highlighted.
+- With nothing cached yet, the launcher starts the version list download when it starts, unless you have turned off the version manifest fetch or are offline. Type before it lands and the list fills in for whatever is in the box by then, so one keystroke is enough.
+
+### Labels
+
+- Checked in the window on Linux with the v0.0.74 build (footer reads v0.0.74). Against a cached list: typing `1.2` in the new instance sheet listed 1.21.11, 1.21.10, 1.21.9, 1.21.8; clicking one filled the box; the instance overview and the server page listed the same way for `1.2` and `1.20`.
+- Against an empty data directory with no cached list: one keystroke (`1`) brought the list up once the download landed, with no second keystroke; two presses of the down arrow moved the highlight to 1.21.9, and Enter put 1.21.9 in the box and closed the list without creating an instance. Typing `25w` listed 25w46a, 25w45a, 25w44a and 25w43a marked snapshot.
+- Windows and macOS await real-machine confirmation.
+
+### Build notes
+
+- The test job is pinned to ubuntu-22.04. The ubuntu-latest image moved to 26.04, which no longer carries the X11 and font development packages the GUI tests link against, so the install step failed before any test ran.
+
 ## 0.0.73
 
 The command line stops sending a first-time user down dead ends.
