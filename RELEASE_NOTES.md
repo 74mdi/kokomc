@@ -1,3 +1,12 @@
+## 0.0.64
+
+The instance page uses the whole width.
+
+### Instances
+
+- On a page whose details are short, like a Bedrock instance, the overview stopped at the width of its table: the import line wrapped into a narrow column and the buttons at the bottom were squeezed until their labels were cut ("duplicat", "back up i"). The overview fills the page now, so the rows, the fields and the button row get the full width.
+- Checked on Linux in the window on this build: a Bedrock instance's overview showed the import line across the page and a full duplicate / back up instance / delete instance row, and a Fabric instance's overview looked as it did before. Windows and macOS await real-machine confirmation.
+
 ## 0.0.63
 
 A new Bedrock instance says it has no game files.

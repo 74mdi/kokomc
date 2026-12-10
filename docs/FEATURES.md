@@ -190,3 +190,7 @@ Installing a modpack from the browse sheet now opens the instance the pack creat
 ## Bedrock says when the game files are missing (0.0.63)
 
 A Bedrock instance's overview shows the game build it will use, or "none yet" while no APK is imported, with a line pointing at the bedrock page where you import your own APK. kokomc still never downloads the game. Checked on Linux in the window for the empty case; the imported-build labels are covered by unit tests in CI; Windows and macOS await real-machine confirmation.
+
+## The instance page fills the window (0.0.64)
+
+The overview tab no longer stops at the width of its own table, so on a page with short details the rows, the fields and the button row at the bottom use the full width instead of being squeezed and clipped. Checked on Linux in the window; Windows and macOS await real-machine confirmation.
