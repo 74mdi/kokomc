@@ -631,7 +631,7 @@ pub(crate) async fn skin_cmd(
         Some(_) => {
             return Err("skins belong to a Microsoft account. The active profile is offline, so there is nothing to change. Sign in with `kokomc login` and pick that account with `kokomc account use`.".into())
         }
-        None => return Err("no account yet. Sign in with `kokomc login`".into()),
+        None => return Err("no account yet. Sign in with `kokomc login`, or add an offline profile with `kokomc account add-offline NAME`".into()),
     }
     let acct = kokomc_core::service::launch_account(layout, settings, &Keychain).await?;
     let api = SkinApi::new(downloader(settings)?);

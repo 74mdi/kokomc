@@ -94,7 +94,12 @@ pub(crate) async fn launch(
             uuid: "00000000-0000-0000-0000-000000000000".into(),
             kind: kokomc_core::accounts::AccountKind::Offline,
         },
-        None => return Err("no account, run `kokomc login` first".into()),
+        None => {
+            return Err(
+                "no account yet. Sign in with `kokomc login`, or play without one: `kokomc account add-offline NAME`"
+                    .into(),
+            )
+        }
     };
     let account = if rec.kind == kokomc_core::accounts::AccountKind::Offline || print_command {
         // No sign-in, no token, no network: the offline uuid the game itself would use.

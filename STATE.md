@@ -400,3 +400,7 @@ Round 0.0.72: an instance says which modpack it came from.
 - Gates: fmt, clippy -D warnings, cargo test --workspace (262 + 7 tests), scripts/audit-files.sh all clean before the push.
 
 Real-machine evidence this day, no code change: the 0.0.71 AppImage from the release extracts and launches on Linux (window up, footer v0.0.71, only a missing session-bus warning for xdg desktop settings), and the 0.0.71 .deb ships /usr/share/applications/kokomc.desktop plus the hicolor 256x256 icon.
+
+# KOKOMC state — 2026-12-10 17:50Z
+
+Round 0.0.73: first-run CLI messages. launch/skin with no account name the offline profile, import names a missing path, import --help documents ftb:ID and mods ftb-search. Live check: ftb:19 installed (547 files) and launched to the display error in a headless shell.

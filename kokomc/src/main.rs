@@ -643,7 +643,7 @@ enum Cmd {
     },
     /// Handle a koko:// link, as registered with the desktop.
     Uri { url: String },
-    /// Import a Prism or MultiMC instance folder, a .mrpack, or a CurseForge pack zip.
+    /// Import a Prism or MultiMC instance folder, a .mrpack, a CurseForge pack zip, or an FTB pack by id (ftb:96). Find FTB ids with `kokomc mods ftb-search NAME`.
     Import { path: PathBuf },
     /// Update a pack instance from a newer .mrpack, or ftb:PACKID[:VERSIONID]: show the diff, keep your changes. Add --apply to do it.
     PackUpdate {
@@ -2052,6 +2052,14 @@ async fn run(cli: Cli) -> R<()> {
             }
         }
         Cmd::Import { path } => {
+            // Name the path: the bare "io: No such file or directory" did not say which one.
+            if !path.exists() {
+                return Err(format!(
+                    "{} does not exist. Give a pack file (.mrpack or a CurseForge .zip), a Prism or MultiMC instance folder, or an FTB id like ftb:96",
+                    path.display()
+                )
+                .into());
+            }
             let inst = if kokomc_core::mrpack::is_curseforge_pack(&path) {
                 let cf = kokomc_core::curseforge::CurseForge::new(
                     downloader(&settings)?,
