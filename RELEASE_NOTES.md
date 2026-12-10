@@ -1,3 +1,15 @@
+## 0.0.70
+
+The modpacks tab installs a pack from a code, and says what a pack does.
+
+### Modpacks
+
+- A pack is not a mod: it installs as its own instance, with the loader and Minecraft version it asks for. The sheet now says that above the list, and its button reads install selected instead of download selected, so it is clear the pack does not land in the instance you were looking at.
+- Packs also install from a typed code now, next to the search box: an FTB pack id (96 or ftb:96) or a Modrinth slug (better-mc). Before, a pack you already knew the id of had to be found by searching for it.
+- The install runs through the same path as the selected rows and opens the new instance when it lands.
+
+## 0.0.69
+
 ## 0.0.69
 
 Signing in to Microsoft now shows the code where you can read it.
