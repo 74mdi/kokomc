@@ -389,3 +389,4 @@ NOT TESTED list in qa/REPORT.md draft notes + last parent report. Old repo ~/kl 
 ## 0.0.71
 - .github/workflows/ci.yml: the flatpak job pins runs-on ubuntu-24.04 and enables universe before installing flatpak and flatpak-builder; 0.0.70's tag run failed on ubuntu-latest with "Unable to locate package flatpak", which skipped the release.
 - main.slint: the java page says which major version goes with which Minecraft version (1.20.5+ 21, 1.18 to 1.20.4 17, older 8).
+- .github/workflows/ci.yml: the test job and the Linux build job enable universe before installing the X11 and font development packages (main CI on e40b82b failed there: "Unable to locate package libfontconfig1-dev" on the new ubuntu-latest image). Version stays 0.0.71; this ships in the same release.
