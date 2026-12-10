@@ -390,3 +390,13 @@ NOT TESTED list in qa/REPORT.md draft notes + last parent report. Old repo ~/kl 
 - .github/workflows/ci.yml: the flatpak job pins runs-on ubuntu-24.04 and enables universe before installing flatpak and flatpak-builder; 0.0.70's tag run failed on ubuntu-latest with "Unable to locate package flatpak", which skipped the release.
 - main.slint: the java page says which major version goes with which Minecraft version (1.20.5+ 21, 1.18 to 1.20.4 17, older 8).
 - .github/workflows/ci.yml: the test job and the Linux build job enable universe before installing the X11 and font development packages (main CI on e40b82b failed there: "Unable to locate package libfontconfig1-dev" on the new ubuntu-latest image). Version stays 0.0.71; this ships in the same release.
+
+# KOKOMC state — 2026-12-10 16:00Z
+
+Round 0.0.72: an instance says which modpack it came from.
+- gui.rs: pack_name() and pack_label() read kokomc_core::modpack::load_state; the instances card uses the pack name in the loader slot, the overview gains a "pack" row ("not from a pack" when there is no record); instance_json gained "pack" and "pack_version".
+- main.slint: the card's text column reserves room for the play button and the second line elides, because a long pack name used to run under the button.
+- main.rs: recursion_limit raised to 256, the instance JSON object outgrew the default.
+- Gates: fmt, clippy -D warnings, cargo test --workspace (262 + 7 tests), scripts/audit-files.sh all clean before the push.
+
+Real-machine evidence this day, no code change: the 0.0.71 AppImage from the release extracts and launches on Linux (window up, footer v0.0.71, only a missing session-bus warning for xdg desktop settings), and the 0.0.71 .deb ships /usr/share/applications/kokomc.desktop plus the hicolor 256x256 icon.
