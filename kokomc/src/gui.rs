@@ -1811,7 +1811,10 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                 let dir = match dir.as_str() {
                     "w" => ResizeDirection::West,
                     "e" => ResizeDirection::East,
+                    "n" => ResizeDirection::North,
                     "s" => ResizeDirection::South,
+                    "nw" => ResizeDirection::NorthWest,
+                    "ne" => ResizeDirection::NorthEast,
                     "sw" => ResizeDirection::SouthWest,
                     "se" => ResizeDirection::SouthEast,
                     _ => return,

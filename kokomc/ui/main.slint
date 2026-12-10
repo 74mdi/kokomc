@@ -907,6 +907,14 @@ export component AppWindow inherits Window {
     // no-frame window resize: the OS runs the resize so it is smooth and snaps like a native window
     TouchArea { x: 0; y: 0; width: 6px; height: parent.height; mouse-cursor: w-resize;
         pointer-event(e) => { if (e.kind == PointerEventKind.down && e.button == PointerEventButton.left) { root.win-resize-start("w"); } } }
+    // The top edge and its two corners: the title bar sits under them, so dragging the very top of
+    // the window resizes it instead of moving it.
+    TouchArea { x: 0; y: 0; width: parent.width; height: 6px; mouse-cursor: n-resize;
+        pointer-event(e) => { if (e.kind == PointerEventKind.down && e.button == PointerEventButton.left) { root.win-resize-start("n"); } } }
+    TouchArea { x: 0; y: 0; width: 12px; height: 12px; mouse-cursor: nw-resize;
+        pointer-event(e) => { if (e.kind == PointerEventKind.down && e.button == PointerEventButton.left) { root.win-resize-start("nw"); } } }
+    TouchArea { x: parent.width - 12px; y: 0; width: 12px; height: 12px; mouse-cursor: ne-resize;
+        pointer-event(e) => { if (e.kind == PointerEventKind.down && e.button == PointerEventButton.left) { root.win-resize-start("ne"); } } }
     TouchArea { x: parent.width - 6px; y: 0; width: 6px; height: parent.height; mouse-cursor: e-resize;
         pointer-event(e) => { if (e.kind == PointerEventKind.down && e.button == PointerEventButton.left) { root.win-resize-start("e"); } } }
     TouchArea { x: 0; y: parent.height - 6px; width: parent.width; height: 6px; mouse-cursor: s-resize;
