@@ -1,3 +1,14 @@
+## 0.0.66
+
+The bedrock page can find your APK instead of asking you to type a path.
+
+### Bedrock
+
+- Importing the game files meant typing the full path to your APK into a box, which is a hard stop for anyone who does not know where their download went. There is a browse button now: it opens at your Downloads folder (or the folder of the path already in the box), lists folders first and then the .apk files, and clicking one fills the path in.
+- The empty state on that page used to read "no game build imported". It now says what to do: browse to the .apk from your own Google Play purchase, then press import.
+- A wrong path gets a plain sentence before anything runs: a file that is not there says so and points at browse, and a file that is not an .apk says that instead of failing inside the extractor.
+- Checked on Linux in the window on this build: the browse sheet listed a folder tree and an .apk, clicking the file filled the path box, and a .txt typed into the same box was refused with the plain message. Windows and macOS await real-machine confirmation.
+
 ## 0.0.65
 
 Bedrock says what to do before it can play, and toasts fit their message.

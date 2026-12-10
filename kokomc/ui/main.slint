@@ -10,6 +10,7 @@ export struct Row { a: string, b: string, c: string, icon: image }
 export struct ModRow { a: string, b: string, c: string, file: string, icon: image }
 export struct AccountRow { uuid: string, name: string, kind: string, active: bool }
 export struct BrowseRow { slug: string, title: string, desc: string, downloads: string, selected: bool, icon: image }
+export struct PickRow { name: string, path: string, dir: bool }
 
 component WinBtn inherits Rectangle {
     in property <string> text;
@@ -219,12 +220,20 @@ export component AppWindow inherits Window {
     in-out property <string> bd-path: "";
     in-out property <string> bd-label: "";
     in-out property <string> bd-status: "";
+    // the apk picker: a plain folder walk, so nobody has to type a path by hand
+    in-out property <bool> pick-open: false;
+    in-out property <string> pick-dir: "";
+    in property <string> pick-note: "";
+    in property <[PickRow]> pick-rows;
     in-out property <string> java-vendor: "temurin";
     in-out property <string> java-major: "";
     in-out property <string> java-status: "";
     callback java-install(string, string);
     callback open-modpacks();
     callback bedrock-import(string, string);
+    callback pick-open-at(string);
+    callback pick-up();
+    callback pick-enter(int);
     callback bedrock-remove(string);
     callback bedrock-backend(string);
     in-out property <bool> srv-running: false;
@@ -609,11 +618,12 @@ export component AppWindow inherits Window {
                         }
                         Rectangle { y: parent.height - 1px; height: 1px; background: Tokens.line; }
                     }
-                    if root.builds.length == 0: Label { text: "no game build imported"; }
+                    if root.builds.length == 0: Label { text: "no game build imported yet. Browse to the .apk you downloaded from your own Google Play purchase, then press import."; wrap: word-wrap; }
                     HorizontalLayout {
                         spacing: Tokens.s2;
-                        KInput { text <=> root.bd-path; placeholder-text: "path to your .apk or .apks file"; accepted => { root.bd-status = "importing..."; root.bedrock-import(root.bd-path, root.bd-label); } }
-                        KInput { text <=> root.bd-label; placeholder-text: "label"; accepted => { if (root.bd-path != "") { root.bd-status = "importing..."; root.bedrock-import(root.bd-path, root.bd-label); } } }
+                        KInput { text <=> root.bd-path; placeholder-text: "path to your .apk"; accepted => { root.bd-status = "importing..."; root.bedrock-import(root.bd-path, root.bd-label); } }
+                        KButton { text: "browse"; clicked => { root.pick-open-at(root.bd-path); } }
+                        KInput { text <=> root.bd-label; placeholder-text: "label (optional)"; width: 140px; accepted => { if (root.bd-path != "") { root.bd-status = "importing..."; root.bedrock-import(root.bd-path, root.bd-label); } } }
                         KButton { text: "import"; primary: true; enabled: root.bd-path != ""; clicked => { root.bd-status = "importing..."; root.bedrock-import(root.bd-path, root.bd-label); } }
                     }
                     Label { text: root.bd-status; wrap: word-wrap; }
@@ -1093,6 +1103,52 @@ export component AppWindow inherits Window {
                     Text { x: Tokens.s2; text: it; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-base; vertical-alignment: center; }
                     TouchArea { clicked => { root.pal-open = false; root.palette-run(i); } }
                 }
+            }
+        }
+    }
+
+    // apk picker sheet
+    Rectangle {
+        visible: root.pick-open;
+        background: Tokens.scrim;
+        TouchArea { clicked => { root.pick-open = false; } }
+        Rectangle {
+            width: 620px;
+            // grows with the folder, so a short listing does not leave a hollow sheet
+            height: min(460px, max(220px, 176px + root.pick-rows.length * 30px));
+            background: Tokens.surface;
+            border-width: 1px;
+            border-color: Tokens.line;
+            TouchArea { }
+            VerticalLayout {
+                padding: Tokens.s4;
+                spacing: Tokens.s2;
+                HorizontalLayout {
+                    spacing: Tokens.s2;
+                    Heading { text: "pick your apk"; horizontal-stretch: 1; }
+                    KButton { text: "up"; clicked => { root.pick-up(); } }
+                    KButton { text: "close"; clicked => { root.pick-open = false; } }
+                }
+                Label { text: root.pick-dir; wrap: word-wrap; }
+                Flickable {
+                    vertical-stretch: 1;
+                    VerticalLayout {
+                        alignment: start;
+                        for r[i] in root.pick-rows: Rectangle {
+                            height: 30px;
+                            HorizontalLayout {
+                                padding-left: Tokens.s2;
+                                spacing: Tokens.s3;
+                                Text { text: r.dir ? "folder" : "apk"; color: Tokens.ink3; font-family: Tokens.font; font-size: Tokens.t-xs; width: 48px; vertical-alignment: center; }
+                                Text { text: r.name; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-base; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
+                            }
+                            Rectangle { y: parent.height - 1px; height: 1px; background: Tokens.line; }
+                            ta-pick := TouchArea { clicked => { root.pick-enter(i); } mouse-cursor: pointer; }
+                        }
+                        if root.pick-rows.length == 0: Label { text: root.pick-note; wrap: word-wrap; }
+                    }
+                }
+                Label { text: "folders first, then .apk files. clicking an .apk puts it in the path box."; wrap: word-wrap; }
             }
         }
     }
