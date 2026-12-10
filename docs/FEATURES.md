@@ -203,3 +203,8 @@ Pressing play on a Bedrock instance with no imported game opens the bedrock page
 
 - Browse for the APK from the bedrock page instead of typing a path: the sheet opens at Downloads (or the folder of the path already typed), shows folders first and then .apk files, and a click fills the path box.
 - The path box still takes a typed path; a missing file or a file that is not an .apk is refused with a plain sentence before the importer runs.
+
+## Bedrock backend
+
+- The bedrock page names the mcpelauncher backend as its own step and offers a single "download backend" button until it is installed; afterwards the usual check for update / update now pair returns.
+- Play on a Bedrock instance with game files but no backend says so and opens that page instead of starting a launch that cannot work.

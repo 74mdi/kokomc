@@ -368,3 +368,7 @@ NOT TESTED list in qa/REPORT.md draft notes + last parent report. Old repo ~/kl 
 ## 0.0.66
 - main.slint: new PickRow struct, pick-open / pick-dir / pick-note / pick-rows properties and pick-open-at / pick-up / pick-enter callbacks; a browse button on the bedrock page next to the path box; a picker sheet (folders first, then .apk files, sized to the folder) that fills bd-path; a clearer empty state ("browse to the .apk you downloaded from your own Google Play purchase, then press import").
 - gui.rs: is_apk / apk_rows / pick_start helpers plus the three picker handlers; the import handler now refuses a missing file and a non-.apk file with plain sentences before spawning the CLI. Four unit tests in mod pick_tests.
+
+## 0.0.67
+- gui.rs: on_play checks the backend as well as the game files for a Bedrock instance and toasts "the bedrock backend is not set up yet: download it on the bedrock page" before opening the bedrock page; set_bd_ready at build time; a finished backend install refreshes the backend line and the button set in the event loop.
+- main.slint: bd-ready property; the page explains the backend step when it is missing, and the backend row shows one primary "download backend" button until it is installed, then check for update / update now.
