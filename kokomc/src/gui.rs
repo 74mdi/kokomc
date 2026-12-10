@@ -60,6 +60,131 @@ fn game_files_label(builds: &[kokomc_core::bedrock::GameBuild], want: &str) -> S
     }
 }
 
+/// Whether a path names an APK that `bedrock-import` will accept.
+fn is_apk(path: &std::path::Path) -> bool {
+    path.extension()
+        .map(|e| e.eq_ignore_ascii_case("apk"))
+        .unwrap_or(false)
+}
+
+/// Folders and .apk files in `dir`: folders first, then files, each sorted by name.
+fn apk_rows(dir: &std::path::Path) -> Vec<PickRow> {
+    let mut dirs: Vec<(String, String)> = Vec::new();
+    let mut files: Vec<(String, String)> = Vec::new();
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return Vec::new();
+    };
+    for entry in entries.flatten() {
+        let name = entry.file_name().to_string_lossy().to_string();
+        if name.starts_with('.') {
+            continue;
+        }
+        let path = entry.path();
+        if path.is_dir() {
+            dirs.push((name, path.display().to_string()));
+        } else if is_apk(&path) {
+            files.push((name, path.display().to_string()));
+        }
+    }
+    dirs.sort();
+    files.sort();
+    let rows = dirs
+        .into_iter()
+        .map(|(name, path)| PickRow {
+            name: name.into(),
+            path: path.into(),
+            dir: true,
+        })
+        .chain(files.into_iter().map(|(name, path)| PickRow {
+            name: name.into(),
+            path: path.into(),
+            dir: false,
+        }));
+    rows.collect()
+}
+
+/// Where the picker opens: the folder of a path already typed, else Downloads, else home.
+fn pick_start(hint: &str) -> std::path::PathBuf {
+    let typed = std::path::Path::new(hint.trim());
+    if typed.is_dir() {
+        return typed.to_path_buf();
+    }
+    if typed.is_file() {
+        if let Some(parent) = typed.parent() {
+            if parent.is_dir() {
+                return parent.to_path_buf();
+            }
+        }
+    }
+    let home = std::env::var_os("HOME")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_default();
+    for sub in ["Downloads", "Desktop", ""] {
+        let candidate = if sub.is_empty() {
+            home.clone()
+        } else {
+            home.join(sub)
+        };
+        if candidate.is_dir() {
+            return candidate;
+        }
+    }
+    std::env::current_dir().unwrap_or_else(|_| std::path::PathBuf::from("/"))
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used, clippy::expect_used)]
+mod pick_tests {
+    use super::{apk_rows, is_apk, pick_start};
+
+    fn scratch(name: &str) -> std::path::PathBuf {
+        let dir = std::env::temp_dir().join(format!("kokomc-pick-{name}"));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("scratch dir");
+        dir
+    }
+
+    #[test]
+    fn apk_extension_is_case_insensitive() {
+        assert!(is_apk(std::path::Path::new("/tmp/game.APK")));
+        assert!(is_apk(std::path::Path::new("/tmp/game.apk")));
+        assert!(!is_apk(std::path::Path::new("/tmp/game.apks")));
+        assert!(!is_apk(std::path::Path::new("/tmp/game.zip")));
+        assert!(!is_apk(std::path::Path::new("/tmp/game")));
+    }
+
+    #[test]
+    fn rows_are_folders_first_then_apks_only() {
+        let dir = scratch("rows");
+        std::fs::create_dir_all(dir.join("zeta")).expect("sub dir");
+        std::fs::create_dir_all(dir.join("alpha")).expect("sub dir");
+        for f in ["b.apk", "a.APK", "notes.txt", ".hidden.apk", "bundle.apks"] {
+            std::fs::write(dir.join(f), b"x").expect("file");
+        }
+        let rows = apk_rows(&dir);
+        let names: Vec<String> = rows.iter().map(|r| r.name.to_string()).collect();
+        assert_eq!(names, vec!["alpha", "zeta", "a.APK", "b.apk"]);
+        assert!(rows[0].dir && rows[1].dir && !rows[2].dir && !rows[3].dir);
+        assert!(rows[3].path.ends_with("b.apk"));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_missing_folder_lists_nothing_instead_of_failing() {
+        assert!(apk_rows(std::path::Path::new("/tmp/kokomc-no-such-folder-xyz")).is_empty());
+    }
+
+    #[test]
+    fn the_picker_opens_at_the_folder_of_a_typed_path() {
+        let dir = scratch("start");
+        let apk = dir.join("game.apk");
+        std::fs::write(&apk, b"x").expect("file");
+        assert_eq!(pick_start(&apk.display().to_string()), dir);
+        assert_eq!(pick_start(&dir.display().to_string()), dir);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
 #[cfg(test)]
 mod bedrock_play_tests {
     use super::bedrock_can_play;
@@ -1107,7 +1232,14 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             let path = path.trim().to_string();
             let label = label.trim().to_string();
             if !std::path::Path::new(&path).is_file() {
-                w.set_bd_status("that file does not exist".into());
+                w.set_bd_status("that file does not exist: use browse to find your APK".into());
+                return;
+            }
+            if !is_apk(std::path::Path::new(&path)) {
+                w.set_bd_status(
+                    "that file is not an .apk: pick the .apk you downloaded from Google Play"
+                        .into(),
+                );
                 return;
             }
             let Ok(exe) = std::env::current_exe() else {
@@ -1151,6 +1283,59 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                     }
                 });
             });
+        });
+    }
+    {
+        // The apk picker: a folder walk so nobody has to type a path by hand.
+        let weak = w.as_weak();
+        w.on_pick_open_at(move |hint| {
+            let Some(w) = weak.upgrade() else { return };
+            let dir = pick_start(&hint);
+            let rows = apk_rows(&dir);
+            w.set_pick_dir(dir.display().to_string().into());
+            w.set_pick_note(
+                "no .apk in this folder: open the folder your download went to"
+                    .to_string()
+                    .into(),
+            );
+            w.set_pick_rows(ModelRc::from(Rc::new(VecModel::from(rows))));
+            w.set_pick_open(true);
+        });
+    }
+    {
+        let weak = w.as_weak();
+        w.on_pick_up(move || {
+            let Some(w) = weak.upgrade() else { return };
+            let here = std::path::PathBuf::from(w.get_pick_dir().to_string());
+            let Some(parent) = here.parent() else { return };
+            let rows = apk_rows(parent);
+            w.set_pick_dir(parent.display().to_string().into());
+            w.set_pick_rows(ModelRc::from(Rc::new(VecModel::from(rows))));
+        });
+    }
+    {
+        let weak = w.as_weak();
+        w.on_pick_enter(move |i| {
+            let Some(w) = weak.upgrade() else { return };
+            let model = w.get_pick_rows();
+            let Some(m) = model.as_any().downcast_ref::<VecModel<PickRow>>() else {
+                return;
+            };
+            let Some(row) = m.iter().nth(i as usize) else {
+                return;
+            };
+            let path = row.path.to_string();
+            let is_dir = row.dir;
+            drop(model);
+            if is_dir {
+                let rows = apk_rows(std::path::Path::new(&path));
+                w.set_pick_dir(path.into());
+                w.set_pick_rows(ModelRc::from(Rc::new(VecModel::from(rows))));
+            } else {
+                w.set_bd_path(path.into());
+                w.set_bd_status(String::new().into());
+                w.set_pick_open(false);
+            }
         });
     }
     {
