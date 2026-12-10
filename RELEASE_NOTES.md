@@ -1,3 +1,12 @@
+## 0.0.57
+
+The new instance sheet says what it waits for.
+
+### New instance
+
+- With the name field empty the create button was greyed out and Enter did nothing, and nothing on the sheet said why. A line under the name field now says a name is needed, and it disappears as soon as one is typed.
+- Checked on Linux in the window on this build: opening the sheet with Ctrl+N showed the line and a greyed create button, typing a name removed the line and brought the button back. Windows and macOS await real-machine confirmation.
+
 ## 0.0.56
 
 Arrow keys move between instances.

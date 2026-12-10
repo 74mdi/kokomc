@@ -310,3 +310,8 @@ NOT TESTED list in qa/REPORT.md draft notes + last parent report. Old repo ~/kl 
 - Window check on the 0.0.56 build: with three instances, Tab reached the first card, the right arrow moved the border to the second, the down arrow moved it to the card below, Enter opened the focused card.
 - Gates on this tree: cargo fmt, clippy --workspace --all-targets -D warnings, cargo test --workspace, scripts/audit-files.sh.
 
+## 0.0.57
+- main.slint: a line under the new instance name field, shown while the name is empty, that says a name is needed before the instance can be created.
+- Window check on the 0.0.57 build: Ctrl+N opened the sheet with the line and a greyed create button, typing a name removed the line and enabled the button.
+- Gates on this tree: cargo fmt, clippy --workspace --all-targets -D warnings, cargo test --workspace, scripts/audit-files.sh.
+
