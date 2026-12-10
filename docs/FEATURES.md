@@ -182,3 +182,7 @@ Enter in the instances filter opens the only instance the search leaves. Dismiss
 ## Shortcuts survive Enter in the filter (0.0.61)
 
 Opening an instance with Enter in the filter moves the keyboard back to the window, so Ctrl+N, Ctrl+K and the page keys keep working on the page that just opened. Checked on Linux in the window; Windows and macOS await real-machine confirmation.
+
+## A pack install opens its instance (0.0.62)
+
+Installing a modpack from the browse sheet now opens the instance the pack created instead of leaving you in the sheet. When one new instance appears, the sheet closes and its page is on screen; a multi-pack install stays in the sheet. Checked on Linux in the window; Windows and macOS await real-machine confirmation.
