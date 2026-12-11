@@ -44,8 +44,6 @@ component InstanceCard inherits Rectangle {
     callback play;
     callback open;
     callback move-to(int);
-    // Tells the page where this card sits so a long grid can scroll to it when Tab reaches it.
-    callback focused-at(length);
     accessible-role: button;
     accessible-label: data.name;
     height: 58px;
@@ -58,10 +56,12 @@ component InstanceCard inherits Rectangle {
     // The card itself is reachable: Tab stops here before the play button, and Enter or Space
     // opens the instance the same way a click does.
     property <bool> card-focus: fs.has-focus;
-    changed card-focus => { if (self.card-focus) { root.focused-at(self.y); } }
     fs := FocusScope {
         key-pressed(e) => {
-            if (e.text == " " || e.text == "\n") { root.open(); return accept; }
+            // Enter plays: one keystroke, and the card is the only Tab stop so the list can keep
+            // the whole card in view instead of scrolling to a small control inside it.
+            if (e.text == " " || e.text == "\n") { root.play(); return accept; }
+            if (e.text == "o" || (e.text == "\n" && e.modifiers.control)) { root.open(); return accept; }
             if (e.text == Key.RightArrow) { if (root.idx + 1 < root.count) { root.move-to(root.idx + 1); } return accept; }
             if (e.text == Key.LeftArrow) { if (root.idx > 0) { root.move-to(root.idx - 1); } return accept; }
             if (e.text == Key.DownArrow) { if (root.idx + root.cols < root.count) { root.move-to(root.idx + root.cols); } return accept; }
@@ -82,11 +82,12 @@ component InstanceCard inherits Rectangle {
         Text { text: data.name; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-md; font-weight: 500; overflow: elide; }
         Label { text: data.mc + "  " + data.loader + "   " + data.played; overflow: elide; }
     }
-    KButton {
+    pb := KButton {
         x: parent.width - self.width - Tokens.s3;
         y: (parent.height - self.height) / 2;
         width: 64px;
         height: 26px;
+        focusable: false;
         primary: true;
         text: running ? "running" : "play";
         enabled: !running;
@@ -473,10 +474,6 @@ export component AppWindow inherits Window {
     in-out property <int> filter-want: 0;
     changed filter-want => { if (root.page == 0) { flt.focus(); } }
     // Keep a focused card in view: the grid is the only list that can grow past the page.
-    public function grid-reveal(y: length) {
-        if (y < grid-fl.content-y) { grid-fl.content-y = y; }
-        if (y + 58px > grid-fl.content-y + grid-fl.height) { grid-fl.content-y = y + 58px - grid-fl.height; }
-    }
     keys := FocusScope {
         key-pressed(e) => { if (root.handle-key(e.text, e.modifiers.control)) { accept } else { reject } }
     }
@@ -592,12 +589,12 @@ export component AppWindow inherits Window {
                                 cols: grid.cols;
                                 count: root.instances.length;
                                 want: root.card-want;
-                                focused-at(y) => { root.grid-reveal(y); }
                                 move-to(t) => { root.card-want = t; }
                                 play => { root.play(r.id); }
                                 open => { root.open-instance(r.id); root.tab = 0; root.page = 4; }
                             }
                         }
+                        Rectangle { height: 48px; }
                         }
                     }
                     Rectangle { vertical-stretch: 1; }

@@ -19,6 +19,8 @@ export component KButton inherits Rectangle {
     // false for window-control buttons: Tab should reach the page first, not min/max/close.
     in property <bool> focusable: true;
     callback clicked;
+    // lets a parent react when Tab lands on this button, e.g. to keep its whole card in view
+    out property <bool> focused: fs.has-focus;
     public function focus-button() { fs.focus(); }
     accessible-role: button;
     accessible-label: root.text;
