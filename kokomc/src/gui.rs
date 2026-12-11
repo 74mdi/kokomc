@@ -1032,6 +1032,30 @@ fn open_new_instance(
     }
 }
 
+/// Keep the window the size it was left, so the launcher does not jump back to the default
+/// every time. Size and maximized state are saved as the window closes.
+fn remember_window(w: &AppWindow, layout: &Layout) {
+    let win = w.window();
+    let path = layout.settings_file();
+    let mut s = Settings::load(&path).unwrap_or_default();
+    let max = win.is_maximized();
+    s.window_max = max;
+    // A maximized window reports the screen size, so only a restored window is worth keeping.
+    if !max {
+        let sf = win.scale_factor();
+        let size = win.size();
+        if sf > 0.0 {
+            let lw = (size.width as f32 / sf).round() as u32;
+            let lh = (size.height as f32 / sf).round() as u32;
+            if lw >= 640 && lh >= 480 {
+                s.window_w = lw;
+                s.window_h = lh;
+            }
+        }
+    }
+    let _ = s.save(&path);
+}
+
 fn toast(w: &AppWindow, text: &str) {
     w.set_toast_text(text.into());
     w.set_toast_shown(true);
@@ -1585,11 +1609,33 @@ pub fn run(layout: Layout) -> Result<(), String> {
     // Linux: the app id (Wayland app_id / X11 class) must match kokomc.desktop so the
     // taskbar and dock show the K icon. Flatpak runs under its own id.
     let _ = slint::set_xdg_app_id(std::env::var("FLATPAK_ID").unwrap_or_else(|_| "kokomc".into()));
+    let settings_path = layout.settings_file();
     let w = build(layout)?;
     if std::env::var_os("KOKOMC_TIMING").is_some() {
         eprintln!("timing: build {} ms", t0.elapsed().as_millis());
     }
     w.show().map_err(|e| e.to_string())?;
+    // After show, because the window takes its preferred size when it is first mapped. The
+    // maximized flag goes through a short timer: a window manager ignores it until the window
+    // it is asking about has been mapped.
+    {
+        let s = Settings::load(&settings_path).unwrap_or_default();
+        let was_max = s.window_max;
+        if s.window_w >= 640 && s.window_h >= 480 {
+            w.window().set_size(slint::LogicalSize::new(
+                s.window_w as f32,
+                s.window_h as f32,
+            ));
+        }
+        if was_max {
+            let weak = w.as_weak();
+            slint::Timer::single_shot(std::time::Duration::from_millis(120), move || {
+                if let Some(w) = weak.upgrade() {
+                    w.window().set_maximized(true);
+                }
+            });
+        }
+    }
     if std::env::var_os("KOKOMC_TIMING").is_some() {
         eprintln!("timing: shown {} ms", t0.elapsed().as_millis());
     }
@@ -2635,12 +2681,26 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
         });
         w.on_win_close({
             let weak = w.as_weak();
+            let layout = layout.clone();
             move || {
                 if let Some(w) = weak.upgrade() {
+                    remember_window(&w, &layout);
                     let _ = w.hide();
                 }
             }
         });
+        // A window manager close (alt-F4, the taskbar) never reaches the title bar, so the
+        // same bookkeeping hangs off the close request.
+        {
+            let weak = w.as_weak();
+            let layout = layout.clone();
+            w.window().on_close_requested(move || {
+                if let Some(w) = weak.upgrade() {
+                    remember_window(&w, &layout);
+                }
+                slint::CloseRequestResponse::HideWindow
+            });
+        }
         w.on_win_drag_start({
             let weak = w.as_weak();
             move || {

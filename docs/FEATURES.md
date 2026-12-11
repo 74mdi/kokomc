@@ -254,3 +254,7 @@ The overview tab of an instance had the same problem the settings page had: it w
 ## Instances scroll when there are many (0.0.78)
 
 Past roughly fourteen instances the cards ran off the bottom of the instances page with no way to scroll to them, while Tab could still focus a card that was out of sight. The grid now scrolls with the mouse wheel, and when Tab or the arrow keys take focus to a card outside the view the list moves just enough to show it. Checked in the window on Linux with the v0.0.78 build and twenty instances; Windows and macOS await real-machine confirmation.
+
+## Window size is remembered (0.0.79)
+
+The launcher used to open a 980x640 window in the top left corner on every start. It now writes the window size and maximized state into its settings as the window closes, from the title bar close button and from a window manager close, and opens the same way next time; un-maximizing returns to the remembered size. Checked in the window on Linux with the v0.0.79 build by resizing, closing, reopening, then maximizing, closing and reopening; Windows and macOS await real-machine confirmation.
