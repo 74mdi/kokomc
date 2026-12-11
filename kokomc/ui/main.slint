@@ -182,6 +182,7 @@ export component AppWindow inherits Window {
     in property <[InstanceRow]> instances;
     in property <[AccountRow]> accounts;
     in property <string> version: "0.1.0";
+    in property <string> data-dir: "";
     in property <string> update-text: "";
     in property <string> toast-text;
     in property <bool> toast-shown;
@@ -1011,21 +1012,70 @@ export component AppWindow inherits Window {
                 VerticalLayout {
                     padding: Tokens.s5;
                     spacing: Tokens.s3;
-                    alignment: start;
                     HorizontalLayout {
-                        spacing: Tokens.s4;
-                        KLogo { size: 96px; width: 96px; height: 96px; t: root.page == 3 ? 1 : 0; animate t { duration: Tokens.d-move * 2; easing: Tokens.e-out; } }
+                        spacing: Tokens.s5;
+                        vertical-stretch: 1;
                         VerticalLayout {
-                            spacing: Tokens.s2;
-                            alignment: center;
-                            Heading { text: "kokomc " + root.version; }
-                            Body { text: "Inspired by Prism Launcher."; }
-                            Label { text: "kokomc is the small rewrite of Koko Launcher. MIT licensed."; wrap: word-wrap; }
+                            spacing: Tokens.s3;
+                            alignment: start;
+                            horizontal-stretch: 1;
+                            HorizontalLayout {
+                                spacing: Tokens.s4;
+                                KLogo { size: 96px; width: 96px; height: 96px; t: root.page == 3 ? 1 : 0; animate t { duration: Tokens.d-move * 2; easing: Tokens.e-out; } }
+                                VerticalLayout {
+                                    spacing: Tokens.s2;
+                                    alignment: center;
+                                    Heading { text: "kokomc " + root.version; }
+                                    Body { text: "Inspired by Prism Launcher."; }
+                                    Label { text: "kokomc is the small rewrite of Koko Launcher. MIT licensed."; wrap: word-wrap; }
+                                }
+                            }
+                            Label { text: "Prism Launcher is a project of the Prism Launcher Contributors. kokomc is not affiliated with it."; wrap: word-wrap; }
+                            Label { text: "Built with Slint, used under the Slint Royalty-free License 2.0."; wrap: word-wrap; }
+                        }
+                        // The facts a support question usually needs, and the badge pinned to the
+                        // bottom so the page does not end in a wide empty sheet.
+                        Rectangle {
+                            width: 340px;
+                            vertical-stretch: 1;
+                            background: Tokens.surface;
+                            border-width: 1px;
+                            border-color: Tokens.line;
+                            VerticalLayout {
+                                padding: Tokens.s4;
+                                spacing: Tokens.s2;
+                                Label { text: "this install"; }
+                                Rectangle { height: Tokens.s2; }
+                                HorizontalLayout {
+                                    spacing: Tokens.s3;
+                                    Label { text: "version"; width: 76px; }
+                                    Label { text: root.version; color: Tokens.ink; horizontal-stretch: 1; }
+                                }
+                                HorizontalLayout {
+                                    spacing: Tokens.s3;
+                                    Label { text: "license"; width: 76px; }
+                                    Label { text: "MIT"; color: Tokens.ink; horizontal-stretch: 1; }
+                                }
+                                HorizontalLayout {
+                                    spacing: Tokens.s3;
+                                    Label { text: "folder"; width: 76px; }
+                                    Label { text: root.data-dir; color: Tokens.ink; horizontal-stretch: 1; wrap: word-wrap; }
+                                }
+                                HorizontalLayout {
+                                    spacing: Tokens.s3;
+                                    Label { text: "instances"; width: 76px; }
+                                    Label { text: root.data-dir + "/instances"; color: Tokens.ink; horizontal-stretch: 1; wrap: word-wrap; }
+                                }
+                                HorizontalLayout {
+                                    spacing: Tokens.s3;
+                                    Label { text: "settings"; width: 76px; }
+                                    Label { text: root.data-dir + "/settings.toml"; color: Tokens.ink; horizontal-stretch: 1; wrap: word-wrap; }
+                                }
+                                Rectangle { vertical-stretch: 1; }
+                                AboutSlint { height: 110px; }
+                            }
                         }
                     }
-                    Label { text: "Prism Launcher is a project of the Prism Launcher Contributors. kokomc is not affiliated with it."; wrap: word-wrap; }
-                    Label { text: "Built with Slint, used under the Slint Royalty-free License 2.0."; wrap: word-wrap; }
-                    AboutSlint { height: 110px; }
                 }
             }
         }

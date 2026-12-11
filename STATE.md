@@ -440,3 +440,7 @@ Round 0.0.80: the scroll from 0.0.78 only guaranteed the focused play button was
 # KOKOMC state — 2026-12-11 05:00Z
 
 Round 0.0.81: on the settings page the jvm preset row (vanilla / performance / modded) ran into the right edge of a 980x640 window, the last tab's text touching the border, and the launch row was nearly as tight. The Tab component's width formula dropped from `2 * Tokens.s3` to `2 * Tokens.s2`, and those two rows use `spacing: Tokens.s2`. Measured from the v0.0.81 build: the preset row's right edge went from x=977 (window edge 979, page margin 956) to x=946, the launch row to 930. Next audit item: the about page is more than half empty below the Slint card.
+
+# KOKOMC state — 2026-12-11 05:31Z
+
+Round 0.0.82: the about page was more than half empty below the Slint card, and the card sat in the middle of the sheet. It is now two columns: identity and attribution on the left, a full-height "this install" panel on the right with version, license, data folder, instances folder and settings path, and the Slint card pinned to the bottom of the panel. The paths come from a new `data-dir` property on AppWindow set from `layout.root` in gui.rs. Two layout traps cost a build each: `alignment: start` on the page's outer VerticalLayout and on the panel's inner one both stop `vertical-stretch` from doing anything, so the panel did not fill the page and the badge did not move to the bottom until both were removed. Also: `cargo build` was SIGKILLed once with leftover GUI processes running on the 2 GB box; pkill the harness before building.
