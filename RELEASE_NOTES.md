@@ -1,3 +1,10 @@
+## 0.0.87
+
+Instance cards stop cutting the playtime in half on a smaller window.
+
+- The second line of a card was one string: version, loader and playtime together. A narrow window sliced its tail, so the playtime read "played..." and the number was gone. The line is laid out in pieces now. The version always shows, the loader steps aside once a card gets narrow, and the playtime is never cut.
+- Checked at 800x520 and at the default 980x640 in the window on Linux with the v0.0.87 build; Windows and macOS await real-machine confirmation.
+
 ## 0.0.86
 
 The activity page has something to show when nothing is running.

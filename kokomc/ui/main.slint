@@ -80,7 +80,15 @@ component InstanceCard inherits Rectangle {
         padding-right: 64px + Tokens.s3 + Tokens.s2;
         spacing: Tokens.s1;
         Text { text: data.name; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-md; font-weight: 500; overflow: elide; }
-        Label { text: data.mc + "  " + data.loader + "   " + data.played; overflow: elide; }
+        // Version, loader, playtime in that order of importance. A narrow card drops the loader
+        // rather than slicing the playtime, which used to read "played...".
+        HorizontalLayout {
+            spacing: Tokens.s3;
+            Label { text: data.mc; vertical-alignment: center; }
+            if root.width > 320px: Label { text: data.loader; vertical-alignment: center; overflow: elide; }
+            Label { text: data.played; vertical-alignment: center; }
+            Rectangle { horizontal-stretch: 1; }
+        }
     }
     pb := KButton {
         x: parent.width - self.width - Tokens.s3;
