@@ -1,3 +1,14 @@
+## 0.0.78
+
+The instances page keeps up when you have a lot of instances.
+
+### A long list
+
+- Past roughly fourteen instances the cards ran off the bottom of the window. There was no scroll, so the rest could not be reached, and Tab could still focus a card that was out of sight.
+- The grid now scrolls. The mouse wheel moves it, and when Tab or the arrow keys put focus on a card that is out of view, the list moves just enough to bring it back.
+- Checked in the window on Linux with the v0.0.78 build and twenty instances: the wheel scrolls to the last row, and Tab walks from the first card to the last with the focus ring always in view.
+- Windows and macOS await real-machine confirmation.
+
 ## 0.0.77
 
 An instance's overview page fits the window too.
