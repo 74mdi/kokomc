@@ -1,3 +1,10 @@
+## 0.0.88
+
+The settings page can no longer be cut off by a narrow window.
+
+- Below about 980px the two columns ran past the window edge: the "save" buttons, the third tab on a row and the backups note all lost their right side, with no way to scroll to them. The window now stops at 980px wide, which is the width that page is laid out for, so nothing gets clipped.
+- Checked with a window manager that honours the minimum: asking for 800x520 gives 980x520 and the settings page shows every control. Checked in the window on Linux with the v0.0.88 build; Windows and macOS await real-machine confirmation.
+
 ## 0.0.87
 
 Instance cards stop cutting the playtime in half on a smaller window.
