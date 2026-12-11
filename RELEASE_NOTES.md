@@ -1,3 +1,14 @@
+## 0.0.77
+
+An instance's overview page fits the window too.
+
+### Overview
+
+- The same problem as the settings page, one page over. On a 1.21.4 instance the overview was taller than the window, so the "copy options from another instance" row sat below the bottom edge while Tab could still reach it, and the focus ring went off screen.
+- The details now sit in two columns, four rows each, the java path and notes boxes share a row, and the page spacing is a step tighter, so the whole overview is on screen at the default size.
+- Checked in the window on Linux with the v0.0.77 build: every control is visible without scrolling and Tab reaches the last row with the focus ring in view.
+- Windows and macOS await real-machine confirmation.
+
 ## 0.0.76
 
 The settings page fits the window, so nothing hides below the fold.
