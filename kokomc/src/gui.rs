@@ -1652,6 +1652,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
         eprintln!("timing: AppWindow::new {} ms", t_new.elapsed().as_millis());
     }
     w.set_version(env!("CARGO_PKG_VERSION").into());
+    w.set_data_dir(layout.root.display().to_string().into());
     w.set_check_updates(settings.check_launcher_updates);
     w.set_auto_update(settings.auto_update_koko);
     w.set_update_beta(settings.update_channel != "stable");

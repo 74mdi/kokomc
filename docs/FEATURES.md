@@ -266,3 +266,7 @@ The list from 0.0.78 only scrolled far enough to show the focused play button, s
 ## Settings rows fit the window (0.0.81)
 
 The jvm preset row on the settings page ended against the right edge of the default window, with the last tab touching the border, and the launch row was nearly as tight. The tabs are slightly narrower and those two rows sit closer, so both finish inside the page margin. Checked in the window on Linux with the v0.0.81 build at 980x640; Windows and macOS await real-machine confirmation.
+
+## About page shows where things live (0.0.82)
+
+More than half of the about page was empty below the Slint card, which sat in the middle of the sheet. The page is two columns now: name, version and attribution on the left, and a full-height panel on the right listing the version, the license, and the data folder, instances folder and settings path, with the Slint card at the bottom of the panel. Checked in the window on Linux with the v0.0.82 build; Windows and macOS await real-machine confirmation.
