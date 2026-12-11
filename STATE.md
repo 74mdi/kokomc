@@ -452,3 +452,7 @@ Round 0.0.83: two things the parent reported on the settings page plus a correct
 # KOKOMC state — 2026-12-11 07:15Z
 
 Round 0.0.84: the new instance sheet had `height: 258px + suggestions`, a fixed number that did not match its rows, so at 980x640 the cancel and create buttons sat outside the panel on the dimmed page. The sheet now sizes itself with `height: nsheet-vl.preferred-height`, the same pattern the update and crash dialogs use, so a version suggestion list grows the panel instead of spilling past it. Checked in the window on Linux with the v0.0.84 build; Windows and macOS await real-machine confirmation.
+
+# KOKOMC state — 2026-12-11 07:50Z
+
+Round 0.0.85: bedrock and local server were single columns that ended a third of the way down the page, which is the same "ran out of content" read the owner called out twice. Both are two columns now. Bedrock: game builds and the import row on the left, the mcpelauncher backend with its note and buttons on the right. Server: setup form and buttons on the left, a notes column on the right with the EULA line, the cached-version hint and the status line. Checked in the window on Linux with the v0.0.85 build (/downloads/s85-bedrock.png, /downloads/s85-server.png, footer v0.0.85); Windows and macOS await real-machine confirmation.
