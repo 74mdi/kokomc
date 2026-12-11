@@ -563,23 +563,31 @@ export component AppWindow inherits Window {
                         text: root.filter-text == "" ? "No instances yet. Press new instance (Ctrl+N), pick a Minecraft version, and play. Offline accounts work without a Microsoft login." : "Nothing matches " + root.filter-text + ". Clear the filter to see every instance again.";
                         color: Tokens.ink2;
                     }
-                    grid := Rectangle {
-                        property <length> cw: 268px;
-                        property <int> cols: max(1, floor((self.width + Tokens.s3) / (cw + Tokens.s3)));
-                        property <length> w: (self.width - (cols - 1) * Tokens.s3) / cols;
-                        for r[i] in root.instances: InstanceCard {
-                            x: mod(i, grid.cols) * (grid.w + Tokens.s3);
-                            y: floor(i / grid.cols) * (self.height + Tokens.s3);
-                            width: grid.w;
-                            data: r;
-                            running: root.running-id == r.id;
-                            idx: i;
-                            cols: grid.cols;
-                            count: root.instances.length;
-                            want: root.card-want;
-                            move-to(t) => { root.card-want = t; }
-                            play => { root.play(r.id); }
-                            open => { root.open-instance(r.id); root.tab = 0; root.page = 4; }
+                    Flickable {
+                        vertical-stretch: 1;
+                        VerticalLayout {
+                            alignment: start;
+                        grid := Rectangle {
+                            property <length> cw: 268px;
+                            property <int> cols: max(1, floor((self.width + Tokens.s3) / (cw + Tokens.s3)));
+                            property <length> w: (self.width - (cols - 1) * Tokens.s3) / cols;
+                            property <int> rows: max(1, ceil(root.instances.length / cols));
+                            height: rows * (58px + Tokens.s3) - Tokens.s3;
+                            for r[i] in root.instances: InstanceCard {
+                                x: mod(i, grid.cols) * (grid.w + Tokens.s3);
+                                y: floor(i / grid.cols) * (self.height + Tokens.s3);
+                                width: grid.w;
+                                data: r;
+                                running: root.running-id == r.id;
+                                idx: i;
+                                cols: grid.cols;
+                                count: root.instances.length;
+                                want: root.card-want;
+                                move-to(t) => { root.card-want = t; }
+                                play => { root.play(r.id); }
+                                open => { root.open-instance(r.id); root.tab = 0; root.page = 4; }
+                            }
+                        }
                         }
                     }
                     Rectangle { vertical-stretch: 1; }
