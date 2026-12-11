@@ -1125,12 +1125,13 @@ export component AppWindow inherits Window {
         Rectangle {
             width: 680px;
             // Grows with the version suggestions so they never spill past the sheet.
-            height: 258px + (root.ver-for == 1 && root.new-loader != 6 ? root.ver-hits.length * 26px : 0px);
+            // Hugs its rows so the buttons never fall outside the panel.
+            height: nsheet-vl.preferred-height;
             background: Tokens.surface;
             border-width: 1px;
             border-color: Tokens.line;
             TouchArea { }
-            VerticalLayout {
+            nsheet-vl := VerticalLayout {
                 padding: Tokens.s4;
                 spacing: Tokens.s3;
                 // Reverse focus trap: Shift+Tab out of the name field lands here and wraps to "cancel".
