@@ -917,11 +917,18 @@ export component AppWindow inherits Window {
                     HorizontalLayout {
                         spacing: Tokens.s3;
                         Label { text: "discord app id"; vertical-alignment: center; }
-                        KInput { horizontal-stretch: 1; placeholder-text: "your own, discord.com/developers"; text <=> root.discord-app-id; accepted => { root.setting-str-changed("discord_app_id", root.discord-app-id); } }
+                        KInput { horizontal-stretch: 1; placeholder-text: "optional"; text <=> root.discord-app-id; accepted => { root.setting-str-changed("discord_app_id", root.discord-app-id); } }
                         KButton { text: "save"; clicked => { root.setting-str-changed("discord_app_id", root.discord-app-id); } }
                     }
+                    if root.discord-app-id == "": Label { text: "from discord.com/developers"; }
                     Toggle { text: "check for kokomc updates"; checked <=> root.check-updates; toggled(v) => { root.setting-changed("check_launcher_updates", v); } }
                     Toggle { text: "include pre-releases (beta channel)"; checked <=> root.update-beta; toggled(v) => { root.setting-changed("update_beta", v); } }
+                    HorizontalLayout {
+                        spacing: Tokens.s3;
+                        padding-top: Tokens.s2;
+                        KButton { width: 96px; text: "check now"; clicked => { root.check-update-now(); } }
+                        Label { text: root.update-text; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
+                    }
                         }
                         VerticalLayout {
                             spacing: Tokens.s2;
@@ -961,22 +968,18 @@ export component AppWindow inherits Window {
                     HorizontalLayout {
                         spacing: Tokens.s3;
                         Label { text: "curseforge key"; vertical-alignment: center; width: 132px; }
-                        KInput { horizontal-stretch: 1; placeholder-text: "only for CurseForge packs, console.curseforge.com"; text <=> root.cf-key; input-type: root.cf-key-shown ? InputType.text : InputType.password; accepted => { root.setting-str-changed("curseforge_api_key", root.cf-key); } }
+                        KInput { horizontal-stretch: 1; placeholder-text: "optional"; text <=> root.cf-key; input-type: root.cf-key-shown ? InputType.text : InputType.password; accepted => { root.setting-str-changed("curseforge_api_key", root.cf-key); } }
                         KButton { width: 64px; text: root.cf-key-shown ? "hide" : "show"; clicked => { root.cf-key-shown = !root.cf-key-shown; } }
                         KButton { width: 72px; text: "save"; clicked => { root.setting-str-changed("curseforge_api_key", root.cf-key); } }
                     }
+                    if root.cf-key == "": Label { text: "key from console.curseforge.com"; }
                     HorizontalLayout {
                         spacing: Tokens.s3;
                         Label { text: "microsoft id"; vertical-alignment: center; width: 132px; }
-                        KInput { horizontal-stretch: 1; placeholder-text: "needed for Microsoft sign-in, see docs/microsoft-login.md"; text <=> root.ms-id; accepted => { root.setting-str-changed("ms_client_id", root.ms-id); } }
+                        KInput { horizontal-stretch: 1; placeholder-text: "optional"; text <=> root.ms-id; accepted => { root.setting-str-changed("ms_client_id", root.ms-id); } }
                         KButton { width: 72px; text: "save"; clicked => { root.setting-str-changed("ms_client_id", root.ms-id); } }
                     }
-                    HorizontalLayout {
-                        spacing: Tokens.s3;
-                        padding-top: Tokens.s2;
-                        KButton { width: 96px; text: "check now"; clicked => { root.check-update-now(); } }
-                        Label { text: root.update-text; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
-                    }
+                    if root.ms-id == "": Label { text: "see docs/microsoft-login.md"; }
                     Rectangle { height: Tokens.s2; } Label { text: "backups"; }
                     HorizontalLayout {
                         spacing: Tokens.s2;
@@ -1014,7 +1017,6 @@ export component AppWindow inherits Window {
                     spacing: Tokens.s3;
                     HorizontalLayout {
                         spacing: Tokens.s5;
-                        vertical-stretch: 1;
                         VerticalLayout {
                             spacing: Tokens.s3;
                             alignment: start;
@@ -1032,48 +1034,82 @@ export component AppWindow inherits Window {
                             }
                             Label { text: "Prism Launcher is a project of the Prism Launcher Contributors. kokomc is not affiliated with it."; wrap: word-wrap; }
                             Label { text: "Built with Slint, used under the Slint Royalty-free License 2.0."; wrap: word-wrap; }
-                        }
-                        // The facts a support question usually needs, and the badge pinned to the
-                        // bottom so the page does not end in a wide empty sheet.
-                        Rectangle {
-                            width: 340px;
-                            vertical-stretch: 1;
-                            background: Tokens.surface;
-                            border-width: 1px;
-                            border-color: Tokens.line;
-                            VerticalLayout {
-                                padding: Tokens.s4;
-                                spacing: Tokens.s2;
-                                Label { text: "this install"; }
-                                Rectangle { height: Tokens.s2; }
-                                HorizontalLayout {
-                                    spacing: Tokens.s3;
-                                    Label { text: "version"; width: 76px; }
-                                    Label { text: root.version; color: Tokens.ink; horizontal-stretch: 1; }
-                                }
-                                HorizontalLayout {
-                                    spacing: Tokens.s3;
-                                    Label { text: "license"; width: 76px; }
-                                    Label { text: "MIT"; color: Tokens.ink; horizontal-stretch: 1; }
-                                }
-                                HorizontalLayout {
-                                    spacing: Tokens.s3;
-                                    Label { text: "folder"; width: 76px; }
-                                    Label { text: root.data-dir; color: Tokens.ink; horizontal-stretch: 1; wrap: word-wrap; }
-                                }
-                                HorizontalLayout {
-                                    spacing: Tokens.s3;
-                                    Label { text: "instances"; width: 76px; }
-                                    Label { text: root.data-dir + "/instances"; color: Tokens.ink; horizontal-stretch: 1; wrap: word-wrap; }
-                                }
-                                HorizontalLayout {
-                                    spacing: Tokens.s3;
-                                    Label { text: "settings"; width: 76px; }
-                                    Label { text: root.data-dir + "/settings.toml"; color: Tokens.ink; horizontal-stretch: 1; wrap: word-wrap; }
-                                }
-                                Rectangle { vertical-stretch: 1; }
-                                AboutSlint { height: 110px; }
+                            Rectangle { height: Tokens.s2; }
+                            Label { text: "keys"; }
+                            HorizontalLayout {
+                                spacing: Tokens.s3;
+                                Text { text: "Ctrl+K"; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-sm; width: 76px; }
+                                Label { text: "command palette"; horizontal-stretch: 1; }
                             }
+                            HorizontalLayout {
+                                spacing: Tokens.s3;
+                                Text { text: "Ctrl+N"; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-sm; width: 76px; }
+                                Label { text: "new instance"; horizontal-stretch: 1; }
+                            }
+                            HorizontalLayout {
+                                spacing: Tokens.s3;
+                                Text { text: "Ctrl+1..8"; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-sm; width: 76px; }
+                                Label { text: "jump to a page"; horizontal-stretch: 1; }
+                            }
+                            HorizontalLayout {
+                                spacing: Tokens.s3;
+                                Text { text: "Tab"; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-sm; width: 76px; }
+                                Label { text: "move between controls"; horizontal-stretch: 1; }
+                            }
+                            HorizontalLayout {
+                                spacing: Tokens.s3;
+                                Text { text: "Enter"; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-sm; width: 76px; }
+                                Label { text: "play the focused instance"; horizontal-stretch: 1; }
+                            }
+                            HorizontalLayout {
+                                spacing: Tokens.s3;
+                                Text { text: "o"; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-sm; width: 76px; }
+                                Label { text: "open it"; horizontal-stretch: 1; }
+                            }
+                        }
+                        // The facts a support question usually needs. The panel hugs its rows and the
+                        // card sits right under it, so no column ends in a box with a hole in it.
+                        VerticalLayout {
+                            spacing: Tokens.s3;
+                            alignment: start;
+                            Rectangle {
+                                width: 340px;
+                                background: Tokens.surface;
+                                border-width: 1px;
+                                border-color: Tokens.line;
+                                VerticalLayout {
+                                    padding: Tokens.s4;
+                                    spacing: Tokens.s2;
+                                    Label { text: "this install"; }
+                                    Rectangle { height: Tokens.s2; }
+                                    HorizontalLayout {
+                                        spacing: Tokens.s3;
+                                        Label { text: "version"; width: 76px; }
+                                        Label { text: root.version; color: Tokens.ink; horizontal-stretch: 1; }
+                                    }
+                                    HorizontalLayout {
+                                        spacing: Tokens.s3;
+                                        Label { text: "license"; width: 76px; }
+                                        Label { text: "MIT"; color: Tokens.ink; horizontal-stretch: 1; }
+                                    }
+                                    HorizontalLayout {
+                                        spacing: Tokens.s3;
+                                        Label { text: "folder"; width: 76px; }
+                                        Label { text: root.data-dir; color: Tokens.ink; horizontal-stretch: 1; wrap: word-wrap; }
+                                    }
+                                    HorizontalLayout {
+                                        spacing: Tokens.s3;
+                                        Label { text: "instances"; width: 76px; }
+                                        Label { text: root.data-dir + "/instances"; color: Tokens.ink; horizontal-stretch: 1; wrap: word-wrap; }
+                                    }
+                                    HorizontalLayout {
+                                        spacing: Tokens.s3;
+                                        Label { text: "settings"; width: 76px; }
+                                        Label { text: root.data-dir + "/settings.toml"; color: Tokens.ink; horizontal-stretch: 1; wrap: word-wrap; }
+                                    }
+                                }
+                            }
+                            AboutSlint { height: 110px; }
                         }
                     }
                 }
