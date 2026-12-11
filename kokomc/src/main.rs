@@ -880,13 +880,14 @@ fn find(layout: &Layout, name: &str) -> R<Instance> {
 }
 
 fn downloader(settings: &Settings) -> R<Downloader> {
-    Ok(Downloader::new(
+    Ok(Downloader::with_proxy(
         settings.download_concurrency,
         concat!(
             "kokomc/",
             env!("CARGO_PKG_VERSION"),
             " (https://github.com/74mdi/kokomc)"
         ),
+        &settings.proxy,
     )?)
 }
 
@@ -1761,7 +1762,7 @@ async fn run(cli: Cli) -> R<()> {
             print_command,
             json,
         } => {
-            launch(
+            let out = launch(
                 &layout,
                 &settings,
                 &name,
@@ -1770,7 +1771,19 @@ async fn run(cli: Cli) -> R<()> {
                 print_command,
                 json,
             )
-            .await?
+            .await;
+            // A proxy in settings that is wrong or dead looks exactly like "no internet" from
+            // here, so name it instead of leaving the user to guess.
+            if let Err(e) = out {
+                if !settings.proxy.trim().is_empty() {
+                    return Err(format!(
+                        "{e} (a proxy is set: {}; check it or clear it)",
+                        settings.proxy.trim()
+                    )
+                    .into());
+                }
+                return Err(e);
+            }
         }
         Cmd::LaunchOptions {
             instance,
