@@ -695,39 +695,53 @@ export component AppWindow inherits Window {
                 shown: root.page == 6;
                 VerticalLayout {
                     padding: Tokens.s5;
-                    spacing: Tokens.s3;
+                    spacing: Tokens.s4;
                     alignment: start;
                     Heading { text: "bedrock"; }
                     Label { text: root.bedrock-info; wrap: word-wrap; }
-                    Label { text: "kokomc never downloads the game. Import your own APK below (CLI: kokomc bedrock-import FILE.apk)."; wrap: word-wrap; }
-                    if !root.bd-ready: Label { text: "before a Bedrock instance can start, download the mcpelauncher backend: kokomc fetches the official build, which takes a minute. it is a separate download from your APK."; wrap: word-wrap; }
-                    Label { text: "game builds"; }
-                    for b in root.builds: Rectangle {
-                        height: 32px;
-                        HorizontalLayout {
+                    HorizontalLayout {
+                        spacing: Tokens.s5;
+                        VerticalLayout {
+                            horizontal-stretch: 1;
                             spacing: Tokens.s3;
-                            Text { text: b.a; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-base; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
-                            Text { text: b.b; color: Tokens.ink3; font-family: Tokens.font; font-size: Tokens.t-xs; vertical-alignment: center; }
-                            KButton { width: 72px; text: "remove"; clicked => { root.bedrock-remove(b.b); } }
+                            alignment: start;
+                            Label { text: "game builds"; }
+                            Label { text: "kokomc never downloads the game. Import the .apk from your own Google Play purchase (CLI: kokomc bedrock-import FILE.apk)."; wrap: word-wrap; }
+                            for b in root.builds: Rectangle {
+                                height: 32px;
+                                HorizontalLayout {
+                                    spacing: Tokens.s3;
+                                    Text { text: b.a; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-base; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
+                                    Text { text: b.b; color: Tokens.ink3; font-family: Tokens.font; font-size: Tokens.t-xs; vertical-alignment: center; }
+                                    KButton { width: 72px; text: "remove"; clicked => { root.bedrock-remove(b.b); } }
+                                }
+                                Rectangle { y: parent.height - 1px; height: 1px; background: Tokens.line; }
+                            }
+                            if root.builds.length == 0: Label { text: "nothing imported yet. Browse to the .apk, then press import."; wrap: word-wrap; }
+                            HorizontalLayout {
+                                spacing: Tokens.s2;
+                                KInput { text <=> root.bd-path; placeholder-text: "path to your .apk"; accepted => { root.bd-status = "importing..."; root.bedrock-import(root.bd-path, root.bd-label); } }
+                                KButton { text: "browse"; clicked => { root.pick-open-at(root.bd-path); } }
+                                KInput { text <=> root.bd-label; placeholder-text: "label (optional)"; width: 140px; accepted => { if (root.bd-path != "") { root.bd-status = "importing..."; root.bedrock-import(root.bd-path, root.bd-label); } } }
+                                KButton { text: "import"; primary: true; enabled: root.bd-path != ""; clicked => { root.bd-status = "importing..."; root.bedrock-import(root.bd-path, root.bd-label); } }
+                            }
+                            Label { text: root.bd-status; wrap: word-wrap; }
                         }
-                        Rectangle { y: parent.height - 1px; height: 1px; background: Tokens.line; }
-                    }
-                    if root.builds.length == 0: Label { text: "no game build imported yet. Browse to the .apk you downloaded from your own Google Play purchase, then press import."; wrap: word-wrap; }
-                    HorizontalLayout {
-                        spacing: Tokens.s2;
-                        KInput { text <=> root.bd-path; placeholder-text: "path to your .apk"; accepted => { root.bd-status = "importing..."; root.bedrock-import(root.bd-path, root.bd-label); } }
-                        KButton { text: "browse"; clicked => { root.pick-open-at(root.bd-path); } }
-                        KInput { text <=> root.bd-label; placeholder-text: "label (optional)"; width: 140px; accepted => { if (root.bd-path != "") { root.bd-status = "importing..."; root.bedrock-import(root.bd-path, root.bd-label); } } }
-                        KButton { text: "import"; primary: true; enabled: root.bd-path != ""; clicked => { root.bd-status = "importing..."; root.bedrock-import(root.bd-path, root.bd-label); } }
-                    }
-                    Label { text: root.bd-status; wrap: word-wrap; }
-                    Label { text: "backend (mcpelauncher)"; }
-                    HorizontalLayout {
-                        spacing: Tokens.s2;
-                        alignment: start;
-                        if !root.bd-ready: KButton { text: "download backend"; primary: true; clicked => { root.bd-status = "downloading the backend, this can take a minute..."; root.bedrock-backend("update"); } }
-                        if root.bd-ready: KButton { text: "check for update"; clicked => { root.bd-status = "checking..."; root.bedrock-backend("check"); } }
-                        if root.bd-ready: KButton { text: "update now"; clicked => { root.bd-status = "updating, this can take a minute..."; root.bedrock-backend("update"); } }
+                        VerticalLayout {
+                            width: 270px;
+                            spacing: Tokens.s3;
+                            alignment: start;
+                            Label { text: "backend (mcpelauncher)"; }
+                            if !root.bd-ready: Label { text: "a separate download from your APK. kokomc fetches the official build, which takes a minute, and a Bedrock instance cannot start without it."; wrap: word-wrap; }
+                            if root.bd-ready: Label { text: "installed. kokomc keeps it up to date from here."; wrap: word-wrap; }
+                            HorizontalLayout {
+                                spacing: Tokens.s2;
+                                alignment: start;
+                                if !root.bd-ready: KButton { text: "download backend"; primary: true; clicked => { root.bd-status = "downloading the backend, this can take a minute..."; root.bedrock-backend("update"); } }
+                                if root.bd-ready: KButton { text: "check for update"; clicked => { root.bd-status = "checking..."; root.bedrock-backend("check"); } }
+                                if root.bd-ready: KButton { text: "update now"; clicked => { root.bd-status = "updating, this can take a minute..."; root.bedrock-backend("update"); } }
+                            }
+                        }
                     }
                 }
             }
@@ -741,38 +755,52 @@ export component AppWindow inherits Window {
                     alignment: start;
                     Heading { text: "local server"; }
                     Label { text: "Run a server on this machine. Paper also takes Geyser so Bedrock players can join."; wrap: word-wrap; }
-                    Label { text: "set up here"; }
-                    for s in root.srv-list: Rectangle {
-                        height: 34px;
-                        HorizontalLayout {
+                    HorizontalLayout {
+                        spacing: Tokens.s5;
+                        VerticalLayout {
+                            horizontal-stretch: 1;
                             spacing: Tokens.s3;
-                            Text { text: s.a; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-base; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
-                            Text { text: s.b; color: Tokens.ink2; font-family: Tokens.font; font-size: Tokens.t-sm; vertical-alignment: center; width: 90px; }
-                            Text { text: s.c; color: Tokens.ink3; font-family: Tokens.font; font-size: Tokens.t-sm; vertical-alignment: center; width: 70px; }
-                            KButton { text: "open"; clicked => { root.srv-open(s.a); } }
+                            alignment: start;
+                            Label { text: "set up here"; }
+                            for s in root.srv-list: Rectangle {
+                                height: 34px;
+                                HorizontalLayout {
+                                    spacing: Tokens.s3;
+                                    Text { text: s.a; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-base; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
+                                    Text { text: s.b; color: Tokens.ink2; font-family: Tokens.font; font-size: Tokens.t-sm; vertical-alignment: center; width: 90px; }
+                                    Text { text: s.c; color: Tokens.ink3; font-family: Tokens.font; font-size: Tokens.t-sm; vertical-alignment: center; width: 70px; }
+                                    KButton { text: "open"; clicked => { root.srv-open(s.a); } }
+                                }
+                                Rectangle { y: parent.height - 1px; height: 1px; background: Tokens.line; }
+                            }
+                            if root.srv-list.length == 0: Label { text: "nothing set up yet. Name one below, pick a version, then press set up."; wrap: word-wrap; }
+                            Label { text: "name, minecraft version, kind (click to switch)"; color: Tokens.ink3; }
+                            HorizontalLayout {
+                                spacing: Tokens.s2;
+                                KInput { text <=> root.srv-name; placeholder-text: "server name"; edited(t) => { root.srv-refresh(); } accepted => { if (!root.srv-running) { root.srv-setup(); } } }
+                                KInput { text <=> root.srv-mc; edited(t) => { root.version-query(t, 3); } placeholder-text: "minecraft version"; key-pressed(e) => { root.ver-key(e, 3) } accepted => { if (!root.ver-pick(3)) { if (!root.srv-running) { root.srv-setup(); } } } }
+                                KButton { text: "newest"; enabled: root.srv-newest-ver != ""; clicked => { root.srv-use-newest(); } }
+                                KButton { text: "kind: " + root.srv-kind; clicked => { root.srv-kind = root.srv-kind == "paper" ? "vanilla" : root.srv-kind == "vanilla" ? "fabric" : "paper"; } }
+                            }
+                            if root.ver-for == 3: VersionHits { hits: root.ver-hits; sel: root.ver-sel; picked(v) => { root.srv-mc = v; root.ver-hits = []; root.ver-sel = -1; } }
+                            HorizontalLayout {
+                                spacing: Tokens.s2;
+                                KButton { text: root.srv-eula ? "EULA accepted" : "accept the Minecraft EULA"; primary: root.srv-eula; clicked => { root.srv-eula = !root.srv-eula; } }
+                                KButton { text: "set up"; enabled: !root.srv-running; clicked => { root.srv-setup(); } }
+                                KButton { text: "geyser"; enabled: !root.srv-running && root.srv-ready && root.srv-kind == "paper"; clicked => { root.srv-geyser(); } }
+                                KButton { text: root.srv-running ? "stop" : "start"; primary: !root.srv-running; enabled: root.srv-running || root.srv-ready; clicked => { if (root.srv-running) { root.srv-stop(); } else { root.srv-start(); } } }
+                            }
                         }
-                        Rectangle { y: parent.height - 1px; height: 1px; background: Tokens.line; }
+                        VerticalLayout {
+                            width: 270px;
+                            spacing: Tokens.s3;
+                            alignment: start;
+                            Label { text: "notes"; }
+                            Label { text: "EULA: https://aka.ms/MinecraftEULA . kokomc never accepts it for you."; wrap: word-wrap; }
+                            Label { text: root.srv-newest-ver != "" ? "newest release in your cached version list: " + root.srv-newest-ver + ". press newest to use it." : "no version list cached yet: type a version such as 1.21.8, or launch any instance once and kokomc fetches the list."; wrap: word-wrap; }
+                            Label { text: root.srv-status; wrap: word-wrap; }
+                        }
                     }
-                    if root.srv-list.length == 0: Label { text: "nothing set up yet. Name one below, pick a version, then press set up."; wrap: word-wrap; }
-                    Label { text: "name, minecraft version, kind (click to switch)"; color: Tokens.ink3; }
-                    HorizontalLayout {
-                        spacing: Tokens.s2;
-                        KInput { text <=> root.srv-name; placeholder-text: "server name"; edited(t) => { root.srv-refresh(); } accepted => { if (!root.srv-running) { root.srv-setup(); } } }
-                        KInput { text <=> root.srv-mc; edited(t) => { root.version-query(t, 3); } placeholder-text: "minecraft version"; key-pressed(e) => { root.ver-key(e, 3) } accepted => { if (!root.ver-pick(3)) { if (!root.srv-running) { root.srv-setup(); } } } }
-                        KButton { text: "newest"; enabled: root.srv-newest-ver != ""; clicked => { root.srv-use-newest(); } }
-                        KButton { text: "kind: " + root.srv-kind; clicked => { root.srv-kind = root.srv-kind == "paper" ? "vanilla" : root.srv-kind == "vanilla" ? "fabric" : "paper"; } }
-                    }
-                    if root.ver-for == 3: VersionHits { hits: root.ver-hits; sel: root.ver-sel; picked(v) => { root.srv-mc = v; root.ver-hits = []; root.ver-sel = -1; } }
-                    HorizontalLayout {
-                        spacing: Tokens.s2;
-                        KButton { text: root.srv-eula ? "EULA accepted" : "accept the Minecraft EULA"; primary: root.srv-eula; clicked => { root.srv-eula = !root.srv-eula; } }
-                        KButton { text: "set up"; enabled: !root.srv-running; clicked => { root.srv-setup(); } }
-                        KButton { text: "geyser"; enabled: !root.srv-running && root.srv-ready && root.srv-kind == "paper"; clicked => { root.srv-geyser(); } }
-                        KButton { text: root.srv-running ? "stop" : "start"; primary: !root.srv-running; enabled: root.srv-running || root.srv-ready; clicked => { if (root.srv-running) { root.srv-stop(); } else { root.srv-start(); } } }
-                    }
-                    Label { text: "EULA: https://aka.ms/MinecraftEULA . kokomc never accepts it for you."; wrap: word-wrap; }
-                    Label { text: root.srv-newest-ver != "" ? "newest release in your cached version list: " + root.srv-newest-ver + ". press newest to use it." : "no version list cached yet: type a version such as 1.21.8, or launch any instance once and kokomc fetches the list."; wrap: word-wrap; }
-                    Label { text: root.srv-status; wrap: word-wrap; }
                 }
                 }
             }
