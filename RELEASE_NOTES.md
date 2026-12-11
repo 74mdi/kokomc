@@ -1,3 +1,10 @@
+## 0.0.84
+
+The new instance sheet now fits its own buttons.
+
+- The sheet had a fixed height (258px plus a row per version suggestion), and at 980x640 the cancel and create buttons landed outside the panel, floating on the dimmed page behind it. The sheet sizes to its content now, the way the update and crash dialogs already did, so the suggestion list grows the panel instead of overflowing it.
+- Checked in the window on Linux with the v0.0.84 build; Windows and macOS await real-machine confirmation.
+
 ## 0.0.83
 
 The settings page stops slicing its hints, and the about page stops having a hole in it.
