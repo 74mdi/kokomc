@@ -262,3 +262,7 @@ The launcher used to open a 980x640 window in the top left corner on every start
 ## The whole card scrolls into view (0.0.80)
 
 The list from 0.0.78 only scrolled far enough to show the focused play button, so a card could still be cut by the bottom edge and the last row could be only half reachable. Focus now lands on the card itself, the play button is out of the Tab order, and a strip of air follows the last row, so every card arrives whole with space under it whether focus moved with Tab or the wheel reached the end. Enter on a focused card plays the instance; `o` or Ctrl+Enter opens it. Checked in the window on Linux with the v0.0.80 build and twenty instances; Windows and macOS await real-machine confirmation.
+
+## Settings rows fit the window (0.0.81)
+
+The jvm preset row on the settings page ended against the right edge of the default window, with the last tab touching the border, and the launch row was nearly as tight. The tabs are slightly narrower and those two rows sit closer, so both finish inside the page margin. Checked in the window on Linux with the v0.0.81 build at 980x640; Windows and macOS await real-machine confirmation.
