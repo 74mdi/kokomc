@@ -242,3 +242,7 @@ The new instance sheet, an instance's version box and the local server page list
 ## Last launch survives a restart (0.0.75)
 
 The activity page used to forget everything when the window closed: after a crash and a restart it said "nothing running" and "retry last launch" was disabled. The launcher now writes the last launch (instance, how it ended, the clock time) to a small file under `cache` as the launch starts and again when it ends, and reads it back at startup. The activity page names it above the list, and retry works straight after a restart. A record left at "running" because kokomc closed mid-game is worded as that, not as a result. Checked in the window on Linux with the v0.0.75 build through a launch, a stop, a restart and a retry; Windows and macOS await real-machine confirmation.
+
+## Settings fits the window (0.0.76)
+
+The settings page used to be taller than the default window: the microsoft id box, "check now", the backups and the author line sat below the bottom edge, and Tab could reach them without the page following, which left the focus ring off screen. The page is now two columns, toggles on the left and the rest on the right, with the right-hand labels and boxes tightened so both columns fit. Every control is on screen at the default size with no scrolling. Checked in the window on Linux with the v0.0.76 build through 26 Tab stops and a wheel pass; Windows and macOS await real-machine confirmation.

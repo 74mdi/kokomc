@@ -1,3 +1,14 @@
+## 0.0.76
+
+The settings page fits the window, so nothing hides below the fold.
+
+### Two columns
+
+- At the default window size the settings page was taller than the space it had. The microsoft id box, "check now", backups and the author line sat below the bottom edge, and Tab could reach them while the page stayed put, so the focus ring walked off the screen and the keyboard looked broken.
+- The toggles now sit in a left column and the rest in a right column, so the whole page is on screen at once. A few labels and boxes were tightened to match ("on game launch", "microsoft id"), and nothing runs past the right edge.
+- Checked in the window on Linux with the v0.0.76 build at the default size: every control is visible without scrolling, and Tab walks the page with the focus ring always in view. The mouse wheel over the page leaves it as it is.
+- Windows and macOS await real-machine confirmation.
+
 ## 0.0.75
 
 The activity page remembers the last launch after a restart.
