@@ -246,3 +246,7 @@ The activity page used to forget everything when the window closed: after a cras
 ## Settings fits the window (0.0.76)
 
 The settings page used to be taller than the default window: the microsoft id box, "check now", the backups and the author line sat below the bottom edge, and Tab could reach them without the page following, which left the focus ring off screen. The page is now two columns, toggles on the left and the rest on the right, with the right-hand labels and boxes tightened so both columns fit. Every control is on screen at the default size with no scrolling. Checked in the window on Linux with the v0.0.76 build through 26 Tab stops and a wheel pass; Windows and macOS await real-machine confirmation.
+
+## Instance overview fits the window (0.0.77)
+
+The overview tab of an instance had the same problem the settings page had: it was taller than the default window, so the "copy options from another instance" row sat below the bottom edge while Tab could still reach it. The details are now two columns, the java path and notes boxes share a row, and the page spacing is tighter, so the whole page is on screen at the default size. Checked in the window on Linux with the v0.0.77 build; Windows and macOS await real-machine confirmation.

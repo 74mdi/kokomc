@@ -420,3 +420,7 @@ Round 0.0.75: the activity page keeps the last launch across restarts. New kokom
 # KOKOMC state — 2026-12-11 00:10Z
 
 Round 0.0.76 (parent check): the settings page was taller than the default window, so Tab reached controls below the fold while the page did not follow. Fixed by splitting the page into two columns in main.slint (toggles left at 340px, settings right), tightening the right-hand labels to "on game launch" and "microsoft id", and narrowing the memory boxes and the button widths so both columns fit the 980x640 window. Slint scroll was tried three ways first (absolute-y does not exist, viewport-y leaves the page offset and dimmed, content-y does nothing, a hand-rolled clipped container loses the wheel) and the two-column layout was the one that held. Checked in the window on the v0.0.76 build: all controls visible, Tab through 26 stops with the ring always on screen, wheel leaves the page alone. Gates clean before the push.
+
+# KOKOMC state — 2026-12-11 01:07Z
+
+Round 0.0.77: the instance overview page had the same overflow as the settings page. On the "probe" 1.21.4 instance the overview ran past the bottom edge, so the "copy options from another instance" row sat below the fold while Tab could still reach it. Fixed in main.slint: the overview rows are now two columns (four rows each, `for o[i]` with `visible: mod(i, 2) == 0/1`), the java path and notes boxes share one row, and the instance page spacing went from Tokens.s3 to Tokens.s2. Checked in the window on the v0.0.77 build: the whole page is visible and Tab reaches the last row.
