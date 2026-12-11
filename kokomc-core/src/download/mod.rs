@@ -286,13 +286,31 @@ pub struct Downloader {
 
 impl Downloader {
     pub fn new(concurrency: usize, user_agent: &str) -> Result<Downloader, DownloadError> {
+        Self::with_proxy(concurrency, user_agent, "")
+    }
+
+    /// Same as [`Downloader::new`], but every request goes through `proxy`
+    /// (`http://host:port` or `socks5://host:port`). An empty string means no proxy.
+    pub fn with_proxy(
+        concurrency: usize,
+        user_agent: &str,
+        proxy: &str,
+    ) -> Result<Downloader, DownloadError> {
         // Idempotent: a second install returns Err, which is fine.
         #[allow(deprecated)] // the PQ-capable provider is not needed here
         let _ = rustls::crypto::ring::default_provider().install_default();
-        let client = reqwest::Client::builder()
+        let mut builder = reqwest::Client::builder()
             .user_agent(user_agent)
             .connect_timeout(Duration::from_secs(15))
-            .read_timeout(Duration::from_secs(30))
+            .read_timeout(Duration::from_secs(30));
+        if !proxy.trim().is_empty() {
+            // A proxy the user set has to reach every download, or a machine behind one
+            // cannot install anything and the setting looks ignored.
+            let p = reqwest::Proxy::all(proxy.trim())
+                .map_err(|e| DownloadError::Client(format!("proxy: {e}")))?;
+            builder = builder.proxy(p);
+        }
+        let client = builder
             .build()
             .map_err(|e| DownloadError::Client(e.to_string()))?;
         Ok(Downloader {
