@@ -1,3 +1,14 @@
+## 0.0.82
+
+The about page says where things live.
+
+### About
+
+- More than half of the about page was empty below the Slint card, and the card sat in the middle of the sheet with nothing beside it.
+- The page is two columns now. The name, version and attribution stay on the left. On the right a panel lists what a support question usually needs: the version, the license, and the folder where the instances and the settings file live. The Slint card sits at the bottom of that panel.
+- Checked in the window on Linux with the v0.0.82 build at 980x640: the panel runs the height of the page, the paths match the data folder the launcher was started with, and nothing overflows.
+- Windows and macOS await real-machine confirmation.
+
 ## 0.0.81
 
 Two rows on the settings page no longer run past the right edge.
