@@ -1,3 +1,15 @@
+## 0.0.80
+
+The instances list no longer cuts a card in half.
+
+### The last card
+
+- 0.0.78 moved the list when Tab reached a card below the fold, but it only made sure the play button was on screen. The card itself could still be sliced by the bottom edge, with the name and the played line half visible, and the last row was the worst case.
+- Focus now lands on the card instead of the button inside it, so the list brings the whole card into view. A little air sits under the last row, so the last card never rests against the bottom edge, whether focus got there with Tab or you wheeled to the end.
+- One change worth knowing: Enter on a focused card now plays the instance, which is what the play button does. `o`, or Ctrl+Enter, opens the instance page instead. The play button still works with the mouse and is out of the Tab order, since the card around it already carries the focus.
+- Checked in the window on Linux with the v0.0.80 build and twenty instances: Tab through the list lands each card whole, the last card is fully on screen with space under it, and the wheel to the end leaves the last row whole.
+- Windows and macOS await real-machine confirmation.
+
 ## 0.0.79
 
 The launcher opens the size you left it.
