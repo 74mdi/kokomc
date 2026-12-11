@@ -428,3 +428,7 @@ Round 0.0.77: the instance overview page had the same overflow as the settings p
 # KOKOMC state — 2026-12-11 02:00Z
 
 Round 0.0.78: the instances grid had no scroll, so past ~14 instances the cards ran off the bottom while Tab could still focus them. The grid now sits in a `Flickable` with an explicit `height: rows * (58px + Tokens.s3) - Tokens.s3`, and each card reports its y when it takes focus (`property <bool> card-focus: fs.has-focus; changed card-focus => { root.focused-at(self.y); }`) so the page can nudge `grid-fl.content-y` just enough to show it. Writing content-y works cleanly here (unlike the page-level Flickable attempts in 0.0.76). Checked in the window on the v0.0.78 build with 20 instances in /tmp/g80: wheel scrolls, Tab walks the whole grid with the ring in view.
+
+# KOKOMC state — 2026-12-11 02:37Z
+
+Round 0.0.79: the window size and maximized state are now remembered. Settings gained `window_w`, `window_h`, `window_max` (defaults 980x640, false); gui.rs has `remember_window()` called from `on_win_close` and from `window().on_close_requested` (so a WM close counts too), and the restore runs after `w.show()`: the size directly, the maximized flag through a 120 ms single-shot timer because a window manager ignores it before the window is mapped. Checked in the window on the v0.0.79 build: 1200x780 saved and reopened; maximized saved and reopened maximized.

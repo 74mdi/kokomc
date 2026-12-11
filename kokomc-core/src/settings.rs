@@ -50,6 +50,11 @@ pub struct Settings {
     /// Discord application id from discord.com/developers (free to create).
     /// Empty turns Discord status off; kokomc has no id of its own yet.
     pub discord_app_id: String,
+    /// Window size in logical pixels, so the launcher opens the way it was left.
+    pub window_w: u32,
+    pub window_h: u32,
+    /// The window was maximized when it was closed.
+    pub window_max: bool,
 }
 
 impl Default for Settings {
@@ -82,6 +87,9 @@ impl Default for Settings {
             deck_mode: false,
             discord_presence: true,
             discord_app_id: String::new(),
+            window_w: 980,
+            window_h: 640,
+            window_max: false,
         }
     }
 }
