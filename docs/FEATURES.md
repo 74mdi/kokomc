@@ -258,3 +258,7 @@ Past roughly fourteen instances the cards ran off the bottom of the instances pa
 ## Window size is remembered (0.0.79)
 
 The launcher used to open a 980x640 window in the top left corner on every start. It now writes the window size and maximized state into its settings as the window closes, from the title bar close button and from a window manager close, and opens the same way next time; un-maximizing returns to the remembered size. Checked in the window on Linux with the v0.0.79 build by resizing, closing, reopening, then maximizing, closing and reopening; Windows and macOS await real-machine confirmation.
+
+## The whole card scrolls into view (0.0.80)
+
+The list from 0.0.78 only scrolled far enough to show the focused play button, so a card could still be cut by the bottom edge and the last row could be only half reachable. Focus now lands on the card itself, the play button is out of the Tab order, and a strip of air follows the last row, so every card arrives whole with space under it whether focus moved with Tab or the wheel reached the end. Enter on a focused card plays the instance; `o` or Ctrl+Enter opens it. Checked in the window on Linux with the v0.0.80 build and twenty instances; Windows and macOS await real-machine confirmation.
