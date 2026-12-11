@@ -1,3 +1,15 @@
+## 0.0.79
+
+The launcher opens the size you left it.
+
+### Window size
+
+- Every start used to open a 980x640 window in the top left corner, however you had sized it the last time. Resizing it every morning was part of the routine.
+- The launcher now notes the window size, and whether it was maximized, as the window closes. The title bar close button and a window manager close both count. The next start opens the same way, and un-maximizing goes back to the size you had before rather than to the default.
+- The size lives in the settings file next to the rest, so it survives a crash too.
+- Checked in the window on Linux with the v0.0.79 build: resized to 1200x780, closed, reopened at 1200x780; maximized, closed, reopened maximized.
+- Windows and macOS await real-machine confirmation.
+
 ## 0.0.78
 
 The instances page keeps up when you have a lot of instances.
