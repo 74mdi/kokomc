@@ -270,3 +270,7 @@ The jvm preset row on the settings page ended against the right edge of the defa
 ## About page shows where things live (0.0.82)
 
 More than half of the about page was empty below the Slint card, which sat in the middle of the sheet. The page is two columns now: name, version and attribution on the left, and a full-height panel on the right listing the version, the license, and the data folder, instances folder and settings path, with the Slint card at the bottom of the panel. Checked in the window on Linux with the v0.0.82 build; Windows and macOS await real-machine confirmation.
+
+## Settings hints and about page filled out (0.0.83)
+
+The curseforge key, microsoft id and discord app id boxes held hint sentences that the narrow fields cut in half; each box says "optional" now with the pointer on its own line underneath. The settings columns also ended a third of the page apart, so "check now" moved under the toggles to balance them. On the about page the full-height panel from 0.0.82 left a hole in the middle of the box: the panel hugs its rows with the Slint card under it, and the left column carries a keys list instead of air. Checked in the window on Linux with the v0.0.83 build; Windows and macOS await real-machine confirmation.

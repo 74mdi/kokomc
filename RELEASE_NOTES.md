@@ -1,3 +1,19 @@
+## 0.0.83
+
+The settings page stops slicing its hints, and the about page stops having a hole in it.
+
+### Settings
+
+- The hint inside the curseforge key box, the microsoft id box and the discord app id box was a whole sentence in a narrow field, so it got cut in half ("only for Curs", "needed for Microsoft s", "your own, discord"). Each field says "optional" now and the pointer sits under it on its own line: "key from console.curseforge.com", "see docs/microsoft-login.md", "from discord.com/developers".
+- The left column used to stop at "include pre-releases" while the right one ran on to backups, leaving a third of the page blank. "check now" moved under the toggles, so the columns end within a row of each other.
+
+### About
+
+- 0.0.82 put a full-height panel beside the text and pinned the Slint card to its bottom, which left a hole in the middle of the box.
+- The panel hugs its rows now and the card sits right under it. The left column carries a keys list, so both columns end at about the same height with content instead of air.
+- Checked in the window on Linux with the v0.0.83 build at 980x640: no cut hint on the settings page, both columns end together, and the about page has no box with a hole in it.
+- Windows and macOS await real-machine confirmation.
+
 ## 0.0.82
 
 The about page says where things live.
