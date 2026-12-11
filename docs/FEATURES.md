@@ -302,3 +302,7 @@ The two settings columns are separate components now, shown side by side above 9
 ## A failed launch explains itself (0.0.90)
 
 When a launch cannot start, the reason appears in a dialog in the window instead of only a desktop notice. The launcher waits for the launch's last stderr line before deciding, so a failure that happens at once keeps its message; a launch that never started is titled "the game did not start" and does not offer a logs button when no log exists. Verified in the window on Linux with the v0.0.90 build (play with no account); Windows and macOS await real-machine confirmation.
+
+## Downloads honour the proxy setting (0.0.91)
+
+`proxy` in settings.toml now reaches every download (game files, Java, mods) instead of being ignored. A launch that fails while a proxy is set names it, so a wrong or dead proxy is not mistaken for no internet. Checked on Linux with the v0.0.91 build (dead proxy fails with that message, cleared proxy downloads the version list); Windows and macOS await real-machine confirmation.

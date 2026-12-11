@@ -1,3 +1,12 @@
+## 0.0.91
+
+A proxy set in the settings file is used now, and a dead one says so.
+
+- kokomc has carried a proxy setting and never used it: downloads went straight out, so on a machine that can only reach the internet through a proxy, installing anything failed with no way to fix it from the app.
+- Every download goes through the proxy when one is set: game files, the Java runtime and mods alike.
+- When a launch fails and a proxy is set, the message names it, so a wrong or dead proxy is not mistaken for having no internet. A dead proxy now reads "error sending request (a proxy is set: http://127.0.0.1:1; check it or clear it)".
+- Checked on Linux with the v0.0.91 build: with a dead proxy set, the launch fails and says why; with the proxy cleared, the version list downloads normally, and a full install and a real game launch completed on the build before this one with the same downloader. Windows and macOS await real-machine confirmation.
+
 ## 0.0.90
 
 A launch that fails at once now says why, in the window.
