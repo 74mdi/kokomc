@@ -1,3 +1,13 @@
+## 0.0.81
+
+Two rows on the settings page no longer run past the right edge.
+
+### Settings
+
+- The jvm preset row (vanilla / performance / modded) finished hard against the window edge at the default size, with the last tab's text touching the border, and the launch row underneath was nearly as tight. The tabs are slightly narrower now and those two rows sit closer together, so both end inside the page margin with room to spare.
+- Checked in the window on Linux with the v0.0.81 build at 980x640: the preset row now stops about ten pixels inside the margin and the launch row further in, nothing clipped.
+- Windows and macOS await real-machine confirmation.
+
 ## 0.0.80
 
 The instances list no longer cuts a card in half.

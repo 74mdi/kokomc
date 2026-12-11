@@ -129,7 +129,7 @@ component Tab inherits Rectangle {
     accessible-label: root.text;
     accessible-action-default => { root.clicked(); }
     height: 30px;
-    width: lbl.preferred-width + 2 * Tokens.s3;
+    width: lbl.preferred-width + 2 * Tokens.s2;
     border-width: fs.has-focus ? 1px : 0px;
     border-color: Tokens.ink;
     lbl := Text { text: root.text; color: active ? Tokens.ink : ta.has-hover ? Tokens.ink : Tokens.ink2; font-family: Tokens.font; font-size: Tokens.t-base; horizontal-alignment: center; vertical-alignment: center; animate color { duration: Tokens.d-hover; } }
@@ -937,14 +937,14 @@ export component AppWindow inherits Window {
                         Rectangle { horizontal-stretch: 1; }
                     }
                     HorizontalLayout {
-                        spacing: Tokens.s3;
+                        spacing: Tokens.s2;
                         Label { text: "jvm preset"; vertical-alignment: center; width: 132px; }
                         Tab { text: "vanilla"; active: root.jvm-preset == 0; clicked => { root.jvm-preset = 0; root.setting-str-changed("jvm_preset", "vanilla"); } }
                         Tab { text: "performance"; active: root.jvm-preset == 1; clicked => { root.jvm-preset = 1; root.setting-str-changed("jvm_preset", "performance"); } }
                         Tab { text: "modded"; active: root.jvm-preset == 2; clicked => { root.jvm-preset = 2; root.setting-str-changed("jvm_preset", "modded"); } }
                     }
                     HorizontalLayout {
-                        spacing: Tokens.s3;
+                        spacing: Tokens.s2;
                         Label { text: "on game launch"; vertical-alignment: center; width: 132px; }
                         Tab { text: "keep open"; active: root.launch-behavior == 0; clicked => { root.launch-behavior = 0; root.setting-str-changed("on_game_launch", "keep"); } }
                         Tab { text: "minimize"; active: root.launch-behavior == 1; clicked => { root.launch-behavior = 1; root.setting-str-changed("on_game_launch", "minimize"); } }
