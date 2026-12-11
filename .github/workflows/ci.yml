@@ -6,7 +6,7 @@ on:
   pull_request:
 
 env:
-  VERSION: 0.0.77
+  VERSION: 0.0.78
 
 jobs:
   audit:

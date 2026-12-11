@@ -250,3 +250,7 @@ The settings page used to be taller than the default window: the microsoft id bo
 ## Instance overview fits the window (0.0.77)
 
 The overview tab of an instance had the same problem the settings page had: it was taller than the default window, so the "copy options from another instance" row sat below the bottom edge while Tab could still reach it. The details are now two columns, the java path and notes boxes share a row, and the page spacing is tighter, so the whole page is on screen at the default size. Checked in the window on Linux with the v0.0.77 build; Windows and macOS await real-machine confirmation.
+
+## Instances scroll when there are many (0.0.78)
+
+Past roughly fourteen instances the cards ran off the bottom of the instances page with no way to scroll to them, while Tab could still focus a card that was out of sight. The grid now scrolls with the mouse wheel, and when Tab or the arrow keys take focus to a card outside the view the list moves just enough to show it. Checked in the window on Linux with the v0.0.78 build and twenty instances; Windows and macOS await real-machine confirmation.
