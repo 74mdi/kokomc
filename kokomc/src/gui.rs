@@ -3879,7 +3879,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                             String,
                         >::new(
                         )));
-                    if let Some(err) = c.stderr.take() {
+                    let reader = c.stderr.take().map(|err| {
                         let err_tail2 = err_tail.clone();
                         std::thread::spawn(move || {
                             use std::io::BufRead;
@@ -3899,8 +3899,8 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                                     let _ = ptx.send("starting the game".to_string());
                                 }
                             }
-                        });
-                    }
+                        })
+                    });
                     w.set_running_id(id.clone());
                     w.set_last_launch(id.clone());
                     let started_at_note = clock_now();
@@ -3931,6 +3931,11 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                     let note_name = id.to_string();
                     std::thread::spawn(move || {
                         let status = c.wait().ok();
+                        // The CLI can exit before its last stderr line is read. Wait for the reader
+                        // to finish so a launch that fails at once keeps the reason it gave.
+                        if let Some(reader) = reader {
+                            let _ = reader.join();
+                        }
                         let ok = status.as_ref().map(|s| s.success()).unwrap_or(false);
                         let cli_note = err_tail
                             .lock()
@@ -3938,7 +3943,14 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                             .unwrap_or_default();
                         // Desktop notice for a crash with an exit code. A signal kill
                         // (no code) is usually the user pressing stop, so it stays quiet.
-                        if let Some(code) = status.as_ref().and_then(|s| s.code()) {
+                        // A launch the CLI explained itself is shown in the window instead:
+                        // a "see the logs tab" notice would point at a log that does not exist.
+                        let explained = cli_note.lines().any(|l| l.starts_with("error:"));
+                        if let Some(code) = status
+                            .as_ref()
+                            .and_then(|s| s.code())
+                            .filter(|_| !explained)
+                        {
                             if let Some((t, b)) =
                                 kokomc_core::notify::game_ended(&note_name, Some(code))
                             {
@@ -4037,6 +4049,8 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                                             let took = fmt_duration(started_at.elapsed().as_secs());
                                             r.c = if ok {
                                                 format!("ran {took}").into()
+                                            } else if started_at.elapsed().as_secs() < 2 {
+                                                format!("did not start after {took}").into()
                                             } else {
                                                 format!("after {took}, see logs tab").into()
                                             };
@@ -4430,11 +4444,17 @@ fn crash_report(w: &AppWindow, layout: &Layout, id: &str, cli_note: &str) {
         .find(|l| l.starts_with("error:"))
         .map(|l| l.trim_start_matches("error:").trim().to_string())
     {
+        w.set_crash_title("the game did not start".into());
+        w.set_crash_has_log(false);
         w.set_crash_text(msg.into());
         w.set_crash_open(true);
         return;
     }
     let inst = Instance::load(&layout.instances().join(id));
+    let has_log = inst
+        .as_ref()
+        .map(|i| !kokomc_core::logs::list_logs(i).is_empty())
+        .unwrap_or(false);
     let text = inst
         .ok()
         .and_then(|i| {
@@ -4454,7 +4474,15 @@ fn crash_report(w: &AppWindow, layout: &Layout, id: &str, cli_note: &str) {
                     .join("\n\n")
             }
         })
-        .unwrap_or_else(|| "The game exited with an error. The logs tab has the full log.".into());
+        .unwrap_or_else(|| {
+            if has_log {
+                "The game exited with an error. The logs tab has the full log.".to_string()
+            } else {
+                "The game did not start and nothing was written to a log. Check the accounts and java pages, then try again.".to_string()
+            }
+        });
+    w.set_crash_title("the game stopped".into());
+    w.set_crash_has_log(has_log);
     w.set_crash_text(text.into());
     w.set_crash_open(true);
 }

@@ -298,3 +298,7 @@ Under about 980px the settings page's right column used to run past the window e
 ## Settings stack into one column on a narrow window (0.0.89)
 
 The two settings columns are separate components now, shown side by side above 900px wide and stacked below it, so the window can go back to its 760px minimum and a narrow or side-by-side window still shows every setting. The local server page stacks its notes under the setup form on the same narrow breakpoint. Checked at 800x600 and at the default size in the window on Linux with the v0.0.89 build; Windows and macOS await real-machine confirmation.
+
+## A failed launch explains itself (0.0.90)
+
+When a launch cannot start, the reason appears in a dialog in the window instead of only a desktop notice. The launcher waits for the launch's last stderr line before deciding, so a failure that happens at once keeps its message; a launch that never started is titled "the game did not start" and does not offer a logs button when no log exists. Verified in the window on Linux with the v0.0.90 build (play with no account); Windows and macOS await real-machine confirmation.
