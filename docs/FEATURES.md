@@ -286,3 +286,7 @@ Both pages were a single column that ended near the top of the window. Bedrock p
 ## Activity page lists recently played instances (0.0.86)
 
 When nothing is running, the activity page lists the instances you have played, most recent first, with the loader, version, playtime and a play button per row. It hides as soon as a launch or download row appears. Checked in the window on Linux with the v0.0.86 build; Windows and macOS await real-machine confirmation.
+
+## Instance cards keep the playtime on a narrow window (0.0.87)
+
+The card's second line used to be one string, so a narrow window sliced its tail and the playtime read "played..." with no number. Version, loader and playtime are laid out separately now: the loader drops out once a card is narrow, and the playtime is never cut. Checked at 800x520 and at the default size in the window on Linux with the v0.0.87 build; Windows and macOS await real-machine confirmation.
