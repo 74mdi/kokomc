@@ -306,3 +306,7 @@ When a launch cannot start, the reason appears in a dialog in the window instead
 ## Downloads honour the proxy setting (0.0.91)
 
 `proxy` in settings.toml now reaches every download (game files, Java, mods) instead of being ignored. A launch that fails while a proxy is set names it, so a wrong or dead proxy is not mistaken for no internet. Checked on Linux with the v0.0.91 build (dead proxy fails with that message, cleared proxy downloads the version list); Windows and macOS await real-machine confirmation.
+
+## The new instance sheet refuses a name that is taken (0.0.92)
+
+Typing a name an instance already has shows "an instance called X already exists; pick another name" and holds the create button, instead of making a second instance whose card reads the same as the first. Checked in the window on Linux with the v0.0.92 build; Windows and macOS await real-machine confirmation.
