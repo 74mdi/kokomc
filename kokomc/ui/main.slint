@@ -557,6 +557,8 @@ export component AppWindow inherits Window {
     in property <[Row]> activity;
     in-out property <bool> update-open: false;
     in-out property <bool> crash-open: false;
+    in property <string> crash-title: "the game stopped";
+    in property <bool> crash-has-log: true;
     in property <string> crash-text: "";
     in property <string> update-tag;
     in property <string> update-url;
@@ -1509,13 +1511,13 @@ export component AppWindow inherits Window {
             crash-vl := VerticalLayout {
                 padding: Tokens.s4;
                 spacing: Tokens.s3;
-                Heading { text: "the game stopped"; }
+                Heading { text: root.crash-title; }
                 Label { text: root.crash-text; wrap: word-wrap; }
                 HorizontalLayout {
                     spacing: Tokens.s2;
                     alignment: end;
                     KButton { text: "close"; clicked => { root.crash-open = false; } }
-                    KButton { text: "open logs"; primary: true; clicked => { root.crash-open = false; root.page = 4; root.tab = 3; } }
+                    if root.crash-has-log: KButton { text: "open logs"; primary: true; clicked => { root.crash-open = false; root.page = 4; root.tab = 3; } }
                 }
             }
         }
