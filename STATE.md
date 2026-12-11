@@ -460,3 +460,7 @@ Round 0.0.85: bedrock and local server were single columns that ended a third of
 # KOKOMC state — 2026-12-11 08:36Z
 
 Round 0.0.86: the activity page was three lines and three buttons on a blank page. It now lists the instances you have played, most recent first, with loader, version, playtime and a play button, and only while nothing is running so live launch and download rows keep the top of the page. The rows come from the playtime and last-launched stamps already in each instance config; `instance_rows` was split so the new `recent_rows` reuses the same row shape. Checked in the window on Linux with the v0.0.86 build (/downloads/s86-activity.png, footer v0.0.86) against a data dir with four stamped instances; Windows and macOS await real-machine confirmation.
+
+# KOKOMC state — 2026-12-11 09:36Z
+
+Round 0.0.87: found by resizing the window to 800x520. The instance card's second line was one Label (version + loader + playtime), so on a narrow card the tail was sliced and the playtime read "played..." with the number gone. It is a HorizontalLayout now: version always, loader hidden under a 320px card, playtime last and never cut. Checked at 800x520 (/downloads/s87-small.png) and 980x640 (/downloads/s87-normal.png) from the v0.0.87 build; Windows and macOS await real-machine confirmation. Build note: the second build in this round was SIGKILLed at link time; `CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_DEV_INCREMENTAL=false cargo build -j 1` built it in 40s, so add CARGO_PROFILE_DEV_INCREMENTAL=false to the usual build line.
