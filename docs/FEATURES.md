@@ -282,3 +282,7 @@ The new instance sheet used a fixed height of 258px plus a row per version sugge
 ## Bedrock and server pages in two columns (0.0.85)
 
 Both pages were a single column that ended near the top of the window. Bedrock puts game builds and the import row on the left with the mcpelauncher backend and its buttons on the right; the local server page keeps the setup form on the left and moves the EULA line, the cached-version hint and the status into a notes column. Checked in the window on Linux with the v0.0.85 build; Windows and macOS await real-machine confirmation.
+
+## Activity page lists recently played instances (0.0.86)
+
+When nothing is running, the activity page lists the instances you have played, most recent first, with the loader, version, playtime and a play button per row. It hides as soon as a launch or download row appears. Checked in the window on Linux with the v0.0.86 build; Windows and macOS await real-machine confirmation.
