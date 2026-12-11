@@ -1,3 +1,12 @@
+## 0.0.89
+
+The settings page fits a narrow window again.
+
+- 0.0.88 stopped the window at 980px wide so the two columns could not be cut off, which meant the window could not be made narrow at all. The two columns now stack into one when the window is under 900px wide, and the minimum width goes back to 760px, so a small window or a side-by-side window works and every setting stays reachable.
+- The columns are the same rows in the same order either way; only the arrangement changes.
+- The local server page gets the same treatment: the notes column moves under the setup form on a narrow window instead of running off the right edge, where its text was being cut off before.
+- Checked at 800x600 and at the default 980x640 in the window on Linux with the v0.0.89 build; Windows and macOS await real-machine confirmation.
+
 ## 0.0.88
 
 The settings page can no longer be cut off by a narrow window.
