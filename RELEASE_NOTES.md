@@ -1,3 +1,11 @@
+## 0.0.92
+
+The new instance sheet says when a name is already taken.
+
+- Typing a name an instance already had used to make a second instance with the same name on its card, so two cards read the same and you could not tell which was which. The sheet now says "an instance called ptest already exists; pick another name" and holds the create button until the name changes.
+- Nothing else about creating an instance changes; the name is checked as you type.
+- Checked in the window on Linux with the v0.0.92 build; Windows and macOS await real-machine confirmation.
+
 ## 0.0.91
 
 A proxy set in the settings file is used now, and a dead one says so.
