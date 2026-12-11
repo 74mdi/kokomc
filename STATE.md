@@ -424,3 +424,7 @@ Round 0.0.76 (parent check): the settings page was taller than the default windo
 # KOKOMC state — 2026-12-11 01:07Z
 
 Round 0.0.77: the instance overview page had the same overflow as the settings page. On the "probe" 1.21.4 instance the overview ran past the bottom edge, so the "copy options from another instance" row sat below the fold while Tab could still reach it. Fixed in main.slint: the overview rows are now two columns (four rows each, `for o[i]` with `visible: mod(i, 2) == 0/1`), the java path and notes boxes share one row, and the instance page spacing went from Tokens.s3 to Tokens.s2. Checked in the window on the v0.0.77 build: the whole page is visible and Tab reaches the last row.
+
+# KOKOMC state — 2026-12-11 02:00Z
+
+Round 0.0.78: the instances grid had no scroll, so past ~14 instances the cards ran off the bottom while Tab could still focus them. The grid now sits in a `Flickable` with an explicit `height: rows * (58px + Tokens.s3) - Tokens.s3`, and each card reports its y when it takes focus (`property <bool> card-focus: fs.has-focus; changed card-focus => { root.focused-at(self.y); }`) so the page can nudge `grid-fl.content-y` just enough to show it. Writing content-y works cleanly here (unlike the page-level Flickable attempts in 0.0.76). Checked in the window on the v0.0.78 build with 20 instances in /tmp/g80: wheel scrolls, Tab walks the whole grid with the ring in view.
