@@ -885,6 +885,15 @@ export component AppWindow inherits Window {
                     spacing: Tokens.s2;
                     alignment: start;
                     Heading { text: "settings"; }
+                    // two columns so the whole page fits the default window: nothing sits below
+                    // the fold where Tab could reach it unseen
+                    HorizontalLayout {
+                        spacing: Tokens.s4;
+                        alignment: start;
+                        VerticalLayout {
+                            spacing: Tokens.s2;
+                            alignment: start;
+                            width: 340px;
                     Toggle { text: "dark theme"; checked <=> root.dark; toggled(v) => { root.setting-str-changed("theme", v ? "dark" : "light"); } }
                     Toggle { text: "reduce motion"; checked <=> root.reduce-motion; toggled(v) => { root.setting-changed("reduce_motion", v); } }
                     Toggle { text: "offline mode (no network at all)"; checked <=> root.offline-mode; toggled(v) => { root.setting-changed("offline_mode", v); } }
@@ -897,47 +906,52 @@ export component AppWindow inherits Window {
                     }
                     Toggle { text: "check for kokomc updates"; checked <=> root.check-updates; toggled(v) => { root.setting-changed("check_launcher_updates", v); } }
                     Toggle { text: "include pre-releases (beta channel)"; checked <=> root.update-beta; toggled(v) => { root.setting-changed("update_beta", v); } }
+                        }
+                        VerticalLayout {
+                            spacing: Tokens.s2;
+                            alignment: start;
+                            horizontal-stretch: 1;
                     Rectangle { height: Tokens.s2; } Label { text: "new instances"; }
                     HorizontalLayout {
                         spacing: Tokens.s3;
-                        Label { text: "memory MB"; vertical-alignment: center; width: 170px; }
-                        min-edit := KInput { width: 72px; text <=> root.def-min-mem; input-type: number; accepted => { root.setting-num-changed("default_min_mem_mb", root.def-min-mem.to-float()); root.setting-num-changed("default_max_mem_mb", root.def-max-mem.to-float()); } }
+                        Label { text: "memory MB"; vertical-alignment: center; width: 132px; }
+                        min-edit := KInput { width: 64px; text <=> root.def-min-mem; input-type: number; accepted => { root.setting-num-changed("default_min_mem_mb", root.def-min-mem.to-float()); root.setting-num-changed("default_max_mem_mb", root.def-max-mem.to-float()); } }
                         Label { text: "to"; vertical-alignment: center; }
-                        max-edit := KInput { width: 80px; text <=> root.def-max-mem; input-type: number; accepted => { root.setting-num-changed("default_min_mem_mb", root.def-min-mem.to-float()); root.setting-num-changed("default_max_mem_mb", root.def-max-mem.to-float()); } }
+                        max-edit := KInput { width: 72px; text <=> root.def-max-mem; input-type: number; accepted => { root.setting-num-changed("default_min_mem_mb", root.def-min-mem.to-float()); root.setting-num-changed("default_max_mem_mb", root.def-max-mem.to-float()); } }
                         KButton { width: 72px; text: "save"; clicked => { root.setting-num-changed("default_min_mem_mb", root.def-min-mem.to-float()); root.setting-num-changed("default_max_mem_mb", root.def-max-mem.to-float()); } }
                         Rectangle { horizontal-stretch: 1; }
                     }
                     HorizontalLayout {
                         spacing: Tokens.s3;
-                        Label { text: "jvm preset"; vertical-alignment: center; width: 170px; }
+                        Label { text: "jvm preset"; vertical-alignment: center; width: 132px; }
                         Tab { text: "vanilla"; active: root.jvm-preset == 0; clicked => { root.jvm-preset = 0; root.setting-str-changed("jvm_preset", "vanilla"); } }
                         Tab { text: "performance"; active: root.jvm-preset == 1; clicked => { root.jvm-preset = 1; root.setting-str-changed("jvm_preset", "performance"); } }
                         Tab { text: "modded"; active: root.jvm-preset == 2; clicked => { root.jvm-preset = 2; root.setting-str-changed("jvm_preset", "modded"); } }
                     }
                     HorizontalLayout {
                         spacing: Tokens.s3;
-                        Label { text: "when the game starts"; vertical-alignment: center; width: 170px; }
+                        Label { text: "on game launch"; vertical-alignment: center; width: 132px; }
                         Tab { text: "keep open"; active: root.launch-behavior == 0; clicked => { root.launch-behavior = 0; root.setting-str-changed("on_game_launch", "keep"); } }
                         Tab { text: "minimize"; active: root.launch-behavior == 1; clicked => { root.launch-behavior = 1; root.setting-str-changed("on_game_launch", "minimize"); } }
                         Tab { text: "close"; active: root.launch-behavior == 2; clicked => { root.launch-behavior = 2; root.setting-str-changed("on_game_launch", "close"); } }
                     }
                     HorizontalLayout {
                         spacing: Tokens.s3;
-                        Label { text: "downloads at once"; vertical-alignment: center; width: 170px; }
+                        Label { text: "downloads at once"; vertical-alignment: center; width: 132px; }
                         KInput { width: 56px; text <=> root.dl-concurrency; input-type: number; accepted => { root.setting-num-changed("download_concurrency", root.dl-concurrency.to-float()); } }
                         KButton { width: 72px; text: "save"; clicked => { root.setting-num-changed("download_concurrency", root.dl-concurrency.to-float()); } }
                         Rectangle { horizontal-stretch: 1; }
                     }
                     HorizontalLayout {
                         spacing: Tokens.s3;
-                        Label { text: "curseforge key"; vertical-alignment: center; width: 170px; }
+                        Label { text: "curseforge key"; vertical-alignment: center; width: 132px; }
                         KInput { horizontal-stretch: 1; placeholder-text: "only for CurseForge packs, console.curseforge.com"; text <=> root.cf-key; input-type: root.cf-key-shown ? InputType.text : InputType.password; accepted => { root.setting-str-changed("curseforge_api_key", root.cf-key); } }
                         KButton { width: 64px; text: root.cf-key-shown ? "hide" : "show"; clicked => { root.cf-key-shown = !root.cf-key-shown; } }
                         KButton { width: 72px; text: "save"; clicked => { root.setting-str-changed("curseforge_api_key", root.cf-key); } }
                     }
                     HorizontalLayout {
                         spacing: Tokens.s3;
-                        Label { text: "microsoft client id"; vertical-alignment: center; width: 170px; }
+                        Label { text: "microsoft id"; vertical-alignment: center; width: 132px; }
                         KInput { horizontal-stretch: 1; placeholder-text: "needed for Microsoft sign-in, see docs/microsoft-login.md"; text <=> root.ms-id; accepted => { root.setting-str-changed("ms_client_id", root.ms-id); } }
                         KButton { width: 72px; text: "save"; clicked => { root.setting-str-changed("ms_client_id", root.ms-id); } }
                     }
@@ -967,6 +981,8 @@ export component AppWindow inherits Window {
                     }
                     Rectangle { height: Tokens.s4; }
                     Text { text: "Koko Launcher by 7amdi (https://7amdi.is-a.dev), inspired by Prism Launcher."; color: Tokens.ink3; font-family: Tokens.font; font-size: Tokens.t-xs; wrap: word-wrap; }
+                        }
+                    }
                 }
                 }
             }
