@@ -1,3 +1,12 @@
+## 0.0.90
+
+A launch that fails at once now says why, in the window.
+
+- Pressing play when something the launcher needs is missing (no account, for example) ended in a desktop notice that said the game stopped with code 1 and sent you to the logs tab, while no log had been written, and the window itself said nothing.
+- The launcher now waits for the launch's own last words before it decides what happened, so the reason it gave appears in a dialog in the window with the fix it names. A launch that never started is titled "the game did not start" and does not offer a logs button when there is no log to open.
+- The activity row reads "did not start after 0 s" instead of pointing at a log that does not exist.
+- Checked in the window on Linux with the v0.0.90 build by pressing play on a fresh instance with no account; Windows and macOS await real-machine confirmation.
+
 ## 0.0.89
 
 The settings page fits a narrow window again.
