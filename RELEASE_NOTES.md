@@ -1,3 +1,11 @@
+## 0.0.85
+
+The bedrock and local server pages stop being one narrow column with a blank page under it.
+
+- Bedrock is two columns now: game builds on the left with the import row under the list, the mcpelauncher backend on the right with its own note and buttons. The page uses the width instead of trailing off at the left edge.
+- The local server page got the same shape: the setup form and its buttons on the left, a notes column on the right holding the EULA line, the cached-version hint and the status line that used to sit under everything.
+- Checked in the window on Linux with the v0.0.85 build; Windows and macOS await real-machine confirmation.
+
 ## 0.0.84
 
 The new instance sheet now fits its own buttons.
