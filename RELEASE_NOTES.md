@@ -1,3 +1,11 @@
+## 0.0.86
+
+The activity page has something to show when nothing is running.
+
+- Under the buttons it lists the instances you have played, most recent first, with the loader, the version, the playtime and a play button on each row. The list only shows when nothing is running, so it never pushes live launch or download rows down the page.
+- The rows come from the playtime and last-launched stamps kokomc already keeps for every instance, so there is nothing new to set up.
+- Checked in the window on Linux with the v0.0.86 build; Windows and macOS await real-machine confirmation.
+
 ## 0.0.85
 
 The bedrock and local server pages stop being one narrow column with a blank page under it.
