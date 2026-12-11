@@ -294,3 +294,7 @@ The card's second line used to be one string, so a narrow window sliced its tail
 ## Settings page cannot be clipped by a narrow window (0.0.88)
 
 Under about 980px the settings page's right column used to run past the window edge, losing its save buttons, a tab and the end of the backups note. The window now stops at the width that page is laid out for, so nothing is clipped. Checked with a window manager that honours the minimum on Linux with the v0.0.88 build; Windows and macOS await real-machine confirmation.
+
+## Settings stack into one column on a narrow window (0.0.89)
+
+The two settings columns are separate components now, shown side by side above 900px wide and stacked below it, so the window can go back to its 760px minimum and a narrow or side-by-side window still shows every setting. The local server page stacks its notes under the setup form on the same narrow breakpoint. Checked at 800x600 and at the default size in the window on Linux with the v0.0.89 build; Windows and macOS await real-machine confirmation.
