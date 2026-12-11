@@ -287,28 +287,46 @@ fn pack_label(state: Option<kokomc_core::modpack::PackState>) -> Option<String> 
     }
 }
 
+/// One row for a single instance card or list line.
+fn instance_row(i: &Instance) -> InstanceRow {
+    InstanceRow {
+        id: i.id.clone().into(),
+        name: i.config.name.clone().into(),
+        mc: i.config.mc_version.clone().into(),
+        loader: if i.is_bedrock() {
+            "Bedrock".into()
+        } else {
+            // A pack brings its own loader, so the card says the pack where a plain
+            // instance says the loader. The overview row on the instance page adds the
+            // version.
+            match pack_name(kokomc_core::modpack::load_state(i)) {
+                Some(p) => p.into(),
+                None => i.config.loader.kind.label().into(),
+            }
+        },
+        played: played(i.config.play_time_secs).into(),
+    }
+}
+
 fn instance_rows(layout: &Layout) -> Vec<InstanceRow> {
     Instance::list(&layout.instances())
         .into_iter()
         .flatten()
-        .map(|i| InstanceRow {
-            id: i.id.clone().into(),
-            name: i.config.name.clone().into(),
-            mc: i.config.mc_version.clone().into(),
-            loader: if i.is_bedrock() {
-                "Bedrock".into()
-            } else {
-                // A pack brings its own loader, so the card says the pack where a plain
-                // instance says the loader. The overview row on the instance page adds the
-                // version.
-                match pack_name(kokomc_core::modpack::load_state(&i)) {
-                    Some(p) => p.into(),
-                    None => i.config.loader.kind.label().into(),
-                }
-            },
-            played: played(i.config.play_time_secs).into(),
-        })
+        .map(|i| instance_row(&i))
         .collect()
+}
+
+/// Instances that have been launched, most recent first, capped so the activity page
+/// stays a short list.
+fn recent_rows(layout: &Layout) -> Vec<InstanceRow> {
+    let mut rows: Vec<(u64, InstanceRow)> = Instance::list(&layout.instances())
+        .into_iter()
+        .flatten()
+        .filter(|i| i.config.last_played > 0)
+        .map(|i| (i.config.last_played, instance_row(&i)))
+        .collect();
+    rows.sort_by_key(|(t, _)| std::cmp::Reverse(*t));
+    rows.into_iter().take(8).map(|(_, r)| r).collect()
 }
 
 thread_local! {
@@ -1752,6 +1770,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
     let inst = Rc::new(VecModel::from(instance_rows(&layout)));
     let accts = Rc::new(VecModel::from(account_rows(&layout)));
     w.set_instances(ModelRc::from(inst.clone()));
+    w.set_recent(ModelRc::new(VecModel::from(recent_rows(&layout))));
     w.set_backup_rows(ModelRc::new(VecModel::from(backup_rows(&layout))));
     w.set_accounts(ModelRc::from(accts.clone()));
 
@@ -2204,6 +2223,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             if let Some(w) = weak.upgrade() {
                 let (secs, n) = kokomc_core::backup::total_play_time(&layout.instances());
                 w.set_total_played(total_played_text(secs, n).into());
+                w.set_recent(ModelRc::new(VecModel::from(recent_rows(&layout))));
             }
         };
         set();

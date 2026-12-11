@@ -456,3 +456,7 @@ Round 0.0.84: the new instance sheet had `height: 258px + suggestions`, a fixed 
 # KOKOMC state — 2026-12-11 07:50Z
 
 Round 0.0.85: bedrock and local server were single columns that ended a third of the way down the page, which is the same "ran out of content" read the owner called out twice. Both are two columns now. Bedrock: game builds and the import row on the left, the mcpelauncher backend with its note and buttons on the right. Server: setup form and buttons on the left, a notes column on the right with the EULA line, the cached-version hint and the status line. Checked in the window on Linux with the v0.0.85 build (/downloads/s85-bedrock.png, /downloads/s85-server.png, footer v0.0.85); Windows and macOS await real-machine confirmation.
+
+# KOKOMC state — 2026-12-11 08:36Z
+
+Round 0.0.86: the activity page was three lines and three buttons on a blank page. It now lists the instances you have played, most recent first, with loader, version, playtime and a play button, and only while nothing is running so live launch and download rows keep the top of the page. The rows come from the playtime and last-launched stamps already in each instance config; `instance_rows` was split so the new `recent_rows` reuses the same row shape. Checked in the window on Linux with the v0.0.86 build (/downloads/s86-activity.png, footer v0.0.86) against a data dir with four stamped instances; Windows and macOS await real-machine confirmation.

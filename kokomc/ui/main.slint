@@ -180,6 +180,7 @@ export component AppWindow inherits Window {
     callback win-resize-start(string);
 
     in property <[InstanceRow]> instances;
+    in property <[InstanceRow]> recent;
     in property <[AccountRow]> accounts;
     in property <string> version: "0.1.0";
     in property <string> data-dir: "";
@@ -837,6 +838,19 @@ export component AppWindow inherits Window {
                         }
                     }
                     if root.activity.length == 0: Label { text: "nothing running. Launches and downloads show up here."; }
+                    if root.activity.length == 0 && root.recent.length > 0: Label { text: "recently played"; }
+                    for r in root.recent: Rectangle {
+                        height: 30px;
+                        HorizontalLayout {
+                            spacing: Tokens.s3;
+                            Text { text: r.name; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-base; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
+                            Text { text: r.loader; color: Tokens.ink3; font-family: Tokens.font; font-size: Tokens.t-sm; vertical-alignment: center; }
+                            Text { text: r.mc; color: Tokens.ink3; font-family: Tokens.font; font-size: Tokens.t-sm; vertical-alignment: center; width: 64px; }
+                            Text { text: r.played; color: Tokens.ink2; font-family: Tokens.font; font-size: Tokens.t-sm; vertical-alignment: center; width: 96px; horizontal-alignment: end; }
+                            KButton { width: 64px; text: "play"; clicked => { root.play(r.id); } }
+                        }
+                        Rectangle { y: parent.height - 1px; height: 1px; background: Tokens.line; }
+                    }
                 }
                 }
             }
