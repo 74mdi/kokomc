@@ -274,3 +274,7 @@ More than half of the about page was empty below the Slint card, which sat in th
 ## Settings hints and about page filled out (0.0.83)
 
 The curseforge key, microsoft id and discord app id boxes held hint sentences that the narrow fields cut in half; each box says "optional" now with the pointer on its own line underneath. The settings columns also ended a third of the page apart, so "check now" moved under the toggles to balance them. On the about page the full-height panel from 0.0.82 left a hole in the middle of the box: the panel hugs its rows with the Slint card under it, and the left column carries a keys list instead of air. Checked in the window on Linux with the v0.0.83 build; Windows and macOS await real-machine confirmation.
+
+## New instance sheet fits its content (0.0.84)
+
+The new instance sheet used a fixed height of 258px plus a row per version suggestion, so its cancel and create buttons could land outside the panel on the dimmed page. It sizes to its rows now, and the suggestion list makes the panel taller instead of pushing content out of it. Checked in the window on Linux with the v0.0.84 build; Windows and macOS await real-machine confirmation.
