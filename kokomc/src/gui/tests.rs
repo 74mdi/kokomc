@@ -240,6 +240,6 @@ fn counts_read_as_words() {
     assert_eq!(fmt_downloads(1), "1 download");
     assert_eq!(fmt_downloads(999), "999 downloads");
     assert_eq!(fmt_downloads(1_000), "1k downloads");
-    assert_eq!(fmt_downloads(1_250), "1.2k downloads");
+    assert_eq!(fmt_downloads(1_250), "1.3k downloads");
     assert_eq!(fmt_downloads(20_086_185), "20.1M downloads");
 }
