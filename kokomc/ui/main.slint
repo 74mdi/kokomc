@@ -1784,25 +1784,34 @@ export component AppWindow inherits Window {
                         if root.browse-results.length == 0: Label { text: root.browse-status == "" ? "type to search, or press search for the top of the category" : root.browse-status; }
                     }
                 }
-                // Its own line under the results, with a gap: sharing the last row's bottom
-                // edge drew the bar over that row's buttons.
+                // The bar and the count that fills it on one line while an install runs: the bar
+                // used to sit on its own line above the buttons while the count sat down in the
+                // button row, so the number and the thing showing it were a row apart.
                 if root.browse-busy: VerticalLayout {
                     Rectangle { height: Tokens.s2; }
-                    Rectangle {
-                        height: 2px;
-                        background: Tokens.surface2;
+                    HorizontalLayout {
+                        spacing: Tokens.s3;
                         Rectangle {
-                            height: parent.height;
-                            width: root.browse-frac > 0 ? parent.width * root.browse-frac : parent.width * 0.25;
-                            background: Tokens.accent;
+                            height: 2px;
+                            horizontal-stretch: 1;
+                            background: Tokens.surface2;
+                            Rectangle {
+                                height: parent.height;
+                                width: root.browse-frac > 0 ? parent.width * root.browse-frac : parent.width * 0.25;
+                                background: Tokens.accent;
+                            }
                         }
+                        Label { text: root.browse-status; vertical-alignment: center; }
                     }
                     Rectangle { height: Tokens.s2; }
                 }
                 HorizontalLayout {
                     spacing: Tokens.s2;
                     dsel := KButton { text: root.browse-kind == 3 ? "install selected" : "download selected"; primary: true; clicked => { root.browse-download(); } }
-                    Label { text: root.browse-status; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
+                    // While an install runs the count is up beside the bar, so this row keeps
+                    // only buttons and the space between them.
+                    if !root.browse-busy: Label { text: root.browse-status; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
+                    if root.browse-busy: Rectangle { horizontal-stretch: 1; }
                 }
                 // Focus trap: Tab past the last control returns to search (unless the details pane is open).
                 FocusScope { height: 0px; focus-gained => { if (root.detail-title == "") { q.focus(); } } }
