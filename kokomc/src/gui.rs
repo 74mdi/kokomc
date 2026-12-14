@@ -1189,6 +1189,22 @@ fn remember_window(w: &AppWindow, layout: &Layout) {
 /// with the one sentence they all say when its folder is gone. Pulled out of the callbacks so the
 /// failure can be tested: an instance folder deleted while its page was open is a real case, and that
 /// sentence is the only thing a person sees when it happens.
+/// The filter the mod and pack search sends for an instance: its loader name when that loader has one,
+/// and its Minecraft version. A search filtered by the wrong loader offers builds the instance cannot
+/// run, so the mapping lives here where a test can see every kind, instead of inside the callback.
+fn search_filter(config: &InstanceConfig) -> (Option<String>, Option<String>) {
+    use kokomc_core::instance::LoaderKind;
+    let loader = match config.loader.kind {
+        LoaderKind::Fabric => Some("fabric"),
+        LoaderKind::Quilt => Some("quilt"),
+        LoaderKind::Forge => Some("forge"),
+        LoaderKind::Neoforge => Some("neoforge"),
+        LoaderKind::LiteLoader => Some("liteloader"),
+        _ => None,
+    };
+    (loader.map(str::to_string), Some(config.mc_version.clone()))
+}
+
 fn open_instance(layout: &Layout, id: &str) -> Result<Instance, &'static str> {
     Instance::load(&layout.instances().join(id)).map_err(|_| "could not open instance")
 }
@@ -3584,17 +3600,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             // Filter by the open instance: its loader (mods only) and its
             // Minecraft version, like Prism does.
             let (loader, mc) = Instance::load(&layout.instances().join(cur.borrow().as_str()))
-                .map(|i| {
-                    let l = match i.config.loader.kind {
-                        kokomc_core::instance::LoaderKind::Fabric => Some("fabric"),
-                        kokomc_core::instance::LoaderKind::Quilt => Some("quilt"),
-                        kokomc_core::instance::LoaderKind::Forge => Some("forge"),
-                        kokomc_core::instance::LoaderKind::Neoforge => Some("neoforge"),
-                        kokomc_core::instance::LoaderKind::LiteLoader => Some("liteloader"),
-                        _ => None,
-                    };
-                    (l.map(|s| s.to_string()), Some(i.config.mc_version))
-                })
+                .map(|i| search_filter(&i.config))
                 .unwrap_or((None, None));
             let weak2 = w.as_weak();
             std::thread::spawn(move || {
