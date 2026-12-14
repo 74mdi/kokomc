@@ -361,3 +361,30 @@ fn a_missing_instance_says_so_instead_of_panicking() {
     let found = open_instance(&layout, &id).unwrap();
     assert_eq!(found.config.name, "Old school");
 }
+
+// The mod and pack search filters by the open instance's loader and version. Vanilla has no loader to
+// filter on, and every loader the app supports has to map to the name the search service knows.
+#[test]
+fn the_search_filters_by_the_instance_loader_and_version() {
+    use kokomc_core::instance::{Loader, LoaderKind};
+    let mut cfg = InstanceConfig::new("Survival", "1.21.1", Loader::default());
+    assert_eq!(
+        search_filter(&cfg),
+        (None, Some("1.21.1".to_string())),
+        "vanilla has no loader filter"
+    );
+    for (kind, name) in [
+        (LoaderKind::Fabric, "fabric"),
+        (LoaderKind::Quilt, "quilt"),
+        (LoaderKind::Forge, "forge"),
+        (LoaderKind::Neoforge, "neoforge"),
+        (LoaderKind::LiteLoader, "liteloader"),
+    ] {
+        cfg.loader.kind = kind;
+        assert_eq!(
+            search_filter(&cfg),
+            (Some(name.to_string()), Some("1.21.1".to_string())),
+            "{name}"
+        );
+    }
+}
