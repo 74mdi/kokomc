@@ -30,3 +30,9 @@ instead of naming a screen after a page it may not be showing. Unset, the app wr
 to stderr. On the instance detail page (page 4) the line also carries `instance=<name>`, read from
 `d-name`; `detail-title` is the heading of the mod/pack sheet and is a different property, so a
 state check that wants the instance must not reach for it.
+
+A click that does not register at all is retried once by `clickto`, and only that: if the state
+changed to something else the click landed in the wrong place and fails on the first try. Every
+retry is printed with the step and counted in the closing `ci-shots: N steps checked, M click
+retries` line. A step that needs a retry on every run is a focus-handling defect in the app, not a
+flaky runner, and the count is how that gets noticed.
