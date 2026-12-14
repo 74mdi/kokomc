@@ -169,7 +169,6 @@ component RowItem inherits Rectangle {
 }
 
 component SettingsLeft inherits VerticalLayout {
-    callback check-update-now();
     in-out property <bool> check-updates;
     in-out property <bool> dark;
     in-out property <string> discord-app-id;
@@ -179,7 +178,6 @@ component SettingsLeft inherits VerticalLayout {
     callback setting-changed(string, bool);
     callback setting-str-changed(string, string);
     in-out property <bool> update-beta;
-    in property <string> update-text;
                             VerticalLayout {
                                 spacing: Tokens.s2;
                                 alignment: start;
@@ -189,26 +187,18 @@ component SettingsLeft inherits VerticalLayout {
                         Toggle { text: "offline mode (no network at all)"; checked <=> root.offline-mode; toggled(v) => { root.setting-changed("offline_mode", v); } }
                         Toggle { text: "Discord status while playing"; checked <=> root.discord-presence; toggled(v) => { root.setting-changed("discord_presence", v); } }
                         HorizontalLayout {
+                            height: 36px;
                             spacing: Tokens.s3;
                             Label { text: "discord app id"; vertical-alignment: center; }
                             KInput { horizontal-stretch: 1; placeholder-text: "optional"; text <=> root.discord-app-id; accepted => { root.setting-str-changed("discord_app_id", root.discord-app-id); } }
                             KButton { text: "save"; clicked => { root.setting-str-changed("discord_app_id", root.discord-app-id); } }
                         }
-                        if root.discord-app-id == "": Label { text: "from discord.com/developers"; }
                         Toggle { text: "check for kokomc updates"; checked <=> root.check-updates; toggled(v) => { root.setting-changed("check_launcher_updates", v); } }
                         Toggle { text: "include pre-releases (beta channel)"; checked <=> root.update-beta; toggled(v) => { root.setting-changed("update_beta", v); } }
-                        HorizontalLayout {
-                            spacing: Tokens.s3;
-                            padding-top: Tokens.s2;
-                            KButton { width: 96px; text: "check now"; clicked => { root.check-update-now(); } }
-                            Label { text: root.update-text; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
-                        }
                             }
 }
 
 component SettingsRight inherits VerticalLayout {
-    in property <[Row]> backup-rows;
-    callback backup-settings();
     in-out property <string> cf-key;
     in-out property <bool> cf-key-shown;
     in-out property <string> def-max-mem;
@@ -217,24 +207,25 @@ component SettingsRight inherits VerticalLayout {
     in-out property <int> jvm-preset;
     in-out property <int> launch-behavior;
     in-out property <string> ms-id;
-    callback restore-backup(string);
     callback setting-num-changed(string, float);
     callback setting-str-changed(string, string);
                             VerticalLayout {
                                 spacing: Tokens.s2;
                                 alignment: start;
                                 horizontal-stretch: 1;
-                        Rectangle { height: Tokens.s2; } Label { text: "new instances"; }
+                        Label { text: "new instances"; height: 36px; vertical-alignment: center; }
                         HorizontalLayout {
+                            height: 36px;
                             spacing: Tokens.s3;
                             Label { text: "memory MB"; vertical-alignment: center; width: 132px; }
-                            min-edit := KInput { width: 64px; text <=> root.def-min-mem; input-type: number; accepted => { root.setting-num-changed("default_min_mem_mb", root.def-min-mem.to-float()); root.setting-num-changed("default_max_mem_mb", root.def-max-mem.to-float()); } }
+                            min-edit := KInput { width: 64px; text <=> root.def-min-mem; input-type: number; accepted => { root.setting-num-changed("default_min_mem_mb", root.def-min-mem.to-float()); } }
                             Label { text: "to"; vertical-alignment: center; }
-                            max-edit := KInput { width: 72px; text <=> root.def-max-mem; input-type: number; accepted => { root.setting-num-changed("default_min_mem_mb", root.def-min-mem.to-float()); root.setting-num-changed("default_max_mem_mb", root.def-max-mem.to-float()); } }
+                            max-edit := KInput { width: 72px; text <=> root.def-max-mem; input-type: number; accepted => { root.setting-num-changed("default_max_mem_mb", root.def-max-mem.to-float()); } }
                             KButton { width: 72px; text: "save"; clicked => { root.setting-num-changed("default_min_mem_mb", root.def-min-mem.to-float()); root.setting-num-changed("default_max_mem_mb", root.def-max-mem.to-float()); } }
                             Rectangle { horizontal-stretch: 1; }
                         }
                         HorizontalLayout {
+                            height: 36px;
                             spacing: Tokens.s2;
                             Label { text: "jvm preset"; vertical-alignment: center; width: 132px; }
                             Tab { text: "vanilla"; active: root.jvm-preset == 0; clicked => { root.jvm-preset = 0; root.setting-str-changed("jvm_preset", "vanilla"); } }
@@ -242,6 +233,7 @@ component SettingsRight inherits VerticalLayout {
                             Tab { text: "modded"; active: root.jvm-preset == 2; clicked => { root.jvm-preset = 2; root.setting-str-changed("jvm_preset", "modded"); } }
                         }
                         HorizontalLayout {
+                            height: 36px;
                             spacing: Tokens.s2;
                             Label { text: "on game launch"; vertical-alignment: center; width: 132px; }
                             Tab { text: "keep open"; active: root.launch-behavior == 0; clicked => { root.launch-behavior = 0; root.setting-str-changed("on_game_launch", "keep"); } }
@@ -249,6 +241,7 @@ component SettingsRight inherits VerticalLayout {
                             Tab { text: "close"; active: root.launch-behavior == 2; clicked => { root.launch-behavior = 2; root.setting-str-changed("on_game_launch", "close"); } }
                         }
                         HorizontalLayout {
+                            height: 36px;
                             spacing: Tokens.s3;
                             Label { text: "downloads at once"; vertical-alignment: center; width: 132px; }
                             KInput { width: 56px; text <=> root.dl-concurrency; input-type: number; accepted => { root.setting-num-changed("download_concurrency", root.dl-concurrency.to-float()); } }
@@ -256,39 +249,67 @@ component SettingsRight inherits VerticalLayout {
                             Rectangle { horizontal-stretch: 1; }
                         }
                         HorizontalLayout {
+                            height: 36px;
                             spacing: Tokens.s3;
                             Label { text: "curseforge key"; vertical-alignment: center; width: 132px; }
-                            KInput { horizontal-stretch: 1; placeholder-text: "optional"; text <=> root.cf-key; input-type: root.cf-key-shown ? InputType.text : InputType.password; accepted => { root.setting-str-changed("curseforge_api_key", root.cf-key); } }
-                            KButton { width: 64px; text: root.cf-key-shown ? "hide" : "show"; clicked => { root.cf-key-shown = !root.cf-key-shown; } }
-                            KButton { width: 72px; text: "save"; clicked => { root.setting-str-changed("curseforge_api_key", root.cf-key); } }
+                            KInput { horizontal-stretch: 1; placeholder-text: "key"; text <=> root.cf-key; input-type: root.cf-key-shown ? InputType.text : InputType.password; accepted => { root.setting-str-changed("curseforge_api_key", root.cf-key); } }
+                            KButton { width: 56px; text: root.cf-key-shown ? "hide" : "show"; clicked => { root.cf-key-shown = !root.cf-key-shown; } }
+                            KButton { width: 64px; text: "save"; clicked => { root.setting-str-changed("curseforge_api_key", root.cf-key); } }
                         }
-                        if root.cf-key == "": Label { text: "key from console.curseforge.com"; }
                         HorizontalLayout {
+                            height: 36px;
                             spacing: Tokens.s3;
                             Label { text: "microsoft id"; vertical-alignment: center; width: 132px; }
                             KInput { horizontal-stretch: 1; placeholder-text: "optional"; text <=> root.ms-id; accepted => { root.setting-str-changed("ms_client_id", root.ms-id); } }
-                            KButton { width: 72px; text: "save"; clicked => { root.setting-str-changed("ms_client_id", root.ms-id); } }
+                            KButton { width: 64px; text: "save"; clicked => { root.setting-str-changed("ms_client_id", root.ms-id); } }
                         }
-                        if root.ms-id == "": Label { text: "see docs/microsoft-login.md"; }
-                        Rectangle { height: Tokens.s2; } Label { text: "backups"; }
+                            }
+}
+
+// The rows that do not belong to either column: checking for updates and the backups.
+// They sit full width under the two columns, which is also what closes the empty space the
+// right column used to leave at the bottom of the page.
+component SettingsBottom inherits VerticalLayout {
+    in property <[Row]> backup-rows;
+    callback backup-settings();
+    callback check-update-now();
+    in property <string> key-hint;
+    callback restore-backup(string);
+    in property <string> update-text;
+                            VerticalLayout {
+                                spacing: Tokens.s2;
+                                alignment: start;
+                                horizontal-stretch: 1;
                         HorizontalLayout {
-                            spacing: Tokens.s2;
-                            alignment: start;
-                            KButton { text: "back up settings"; clicked => { root.backup-settings(); } }
+                            height: 36px;
+                            spacing: Tokens.s3;
+                            KButton { width: 96px; text: "check now"; clicked => { root.check-update-now(); } }
+                            Label { text: root.update-text; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
                         }
-                        if root.backup-rows.length == 0: Label { text: "no backups yet. Instance backups are made from an instance's overview."; wrap: word-wrap; }
+                        HorizontalLayout {
+                            height: 36px;
+                            spacing: Tokens.s3;
+                            Label { text: "keys"; width: 132px; vertical-alignment: center; }
+                            Label { text: root.key-hint; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
+                        }
+                        HorizontalLayout {
+                            height: 36px;
+                            spacing: Tokens.s3;
+                            Label { text: "backups"; width: 132px; vertical-alignment: center; }
+                            KButton { width: 160px; text: "back up settings"; clicked => { root.backup-settings(); } }
+                            if root.backup-rows.length == 0: Label { text: "no backups yet. Instance backups are made from an instance's overview."; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
+                        }
                         for b in root.backup-rows: Rectangle {
                             height: 32px;
                             HorizontalLayout {
                                 spacing: Tokens.s3;
                                 Text { text: b.a; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-sm; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
-                                Text { text: b.c; color: Tokens.ink3; font-family: Tokens.font; font-size: Tokens.t-xs; vertical-alignment: center; width: 56px; horizontal-alignment: right; }
+                                Text { text: b.c; color: Tokens.ink3; font-family: Tokens.font; font-size: Tokens.t-xs; vertical-alignment: center; width: 96px; horizontal-alignment: right; }
                                 Text { text: b.b; color: Tokens.ink3; font-family: Tokens.font; font-size: Tokens.t-xs; vertical-alignment: center; width: 64px; horizontal-alignment: right; }
                                 KButton { width: 72px; text: "restore"; clicked => { root.restore-backup(b.a); } }
                             }
                             Rectangle { y: parent.height - 1px; height: 1px; background: Tokens.line; }
                         }
-                        Rectangle { height: Tokens.s4; }
                         Text { text: "Koko Launcher by 7amdi (https://7amdi.is-a.dev), inspired by Prism Launcher."; color: Tokens.ink3; font-family: Tokens.font; font-size: Tokens.t-xs; wrap: word-wrap; }
                             }
 }
@@ -1184,13 +1205,10 @@ export component AppWindow inherits Window {
                             offline-mode <=> root.offline-mode;
                             reduce-motion <=> root.reduce-motion;
                             update-beta <=> root.update-beta;
-                            update-text <=> root.update-text;
-                            check-update-now() => { root.check-update-now(); }
                             setting-changed(a, b) => { root.setting-changed(a, b); }
                             setting-str-changed(a, b) => { root.setting-str-changed(a, b); }
                         }
                         SettingsRight {
-                            backup-rows <=> root.backup-rows;
                             cf-key <=> root.cf-key;
                             cf-key-shown <=> root.cf-key-shown;
                             def-max-mem <=> root.def-max-mem;
@@ -1199,11 +1217,17 @@ export component AppWindow inherits Window {
                             jvm-preset <=> root.jvm-preset;
                             launch-behavior <=> root.launch-behavior;
                             ms-id <=> root.ms-id;
-                            backup-settings() => { root.backup-settings(); }
-                            restore-backup(a) => { root.restore-backup(a); }
                             setting-num-changed(a, b) => { root.setting-num-changed(a, b); }
                             setting-str-changed(a, b) => { root.setting-str-changed(a, b); }
                         }
+                    }
+                    SettingsBottom {
+                        backup-rows <=> root.backup-rows;
+                        update-text: root.update-text;
+                        key-hint: "curseforge from console.curseforge.com, microsoft from docs/microsoft-login.md";
+                        check-update-now() => { root.check-update-now(); }
+                        backup-settings() => { root.backup-settings(); }
+                        restore-backup(a) => { root.restore-backup(a); }
                     }
                     if root.width <= 900px: VerticalLayout {
                         spacing: Tokens.s2;
@@ -1216,13 +1240,10 @@ export component AppWindow inherits Window {
                             offline-mode <=> root.offline-mode;
                             reduce-motion <=> root.reduce-motion;
                             update-beta <=> root.update-beta;
-                            update-text <=> root.update-text;
-                            check-update-now() => { root.check-update-now(); }
                             setting-changed(a, b) => { root.setting-changed(a, b); }
                             setting-str-changed(a, b) => { root.setting-str-changed(a, b); }
                         }
                         SettingsRight {
-                            backup-rows <=> root.backup-rows;
                             cf-key <=> root.cf-key;
                             cf-key-shown <=> root.cf-key-shown;
                             def-max-mem <=> root.def-max-mem;
@@ -1231,11 +1252,17 @@ export component AppWindow inherits Window {
                             jvm-preset <=> root.jvm-preset;
                             launch-behavior <=> root.launch-behavior;
                             ms-id <=> root.ms-id;
-                            backup-settings() => { root.backup-settings(); }
-                            restore-backup(a) => { root.restore-backup(a); }
                             setting-num-changed(a, b) => { root.setting-num-changed(a, b); }
                             setting-str-changed(a, b) => { root.setting-str-changed(a, b); }
                         }
+                    SettingsBottom {
+                        backup-rows <=> root.backup-rows;
+                        update-text: root.update-text;
+                        key-hint: "curseforge from console.curseforge.com, microsoft from docs/microsoft-login.md";
+                        check-update-now() => { root.check-update-now(); }
+                        backup-settings() => { root.backup-settings(); }
+                        restore-backup(a) => { root.restore-backup(a); }
+                    }
                     }
                 }
                 }
