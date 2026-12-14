@@ -453,6 +453,11 @@ export component AppWindow inherits Window {
     in-out property <int> ver-sel: -1;
     // The new instance sheet's version box, so a version list that arrives late can fill the right list.
     in-out property <string> new-mc;
+    // Set when the typed name already belongs to an instance: two cards with the same
+    // name cannot be told apart, so the sheet says so and holds the create button.
+    in-out property <string> new-name-note: "";
+    in property <bool> new-name-taken: false;
+    callback new-name-hint(string);
     callback version-query(string, int);
 
     // Put the highlighted suggestion into the box it belongs to. False when there is nothing to pick.
@@ -1368,8 +1373,9 @@ export component AppWindow inherits Window {
                 // Reverse focus trap: Shift+Tab out of the name field lands here and wraps to "cancel".
                 FocusScope { height: 0px; focus-gained => { cn.focus-button(); } }
                 Heading { text: "new instance"; }
-                nm := KInput { placeholder-text: "name"; accepted => { if (nm.text != "") { root.create-instance(nm.text, mcv.text, root.new-loader == 1 ? "fabric" : root.new-loader == 2 ? "quilt" : root.new-loader == 3 ? "forge" : root.new-loader == 4 ? "neoforge" : root.new-loader == 5 ? "liteloader" : root.new-loader == 6 ? "bedrock" : "vanilla"); root.new-open = false; nm.text = ""; mcv.text = ""; root.new-loader = 0; } } }
+                nm := KInput { placeholder-text: "name"; edited(t) => { root.new-name-hint(t); } accepted => { if (nm.text != "") { root.create-instance(nm.text, mcv.text, root.new-loader == 1 ? "fabric" : root.new-loader == 2 ? "quilt" : root.new-loader == 3 ? "forge" : root.new-loader == 4 ? "neoforge" : root.new-loader == 5 ? "liteloader" : root.new-loader == 6 ? "bedrock" : "vanilla"); root.new-open = false; nm.text = ""; mcv.text = ""; root.new-loader = 0; } } }
                 if nm.text == "": Label { text: "a name is needed before the instance can be created"; wrap: word-wrap; }
+                if root.new-name-note != "": Label { text: root.new-name-note; wrap: word-wrap; }
                 mcv := KInput { text <=> root.new-mc; edited(t) => { root.version-query(t, 1); } enabled: root.new-loader != 6; placeholder-text: root.new-loader == 6 ? "not used for Bedrock" : "Minecraft version (empty = newest release)"; key-pressed(e) => { root.ver-key(e, 1) } accepted => { if (!root.ver-pick(1)) { nm.accepted(); } } }
                 if root.ver-for == 1 && root.new-loader != 6: VersionHits { hits: root.ver-hits; sel: root.ver-sel; picked(v) => { mcv.text = v; root.ver-hits = []; root.ver-sel = -1; } }
                 Label { text: "loader"; }
@@ -1391,7 +1397,7 @@ export component AppWindow inherits Window {
                     KButton {
                         text: "create";
                         primary: true;
-                        enabled: nm.text != "";
+                        enabled: nm.text != "" && !root.new-name-taken;
                         focusable: nm.text != "";
                         clicked => {
                             root.create-instance(nm.text, mcv.text, root.new-loader == 1 ? "fabric" : root.new-loader == 2 ? "quilt" : root.new-loader == 3 ? "forge" : root.new-loader == 4 ? "neoforge" : root.new-loader == 5 ? "liteloader" : root.new-loader == 6 ? "bedrock" : "vanilla");
