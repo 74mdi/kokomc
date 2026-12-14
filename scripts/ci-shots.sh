@@ -2,6 +2,8 @@
 # Screenshot tour of every page and sheet on a virtual display. Used by .github/workflows/shots.yml
 # (needs xvfb, xdotool, scrot). Usage: scripts/ci-shots.sh BINARY OUTDIR
 set -u
+# A full disk turns a screenshot into a zero-byte file, which reads like a crash.
+if ! bash "$(dirname "$0")/preflight.sh"; then echo "ci-shots: not enough disk space"; exit 2; fi
 BIN=$(realpath "$1"); OUT=$(realpath -m "$2"); mkdir -p "$OUT"
 export DISPLAY=:96
 Xvfb :96 -screen 0 1024x700x24 >/dev/null 2>&1 &

@@ -26,6 +26,7 @@ Data lives in the platform data dir (override with `--data-dir` or
 
 ## Check
 
+    scripts/preflight.sh        # free space, before a build or a screenshot run
     cargo test --workspace      # unit tests plus the headless GUI test
     cargo clippy --workspace --all-targets
     cargo fmt --check
