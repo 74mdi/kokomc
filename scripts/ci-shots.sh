@@ -54,21 +54,40 @@ shot() { scrot -o "$OUT/$1.png"; }
 # match, naming the step and what the app actually reported. The app prints those lines only
 # when KOKOMC_SHOT_STATE=1 (see docs/RUNBOOK.md).
 state_line() { grep '^STATE' "$OUT/app.log" | tail -1; }
-expect_state() { # expect_state STEP PAGE [SHEET [INSTANCE]]
-  want_page=$2; want_sheet=${3:-}; want_inst=${4:-}
+state_ok() { # state_ok PAGE [SHEET [INSTANCE]]: true when the app's own report matches
+  want_page=$1; want_sheet=${2:-}; want_inst=${3:-}
   line=$(state_line)
   got_page=$(printf '%s' "$line" | sed -n 's/.*page=\([0-9]*\).*/\1/p')
   got_sheet=$(printf '%s' "$line" | sed -n 's/.*sheet=\([a-z]*\).*/\1/p')
   got_inst=$(printf '%s' "$line" | sed -n 's/.*instance=//p')
-  bad=
-  [ "$got_page" = "$want_page" ] || bad=1
-  [ -z "$want_sheet" ] || [ "$got_sheet" = "$want_sheet" ] || bad=1
-  [ -z "$want_inst" ] || [ "$got_inst" = "$want_inst" ] || bad=1
-  if [ -n "$bad" ]; then
-    echo "ci-shots: step $1 landed on page=$got_page sheet=$got_sheet instance=${got_inst:-none}, expected page=$want_page${want_sheet:+ sheet=$want_sheet}${want_inst:+ instance=$want_inst}" >&2
-    kill $APP $XV 2>/dev/null
-    exit 4
+  [ "$got_page" = "$want_page" ] || return 1
+  [ -z "$want_sheet" ] || [ "$got_sheet" = "$want_sheet" ] || return 1
+  [ -z "$want_inst" ] || [ "$got_inst" = "$want_inst" ] || return 1
+  return 0
+}
+STEPS=0; RETRIES=0
+expect_state() { # expect_state STEP PAGE [SHEET [INSTANCE]]
+  STEPS=$((STEPS+1))
+  if state_ok "$2" "${3:-}" "${4:-}"; then return 0; fi
+  line=$(state_line)
+  echo "ci-shots: step $1 landed on $(printf '%s' "$line" | sed 's/^STATE //'), expected page=$2${3:+ sheet=$3}${4:+ instance=$4}" >&2
+  kill $APP $XV 2>/dev/null
+  exit 4
+}
+# A click that does not register at all is a real thing on a virtual display and it is not the
+# app misbehaving, so it is retried once - and only that. If the state changed to something else
+# the click landed and went to the wrong place, which is a real fault and fails on the first try.
+# Every retry is printed and counted, because a step that needs one every run is telling us about
+# the app's focus handling, not about the runner, and the count is how that gets noticed.
+clickto() { # clickto STEP X Y PAGE [SHEET [INSTANCE]]
+  before=$(state_line)
+  click "$2" "$3"
+  if ! state_ok "$4" "${5:-}" "${6:-}" && [ "$(state_line)" = "$before" ]; then
+    RETRIES=$((RETRIES+1))
+    echo "ci-shots: step $1: the click at ($2,$3) did not register, retried once (retry $RETRIES)"
+    click "$2" "$3"
   fi
+  expect_state "$1" "$4" "${5:-}" "${6:-}"
 }
 shot 01-instances
 xdotool mousemove 945 14; sleep 0.8; shot 01b-hover-close
@@ -78,8 +97,7 @@ n=1
 # The rail starts at y=102 and steps 38px: the loop used to start at 140, so every screen in it
 # was one page below the one it was meant to show.
 for pair in 102:0 140:1 178:5 216:6 254:7 292:8 330:2 368:3; do
-  y=${pair%%:*}; page=${pair##*:}; n=$((n+1)); click 60 "$y"
-  expect_state "0$n-page-$y" "$page" none
+  y=${pair%%:*}; page=${pair##*:}; n=$((n+1)); clickto "0$n-page-$y" 60 "$y" "$page" none
   shot "0$n-page-$y"
 done
 xdotool key ctrl+4; sleep 1.2; expect_state 09-ctrl4-bedrock 6 none; shot 09-ctrl4-bedrock
@@ -94,27 +112,27 @@ click 578 420; expect_state 10d-liteloader-click 0 new; shot 10d-liteloader-clic
 click 650 420; expect_state 10e-bedrock-loader 0 new; shot 10e-bedrock-loader
 # Close the sheet by its own cancel button: Escape is not taken by it, and leaving it open puts a
 # scrim over every later screen.
-click 687 471; sleep 1; expect_state after-cancelling-the-new-instance-sheet 0 none
+clickto after-cancelling-the-new-instance-sheet 687 471 0 none
 # The instance detail is its own page (4) in the app's page index, not a sheet.
-click 300 130; expect_state 12-instance-overview 4 none "Old school"; shot 12-instance-overview
-for x in 320 384 448 508 248; do click "$x" 125; expect_state "13-tab-$x" 4 none "Old school"; shot "13-tab-$x"; done
-click 320 125; expect_state 14-mods-tab 4 none "Old school"; shot 14-mods-tab
+clickto 12-instance-overview 300 130 4 none "Old school"; shot 12-instance-overview
+for x in 320 384 448 508 248; do clickto "13-tab-$x" "$x" 125 4 none "Old school"; shot "13-tab-$x"; done
+clickto 14-mods-tab 320 125 4 none "Old school"; shot 14-mods-tab
 click 540 236; sleep 1; shot 16a-save-loadout-empty
 click 672 236; sleep 1; shot 16b-apply-loadout-empty
 # get mods sits at (304,185): the old (270,196) landed below the button.
-click 304 185; sleep 2; expect_state 15-get-mods-sheet 4 browse; shot 15-get-mods-sheet
+clickto 15-get-mods-sheet 304 185 4 browse; shot 15-get-mods-sheet
 xdotool type --delay 40 "sodium"; xdotool key Return; sleep 6; shot 15b-get-mods-results
 xdotool key Escape; sleep 1; shot 15c-get-mods-closed
-click 384 125; expect_state 17-worlds-with-data 4 none "Old school"; shot 17-worlds-with-data
-click 448 125; expect_state 17b-logs-with-data 4 none "Old school"; shot 17b-logs-with-data
-click 508 125; expect_state 17c-shots 4 none "Old school"; shot 17c-shots
+clickto 17-worlds-with-data 384 125 4 none "Old school"; shot 17-worlds-with-data
+clickto 17b-logs-with-data 448 125 4 none "Old school"; shot 17b-logs-with-data
+clickto 17c-shots 508 125 4 none "Old school"; shot 17c-shots
 # bedrock instance detail: every tab with the seeded data
 click 236 70; sleep 1.5
-click 760 130; sleep 1; expect_state 18-bedrock-overview 4 none "Pocket"; shot 18-bedrock-overview
-click 327 140; expect_state 18b-bedrock-worlds 4 none "Pocket"; shot 18b-bedrock-worlds
-click 450 140; expect_state 18c-bedrock-packs 4 none "Pocket"; shot 18c-bedrock-packs
-click 525 140; expect_state 18d-bedrock-options 4 none "Pocket"; shot 18d-bedrock-options
-click 590 140; expect_state 18e-bedrock-pads 4 none "Pocket"; shot 18e-bedrock-pads
+clickto 18-bedrock-overview 760 130 4 none "Pocket"; shot 18-bedrock-overview
+clickto 18b-bedrock-worlds 327 140 4 none "Pocket"; shot 18b-bedrock-worlds
+clickto 18c-bedrock-packs 450 140 4 none "Pocket"; shot 18c-bedrock-packs
+clickto 18d-bedrock-options 525 140 4 none "Pocket"; shot 18d-bedrock-options
+clickto 18e-bedrock-pads 590 140 4 none "Pocket"; shot 18e-bedrock-pads
 click 240 140
 # window chrome: the OS runs these, so they only do something with a window manager
 if [ -n "$WM" ]; then
@@ -124,6 +142,7 @@ if [ -n "$WM" ]; then
   xdotool mousemove 400 14; sleep 0.3; xdotool mousedown 1; sleep 0.15; xdotool mouseup 1; sleep 0.4
   xdotool mousedown 1; sleep 0.3; xdotool mousemove 460 90; sleep 0.5; xdotool mouseup 1; sleep 1; shot 19b-after-titlebar-drag
 fi
+echo "ci-shots: $STEPS steps checked, $RETRIES click retries"
 echo "idle RSS kB: $(grep VmRSS /proc/$APP/status)" >"$OUT/rss.txt"
 kill "$APP" 2>/dev/null; [ -z "$WM" ] || kill "$WM" 2>/dev/null; kill "$XV" 2>/dev/null
 ls "$OUT"
