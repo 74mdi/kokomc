@@ -831,15 +831,7 @@ fn size_text(bytes: u64) -> String {
     format!("{} {name}", one_dp(v))
 }
 
-/// One decimal place, and none when the value is whole: 12.5, 12, 1.2.
-fn one_dp(v: f64) -> String {
-    let tenths = (v * 10.0).round() / 10.0;
-    if (tenths - tenths.round()).abs() < 1e-9 {
-        format!("{}", tenths.round() as u64)
-    } else {
-        format!("{tenths:.1}")
-    }
-}
+use kokomc_core::util::one_dp;
 
 /// "45 s", "3 min 12 s", "2 h 05 min" for the activity history.
 /// The local clock as `HH:MM`, for the last-launch record on the activity page.
