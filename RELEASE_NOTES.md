@@ -1,3 +1,19 @@
+## 0.0.94
+
+The settings page reads as one page, pack installs show progress, and failures say why.
+
+- The switches read as two states now: off is an outlined, empty box with a dim marker at the left, on is a filled box with the marker at the right. Before, the marker filled 14 of the box's 18 pixels, so both states looked like a half-filled square.
+- The settings page is one grid: every row is 36 pixels in both columns, the pairs line up from the first row down and the two columns end on the same line. The hint lines ("from discord.com/developers", "key from console.curseforge.com", "see docs/microsoft-login.md") moved into the input placeholders so no row is taller than a switch, the rows that belong to neither column (check now, the keys hint, backups, the credit) sit full width underneath, and the credit has its own gap so it reads as the page's footnote.
+- The backups note reads in full; it used to be cut at the right edge mid-sentence.
+- The get-mods sheet shows a progress bar during a pack install, from the same progress lines the activity page uses. A long download no longer looks stuck between messages.
+- A failed mod download says why. The command's stderr was piped and never read, so a failure read "failed:" with nothing after it; the reason lives on stderr. An unread pipe can also fill up and block the child, so this was a hang waiting to happen. The stderr is read on its own thread now.
+- The progress fraction is read wherever the count sits in the line: "files 948/1421" from a pack install as well as "downloaded 12/340 files". Matching only the second form would have left the new bar empty for every pack install, which is the only case it exists for.
+- Sizes in the command line's clean, worlds and backups output use the same megabytes as the window.
+- A failed command's reason comes from the last line it marked as an error, not whichever line came first or last.
+- `scripts/preflight.sh` checks free space before a build or a screenshot run, and says "disk full" in one line. A full disk had made the compiler fail with an unrelated error and made screenshots come out as zero-byte files that looked like a crash.
+
+Checked on Linux with the v0.0.94 build: the whole screenshot tour of every page and sheet, the settings page before and after in the same frame, and the install bar photographed mid-install on an FTB pack ("files 948/1421", bar two thirds across). 269 core tests, 51 headless GUI tests and 7 edge tests pass, clippy is clean and the file audit is clean. Windows and macOS await a real machine, as before.
+
 ## 0.0.93
 
 A pass over what the window writes: numbers read as words, and errors read as sentences.
