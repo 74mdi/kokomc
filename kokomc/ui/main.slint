@@ -703,6 +703,8 @@ export component AppWindow inherits Window {
         if (control && text >= "1" && text <= "8") {
             // same order as the left rail
             root.page = text == "1" ? 0 : text == "2" ? 1 : text == "3" ? 5 : text == "4" ? 6 : text == "5" ? 7 : text == "6" ? 8 : text == "7" ? 2 : 3;
+            // the shortcut lands the cursor in the page it opened, not back in the rail
+            page-scope.focus();
             return true;
         }
         return false;
@@ -783,7 +785,8 @@ export component AppWindow inherits Window {
         }
         Rectangle { width: 1px; background: Tokens.line; }
 
-        // pages
+        // pages: one focus scope, so a page shortcut can put the cursor in the page
+        page-scope := FocusScope {
         Rectangle {
             clip: true;
             // instances
@@ -1384,6 +1387,7 @@ export component AppWindow inherits Window {
                     }
                 }
             }
+        }
         }
     }
 
