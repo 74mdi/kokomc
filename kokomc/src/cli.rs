@@ -1,0 +1,2389 @@
+//! The command line: every subcommand, the helpers they share, and the dispatch that runs them.
+//! Kept out of `main.rs` so the binary entry point stays readable.
+
+use crate::gui;
+use crate::cmds::*;
+use crate::launchcmd::*;
+use crate::modscmd::*;
+
+pub(crate) use clap::{CommandFactory, Parser, Subcommand};
+pub(crate) use kokomc_core::accounts::{AccountRecord, Accounts, SecretStore};
+pub(crate) use kokomc_core::auth::Auth;
+pub(crate) use kokomc_core::download::Downloader;
+pub(crate) use kokomc_core::install::Installer;
+pub(crate) use kokomc_core::instance::{Instance, InstanceConfig, Loader, LoaderKind};
+pub(crate) use kokomc_core::launch::{Account, Event};
+pub(crate) use kokomc_core::platform::Keychain;
+pub(crate) use kokomc_core::settings::Settings;
+pub(crate) use kokomc_core::{launcher, Layout};
+pub(crate) use std::path::PathBuf;
+pub(crate) use std::sync::Arc;
+pub(crate) use tokio::sync::mpsc;
+
+pub(crate) const CREDITS: &str = "Inspired by Prism Launcher.\nPrism Launcher is a project of the Prism Launcher Contributors (https://prismlauncher.org). Koko Launcher is not affiliated with it.\nMIT licensed.";
+
+#[derive(Parser)]
+#[command(name = "kokomc", version, about = "kokomc, a small and fast Minecraft launcher", long_version = env!("CARGO_PKG_VERSION"))]
+pub(crate) struct Cli {
+    /// Use this data directory instead of the default.
+    #[arg(long, global = true)]
+    data_dir: Option<PathBuf>,
+    #[command(subcommand)]
+    cmd: Option<Cmd>,
+}
+
+#[derive(Subcommand)]
+pub(crate) enum ServerListCmd {
+    /// Add a server.
+    Add { name: String, address: String },
+    /// Remove a server by position (from 1) or exact name.
+    Remove { which: String },
+    /// Move a server to another position.
+    Move { from: usize, to: usize },
+}
+
+#[derive(Subcommand)]
+pub(crate) enum SkinCmd {
+    /// Show the active Microsoft account's skin and capes.
+    Show {
+        #[arg(long)]
+        json: bool,
+    },
+    /// Upload a PNG skin (64x64 or 64x32). Variant is classic or slim.
+    Set {
+        png: PathBuf,
+        #[arg(long, default_value = "classic")]
+        variant: String,
+    },
+    /// Wear one of your capes by its id (see `kokomc skin show`), or take it off with --none.
+    Cape {
+        id: Option<String>,
+        #[arg(long)]
+        none: bool,
+    },
+}
+
+#[derive(Subcommand)]
+pub(crate) enum JvmPresetCmd {
+    /// List the presets and their flags.
+    List {
+        #[arg(long)]
+        json: bool,
+    },
+    /// Replace an instance's JVM arguments with a preset (`vanilla` clears them).
+    Apply { instance: String, preset: String },
+}
+
+#[derive(Subcommand)]
+pub(crate) enum JavaRuntimeCmd {
+    /// Managed runtimes with size and which instances use them.
+    List {
+        #[arg(long)]
+        json: bool,
+    },
+    /// Download a runtime: vendor is temurin, zulu or graalvm; the archive is checked against the vendor's SHA-256.
+    Install { vendor: String, major: u32 },
+    /// Delete a managed runtime by id (for example zulu-21).
+    Remove {
+        id: String,
+        /// Delete it even though instances point at it.
+        #[arg(long)]
+        force: bool,
+    },
+    /// Make an instance use a managed runtime (or `auto`).
+    Use { instance: String, id: String },
+}
+
+#[derive(Subcommand)]
+pub(crate) enum BedrockPackCmd {
+    /// List installed packs.
+    List {
+        instance: String,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Install a .mcpack, .mcaddon or .zip.
+    Install {
+        instance: String,
+        file: std::path::PathBuf,
+    },
+    /// Turn a pack on for a world (pack id or name).
+    Enable {
+        instance: String,
+        world: String,
+        pack: String,
+    },
+    /// Turn a pack off for a world.
+    Disable {
+        instance: String,
+        world: String,
+        pack: String,
+    },
+    /// Report duplicate packs, missing dependencies and worlds that use packs that are not installed.
+    Check {
+        instance: String,
+        #[arg(long)]
+        json: bool,
+    },
+}
+
+#[derive(Subcommand)]
+pub(crate) enum BedrockWorldCmd {
+    /// List worlds with size and last played.
+    List {
+        instance: String,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Back a world up into the instance's backups/bedrock folder.
+    Backup { instance: String, world: String },
+    /// Write a world as a .mcworld file.
+    Export {
+        instance: String,
+        world: String,
+        out: std::path::PathBuf,
+    },
+    /// Add a .mcworld file as a new world.
+    Import {
+        instance: String,
+        file: std::path::PathBuf,
+    },
+    /// Copy a world.
+    Duplicate { instance: String, world: String },
+    /// Change the name the game shows.
+    Rename {
+        instance: String,
+        world: String,
+        name: String,
+    },
+    /// Delete a world. Needs --yes.
+    Delete {
+        instance: String,
+        world: String,
+        #[arg(long)]
+        yes: bool,
+    },
+}
+
+#[derive(Subcommand)]
+#[allow(clippy::large_enum_variant)]
+pub(crate) enum InstanceCmd {
+    /// List instances. Filter by group or by text in the name, notes or group.
+    List {
+        #[arg(long)]
+        group: Option<String>,
+        #[arg(long)]
+        search: Option<String>,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Show one instance's settings.
+    Show {
+        instance: String,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Copy an instance with its game folder. Playtime starts again at zero.
+    Duplicate { instance: String, new_name: String },
+    /// Change an instance's name. Its folder id stays the same.
+    Rename { instance: String, new_name: String },
+    /// Delete an instance and everything in it. Needs --yes.
+    Delete {
+        instance: String,
+        #[arg(long)]
+        yes: bool,
+    },
+    /// Change settings. Only the options you pass are changed. An empty value clears a text setting.
+    Set {
+        instance: String,
+        #[arg(long)]
+        group: Option<String>,
+        #[arg(long)]
+        notes: Option<String>,
+        /// Path to a PNG or an icon name.
+        #[arg(long)]
+        icon: Option<String>,
+        #[arg(long)]
+        java: Option<String>,
+        #[arg(long)]
+        min_mem: Option<u32>,
+        #[arg(long)]
+        max_mem: Option<u32>,
+        #[arg(long)]
+        width: Option<u32>,
+        #[arg(long)]
+        height: Option<u32>,
+        /// Extra JVM arguments as one string.
+        #[arg(long, allow_hyphen_values = true)]
+        jvm_args: Option<String>,
+        #[arg(long)]
+        wrapper: Option<String>,
+        #[arg(long)]
+        pre_launch: Option<String>,
+        #[arg(long)]
+        post_exit: Option<String>,
+        /// KEY=VALUE, repeatable. KEY= removes the variable.
+        #[arg(long = "env")]
+        env: Vec<String>,
+        /// Bedrock: "", offload (Mesa/PRIME) or nvidia.
+        #[arg(long)]
+        bedrock_gpu: Option<String>,
+        /// Bedrock: on turns FMOD off (no sound).
+        #[arg(long)]
+        bedrock_no_audio: Option<String>,
+        /// Bedrock: on forces an OpenGL ES surface.
+        #[arg(long)]
+        bedrock_gles: Option<String>,
+        /// Bedrock: on rewrites textures for 1.16.210 to 1.17.4x (-tp).
+        #[arg(long)]
+        bedrock_texture_patch: Option<String>,
+        /// Bedrock: on only allows free versions (-f).
+        #[arg(long)]
+        bedrock_free_only: Option<String>,
+        /// Bedrock: flags for the game's V8 engine (-v8f). Empty clears.
+        #[arg(long)]
+        bedrock_v8_flags: Option<String>,
+        /// Bedrock: extra mod folders, comma separated (-m). Empty clears.
+        #[arg(long)]
+        bedrock_mods: Option<String>,
+        /// Bedrock: extra client arguments, split like a shell would. Empty clears.
+        #[arg(long)]
+        bedrock_extra_args: Option<String>,
+        /// Bedrock: on uses Mesa software rendering (LIBGL_ALWAYS_SOFTWARE).
+        #[arg(long)]
+        bedrock_software_gl: Option<String>,
+        /// Bedrock: Mesa GL version override such as 4.6. Empty clears.
+        #[arg(long)]
+        bedrock_mesa_gl: Option<String>,
+        /// Bedrock: driver v-sync override: on, off or empty to leave it.
+        #[arg(long)]
+        bedrock_driver_vsync: Option<String>,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Write a desktop shortcut that starts the instance (Linux). Prints the path.
+    Shortcut {
+        instance: String,
+        /// Write here instead of the applications folder.
+        #[arg(long)]
+        out: Option<PathBuf>,
+    },
+}
+
+#[derive(Subcommand)]
+pub(crate) enum AccountCmd {
+    /// List accounts, offline and Microsoft side by side.
+    List {
+        #[arg(long)]
+        json: bool,
+    },
+    /// Add an offline profile. No Microsoft account or network needed.
+    /// Online-mode servers and Realms need a Microsoft account.
+    AddOffline {
+        /// Player name (3-16 letters, digits or _).
+        name: String,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Make an account the one that launches. Takes a name or uuid.
+    Use {
+        who: String,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Rename an offline profile (its uuid follows the name).
+    Rename {
+        who: String,
+        new_name: String,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Remove an account (a Microsoft one also loses its saved sign-in).
+    Remove {
+        who: String,
+        #[arg(long)]
+        json: bool,
+    },
+}
+
+#[derive(Subcommand)]
+#[allow(clippy::large_enum_variant)]
+pub(crate) enum Cmd {
+    /// Show who made this and what it is based on.
+    Credits,
+    /// Check the data folder, instances, Java and network, and say how to fix what is wrong.
+    Doctor {
+        /// Also write a local diagnostics bundle (zip in <data>/doctor) with secrets removed. Nothing is sent anywhere.
+        #[arg(long)]
+        bundle: bool,
+    },
+    /// List instances.
+    List,
+    /// List Minecraft versions.
+    Versions {
+        #[arg(long)]
+        snapshots: bool,
+    },
+    /// Create an instance.
+    Create {
+        name: String,
+        /// Minecraft version. Required unless --from is given.
+        #[arg(long)]
+        mc: Option<String>,
+        #[arg(long)]
+        loader: Option<String>,
+        #[arg(long)]
+        loader_version: Option<String>,
+        /// Template: copy the setup of this instance (no worlds or mods).
+        #[arg(long)]
+        from: Option<String>,
+        /// Bedrock Edition via the external mcpelauncher project.
+        #[arg(long)]
+        bedrock: bool,
+    },
+    /// Sign in with a Microsoft account.
+    Login,
+    /// Import your own Minecraft Bedrock APK once (Bedrock instances need it).
+    BedrockImport {
+        /// One or more .apk files from your own Google Play purchase.
+        apks: Vec<std::path::PathBuf>,
+        /// Keep it as its own labelled build (for example release-1.21.0) next to others.
+        #[arg(long)]
+        label: Option<String>,
+    },
+    /// List the imported Bedrock game builds.
+    BedrockGames {
+        #[arg(long)]
+        json: bool,
+    },
+    /// Choose which imported build a Bedrock instance runs, and where it keeps its data.
+    BedrockUse {
+        instance: String,
+        /// Build id from `kokomc bedrock-games`.
+        build: String,
+        /// Keep worlds and settings in the instance (on) or in the shared mcpelauncher folder (off).
+        #[arg(long)]
+        isolated: Option<String>,
+    },
+    /// Delete an imported build (not the instances that used it).
+    BedrockRemove { build: String },
+    /// Check for a newer official mcpelauncher build and install it (keeps the old copy on failure).
+    BedrockUpdate {
+        /// Only look, do not install.
+        #[arg(long)]
+        check: bool,
+        /// Follow stable (full releases) or beta (pre-releases too). Saved in settings.
+        #[arg(long)]
+        channel: Option<String>,
+        /// Stay on this exact version (for example 1.1.1.802), or `none` to follow the channel. Saved in settings.
+        #[arg(long)]
+        pin: Option<String>,
+    },
+    /// Add an offline profile (same as `account add-offline`).
+    #[command(hide = true)]
+    Offline {
+        /// Player name (3-16 letters, digits or _).
+        name: String,
+    },
+    /// List accounts (same as `account list`).
+    #[command(hide = true)]
+    Accounts,
+    /// Skin and cape for the active Microsoft account. Offline profiles have none.
+    Skin {
+        #[command(subcommand)]
+        cmd: SkinCmd,
+    },
+    /// One-click optimized profile: install the performance mods (Sodium, Lithium, ...) for an instance.
+    Optimize {
+        instance: String,
+        /// Show what would be installed, change nothing.
+        #[arg(long)]
+        dry_run: bool,
+        /// Also set a JVM preset (for example balanced).
+        #[arg(long)]
+        jvm_preset: Option<String>,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Show or edit the list the optimized profile installs for a loader.
+    OptimizeList {
+        /// fabric, quilt, forge or neoforge
+        loader: String,
+        #[arg(long)]
+        add: Vec<String>,
+        #[arg(long)]
+        remove: Vec<String>,
+        #[arg(long)]
+        reset: bool,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Bedrock game options (options.txt keys written before each start): list, set, unset.
+    BedrockOptions {
+        instance: Option<String>,
+        /// KEY=VALUE, repeatable. on/off work for yes/no options.
+        #[arg(long = "set")]
+        set: Vec<String>,
+        /// Remove a key so the game's own value is left alone. Repeatable.
+        #[arg(long)]
+        unset: Vec<String>,
+        /// List every option kokomc knows, with its range.
+        #[arg(long)]
+        known: bool,
+        #[arg(long)]
+        json: bool,
+    },
+    /// JVM flag presets: list them, or apply one to an instance (with warnings).
+    JvmPreset {
+        #[command(subcommand)]
+        cmd: JvmPresetCmd,
+    },
+    /// Managed Java runtimes: list (with disk use), install, remove, use.
+    JavaRuntime {
+        #[command(subcommand)]
+        cmd: JavaRuntimeCmd,
+    },
+    /// Bedrock worlds of one instance: list, backup, export, import, duplicate, rename, delete.
+    BedrockWorld {
+        #[command(subcommand)]
+        cmd: BedrockWorldCmd,
+    },
+    /// Detect game controllers and check the game can read them (Linux).
+    BedrockControllers {
+        #[arg(long)]
+        json: bool,
+    },
+    /// Bedrock packs of one instance: list, install, enable, disable, check.
+    BedrockPack {
+        #[command(subcommand)]
+        cmd: BedrockPackCmd,
+    },
+    /// Manage instances: list, show, duplicate, rename, delete, set, shortcut.
+    Instance {
+        #[command(subcommand)]
+        cmd: InstanceCmd,
+    },
+    /// Offline profiles and Microsoft accounts: list, add, switch, rename, remove.
+    Account {
+        #[command(subcommand)]
+        cmd: AccountCmd,
+    },
+    /// Install what is missing and start an instance.
+    Launch {
+        name: String,
+        /// Join this server on start: an address, or a name or position from `kokomc server-list`.
+        #[arg(long)]
+        server: Option<String>,
+        /// Open this world on start (the saves folder name, Minecraft 1.20 and later).
+        #[arg(long)]
+        world: Option<String>,
+        /// Do everything except start the game, and print the final command line (token hidden), the
+        /// environment and any warnings. Downloads what is missing, like a real launch.
+        #[arg(long)]
+        print_command: bool,
+        #[arg(long)]
+        json: bool,
+    },
+    /// List the Java installs found on this machine.
+    Java,
+    /// Show or set launch helpers for an instance: gamemode, mangohud, prime, X11 fallback.
+    LaunchOptions {
+        /// Instance name. Leave out with --available to list the helpers.
+        instance: Option<String>,
+        /// Helpers to run under, comma separated (gamemode,mangohud,prime). Empty string clears them.
+        #[arg(long)]
+        tools: Option<String>,
+        /// Hide the Wayland display from the game (on or off).
+        #[arg(long)]
+        force_x11: Option<String>,
+        /// Use the system GLFW (on or off). Helps on Wayland and arm64 with old versions.
+        #[arg(long)]
+        system_glfw: Option<String>,
+        /// Use the system OpenAL (on or off).
+        #[arg(long)]
+        system_openal: Option<String>,
+        /// List the known helpers and whether each is installed.
+        #[arg(long)]
+        available: bool,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Check GitHub for a newer release of kokomc Launcher itself. Add --apply to install it (Linux only).
+    Update {
+        #[arg(long)]
+        apply: bool,
+        /// Put back the version the last update replaced (Linux only).
+        #[arg(long)]
+        rollback: bool,
+        /// Follow stable (full releases) or beta (pre-releases too). Saved in settings.
+        #[arg(long)]
+        channel: Option<String>,
+    },
+    /// Print a shell completion script: bash, zsh, fish, elvish or powershell.
+    Completions { shell: clap_complete::Shell },
+    /// Print the manual page (roff). Save it as kokomc.1 in a man directory, or pipe it to `man -l -`.
+    Man,
+    /// Run a local game server (vanilla, Paper or Fabric) in <data>/servers, with optional Geyser for Bedrock players.
+    LocalServer {
+        #[command(subcommand)]
+        cmd: LocalServerCmd,
+    },
+    /// Share a log on mclo.gs, only when you say so. Shows the redacted text first; --yes uploads it.
+    LogsShare {
+        instance: String,
+        /// Which file, as numbered by `kokomc logs <instance> --list` (0 is the newest).
+        #[arg(long, default_value_t = 0)]
+        file: usize,
+        /// Last N lines to share.
+        #[arg(long, default_value_t = 2000)]
+        tail: usize,
+        /// Upload now. Without this, nothing leaves the machine.
+        #[arg(long)]
+        yes: bool,
+    },
+    /// Show a test desktop notification, to see whether this machine can display them.
+    NotifyTest,
+    /// Find the official Windows Bedrock install (worlds and packs folders). Windows only; kokomc does not run the game there, it only links to it. Not testable on this Linux machine.
+    BedrockOfficial {
+        /// Start the official game.
+        #[arg(long)]
+        launch: bool,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Pin the exact mod files of an instance to kokomc.lock.json, or check the folder against it.
+    Lock {
+        instance: String,
+        #[arg(long)]
+        verify: bool,
+    },
+    /// Copy selected options.txt keys (default: keybinds, resource packs, video basics) between instances. Backs up the target.
+    SyncOptions {
+        from: String,
+        to: String,
+        keys: Vec<String>,
+    },
+    /// Check a server.
+    Ping { address: String },
+    /// List the worlds in an instance.
+    Worlds {
+        instance: String,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Edit the multiplayer list (servers.dat): list, add, remove, move.
+    ServerList {
+        instance: String,
+        #[command(subcommand)]
+        cmd: Option<ServerListCmd>,
+        #[arg(long)]
+        json: bool,
+    },
+    /// List world backups, newest first.
+    BackupList {
+        instance: String,
+        world: Option<String>,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Zip a whole instance (mods, configs, saves) into <root>/backups.
+    BackupInstance { instance: String },
+    /// Zip the launcher settings into <root>/backups (accounts are not included).
+    BackupSettings,
+    /// Unpack an instance backup zip as a new instance named "<name> (restored)". Nothing is overwritten.
+    RestoreInstance { backup: PathBuf },
+    /// Put settings back from a settings backup zip. The current file is kept as settings.toml.before-restore-*.
+    RestoreSettings { backup: PathBuf },
+    /// Total play time over every instance.
+    Playtime,
+    /// Restore a backup by file name. The current world is moved aside, never deleted.
+    Restore { instance: String, backup: String },
+    /// Back up every changed world that has no backup newer than --every-hours; for cron or a timer.
+    BackupAuto {
+        instance: String,
+        #[arg(long, default_value_t = 6)]
+        every_hours: u64,
+        #[arg(long, default_value_t = 5)]
+        keep: usize,
+    },
+    /// Delete all but the newest N backups of a world.
+    BackupPrune {
+        instance: String,
+        world: String,
+        #[arg(long, default_value_t = 5)]
+        keep: usize,
+    },
+    /// Zip a world into the instance's backups folder.
+    Backup { instance: String, world: String },
+    /// List an instance's screenshots, newest first.
+    Screenshots { instance: String },
+    /// Mods in an instance.
+    Mods {
+        #[command(subcommand)]
+        cmd: ModsCmd,
+    },
+    /// List reclaimable disk space. Add --apply to delete it.
+    Clean {
+        #[arg(long)]
+        apply: bool,
+    },
+    /// Show every URL the launcher has contacted, newest last.
+    Activity {
+        #[arg(long, default_value = "20")]
+        lines: usize,
+    },
+    /// Handle a koko:// link, as registered with the desktop.
+    Uri { url: String },
+    /// Import a Prism or MultiMC instance folder, a .mrpack, a CurseForge pack zip, or an FTB pack by id (ftb:96). Find FTB ids with `kokomc mods ftb-search NAME`.
+    Import { path: PathBuf },
+    /// Update a pack instance from a newer .mrpack, or ftb:PACKID[:VERSIONID]: show the diff, keep your changes. Add --apply to do it.
+    PackUpdate {
+        instance: String,
+        pack: PathBuf,
+        #[arg(long)]
+        apply: bool,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Undo the last pack update of an instance (or the one named by --id), or list them with --list.
+    PackRollback {
+        instance: String,
+        #[arg(long)]
+        id: Option<String>,
+        #[arg(long)]
+        list: bool,
+        #[arg(long)]
+        json: bool,
+    },
+    /// First-run setup: show what is set up and what other launchers can be imported. Flags do the steps.
+    Setup {
+        /// Add an offline profile with this name.
+        #[arg(long)]
+        offline_name: Option<String>,
+        /// Import every instance found in Prism or MultiMC.
+        #[arg(long)]
+        import_all: bool,
+        /// Mark setup as finished.
+        #[arg(long)]
+        done: bool,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Export an instance as a .mrpack.
+    Export { name: String, out: PathBuf },
+    /// Zip logs, crash reports and the config into a shareable bundle, with secrets and your home path removed.
+    CrashReport { instance: String, out: PathBuf },
+    /// Show what an instance is made of: Minecraft, loader, Java, memory and hooks.
+    Components { instance: String },
+    /// Read an instance's game logs: list files, or show one filtered by level and text.
+    Logs {
+        instance: String,
+        /// List the log files instead of showing one.
+        #[arg(long)]
+        list: bool,
+        /// Which file, as numbered by --list (0 is the newest).
+        #[arg(long, default_value_t = 0)]
+        file: usize,
+        /// Last N lines to read before filtering.
+        #[arg(long, default_value_t = 500)]
+        tail: usize,
+        /// Lowest level to show: info, warn or error.
+        #[arg(long, default_value = "info")]
+        level: String,
+        /// Only lines containing this text, ignoring case.
+        #[arg(long)]
+        grep: Option<String>,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Scan the newest log and crash report for known problems and how to fix them.
+    Analyze {
+        instance: String,
+        #[arg(long)]
+        json: bool,
+    },
+}
+
+#[derive(Subcommand)]
+pub(crate) enum ModsCmd {
+    List {
+        instance: String,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Turn a mod on. Matches by file name or mod id. Renames x.jar.disabled to x.jar.
+    Enable { instance: String, which: String },
+    /// Turn a mod off without deleting it (x.jar becomes x.jar.disabled).
+    Disable { instance: String, which: String },
+    /// Check each jar against Modrinth by hash. A jar Modrinth does not know is not necessarily bad: it may come from elsewhere or be edited.
+    Verify {
+        instance: String,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Print the installed mods as plain text, one per line, for sharing.
+    ExportList {
+        instance: String,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Check declared dependencies: required mods that are missing, and mods another mod says it cannot run with. Fabric metadata only.
+    Deps {
+        instance: String,
+        #[arg(long)]
+        json: bool,
+    },
+    Search {
+        query: String,
+        #[arg(long)]
+        mc: Option<String>,
+        #[arg(long)]
+        loader: Option<String>,
+        /// What to look for: mod (default), resourcepack, shader or modpack.
+        #[arg(long, default_value = "mod")]
+        kind: String,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Show one Modrinth project: the short description and the long readme body (markdown).
+    Info {
+        project: String,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Install a Modrinth modpack as a NEW instance (downloads the .mrpack and imports it).
+    PackInstall { project: String },
+    /// Search FTB modpacks by name (no key). Prints a JSON list; install one with `kokomc import ftb:ID`.
+    FtbSearch { query: String },
+    /// Install one or more Modrinth projects and the libraries they need. Required dependencies come from each version's declared metadata.
+    Add {
+        instance: String,
+        #[arg(required = true, num_args = 1..)]
+        projects: Vec<String>,
+        /// What is being installed: mod (default, needs a mod loader), resourcepack or shader (no loader needed).
+        #[arg(long, default_value = "mod")]
+        kind: String,
+    },
+    /// Show which Modrinth mods have newer versions. Add --apply to update (a snapshot is taken first).
+    Update {
+        instance: String,
+        #[arg(long)]
+        apply: bool,
+    },
+    /// Put the mods folder back to the newest snapshot.
+    Undo { instance: String },
+    /// Bisect mods to find which jar breaks a launch.
+    Bisect {
+        #[command(subcommand)]
+        cmd: BisectCmd,
+    },
+    /// Search CurseForge (needs an API key, see `kokomc --help`).
+    CfSearch {
+        query: String,
+        #[arg(long)]
+        mc: Option<String>,
+        #[arg(long)]
+        loader: Option<String>,
+    },
+    /// Install a CurseForge mod by its numeric id, with its required dependencies.
+    CfAdd { instance: String, mod_id: u64 },
+    /// Named mod sets: save the enabled mods under a name and switch between them.
+    Loadouts {
+        instance: String,
+        #[command(subcommand)]
+        cmd: LoadoutCmd,
+    },
+}
+
+#[derive(Subcommand)]
+pub(crate) enum LocalServerCmd {
+    /// Download the server jar into <data>/servers/<name>. Kind: vanilla, paper or fabric.
+    Setup {
+        name: String,
+        #[arg(long, default_value = "vanilla")]
+        kind: String,
+        #[arg(long)]
+        mc: String,
+        /// Say you accept the Minecraft EULA (https://aka.ms/MinecraftEULA). kokomc never does this for you.
+        #[arg(long)]
+        accept_eula: bool,
+    },
+    /// Start the server in this terminal. Press Ctrl+C or type `stop` to end it.
+    Run {
+        name: String,
+        #[arg(long, default_value_t = 2048)]
+        memory: u32,
+    },
+    /// Add Geyser and Floodgate to a Paper server so Bedrock players can join it.
+    Geyser { name: String },
+    /// List set-up local servers.
+    List,
+}
+
+#[derive(Subcommand)]
+pub(crate) enum LoadoutCmd {
+    /// Remember which mods are currently enabled under a name.
+    Save { name: String },
+    /// Switch the mods folder to a saved loadout.
+    Apply { name: String },
+    /// List saved loadouts.
+    List,
+    /// Delete a saved loadout.
+    Delete { name: String },
+}
+
+#[derive(Subcommand)]
+pub(crate) enum BisectCmd {
+    /// Disable half the mods; launch the game and report good or bad.
+    Start { instance: String },
+    /// The last launch worked: the culprit is among the disabled half.
+    Good { instance: String },
+    /// The last launch still failed: the culprit is among the enabled half.
+    Bad { instance: String },
+    /// Re-enable every mod and forget the bisection.
+    Stop { instance: String },
+}
+
+pub(crate) type R<T> = Result<T, Box<dyn std::error::Error>>;
+
+pub(crate) fn loader_kind(s: &str) -> R<LoaderKind> {
+    Ok(match s {
+        "vanilla" => LoaderKind::Vanilla,
+        "fabric" => LoaderKind::Fabric,
+        "quilt" => LoaderKind::Quilt,
+        "forge" => LoaderKind::Forge,
+        "neoforge" => LoaderKind::Neoforge,
+        "legacy-fabric" | "legacyfabric" => LoaderKind::LegacyFabric,
+        "babric" => LoaderKind::Babric,
+        "liteloader" => LoaderKind::LiteLoader,
+        other => return Err(format!("unknown loader {other}").into()),
+    })
+}
+
+pub(crate) fn find(layout: &Layout, name: &str) -> R<Instance> {
+    let all: Vec<Instance> = Instance::list(&layout.instances())
+        .into_iter()
+        .flatten()
+        .collect();
+    all.into_iter()
+        .find(|i| i.id == name || i.config.name == name)
+        .ok_or_else(|| format!("no instance named {name}").into())
+}
+
+pub(crate) fn downloader(settings: &Settings) -> R<Downloader> {
+    Ok(Downloader::with_proxy(
+        settings.download_concurrency,
+        concat!(
+            "kokomc/",
+            env!("CARGO_PKG_VERSION"),
+            " (https://github.com/74mdi/kokomc)"
+        ),
+        &settings.proxy,
+    )?)
+}
+
+/// Windows only: a GUI-subsystem binary has no console, so CLI use would
+/// print into the void. When started with arguments, borrow the caller's
+/// terminal. This is the one allowed unsafe in this crate: AttachConsole is
+/// only available as an FFI call, the crate lints deny unsafe by default,
+/// and a raw extern avoids a new dependency for one API call.
+#[cfg(windows)]
+#[allow(unsafe_code)]
+pub(crate) fn attach_parent_console_for_cli() {
+    if std::env::args_os().len() > 1 {
+        extern "C" {
+            fn AttachConsole(pid: u32) -> i32;
+        }
+        unsafe { AttachConsole(u32::MAX) }; // ATTACH_PARENT_PROCESS
+    }
+}
+
+pub(crate) async fn run(cli: Cli) -> R<()> {
+    let layout = Layout::new(
+        cli.data_dir
+            .clone()
+            .unwrap_or_else(kokomc_core::platform::data_dir),
+    );
+    kokomc_core::download::set_activity_log(layout.root().join("activity.log"));
+    let settings = Settings::load(&layout.settings_file())?;
+    let Some(cmd) = cli.cmd else {
+        return gui::run(layout).map_err(Into::into);
+    };
+    match cmd {
+        Cmd::Credits => println!("{CREDITS}"),
+        Cmd::Activity { lines } => {
+            let path = layout.root().join("activity.log");
+            match std::fs::read_to_string(&path) {
+                Ok(t) => {
+                    let all: Vec<&str> = t.lines().collect();
+                    let start = all.len().saturating_sub(lines);
+                    for l in &all[start..] {
+                        println!("{l}");
+                    }
+                    if all.is_empty() {
+                        println!("no network activity recorded yet");
+                    }
+                }
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+                    println!("no network activity recorded yet")
+                }
+                Err(e) => return Err(e.into()),
+            }
+        }
+        Cmd::Clean { apply } => {
+            let list = kokomc_core::clean::candidates(&layout);
+            if list.is_empty() {
+                println!("nothing to reclaim");
+            } else {
+                let total: u64 = list.iter().map(|c| c.bytes).sum();
+                for c in &list {
+                    println!(
+                        "{:>10}  {}  ({})",
+                        kokomc_core::util::mb(c.bytes),
+                        c.path.display(),
+                        c.why
+                    );
+                }
+                if apply {
+                    let freed = kokomc_core::clean::apply(&list)?;
+                    println!("freed {}", kokomc_core::util::mb(freed));
+                } else {
+                    println!(
+                        "{} can go. Run with --apply to delete.",
+                        kokomc_core::util::mb(total)
+                    );
+                }
+            }
+        }
+        Cmd::Uri { url } => match kokomc_core::uri::parse(&url)? {
+            kokomc_core::uri::Action::InstallModrinth { instance, project } => {
+                add_modrinth(
+                    &layout,
+                    &settings,
+                    &instance,
+                    std::slice::from_ref(&project),
+                    "mod",
+                )
+                .await?
+            }
+        },
+        Cmd::Update {
+            apply,
+            rollback,
+            channel,
+        } => {
+            if rollback {
+                println!(
+                    "{}",
+                    kokomc_core::update::rollback(&std::env::current_exe()?)?
+                );
+                return Ok(());
+            }
+            let mut settings = settings.clone();
+            if let Some(c) = channel {
+                if c != "stable" && c != "beta" {
+                    return Err("--channel takes stable or beta".into());
+                }
+                settings.update_channel = c;
+                settings.save(&layout.settings_file())?;
+                println!("update channel: {}", settings.update_channel);
+            }
+            let ch = settings.update_channel.clone();
+            let dl = downloader(&settings)?;
+            // Test hook: pretend to run an older version.
+            let current = std::env::var("KOKO_UPDATE_CURRENT")
+                .unwrap_or_else(|_| env!("CARGO_PKG_VERSION").to_string());
+            if apply {
+                let msg = kokomc_core::update::apply(&dl, &current, &ch).await?;
+                println!("{msg}");
+            } else {
+                let r = kokomc_core::update::check(&dl, &current, &ch).await?;
+                if r.newer {
+                    println!("new release {} available: {}", r.tag, r.url);
+                } else {
+                    println!("up to date ({})", env!("CARGO_PKG_VERSION"));
+                }
+            }
+        }
+        Cmd::Completions { shell } => {
+            clap_complete::generate(shell, &mut Cli::command(), "kokomc", &mut std::io::stdout());
+        }
+        Cmd::Man => print!("{}", man_page(&Cli::command())),
+        Cmd::NotifyTest => {
+            if kokomc_core::notify::send("kokomc", "This is a test notification.") {
+                println!("notification sent");
+            } else {
+                return Err("no notifier found (Linux needs notify-send, macOS osascript, Windows powershell)".into());
+            }
+        }
+        Cmd::LocalServer { cmd } => local_server(&layout, &settings, cmd).await?,
+        Cmd::BedrockOfficial { launch, json } => {
+            if launch {
+                kokomc_core::bedrock_official::launch().map_err(kokomc_core::CoreError::Invalid)?;
+                println!("started the official game");
+                return Ok(());
+            }
+            let found = kokomc_core::bedrock_official::detect();
+            if json {
+                println!("{}", serde_json::to_string_pretty(&found)?);
+            } else if found.is_empty() {
+                println!("no official Bedrock install found. This works on Windows only; kokomc does not run the game on Windows or macOS, it only links to the official install");
+            } else {
+                for o in found {
+                    println!("{}: {}", o.kind, o.mojang.display());
+                    println!("  worlds {}", o.worlds.display());
+                    println!("  resource packs {}", o.resource_packs.display());
+                    println!("  behavior packs {}", o.behavior_packs.display());
+                }
+            }
+        }
+        Cmd::SyncOptions { from, to, keys } => {
+            let src = find(&layout, &from)?;
+            let dst = find(&layout, &to)?;
+            let applied = kokomc_core::optsync::sync(&src, &dst, &keys)?;
+            if applied.is_empty() {
+                println!("no matching keys to sync");
+            } else {
+                println!(
+                    "synced {} keys into {} (backup alongside options.txt)",
+                    applied.len(),
+                    dst.id
+                );
+            }
+        }
+        Cmd::Lock { instance, verify } => {
+            let inst = find(&layout, &instance)?;
+            if verify {
+                match kokomc_core::lockfile::read(&inst)? {
+                    None => return Err("no kokomc.lock.json; run `kokomc lock` first".into()),
+                    Some(lock) => {
+                        let drift = kokomc_core::lockfile::drift(&inst, &lock)?;
+                        if drift.is_empty() {
+                            println!("instance matches the lockfile");
+                        } else {
+                            for line in drift {
+                                println!("{line}");
+                            }
+                        }
+                    }
+                }
+            } else {
+                let lock = kokomc_core::lockfile::pin(&inst)?;
+                let n = lock.mods.len();
+                kokomc_core::lockfile::write(&inst, &lock)?;
+                println!(
+                    "pinned {} ({} mods)",
+                    kokomc_core::lockfile::path(&inst).display(),
+                    n
+                );
+            }
+        }
+        Cmd::LogsShare {
+            instance,
+            file,
+            tail,
+            yes,
+        } => {
+            let inst = find(&layout, &instance)?;
+            let logs = kokomc_core::logs::list_logs(&inst);
+            let f = logs
+                .get(file)
+                .ok_or("no such log file; see `kokomc logs <instance> --list`")?;
+            let raw = kokomc_core::logs::read_log_tail(&f.path, 4 << 20, tail)?;
+            let home = std::env::var("HOME")
+                .or_else(|_| std::env::var("USERPROFILE"))
+                .ok();
+            let user = std::env::var("USER")
+                .or_else(|_| std::env::var("USERNAME"))
+                .ok();
+            let (text, n) = kokomc_core::share::redact(&raw, home.as_deref(), user.as_deref());
+            println!(
+                "{} lines, {} removed (paths, tokens, e-mails, public IPs).",
+                text.lines().count(),
+                kokomc_core::util::count(n, "private item", "private items")
+            );
+            if !yes {
+                println!("--- first lines of what would be sent ---");
+                for l in text.lines().take(15) {
+                    println!("{l}");
+                }
+                println!("--- nothing was uploaded. To send it to https://mclo.gs (anyone with the link can read it): re-run with --yes ---");
+            } else {
+                let url = kokomc_core::share::upload(
+                    &downloader(&settings)?,
+                    kokomc_core::share::ENDPOINT,
+                    &text,
+                )
+                .await?;
+                println!("shared: {url}");
+            }
+        }
+        Cmd::Doctor { bundle } => {
+            if kokomc_core::platform::is_portable() {
+                println!(
+                    "info  portable       data lives in {}",
+                    layout.root().display()
+                );
+            }
+            use kokomc_core::doctor::Level;
+            let checks = kokomc_core::doctor::run_all(&layout, &downloader(&settings)?).await;
+            let mut failed = false;
+            for c in &checks {
+                let mark = match c.level {
+                    Level::Ok => "ok  ",
+                    Level::Warn => "warn",
+                    Level::Fail => {
+                        failed = true;
+                        "FAIL"
+                    }
+                };
+                println!("{mark}  {:<14} {}", c.name, c.detail);
+                if !c.fix.is_empty() {
+                    println!("      fix: {}", c.fix);
+                }
+            }
+            if bundle {
+                let path = kokomc_core::doctor::bundle(&layout, &settings, &checks)?;
+                println!(
+                    "bundle written to {} (local only, secrets removed)",
+                    path.display()
+                );
+            }
+            if failed {
+                std::process::exit(1);
+            }
+        }
+        Cmd::List => {
+            for r in Instance::list(&layout.instances()) {
+                match r {
+                    Ok(i) => println!(
+                        "{:<24} {:<10} {:<8} {}",
+                        i.id,
+                        if i.is_bedrock() {
+                            "bedrock"
+                        } else {
+                            i.config.mc_version.as_str()
+                        },
+                        if i.is_bedrock() {
+                            "Bedrock"
+                        } else {
+                            i.config.loader.kind.label()
+                        },
+                        i.config.name
+                    ),
+                    Err(e) => eprintln!("broken instance: {e}"),
+                }
+            }
+        }
+        Cmd::Versions { snapshots } => {
+            let inst = Installer::new(layout.clone(), downloader(&settings)?);
+            let m = match inst.manifest().await {
+                Ok(m) => m,
+                Err(e) => inst.cached_manifest().ok_or(e)?,
+            };
+            for v in m
+                .versions
+                .iter()
+                .filter(|v| snapshots || v.kind == kokomc_core::meta::VersionKind::Release)
+            {
+                println!("{}", v.id);
+            }
+        }
+        Cmd::Create {
+            name,
+            mc,
+            loader,
+            loader_version,
+            from,
+            bedrock,
+        } => {
+            if bedrock {
+                let mut cfg = InstanceConfig::new(&name, "", Loader::default());
+                cfg.edition = kokomc_core::instance::Edition::Bedrock;
+                cfg.bedrock_isolated = true;
+                let i = Instance::create(&layout.instances(), cfg)?;
+                println!("created {} (Bedrock Edition, via mcpelauncher)", i.id);
+                println!("note: {}", kokomc_core::bedrock::REQUIREMENTS);
+                return Ok(());
+            }
+            let mut cfg = if let Some(src_name) = &from {
+                let src = find(&layout, src_name)?;
+                let mut c = src.config.clone();
+                c.name = name.clone();
+                c.created = std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .map(|d| d.as_secs())
+                    .unwrap_or(0);
+                c.last_played = 0;
+                c.play_time_secs = 0;
+                c
+            } else {
+                let mc = mc
+                    .clone()
+                    .ok_or("--mc is required unless --from is given")?;
+                let kind = loader_kind(loader.as_deref().unwrap_or("vanilla"))?;
+                let inst = Installer::new(layout.clone(), downloader(&settings)?);
+                let version = match (kind, loader_version.clone()) {
+                    (LoaderKind::Vanilla, _) => String::new(),
+                    (_, Some(v)) => v,
+                    (k, None) => inst
+                        .loader_versions(k, &mc)
+                        .await?
+                        .into_iter()
+                        .find(|(_, stable)| *stable)
+                        .map(|(v, _)| v)
+                        .ok_or("no stable loader version for that Minecraft version")?,
+                };
+                let mut c = InstanceConfig::new(&name, &mc, Loader { kind, version });
+                c.min_mem_mb = Some(settings.default_min_mem_mb);
+                c.max_mem_mb = Some(settings.default_max_mem_mb);
+                c.jvm_args = launcher::preset_args(&settings.jvm_preset);
+                c
+            };
+            // Explicit flags override the template.
+            if let Some(mc) = mc {
+                cfg.mc_version = mc;
+            }
+            if let Some(l) = loader {
+                cfg.loader.kind = loader_kind(&l)?;
+            }
+            if let Some(v) = loader_version {
+                cfg.loader.version = v;
+            }
+            let i = Instance::create(&layout.instances(), cfg)?;
+            println!(
+                "created {} ({} {} {})",
+                i.id,
+                i.config.mc_version,
+                i.config.loader.kind.label(),
+                i.config.loader.version
+            );
+        }
+        Cmd::Login => {
+            let auth = Auth::new(&settings.client_id(), downloader(&settings)?)?;
+            let code = auth.start_device().await?;
+            // Two plain lines instead of one sentence: the launcher's accounts page
+            // shows the code on its own, with a copy button, and opens the page itself.
+            println!("open {}", code.verification_uri);
+            println!("code {}", code.user_code);
+            let _ = kokomc_core::platform::open_url(&code.verification_uri);
+            let tokens = auth.finish_device(&code).await?;
+            let session = auth.minecraft_session(&tokens.access_token).await?;
+            let mut accounts = Accounts::load(&layout.accounts_file())?;
+            accounts.upsert(
+                AccountRecord {
+                    uuid: session.uuid.clone(),
+                    name: session.name.clone(),
+                    kind: kokomc_core::accounts::AccountKind::Microsoft,
+                },
+                &tokens.refresh_token,
+                &Keychain,
+            )?;
+            accounts.save(&layout.accounts_file())?;
+            println!("signed in as {}", session.name);
+        }
+        Cmd::BedrockImport { apks, label } => {
+            let settings = Settings::load(&layout.settings_file()).unwrap_or_default();
+            let b = match kokomc_core::bedrock::detect(&layout.root) {
+                Some(b) => b,
+                None => {
+                    println!("getting the official mcpelauncher client (one time)");
+                    kokomc_core::bedrock::install(&layout.root, &downloader(&settings)?, None)
+                        .await?
+                }
+            };
+            if let Some(label) = label {
+                let g = kokomc_core::bedrock::import_build(&b, &layout.root, &apks, &label).await?;
+                println!(
+                    "imported build {} ({}) into {}",
+                    g.id,
+                    g.label,
+                    g.dir.display()
+                );
+            } else {
+                kokomc_core::bedrock::import_apk(&b, &layout.root, &apks).await?;
+                println!(
+                    "game files imported into {}",
+                    kokomc_core::bedrock::game_dir(&layout.root).display()
+                );
+            }
+        }
+        Cmd::BedrockGames { json } => {
+            let g = kokomc_core::bedrock::list_games(&layout.root);
+            if json {
+                let v: Vec<_> = g
+                    .iter()
+                    .map(|b| serde_json::json!({"id": b.id, "label": b.label, "dir": b.dir}))
+                    .collect();
+                println!("{}", serde_json::to_string_pretty(&v)?);
+            } else if g.is_empty() {
+                println!("no game builds yet: kokomc bedrock-import PATH.apk --label NAME");
+            } else {
+                for b in g {
+                    println!("{:<20} {}", b.id, b.label);
+                }
+            }
+        }
+        Cmd::BedrockUse {
+            instance,
+            build,
+            isolated,
+        } => {
+            let mut inst = find(&layout, &instance)?;
+            if !inst.is_bedrock() {
+                return Err("that is a Java instance".into());
+            }
+            if kokomc_core::bedrock::find_game(&layout.root, &build).is_none() {
+                return Err(format!("no build {build}; see `kokomc bedrock-games`").into());
+            }
+            inst.config.bedrock_game = build;
+            if let Some(x) = isolated {
+                inst.config.bedrock_isolated = match x.as_str() {
+                    "on" | "true" => true,
+                    "off" | "false" => false,
+                    _ => return Err("--isolated takes on or off".into()),
+                };
+            }
+            inst.save()?;
+            println!(
+                "{} runs build {} with {} data",
+                inst.config.name,
+                inst.config.bedrock_game,
+                if inst.config.bedrock_isolated {
+                    "its own"
+                } else {
+                    "shared"
+                }
+            );
+        }
+        Cmd::BedrockRemove { build } => {
+            kokomc_core::bedrock::remove_build(&layout.root, &build)?;
+            println!("removed {build}");
+        }
+        Cmd::BedrockUpdate {
+            check,
+            channel,
+            pin,
+        } => {
+            let mut settings = settings.clone();
+            if channel.is_some() || pin.is_some() {
+                if let Some(c) = channel {
+                    if c != "stable" && c != "beta" {
+                        return Err("--channel takes stable or beta".into());
+                    }
+                    settings.mcpe_channel = c;
+                }
+                if let Some(p) = pin {
+                    settings.mcpe_pin = if p == "none" { String::new() } else { p };
+                }
+                settings.save(&layout.settings_file())?;
+            }
+            println!(
+                "channel: {}, pin: {}",
+                settings.mcpe_channel,
+                if settings.mcpe_pin.is_empty() {
+                    "none"
+                } else {
+                    &settings.mcpe_pin
+                }
+            );
+            if kokomc_core::bedrock::detect(&layout.root).is_none() {
+                println!("mcpelauncher is not set up yet. It is downloaded the first time you launch a Bedrock instance.");
+                return Ok(());
+            }
+            let dl = downloader(&settings)?;
+            println!(
+                "installed: mcpelauncher v{}",
+                kokomc_core::bedrock::installed_version(&layout.root)
+            );
+            match kokomc_core::bedrock::check_update(&dl, &layout.root).await? {
+                None => println!("up to date"),
+                Some(rel) if check => {
+                    println!(
+                        "build to install: {} ({} MB)",
+                        rel.tag,
+                        rel.size / 1_000_000
+                    )
+                }
+                Some(rel) => {
+                    println!("updating to {} ({} MB) ...", rel.tag, rel.size / 1_000_000);
+                    match kokomc_core::bedrock::update(&layout.root, &dl, &rel, None).await {
+                        Ok(b) => println!(
+                            "updated: {} (now v{})",
+                            b.label(),
+                            kokomc_core::bedrock::installed_version(&layout.root)
+                        ),
+                        Err(e) => {
+                            return Err(format!(
+                                "update failed, the previous copy is untouched: {e}"
+                            )
+                            .into())
+                        }
+                    }
+                }
+            }
+        }
+        Cmd::Offline { name } => {
+            account_cmd(&layout, AccountCmd::AddOffline { name, json: false })?
+        }
+        Cmd::Accounts => account_cmd(&layout, AccountCmd::List { json: false })?,
+        Cmd::Account { cmd } => account_cmd(&layout, cmd)?,
+        Cmd::Instance { cmd } => instance_cmd(&layout, cmd)?,
+        Cmd::BedrockControllers { json } => {
+            let pads = kokomc_core::bedrock_pads::detect();
+            if json {
+                let v: Vec<_> = pads.iter().map(|p| serde_json::json!({"name": p.name, "vendor": p.vendor, "product": p.product, "js": p.js, "event": p.event, "readable": p.readable, "notes": p.notes})).collect();
+                println!("{}", serde_json::to_string_pretty(&v)?);
+            } else if pads.is_empty() {
+                println!("no controller found. Plug one in and run this again");
+            } else {
+                for p in pads {
+                    println!(
+                        "{} ({}:{}) {}",
+                        p.name,
+                        p.vendor,
+                        p.product,
+                        if p.readable { "ready" } else { "NOT ready" }
+                    );
+                    for n in p.notes {
+                        println!("  - {n}");
+                    }
+                }
+            }
+        }
+        Cmd::OptimizeList {
+            loader,
+            add,
+            remove,
+            reset,
+            json,
+        } => {
+            let kind = loader_kind(&loader)?;
+            let l = if add.is_empty() && remove.is_empty() && !reset {
+                kokomc_core::optimize::list(&layout, kind)
+            } else {
+                kokomc_core::optimize::edit(&layout, kind, &add, &remove, reset)?
+            };
+            if json {
+                println!("{}", serde_json::to_string_pretty(&l)?);
+            } else {
+                for s in l {
+                    println!("{s}");
+                }
+            }
+        }
+        Cmd::Optimize {
+            instance,
+            dry_run,
+            jvm_preset,
+            json,
+        } => {
+            let mut inst = find(&layout, &instance)?;
+            let kind = inst.config.loader.kind;
+            if inst.is_bedrock() || kind == LoaderKind::Vanilla {
+                return Err(
+                    "optimized profiles need a Fabric, Quilt, Forge or NeoForge instance".into(),
+                );
+            }
+            let slugs = kokomc_core::optimize::list(&layout, kind);
+            if slugs.is_empty() {
+                return Err("no optimized list for this loader".into());
+            }
+            let dl = downloader(&settings)?;
+            let m = kokomc_core::modrinth::Modrinth::new(dl.clone());
+            let existing: std::collections::BTreeSet<String> = std::fs::read_dir(inst.mods_dir())
+                .map(|d| {
+                    d.flatten()
+                        .filter_map(|e| e.file_name().into_string().ok())
+                        .collect()
+                })
+                .unwrap_or_default();
+            let out = kokomc_core::optimize::plan(
+                &m,
+                &slugs,
+                &kind.modrinth_slug(),
+                &inst.config.mc_version,
+                &existing,
+            )
+            .await;
+            if !dry_run {
+                let jobs: Vec<_> = out
+                    .iter()
+                    .flat_map(|o| o.files.iter())
+                    .map(|p| p.job(&inst.mods_dir()))
+                    .collect();
+                dl.run(jobs, None).await?;
+                if let Some(p) = &jvm_preset {
+                    let pr = launcher::find_preset(p)
+                        .ok_or("no such preset; see `kokomc jvm-preset list`")?;
+                    inst.config.jvm_args = launcher::preset_args(pr.name);
+                    inst.save()?;
+                }
+            }
+            if json {
+                let v: Vec<_> = out
+                    .iter()
+                    .map(|o| serde_json::json!({
+                        "mod": o.slug,
+                        "files": o.files.iter().map(|p| serde_json::json!({"file": p.filename, "dependency": p.is_dependency})).collect::<Vec<_>>(),
+                        "skipped": o.skipped,
+                    }))
+                    .collect();
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(
+                        &serde_json::json!({"dry_run": dry_run, "results": v})
+                    )?
+                );
+            } else {
+                for o in &out {
+                    match &o.skipped {
+                        Some(why) => println!("skipped {}: {why}", o.slug),
+                        None if o.files.is_empty() => println!("have    {}", o.slug),
+                        None => {
+                            for p in &o.files {
+                                println!(
+                                    "{} {}",
+                                    if dry_run {
+                                        "would install"
+                                    } else {
+                                        "installed"
+                                    },
+                                    p.filename
+                                );
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        Cmd::BedrockOptions {
+            instance,
+            set,
+            unset,
+            known,
+            json,
+        } => {
+            use kokomc_core::bedrock_options as bo;
+            if known {
+                if json {
+                    let v: Vec<_> = bo::KNOWN.iter().map(|k| serde_json::json!({"key": k.key, "label": k.label, "kind": format!("{:?}", k.kind), "note": k.note})).collect();
+                    println!("{}", serde_json::to_string_pretty(&v)?);
+                } else {
+                    for k in bo::KNOWN {
+                        println!("{:<22} {:<28} {:?} {}", k.key, k.label, k.kind, k.note);
+                    }
+                }
+                return Ok(());
+            }
+            let name = instance.ok_or("give an instance name, or --known")?;
+            let mut inst = find(&layout, &name)?;
+            if !inst.is_bedrock() {
+                return Err("this is a Java instance".into());
+            }
+            for kv in &set {
+                let (k, v) = kv.split_once('=').ok_or("--set takes KEY=VALUE")?;
+                let v = bo::normalise(k, v)?;
+                inst.config.bedrock_game_options.insert(k.to_string(), v);
+            }
+            for k in &unset {
+                inst.config.bedrock_game_options.remove(k);
+            }
+            if !set.is_empty() || !unset.is_empty() {
+                inst.save()?;
+            }
+            let m = &inst.config.bedrock_game_options;
+            if json {
+                println!("{}", serde_json::to_string_pretty(m)?);
+            } else if m.is_empty() {
+                println!("no game options set; the game keeps its own values");
+            } else {
+                for (k, v) in m {
+                    println!("{k}:{v}");
+                }
+            }
+        }
+        Cmd::JvmPreset { cmd } => match cmd {
+            JvmPresetCmd::List { json } => {
+                if json {
+                    let v: Vec<_> = launcher::PRESETS.iter().map(|p| serde_json::json!({"name": p.name, "about": p.about, "min_java": p.min_java, "flags": p.flags})).collect();
+                    println!("{}", serde_json::to_string_pretty(&v)?);
+                } else {
+                    for p in launcher::PRESETS {
+                        println!("{:<12} {}", p.name, p.about);
+                    }
+                }
+            }
+            JvmPresetCmd::Apply { instance, preset } => {
+                let mut i = find(&layout, &instance)?;
+                let p = launcher::find_preset(&preset)
+                    .ok_or("no such preset; see `kokomc jvm-preset list`")?;
+                i.config.jvm_args = launcher::preset_args(p.name);
+                i.save()?;
+                println!(
+                    "{} now uses the {} preset ({} flags)",
+                    i.config.name,
+                    p.name,
+                    p.flags.len()
+                );
+                let java_major = if i.config.java_path.is_empty() {
+                    None
+                } else {
+                    kokomc_core::java::probe(std::path::Path::new(&i.config.java_path), false)
+                        .await
+                        .map(|j| j.major)
+                };
+                for w in launcher::preset_warnings(
+                    p.name,
+                    java_major,
+                    i.config.max_mem_mb,
+                    kokomc_core::tune::total_ram_mb(),
+                ) {
+                    println!("warning: {w}");
+                }
+            }
+        },
+        Cmd::JavaRuntime { cmd } => {
+            use kokomc_core::java_manager as jm;
+            match cmd {
+                JavaRuntimeCmd::List { json } => {
+                    let l = jm::list_managed(&layout);
+                    let total: u64 = l.iter().map(|m| m.size_bytes).sum();
+                    if json {
+                        let v: Vec<_> = l.iter().map(|m| serde_json::json!({"id": m.id, "vendor": m.vendor, "major": m.major, "path": m.dir, "size_bytes": m.size_bytes, "used_by": m.used_by, "unused": m.used_by.is_empty()})).collect();
+                        println!("{}", serde_json::to_string_pretty(&v)?);
+                    } else if l.is_empty() {
+                        println!("no managed runtimes. `kokomc java-runtime install temurin 21`");
+                    } else {
+                        for m in &l {
+                            println!(
+                                "{:<14} {:>6} MiB  {}",
+                                m.id,
+                                m.size_bytes >> 20,
+                                if m.used_by.is_empty() {
+                                    "unused".to_string()
+                                } else {
+                                    format!("used by {}", m.used_by.join(", "))
+                                }
+                            );
+                        }
+                        println!("total {} MiB", total >> 20);
+                    }
+                }
+                JavaRuntimeCmd::Install { vendor, major } => {
+                    let v =
+                        jm::Vendor::parse(&vendor).ok_or("vendor is temurin, zulu or graalvm")?;
+                    let j = jm::install(&layout, &downloader(&settings)?, v, major).await?;
+                    println!("Java {} ready: {}", j.version, j.path.display());
+                }
+                JavaRuntimeCmd::Remove { id, force } => {
+                    let n = jm::remove(&layout, &id, force)?;
+                    println!("removed {id}, freed {} MiB", n >> 20);
+                }
+                JavaRuntimeCmd::Use { instance, id } => {
+                    let mut i = find(&layout, &instance)?;
+                    if id == "auto" {
+                        i.config.java_path.clear();
+                    } else {
+                        let m = jm::list_managed(&layout)
+                            .into_iter()
+                            .find(|m| m.id == id)
+                            .ok_or("no such managed runtime; see `kokomc java-runtime list`")?;
+                        let bin = kokomc_core::java::find_java_in(&m.dir)
+                            .ok_or("that runtime has no java binary")?;
+                        i.config.java_path = bin.to_string_lossy().into_owned();
+                    }
+                    i.save()?;
+                    println!("{} now uses {}", i.config.name, id);
+                }
+            }
+        }
+        Cmd::BedrockPack { cmd } => bedrock_pack_cmd(&layout, cmd)?,
+        Cmd::BedrockWorld { cmd } => bedrock_world_cmd(&layout, cmd)?,
+        Cmd::Skin { cmd } => skin_cmd(&layout, &settings, cmd).await?,
+        Cmd::Launch {
+            name,
+            server,
+            world,
+            print_command,
+            json,
+        } => {
+            let out = launch(
+                &layout,
+                &settings,
+                &name,
+                server,
+                world,
+                print_command,
+                json,
+            )
+            .await;
+            // A proxy in settings that is wrong or dead looks exactly like "no internet" from
+            // here, so name it instead of leaving the user to guess.
+            if let Err(e) = out {
+                if !settings.proxy.trim().is_empty() {
+                    return Err(format!(
+                        "{e} (a proxy is set: {}; check it or clear it)",
+                        settings.proxy.trim()
+                    )
+                    .into());
+                }
+                return Err(e);
+            }
+        }
+        Cmd::LaunchOptions {
+            instance,
+            tools,
+            force_x11,
+            system_glfw,
+            system_openal,
+            available,
+            json,
+        } => {
+            use kokomc_core::wrappers::{on_path, TOOLS};
+            if available || instance.is_none() {
+                let rows: Vec<_> = TOOLS
+                    .iter()
+                    .map(|t| {
+                        let found = t.program.is_empty() || on_path(t.program);
+                        serde_json::json!({"id": t.id, "installed": found, "about": t.about})
+                    })
+                    .collect();
+                if json {
+                    println!("{}", serde_json::to_string_pretty(&rows)?);
+                } else {
+                    for r in &rows {
+                        println!(
+                            "{:<10} {:<14} {}",
+                            r["id"].as_str().unwrap_or(""),
+                            if r["installed"] == true {
+                                "installed"
+                            } else {
+                                "not found"
+                            },
+                            r["about"].as_str().unwrap_or("")
+                        );
+                    }
+                }
+                return Ok(());
+            }
+            let mut inst = find(&layout, &instance.unwrap_or_default())?;
+            if let Some(t) = tools {
+                let list: Vec<String> = t
+                    .split(',')
+                    .map(|x| x.trim().to_string())
+                    .filter(|x| !x.is_empty())
+                    .collect();
+                if let Some(bad) = list
+                    .iter()
+                    .find(|x| !TOOLS.iter().any(|k| k.id == x.as_str()))
+                {
+                    return Err(
+                        format!("unknown tool {bad}. Known: gamemode, mangohud, prime").into(),
+                    );
+                }
+                inst.config.tools = list;
+            }
+            if let Some(x) = force_x11 {
+                inst.config.force_x11 = match x.as_str() {
+                    "on" | "true" => true,
+                    "off" | "false" => false,
+                    _ => return Err("--force-x11 takes on or off".into()),
+                };
+            }
+            for (v, slot, flag) in [
+                (system_glfw, &mut inst.config.system_glfw, "--system-glfw"),
+                (
+                    system_openal,
+                    &mut inst.config.system_openal,
+                    "--system-openal",
+                ),
+            ] {
+                if let Some(x) = v {
+                    *slot = match x.as_str() {
+                        "on" | "true" => true,
+                        "off" | "false" => false,
+                        _ => return Err(format!("{flag} takes on or off").into()),
+                    };
+                }
+            }
+            inst.save()?;
+            if json {
+                println!(
+                    "{}",
+                    serde_json::json!({"instance": inst.config.name, "tools": inst.config.tools, "force_x11": inst.config.force_x11, "system_glfw": inst.config.system_glfw, "system_openal": inst.config.system_openal})
+                );
+            } else {
+                println!(
+                    "tools     {}",
+                    if inst.config.tools.is_empty() {
+                        "none".into()
+                    } else {
+                        inst.config.tools.join(", ")
+                    }
+                );
+                println!(
+                    "force x11 {}",
+                    if inst.config.force_x11 { "on" } else { "off" }
+                );
+            }
+        }
+        Cmd::Java => {
+            for j in kokomc_core::java::detect(&layout).await {
+                println!(
+                    "Java {:<3} {:<14} {}{}",
+                    j.major,
+                    j.version,
+                    j.path.display(),
+                    if j.managed { "  (managed)" } else { "" }
+                );
+            }
+        }
+        Cmd::Ping { address } => {
+            let s = kokomc_core::servers::ping(&address, std::time::Duration::from_secs(8)).await?;
+            println!(
+                "{}\n{} | {}/{} players | {} ms{}",
+                s.motd,
+                s.version,
+                s.online,
+                s.max,
+                s.ping_ms,
+                if s.modded { " | modded" } else { "" }
+            );
+        }
+        Cmd::Worlds { instance, json } => {
+            let inst = find(&layout, &instance)?;
+            let ws = kokomc_core::worlds::list_worlds(&inst);
+            if json {
+                let v: Vec<_> = ws.iter().map(|w| serde_json::json!({"folder": w.folder, "size_bytes": w.size_bytes, "modified": w.modified})).collect();
+                println!("{}", serde_json::to_string_pretty(&v)?);
+            } else {
+                for w in ws {
+                    println!(
+                        "{:<32} {:>8} MB",
+                        w.folder,
+                        kokomc_core::util::one_dp(w.size_bytes as f64 / 1e6)
+                    );
+                }
+            }
+        }
+        Cmd::ServerList {
+            instance,
+            cmd,
+            json,
+        } => {
+            use kokomc_core::serverlist as sl;
+            let inst = find(&layout, &instance)?;
+            match cmd {
+                Some(ServerListCmd::Add { name, address }) => {
+                    sl::add(&inst, &name, &address)?;
+                    println!("added {name}");
+                }
+                Some(ServerListCmd::Remove { which }) => {
+                    let e = sl::remove(&inst, &which)?;
+                    println!("removed {} ({})", e.name, e.ip);
+                }
+                Some(ServerListCmd::Move { from, to }) => {
+                    sl::move_to(&inst, from, to)?;
+                    println!("moved");
+                }
+                None => {
+                    let l = sl::list(&inst)?;
+                    if json {
+                        let v: Vec<_> = l
+                            .iter()
+                            .map(|e| serde_json::json!({"name": e.name, "address": e.ip}))
+                            .collect();
+                        println!("{}", serde_json::to_string_pretty(&v)?);
+                    } else {
+                        for (i, e) in l.iter().enumerate() {
+                            println!("{:>2}  {:<24} {}", i + 1, e.name, e.ip);
+                        }
+                    }
+                }
+            }
+        }
+        Cmd::BackupList {
+            instance,
+            world,
+            json,
+        } => {
+            let inst = find(&layout, &instance)?;
+            let bs = kokomc_core::worlds::list_backups(&inst, world.as_deref());
+            if json {
+                let v: Vec<_> = bs.iter().map(|b| serde_json::json!({"file": b.file, "world": b.world, "size_bytes": b.size_bytes, "created": b.created})).collect();
+                println!("{}", serde_json::to_string_pretty(&v)?);
+            } else {
+                for b in bs {
+                    println!(
+                        "{:<40} {:>8} MB",
+                        b.file,
+                        kokomc_core::util::one_dp(b.size_bytes as f64 / 1e6)
+                    );
+                }
+            }
+        }
+        Cmd::BackupInstance { instance } => {
+            let inst = find(&layout, &instance)?;
+            let out = kokomc_core::backup::backup_instance(&layout, &inst)?;
+            println!("{}", out.display());
+        }
+        Cmd::BackupSettings => {
+            let out = kokomc_core::backup::backup_settings(&layout)?;
+            println!("{}", out.display());
+        }
+        Cmd::RestoreInstance { backup } => {
+            let inst = kokomc_core::backup::restore_instance(&layout, &backup)?;
+            println!("restored as {} ({})", inst.config.name, inst.id);
+        }
+        Cmd::RestoreSettings { backup } => {
+            let kept = kokomc_core::backup::restore_settings(&layout, &backup)?;
+            println!("settings restored. The previous file is {}", kept.display());
+        }
+        Cmd::Playtime => {
+            let (secs, n) = kokomc_core::backup::total_play_time(&layout.instances());
+            println!("{secs} s over {n} instances");
+        }
+        Cmd::Restore { instance, backup } => {
+            let inst = find(&layout, &instance)?;
+            let w = kokomc_core::worlds::restore_backup(&inst, &backup)?;
+            println!("restored {w}. The previous copy, if any, was kept as {w}.before-restore-*");
+        }
+        Cmd::BackupAuto {
+            instance,
+            every_hours,
+            keep,
+        } => {
+            let inst = find(&layout, &instance)?;
+            let made = kokomc_core::worlds::auto_backup(&inst, every_hours * 3600, keep)?;
+            if made.is_empty() {
+                println!("nothing to back up");
+            }
+            for m in made {
+                println!("saved {}", m.display());
+            }
+        }
+        Cmd::BackupPrune {
+            instance,
+            world,
+            keep,
+        } => {
+            let inst = find(&layout, &instance)?;
+            let n = kokomc_core::worlds::prune_backups(&inst, &world, keep)?;
+            println!(
+                "deleted {}, kept the newest {keep}",
+                kokomc_core::util::count(n, "old backup", "old backups")
+            );
+        }
+        Cmd::Backup { instance, world } => {
+            let inst = find(&layout, &instance)?;
+            let out = kokomc_core::worlds::backup_world(&inst, &world)?;
+            println!("saved {}", out.display());
+        }
+        Cmd::Screenshots { instance } => {
+            let inst = find(&layout, &instance)?;
+            for s in kokomc_core::worlds::list_screenshots(&inst) {
+                println!("{}", s.path.display());
+            }
+        }
+        Cmd::Mods { cmd } => mods(&layout, &settings, cmd).await?,
+        Cmd::Import { path } if path.to_str().is_some_and(|s| s.starts_with("ftb:")) => {
+            let (id, ver) = kokomc_core::ftb::parse_ref(path.to_str().unwrap_or(""))
+                .ok_or("use ftb:PACKID or ftb:PACKID:VERSIONID")?;
+            // One line per finished file so a window can show progress.
+            let last = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(usize::MAX));
+            let on_progress: kokomc_core::download::OnProgress = std::sync::Arc::new(move |pr| {
+                if last.swap(pr.files_done, std::sync::atomic::Ordering::Relaxed) != pr.files_done {
+                    println!("files {}/{}", pr.files_done, pr.files_total);
+                }
+            });
+            let (inst, no_url) = kokomc_core::ftb::import(
+                &downloader(&settings)?,
+                &layout.instances(),
+                id,
+                ver,
+                Some(on_progress),
+            )
+            .await?;
+            println!(
+                "imported as {} ({} {})",
+                inst.id,
+                inst.config.mc_version,
+                inst.config.loader.kind.label()
+            );
+            if !no_url.is_empty() {
+                println!(
+                    "{} files have no download URL and were not installed:",
+                    no_url.len()
+                );
+                for p in no_url.iter().take(20) {
+                    println!("  {p}");
+                }
+            }
+        }
+        Cmd::Import { path } => {
+            // Name the path: the bare "io: No such file or directory" did not say which one.
+            if !path.exists() {
+                return Err(format!(
+                    "{} does not exist. Give a pack file (.mrpack or a CurseForge .zip), a Prism or MultiMC instance folder, or an FTB id like ftb:96",
+                    path.display()
+                )
+                .into());
+            }
+            let inst = if kokomc_core::mrpack::is_curseforge_pack(&path) {
+                let cf = kokomc_core::curseforge::CurseForge::new(
+                    downloader(&settings)?,
+                    &settings.curseforge_key(),
+                )?;
+                cf.import_pack(&path, &layout.instances(), None).await?
+            } else if path.extension().is_some_and(|e| e == "mrpack") {
+                kokomc_core::mrpack::import(
+                    &path,
+                    &layout.instances(),
+                    &downloader(&settings)?,
+                    None,
+                )
+                .await?
+            } else {
+                let groups = path.parent().map(|p| p.join("instgroups.json"));
+                kokomc_core::prism::import(&path, &layout.instances(), groups.as_deref())?
+            };
+            println!(
+                "imported as {} ({} {})",
+                inst.id,
+                inst.config.mc_version,
+                inst.config.loader.kind.label()
+            );
+        }
+        Cmd::PackUpdate {
+            instance,
+            pack,
+            apply,
+            json,
+        } => {
+            let mut inst = find(&layout, &instance)?;
+            let spec = match pack.to_str().and_then(kokomc_core::ftb::parse_ref) {
+                Some((id, ver)) => {
+                    kokomc_core::ftb::fetch(&downloader(&settings)?, id, ver)
+                        .await?
+                        .spec
+                }
+                None => kokomc_core::modpack::Spec::from_mrpack(&pack)?,
+            };
+            let plan = kokomc_core::modpack::plan(&inst, &spec)?;
+            let mut backup = None;
+            if apply {
+                backup = Some(
+                    kokomc_core::modpack::apply(
+                        &mut inst,
+                        &spec,
+                        &plan,
+                        &downloader(&settings)?,
+                        None,
+                    )
+                    .await?,
+                );
+            }
+            if json {
+                println!(
+                    "{}",
+                    serde_json::json!({"plan": plan, "applied": apply, "backup": backup})
+                );
+            } else {
+                println!("{} -> {}", plan.from_version, plan.to_version);
+                for (label, list) in [
+                    ("add", &plan.added),
+                    ("update", &plan.changed),
+                    ("remove", &plan.removed),
+                ] {
+                    for p in list {
+                        println!("  {label} {p}");
+                    }
+                }
+                for (p, why) in &plan.kept {
+                    println!("  keep {p} ({why})");
+                }
+                println!(
+                    "{} unchanged, {} of your own files untouched",
+                    plan.unchanged,
+                    plan.yours.len()
+                );
+                match backup {
+                    Some(b) => {
+                        println!("updated; undo with: kokomc pack-rollback {instance} --id {b}")
+                    }
+                    None => println!("dry run; add --apply to update"),
+                }
+            }
+        }
+        Cmd::PackRollback {
+            instance,
+            id,
+            list,
+            json,
+        } => {
+            let mut inst = find(&layout, &instance)?;
+            if list {
+                let all = kokomc_core::modpack::backups(&inst);
+                if json {
+                    println!("{}", serde_json::to_string(&all)?);
+                } else if all.is_empty() {
+                    println!("no pack updates to undo");
+                }
+                if !json {
+                    for b in all {
+                        println!("{}  {} -> {}", b.id, b.from_version, b.to_version);
+                    }
+                }
+            } else {
+                let b = kokomc_core::modpack::rollback(&mut inst, id.as_deref())?;
+                if json {
+                    println!("{}", serde_json::to_string(&b)?);
+                } else {
+                    println!("rolled back to {}", b.from_version);
+                }
+            }
+        }
+        Cmd::Setup {
+            offline_name,
+            import_all,
+            done,
+            json,
+        } => {
+            let mut steps: Vec<String> = Vec::new();
+            if let Some(n) = offline_name {
+                account_cmd(
+                    &layout,
+                    AccountCmd::AddOffline {
+                        name: n.clone(),
+                        json: false,
+                    },
+                )?;
+                steps.push(format!("added offline profile {n}"));
+            }
+            let found = kokomc_core::setup::detect();
+            if import_all {
+                for f in &found {
+                    for d in &f.instances {
+                        let groups = d.parent().map(|p| p.join("instgroups.json"));
+                        match kokomc_core::prism::import(d, &layout.instances(), groups.as_deref())
+                        {
+                            Ok(i) => steps.push(format!("imported {}", i.id)),
+                            Err(e) => steps.push(format!("could not import {}: {e}", d.display())),
+                        }
+                    }
+                }
+            }
+            let mut s = Settings::load(&layout.settings_file()).unwrap_or_default();
+            if done {
+                s.setup_done = true;
+                s.save(&layout.settings_file())?;
+            }
+            let accounts = kokomc_core::accounts::Accounts::load(&layout.accounts_file())
+                .map(|a| a.accounts.len())
+                .unwrap_or(0);
+            let instances = kokomc_core::instance::Instance::list(&layout.instances()).len();
+            if json {
+                println!(
+                    "{}",
+                    serde_json::json!({"setup_done": s.setup_done, "accounts": accounts,
+                    "instances": instances, "other_launchers": found, "did": steps,
+                    "java": "found on this computer, or downloaded when a game needs it"})
+                );
+            } else {
+                for st in &steps {
+                    println!("{st}");
+                }
+                println!(
+                    "setup done: {}, accounts: {accounts}, instances: {instances}",
+                    s.setup_done
+                );
+                for f in &found {
+                    println!(
+                        "{}: {} instances in {}",
+                        f.launcher,
+                        f.instances.len(),
+                        f.dir.display()
+                    );
+                }
+                if found.is_empty() {
+                    println!("no Prism or MultiMC instances found");
+                } else if !import_all {
+                    println!("import them with: kokomc setup --import-all");
+                }
+            }
+        }
+        Cmd::Export { name, out } => {
+            let inst = find(&layout, &name)?;
+            kokomc_core::mrpack::export(&inst, &out, "1.0.0")?;
+            println!("wrote {}", out.display());
+        }
+        Cmd::Logs {
+            instance,
+            list,
+            file,
+            tail,
+            level,
+            grep,
+            json,
+        } => {
+            let inst = find(&layout, &instance)?;
+            let logs = kokomc_core::logs::list_logs(&inst);
+            if list {
+                if json {
+                    let rows: Vec<_> = logs
+                        .iter()
+                        .enumerate()
+                        .map(|(i, l)| serde_json::json!({"index": i, "name": l.name, "bytes": l.size_bytes, "modified": l.modified}))
+                        .collect();
+                    println!("{}", serde_json::to_string_pretty(&rows)?);
+                } else {
+                    for (i, l) in logs.iter().enumerate() {
+                        println!("{i:<3} {:<28} {} bytes", l.name, l.size_bytes);
+                    }
+                }
+                return Ok(());
+            }
+            let min =
+                kokomc_core::logs::Level::parse(&level).ok_or("--level is info, warn or error")?;
+            let l = logs
+                .get(file)
+                .ok_or("no such log file. Run kokomc logs <instance> --list")?;
+            let text = kokomc_core::logs::read_log_tail(&l.path, 1 << 22, tail)?;
+            let lines = kokomc_core::logs::filter_lines(&text, min, grep.as_deref());
+            if json {
+                println!("{}", serde_json::to_string_pretty(&lines)?);
+            } else {
+                for line in lines {
+                    println!("{line}");
+                }
+            }
+        }
+        Cmd::Analyze { instance, json } => {
+            let inst = find(&layout, &instance)?;
+            let mut text = String::new();
+            for l in kokomc_core::logs::list_logs(&inst).iter().take(1) {
+                if let Ok(t) = kokomc_core::logs::read_log_tail(&l.path, 1 << 20, 4000) {
+                    text.push_str(&t);
+                }
+            }
+            let crash_dir = inst.game_dir().join("crash-reports");
+            let mut reports: Vec<_> = std::fs::read_dir(crash_dir)
+                .into_iter()
+                .flatten()
+                .flatten()
+                .map(|e| e.path())
+                .filter(|p| p.extension().is_some_and(|x| x == "txt"))
+                .collect();
+            reports.sort();
+            if let Some(r) = reports.last() {
+                if let Ok(t) = std::fs::read_to_string(r) {
+                    text.push_str(&t);
+                }
+            }
+            let findings = kokomc_core::crashes::analyze(&text);
+            // The launch crate knows a few more causes (Wayland, missing libraries, full disk, ...).
+            use kokomc_core::launch::crash::CrashKind as K;
+            let extra: Vec<_> = kokomc_core::launch::crash::analyze(&text)
+                .into_iter()
+                .filter(|h| {
+                    matches!(
+                        h.kind,
+                        K::WaylandWindow
+                            | K::MissingNativeLibrary
+                            | K::DiskFull
+                            | K::CorruptFile
+                            | K::PermissionDenied
+                            | K::PortInUse
+                            | K::OldOpenGl
+                            | K::LoaderTooOld
+                    )
+                })
+                .collect();
+            if json {
+                let mut rows: Vec<serde_json::Value> = findings
+                    .iter()
+                    .map(|f| serde_json::json!({"rule": f.rule, "fix": f.fix, "evidence": f.evidence}))
+                    .collect();
+                rows.extend(
+                    extra
+                        .iter()
+                        .map(|h| serde_json::json!({"rule": h.title, "fix": h.advice})),
+                );
+                println!("{}", serde_json::to_string_pretty(&rows)?);
+                return Ok(());
+            }
+            if findings.is_empty() && extra.is_empty() {
+                println!("no known crash patterns in the newest logs");
+            }
+            for f in findings {
+                println!("{}: {}", f.rule, f.fix);
+                println!("   evidence: {}", f.evidence);
+            }
+            for h in extra {
+                println!("{}: {}", h.title, h.advice);
+            }
+        }
+        Cmd::Components { instance } => {
+            let inst = find(&layout, &instance)?;
+            let c = &inst.config;
+            let row = |k: &str, v: String| println!("{k:<14} {v}");
+            if inst.is_bedrock() {
+                row("edition", "Bedrock".to_string());
+                row(
+                    "backend",
+                    match kokomc_core::bedrock::detect(&layout.root) {
+                        Some(b) => b.label(),
+                        None => format!("not found ({})", kokomc_core::bedrock::INSTALL_HINT),
+                    },
+                );
+                return Ok(());
+            }
+            row("minecraft", c.mc_version.clone());
+            row(
+                "loader",
+                format!("{} {}", c.loader.kind.label(), c.loader.version),
+            );
+            row(
+                "java",
+                if c.java_path.is_empty() {
+                    "picked automatically".to_string()
+                } else {
+                    c.java_path.clone()
+                },
+            );
+            row(
+                "memory mb",
+                format!(
+                    "{} .. {}",
+                    c.min_mem_mb
+                        .map(|m| m.to_string())
+                        .unwrap_or_else(|| "default".into()),
+                    c.max_mem_mb
+                        .map(|m| m.to_string())
+                        .unwrap_or_else(|| "default".into())
+                ),
+            );
+            row("jvm args", c.jvm_args.len().to_string());
+            if !c.pre_launch.is_empty() {
+                row("pre-launch", c.pre_launch.clone());
+            }
+            if !c.wrapper.is_empty() {
+                row("wrapper", c.wrapper.clone());
+            }
+            if !c.post_exit.is_empty() {
+                row("post-exit", c.post_exit.clone());
+            }
+        }
+        Cmd::CrashReport { instance, out } => {
+            let inst = find(&layout, &instance)?;
+            let home = std::env::var_os("HOME")
+                .map(std::path::PathBuf::from)
+                .unwrap_or_default();
+            kokomc_core::export::crash_bundle(&inst, &out, &home)?;
+            println!("wrote {} (tokens and home path redacted)", out.display());
+        }
+    }
+    Ok(())
+}
+
