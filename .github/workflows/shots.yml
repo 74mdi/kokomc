@@ -14,6 +14,17 @@ jobs:
       - run: cargo build --release -p kokomc
       - run: scripts/ci-shots.sh target/release/kokomc shots
       - run: ls -l target/release/kokomc
+      # The guard turns on the moment a baseline exists: qa/shots-baseline holds one PNG per
+      # screen from an accepted tour, and a screen that moves past a few pixels fails the run.
+      # Until then this step is skipped rather than pretending to compare.
+      - name: Compare against the stored baseline
+        if: hashFiles('qa/shots-baseline/*.png') != ''
+        run: python3 scripts/compare-shots.py --baseline qa/shots-baseline --new shots --diff-out shots-diff
+      - uses: actions/upload-artifact@v4
+        if: always() && hashFiles('shots-diff/*.png') != ''
+        with:
+          name: shots-diff
+          path: shots-diff/*
       - uses: actions/upload-artifact@v4
         with:
           name: shots
