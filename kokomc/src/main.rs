@@ -1159,8 +1159,9 @@ async fn run(cli: Cli) -> R<()> {
                 .ok();
             let (text, n) = kokomc_core::share::redact(&raw, home.as_deref(), user.as_deref());
             println!(
-                "{} lines, {n} private item(s) removed (paths, tokens, e-mails, public IPs).",
-                text.lines().count()
+                "{} lines, {} removed (paths, tokens, e-mails, public IPs).",
+                text.lines().count(),
+                kokomc_core::util::count(n, "private item", "private items")
             );
             if !yes {
                 println!("--- first lines of what would be sent ---");
@@ -2022,7 +2023,10 @@ async fn run(cli: Cli) -> R<()> {
         } => {
             let inst = find(&layout, &instance)?;
             let n = kokomc_core::worlds::prune_backups(&inst, &world, keep)?;
-            println!("deleted {n} old backup(s), kept the newest {keep}");
+            println!(
+                "deleted {}, kept the newest {keep}",
+                kokomc_core::util::count(n, "old backup", "old backups")
+            );
         }
         Cmd::Backup { instance, world } => {
             let inst = find(&layout, &instance)?;
