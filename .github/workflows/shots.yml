@@ -12,23 +12,33 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y libfontconfig1-dev libxkbcommon-dev libx11-dev xvfb xdotool scrot xfwm4 libxkbcommon-x11-0 libxcb-xkb1
       - uses: Swatinem/rust-cache@v2
       - run: cargo build --release -p kokomc
-      - run: scripts/ci-shots.sh target/release/kokomc shots
+      # Two sizes, each with its own baseline: the full window and the smallest the app
+      # allows (760x480 is its declared minimum). Every layout failure of the last hour was
+      # a narrow-window one, and a single wide baseline is blind to all of them.
+      - run: scripts/ci-shots.sh target/release/kokomc shots/1024x700
+      - run: scripts/ci-shots-narrow.sh target/release/kokomc shots/760x480 760x480
       - run: ls -l target/release/kokomc
-      # The guard turns on the moment a baseline exists: qa/shots-baseline holds one PNG per
-      # screen from an accepted tour, and a screen that moves past a few pixels fails the run.
-      # Until then this step is skipped rather than pretending to compare.
-      - name: Compare against the stored baseline
-        if: hashFiles('qa/shots-baseline/*.png') != ''
-        run: python3 scripts/compare-shots.py --baseline qa/shots-baseline --new shots --diff-out shots-diff
+      # The guard turns on per size the moment that size has a baseline. A size with no
+      # baseline is skipped rather than pretending to compare against nothing.
+      - name: Compare each size against its stored baseline
+        run: |
+          for size in 1024x700 760x480; do
+            if ls qa/shots-baseline/"$size"/*.png >/dev/null 2>&1; then
+              echo "== $size"
+              python3 scripts/compare-shots.py --baseline "qa/shots-baseline/$size" --new "shots/$size" --diff-out "shots-diff/$size"
+            else
+              echo "== $size: no baseline yet, skipped"
+            fi
+          done
       - uses: actions/upload-artifact@v4
-        if: always() && hashFiles('shots-diff/*.png') != ''
+        if: always() && hashFiles('shots-diff/*/*.png') != ''
         with:
           name: shots-diff
-          path: shots-diff/*
+          path: shots-diff/*/*
       - uses: actions/upload-artifact@v4
         with:
           name: shots
-          path: shots/*
+          path: shots/*/*
 
   windows:
     runs-on: windows-latest
