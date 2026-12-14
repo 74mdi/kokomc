@@ -1557,7 +1557,7 @@ fn create_bedrock(layout: &Layout, name: &str) -> Result<String, String> {
     let mut cfg = InstanceConfig::new(name, "", Loader::default());
     cfg.edition = Edition::Bedrock;
     cfg.bedrock_isolated = true;
-    Instance::create(&layout.instances(), cfg).map_err(|e| e.to_string())?;
+    Instance::create(&layout.instances(), cfg).map_err(|e| e.message())?;
     Ok(format!("{name} (Bedrock Edition)"))
 }
 
@@ -1595,7 +1595,7 @@ fn create_instance(layout: &Layout, name: &str, mc: &str, loader: &str) -> Resul
         let Some((rt, inst)) = &inst else {
             return Err("internal: missing installer".into());
         };
-        let m = rt.block_on(inst.manifest()).map_err(|e| e.to_string())?;
+        let m = rt.block_on(inst.manifest()).map_err(|e| e.message())?;
         m.latest.release
     } else {
         mc.trim().to_string()
@@ -1617,7 +1617,7 @@ fn create_instance(layout: &Layout, name: &str, mc: &str, loader: &str) -> Resul
     cfg.min_mem_mb = Some(settings.default_min_mem_mb);
     cfg.max_mem_mb = Some(settings.default_max_mem_mb);
     cfg.jvm_args = kokomc_core::launcher::preset_args(&settings.jvm_preset);
-    Instance::create(&layout.instances(), cfg).map_err(|e| e.to_string())?;
+    Instance::create(&layout.instances(), cfg).map_err(|e| e.message())?;
     Ok(format!("{name} ({mc} {})", kind.label()))
 }
 
@@ -2366,7 +2366,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             };
             let res = match kokomc_core::lockfile::read(&i) {
                 Ok(None) => Err("no lockfile yet, press pin mods first".to_string()),
-                Ok(Some(l)) => kokomc_core::lockfile::drift(&i, &l).map_err(|e| e.to_string()),
+                Ok(Some(l)) => kokomc_core::lockfile::drift(&i, &l).map_err(|e| e.message()),
                 Err(e) => Err(e.to_string()),
             };
             match res {
