@@ -44,28 +44,60 @@ if [ -d "$BDIR" ]; then
   head -c 9000 /dev/urandom >"$B/minecraftWorlds/MyWorld2/level.dat"; printf 'My World copy' >"$B/minecraftWorlds/MyWorld2/levelname.txt"
   printf '%s' '{"format_version":2,"header":{"name":"Test Pack","uuid":"11111111-2222-3333-4444-555555555555","version":[1,2,0]},"modules":[{"type":"resources","uuid":"aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee","version":[1,2,0]}]}' >"$B/resource_packs/TestPack/manifest.json"
 fi
-cd "$D"; "$BIN" --data-dir "$D" >"$OUT/app.log" 2>&1 &
+cd "$D"; KOKOMC_SHOT_STATE=1 "$BIN" --data-dir "$D" >"$OUT/app.log" 2>&1 &
 APP=$!; sleep 4
 W=$(xdotool search --name kokomc | tail -1); xdotool windowfocus "$W" 2>/dev/null
 click() { xdotool mousemove "$1" "$2" mousedown 1 mouseup 1; sleep 1.2; }
 shot() { scrot -o "$OUT/$1.png"; }
+# A step that cannot say whether it landed is a check that cannot fail, so every step below
+# declares the page (and sheet) it expects and the tour stops on the first one that does not
+# match, naming the step and what the app actually reported. The app prints those lines only
+# when KOKOMC_SHOT_STATE=1 (see docs/RUNBOOK.md).
+state_line() { grep '^STATE' "$OUT/app.log" | tail -1; }
+expect_state() { # expect_state STEP PAGE [SHEET]
+  want_page=$2; want_sheet=${3:-}
+  line=$(state_line)
+  got_page=$(printf '%s' "$line" | sed -n 's/.*page=\([0-9]*\).*/\1/p')
+  got_sheet=$(printf '%s' "$line" | sed -n 's/.*sheet=\([a-z]*\).*/\1/p')
+  if [ "$got_page" != "$want_page" ] || { [ -n "$want_sheet" ] && [ "$got_sheet" != "$want_sheet" ]; }; then
+    echo "ci-shots: step $1 landed on page=$got_page sheet=$got_sheet, expected page=$want_page${want_sheet:+ sheet=$want_sheet}" >&2
+    kill $APP $XV 2>/dev/null
+    exit 4
+  fi
+}
 shot 01-instances
 xdotool mousemove 945 14; sleep 0.8; shot 01b-hover-close
 xdotool mousemove 823 14; sleep 0.8; shot 01c-hover-min
 n=1
-for y in 140 178 216 254 292 330 368; do n=$((n+1)); click 60 "$y"; shot "0$n-page-$y"; done
-click 60 102
-xdotool key ctrl+4; sleep 1.2; shot 09-ctrl4-bedrock; xdotool key ctrl+7; sleep 1.2; shot 09b-ctrl7-settings; xdotool key ctrl+1; sleep 1
-xdotool key ctrl+n; sleep 1.2; shot 10-new-instance; xdotool type --delay 40 "abc"; xdotool key Escape; sleep 1.2; shot 10b-escape-from-field
-xdotool key ctrl+k; sleep 1.2; shot 11-palette; xdotool type --delay 40 "set"; sleep 0.8; shot 11b-palette-typed; xdotool key Escape; sleep 1.2; shot 11c-palette-closed
-xdotool key ctrl+n; sleep 1.2; shot 10c-sheet-loaders; click 580 388; shot 10d-liteloader-click
-click 727 388; shot 10e-bedrock-loader; xdotool key Escape; sleep 1
-click 300 130; shot 12-instance-overview
+# rail order: instances 0, accounts 1, java 5, bedrock 6, activity 7, server 8, settings 2
+# The rail starts at y=102 and steps 38px: the loop used to start at 140, so every screen in it
+# was one page below the one it was meant to show.
+for pair in 102:0 140:1 178:5 216:6 254:7 292:8 330:2 368:3; do
+  y=${pair%%:*}; page=${pair##*:}; n=$((n+1)); click 60 "$y"
+  expect_state "0$n-page-$y" "$page" none
+  shot "0$n-page-$y"
+done
+xdotool key ctrl+4; sleep 1.2; expect_state 09-ctrl4-bedrock 6 none; shot 09-ctrl4-bedrock
+xdotool key ctrl+7; sleep 1.2; expect_state 09b-ctrl7-settings 2 none; shot 09b-ctrl7-settings
+xdotool key ctrl+1; sleep 1; expect_state ctrl1-back-to-instances 0 none
+xdotool key ctrl+n; sleep 1.2; expect_state 10-new-instance 0 new; shot 10-new-instance; xdotool type --delay 40 "abc"; xdotool key Escape; sleep 1.2; shot 10b-escape-from-field
+xdotool key ctrl+k; sleep 1.2; expect_state 11-palette 0 palette; shot 11-palette; xdotool type --delay 40 "set"; sleep 0.8; shot 11b-palette-typed; xdotool key Escape; sleep 1.2; shot 11c-palette-closed
+xdotool key ctrl+n; sleep 1.2; expect_state 10c-sheet-loaders 0 new; shot 10c-sheet-loaders
+# Measured off the rendered sheet: the loader chips sit at y=420, liteloader at x 578 and
+# bedrock at x 650 (modpack, which opens the modpacks browser, is at 725).
+click 578 420; expect_state 10d-liteloader-click 0 new; shot 10d-liteloader-click
+click 650 420; expect_state 10e-bedrock-loader 0 new; shot 10e-bedrock-loader
+# Close the sheet by its own cancel button: Escape is not taken by it, and leaving it open puts a
+# scrim over every later screen.
+click 687 471; sleep 1; expect_state after-cancelling-the-new-instance-sheet 0 none
+# The instance detail is its own page (4) in the app's page index, not a sheet.
+click 300 130; expect_state 12-instance-overview 4 none; shot 12-instance-overview
 for x in 320 384 448 508 248; do click "$x" 125; shot "13-tab-$x"; done
 click 320 125; shot 14-mods-tab
 click 540 236; sleep 1; shot 16a-save-loadout-empty
 click 672 236; sleep 1; shot 16b-apply-loadout-empty
-click 270 196; sleep 2; shot 15-get-mods-sheet
+# get mods sits at (304,185): the old (270,196) landed below the button.
+click 304 185; sleep 2; expect_state 15-get-mods-sheet 4 browse; shot 15-get-mods-sheet
 xdotool type --delay 40 "sodium"; xdotool key Return; sleep 6; shot 15b-get-mods-results
 xdotool key Escape; sleep 1; shot 15c-get-mods-closed
 click 384 125; shot 17-worlds-with-data
