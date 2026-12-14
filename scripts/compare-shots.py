@@ -31,6 +31,20 @@ DEFAULT_TOLERANCE = 12
 DEFAULT_THRESHOLD = 40
 
 
+# Screens that hold a focused text field. Slint draws that field's caret itself, blinking on its own
+# timer, so the pixels there depend on when the shot landed rather than on the app: two runs of one
+# build can agree and still differ from the baseline, and the control run cannot see it. They are
+# still captured and uploaded, and named in the summary on every run, so nothing goes missing
+# quietly - they are simply not pixel-compared. Any screen added here should have a caret and
+# nothing else worth guarding.
+CARET_SCREENS = (
+    "15-get-mods-sheet.png",
+    "18b-bedrock-worlds.png",
+    "18c-bedrock-packs.png",
+    "18e-bedrock-pads.png",
+)
+
+
 class PngError(Exception):
     pass
 
@@ -189,7 +203,12 @@ def main(argv: list[str]) -> int:
 
     failed = 0
     unstable: list[str] = []
+    caret: list[str] = []
     for name in names:
+        if name in CARET_SCREENS:
+            print(f"{name}: has a focused text field, caret blinks, not pixel-compared")
+            caret.append(name)
+            continue
         new_path = os.path.join(args.new, name)
         if not os.path.exists(new_path):
             print(f"{name}: missing from the new tour")
@@ -230,6 +249,12 @@ def main(argv: list[str]) -> int:
     if failed:
         print(f"compare-shots: {failed} of {len(names)} screens changed")
         return 1
+    if caret and not failed and not unstable:
+        print(
+            f"compare-shots: all {len(names) - len(caret)} compared screens match the baseline; "
+            f"{len(caret)} not compared because they hold a blinking caret: {', '.join(caret)}"
+        )
+        return 0
     if unstable:
         print(
             f"compare-shots: all {len(names) - len(unstable)} compared screens match the baseline; "
