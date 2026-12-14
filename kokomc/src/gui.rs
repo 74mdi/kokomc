@@ -16,13 +16,48 @@ mod slint_out {
 #[allow(unused_imports)]
 use slint_out::*;
 
+/// Play time as a sentence. Zero reads "never played": "played 0 min" looks like
+/// a placeholder, and a new instance has not been played at all.
 fn played(secs: u64) -> String {
+    if secs == 0 {
+        return "never played".to_string();
+    }
     let m = secs / 60;
     if m < 60 {
         format!("played {m} min")
     } else {
         format!("played {}h {:02}m", m / 60, m % 60)
     }
+}
+
+/// The same number for a label/value row whose label already says "played".
+fn played_value(secs: u64) -> String {
+    if secs == 0 {
+        "never".to_string()
+    } else {
+        played(secs).trim_start_matches("played ").to_string()
+    }
+}
+
+/// Download counts as text: "20.1M downloads", not 20086185 next to the title.
+fn fmt_downloads(n: u64) -> String {
+    match n {
+        0 => "no downloads".to_string(),
+        1 => "1 download".to_string(),
+        n => format!("{} downloads", short_count(n)),
+    }
+}
+
+fn short_count(n: u64) -> String {
+    if n < 1_000 {
+        return n.to_string();
+    }
+    let (v, suffix) = if n < 1_000_000 {
+        (n as f64 / 1_000.0, "k")
+    } else {
+        (n as f64 / 1_000_000.0, "M")
+    };
+    format!("{}{suffix}", format!("{v:.1}").trim_end_matches(".0"))
 }
 
 /// The one instance that appeared after a pack install, if exactly one did.
@@ -1279,12 +1314,7 @@ fn detail(w: &AppWindow, layout: &Layout, id: &str) {
             ),
             kv("packs", packs.to_string()),
             kv("worlds", n_worlds.to_string()),
-            kv(
-                "played",
-                played(i.config.play_time_secs)
-                    .trim_start_matches("played ")
-                    .to_string(),
-            ),
+            kv("played", played_value(i.config.play_time_secs)),
         ]
     } else {
         vec![
@@ -1317,12 +1347,7 @@ fn detail(w: &AppWindow, layout: &Layout, id: &str) {
                     .unwrap_or_else(|| "not from a pack".to_string()),
             ),
             kv("worlds", n_worlds.to_string()),
-            kv(
-                "played",
-                played(i.config.play_time_secs)
-                    .trim_start_matches("played ")
-                    .to_string(),
-            ),
+            kv("played", played_value(i.config.play_time_secs)),
         ]
     };
     w.set_d_overview(ModelRc::from(Rc::new(VecModel::from(overview))));
@@ -3420,8 +3445,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                                 slug: h["slug"].as_str().unwrap_or("").into(),
                                 title: h["title"].as_str().unwrap_or("").into(),
                                 desc: h["description"].as_str().unwrap_or("").into(),
-                                downloads: format!("{}", h["downloads"].as_u64().unwrap_or(0))
-                                    .into(),
+                                downloads: fmt_downloads(h["downloads"].as_u64().unwrap_or(0)).into(),
                                 selected: false,
                                 icon: icons
                                     .get(n)

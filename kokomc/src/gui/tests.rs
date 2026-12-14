@@ -221,4 +221,25 @@ fn gui_suite() {
     cancel_clears_a_pending_sign_in();
     ms_client_id_setting_persists();
     theme_choice_persists();
+    counts_read_as_words();
+}
+
+// Play time and download counts are read by people, so they are checked as text, not
+// as numbers. Zero used to read "played 0 min", which looks like a placeholder.
+#[test]
+fn counts_read_as_words() {
+    assert_eq!(played(0), "never played");
+    assert_eq!(played(59), "played 0 min");
+    assert_eq!(played(60), "played 1 min");
+    assert_eq!(played(3_599), "played 59 min");
+    assert_eq!(played(3_600), "played 1h 00m");
+    assert_eq!(played(7_380), "played 2h 03m");
+    assert_eq!(played_value(0), "never");
+    assert_eq!(played_value(3_600), "1h 00m");
+    assert_eq!(fmt_downloads(0), "no downloads");
+    assert_eq!(fmt_downloads(1), "1 download");
+    assert_eq!(fmt_downloads(999), "999 downloads");
+    assert_eq!(fmt_downloads(1_000), "1k downloads");
+    assert_eq!(fmt_downloads(1_250), "1.2k downloads");
+    assert_eq!(fmt_downloads(20_086_185), "20.1M downloads");
 }
