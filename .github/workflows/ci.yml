@@ -91,6 +91,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # The Linux build links against X11 and fontconfig, the same as the other Linux jobs here.
+      - run: sudo add-apt-repository -y universe && sudo apt-get update && sudo apt-get install -y libfontconfig1-dev libxkbcommon-dev libx11-dev
       - uses: Swatinem/rust-cache@v2
       - run: cargo build --release -p kokomc
       - run: scripts/launch-e2e.sh target/release/kokomc "$RUNNER_TEMP/launch-e2e"
