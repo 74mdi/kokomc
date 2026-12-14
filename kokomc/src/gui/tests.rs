@@ -274,19 +274,19 @@ fn elide_mid_keeps_the_tail_of_a_path() {
     let narrow = elide_mid(long, 120.0);
     assert!(narrow.starts_with('\u{2026}'), "{narrow}");
     assert!(narrow.ends_with("instances"), "{narrow}");
-    assert!(narrow.chars().count() <= 18, "{narrow}");
+    assert!((narrow.chars().count() as f32) * 7.5 <= 120.0, "{narrow}");
     assert!(!narrow.ends_with("..."), "{narrow}");
     // Never wider than the budget it was given, except at the 8-character floor below
     // which a path stops being readable at all.
     for px in [60.0, 80.0, 104.0, 140.0, 200.0] {
-        let w = (elide_mid(long, px).chars().count() as f32) * 7.6;
+        let w = (elide_mid(long, px).chars().count() as f32) * 7.5;
         assert!(w <= px.max(8.0 * 7.6), "{px}: {w}");
     }
     // A single long component has no separator to cut at: keep its end, do not panic.
     let one = "/data/tmp/tmp.DGOZXq9wTk/tmp.DGOZXq9wTk/tmp.DGOZXq9wTk";
-    assert!(elide_mid(one, 100.0).chars().count() <= 16);
+    assert!((elide_mid(one, 100.0).chars().count() as f32) * 7.5 <= 100.0);
     // Multibyte characters count as one each and never split a character.
     let wide =
         "/data/tmp/\u{e9}\u{e9}\u{e9}\u{e9}\u{e9}\u{e9}\u{e9}\u{e9}\u{e9}\u{e9}/instances/survival";
-    assert!(elide_mid(wide, 100.0).chars().count() <= 16);
+    assert!((elide_mid(wide, 100.0).chars().count() as f32) * 7.5 <= 100.0);
 }
