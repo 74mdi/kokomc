@@ -38,6 +38,13 @@ to stderr. On the instance detail page (page 4) the line also carries `instance=
 `d-name`; `detail-title` is the heading of the mod/pack sheet and is a different property, so a
 state check that wants the instance must not reach for it.
 
+Four screens hold a focused text field and Slint blinks that field's caret on its own timer, so their
+pixels depend on when the shot landed: two runs of one build agree and still differ from a baseline
+made on a busier runner, which is a difference the control run cannot see. They are listed in
+`CARET_SCREENS` in compare-shots.py, still captured and uploaded, and named in the summary on every
+run instead of being compared. Adding a screen to that list is a decision to stop guarding its
+pixels, so it should have a caret and nothing else worth guarding.
+
 The guard runs the tour twice in one job: the second run is a control. A screen that the two runs
 do not agree on is named in the summary as unstable and left out of the baseline comparison, because
 what moves there moves on its own - a blinking caret, the input-device list on the bedrock pads tab.
