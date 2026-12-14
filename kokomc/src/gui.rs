@@ -1718,12 +1718,13 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
         if !last.instance.is_empty() {
             // "running" here means kokomc closed while the game was still up, so the honest
             // wording is that we do not know how it went.
+            let when = last.when(kokomc_core::instance::now());
             let note = match last.outcome.as_str() {
-                "running" => format!("was running when kokomc closed, around {}", last.at),
-                "finished" => format!("finished cleanly at {}", last.at),
-                "stopped" => format!("stopped at {}", last.at),
-                "crashed" => format!("crashed at {}", last.at),
-                other => format!("{other} at {}", last.at),
+                "running" => format!("was running when kokomc closed, {when}"),
+                "finished" => format!("finished cleanly {when}"),
+                "stopped" => format!("stopped {when}"),
+                "crashed" => format!("crashed {when}"),
+                other => format!("{other} {when}"),
             };
             w.set_last_launch(last.instance.as_str().into());
             w.set_last_note(note.as_str().into());
