@@ -139,7 +139,7 @@ component Tab inherits Rectangle {
     height: 30px;
     width: lbl.preferred-width + 2 * Tokens.s2;
     border-width: fs.has-focus ? 1px : 0px;
-    border-color: Tokens.ink;
+    border-color: Tokens.accent;
     lbl := Text { text: root.text; color: active ? Tokens.ink : ta.has-hover ? Tokens.ink : Tokens.ink2; font-family: Tokens.font; font-size: Tokens.t-base; horizontal-alignment: center; vertical-alignment: center; animate color { duration: Tokens.d-hover; } }
     Rectangle { y: parent.height - 2px; height: 2px; x: (parent.width - self.width) / 2; width: parent.width * (active ? 1 : 0); background: Tokens.accent; animate width { duration: Tokens.d-ui; easing: Tokens.e-out; } }
     fs := FocusScope {
