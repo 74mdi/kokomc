@@ -152,11 +152,11 @@ pub(crate) async fn launch(
         if l2.swap(step, std::sync::atomic::Ordering::Relaxed) != step {
             if p.bytes_total > 0 {
                 eprintln!(
-                    "downloaded {}/{} files, {:.1} of {:.1} MB",
+                    "downloaded {}/{} files, {} of {}",
                     p.files_done,
                     p.files_total,
-                    p.bytes_done as f64 / 1_048_576.0,
-                    p.bytes_total as f64 / 1_048_576.0
+                    kokomc_core::util::mb(p.bytes_done),
+                    kokomc_core::util::mb(p.bytes_total)
                 );
             } else {
                 eprintln!("downloaded {}/{} files", p.files_done, p.files_total);
