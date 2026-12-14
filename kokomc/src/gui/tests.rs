@@ -290,3 +290,31 @@ fn elide_mid_keeps_the_tail_of_a_path() {
         "/data/tmp/\u{e9}\u{e9}\u{e9}\u{e9}\u{e9}\u{e9}\u{e9}\u{e9}\u{e9}\u{e9}/instances/survival";
     assert!((elide_mid(wide, 100.0).chars().count() as f32) * 7.5 <= 100.0);
 }
+
+// The detail page's refusals, tested directly: memory that is not a number or too small, an empty
+// name, a java path that does not exist, and the ways a save is allowed.
+#[test]
+fn detail_page_says_why_it_will_not_save() {
+    let mem_err = "memory must be a number of MB, 512 or more";
+    assert_eq!(check_detail("Survival", "abc", ""), Err(mem_err));
+    assert_eq!(check_detail("Survival", "511", ""), Err(mem_err));
+    assert_eq!(check_detail("Survival", "-1024", ""), Err(mem_err));
+    assert_eq!(
+        check_detail("   ", "4096", ""),
+        Err("an instance needs a name")
+    );
+    assert_eq!(
+        check_detail("Survival", "4096", "/nonexistent/java"),
+        Err("java path is not a file; leave it empty to use the default")
+    );
+    // Empty memory means the default, and a real file is a valid java path.
+    assert_eq!(check_detail("Survival", "", ""), Ok(None));
+    assert_eq!(check_detail(" Survival ", " 4096 ", ""), Ok(Some(4096)));
+    let java = std::env::current_exe().unwrap();
+    assert_eq!(
+        check_detail("Survival", "512", &java.display().to_string()),
+        Ok(Some(512))
+    );
+    // The order is the order the page checks them in, so the first fault is the one it names.
+    assert_eq!(check_detail("", "abc", "/nope"), Err(mem_err));
+}
