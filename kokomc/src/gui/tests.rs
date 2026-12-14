@@ -388,3 +388,29 @@ fn the_search_filters_by_the_instance_loader_and_version() {
         );
     }
 }
+
+// Deleting an instance takes its worlds with it and cannot be undone, so the button is two-step: the
+// first press arms it and a press at least 0.7 s later acts. A habit double-click must only arm. That
+// rule was a struct with no test, and it guards the most expensive click in the app.
+#[test]
+fn the_destructive_button_needs_a_deliberate_second_press() {
+    let a = Arm::default();
+    assert!(!a.ready("survival"), "nothing is armed yet");
+    a.arm("survival");
+    assert!(!a.ready("survival"), "a fast second click must only arm");
+    std::thread::sleep(std::time::Duration::from_millis(750));
+    assert!(a.ready("survival"), "a deliberate second press acts");
+    assert!(
+        !a.ready("other"),
+        "an arm belongs to the instance it was armed for"
+    );
+    a.clear();
+    assert!(!a.ready("survival"), "clearing disarms");
+    a.arm("survival");
+    a.clear();
+    std::thread::sleep(std::time::Duration::from_millis(750));
+    assert!(
+        !a.ready("survival"),
+        "a cleared arm does not come back after the wait"
+    );
+}
