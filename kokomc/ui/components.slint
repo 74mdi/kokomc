@@ -141,22 +141,25 @@ export component Toggle inherits Rectangle {
             font-size: Tokens.t-base;
             vertical-alignment: center;
         }
+        // Two states a person can tell apart at a glance: an empty outlined box with a dim
+        // marker at the left, or a filled box with the marker at the right. The old shape put
+        // a 14px marker inside an 18px box, so both states read as a half-filled square.
         Rectangle {
-            width: 36px;
-            height: 18px;
+            width: 40px;
+            height: 20px;
             y: (parent.height - self.height) / 2;
             border-radius: Tokens.r-sm;
             border-width: fs.has-focus ? 2px : 1px;
-            border-color: fs.has-focus ? Tokens.ink : Tokens.line;
-            background: root.checked ? Tokens.accent : Tokens.surface2;
+            border-color: fs.has-focus ? Tokens.ink : (root.checked ? Tokens.accent : Tokens.ink3);
+            background: root.checked ? Tokens.accent : Tokens.bg;
             animate background { duration: Tokens.d-ui; easing: Tokens.e-out; }
             Rectangle {
-                x: root.checked ? parent.width - self.width - 2px : 2px;
-                y: 2px;
-                width: 14px;
-                height: 14px;
+                x: root.checked ? parent.width - self.width - 4px : 4px;
+                y: (parent.height - self.height) / 2;
+                width: 12px;
+                height: 12px;
                 border-radius: Tokens.r-sm;
-                background: root.checked ? Tokens.on-accent : Tokens.ink2;
+                background: root.checked ? Tokens.on-accent : Tokens.ink3;
                 animate x { duration: Tokens.d-ui; easing: Tokens.e-out; }
             }
         }
