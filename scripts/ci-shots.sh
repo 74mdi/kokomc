@@ -12,7 +12,10 @@ XV=$!; sleep 2
 # edge resize are handed to the OS; without a WM they are no-ops).
 WM=
 if command -v xfwm4 >/dev/null 2>&1; then xfwm4 >/dev/null 2>&1 & WM=$!; sleep 3; fi
-D=$(mktemp -d); K="$BIN --data-dir $D"
+# A fixed data dir, not mktemp: the about page prints the data dir, so a random path made
+# that screen differ on every run and the screenshot guard failed on a render that had not
+# changed at all. Removed first so a rerun starts from the same empty state.
+D=/tmp/kokomc-shots-data; rm -rf "$D"; mkdir -p "$D"; K="$BIN --data-dir $D"
 $K account add-offline Steve >/dev/null 2>&1
 $K create "Old school" --mc 1.8.9 >/dev/null 2>&1
 $K create "Survival" --mc 1.21.1 >/dev/null 2>&1

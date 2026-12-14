@@ -14,7 +14,10 @@ mkdir -p "$OUT"
 export DISPLAY=:95
 Xvfb :95 -screen 0 "${SIZE}x24" >/dev/null 2>&1 &
 XV=$!; sleep 2
-D=$(mktemp -d); K="$BIN --data-dir $D"
+# A fixed data dir, not mktemp: the about page prints the data dir, so a random path made
+# that screen differ on every run and the screenshot guard failed on a render that had not
+# changed at all. Removed first so a rerun starts from the same empty state.
+D=/tmp/kokomc-shots-data; rm -rf "$D"; mkdir -p "$D"; K="$BIN --data-dir $D"
 $K account add-offline Steve >/dev/null 2>&1
 $K create "Survival" --mc 1.21.1 >/dev/null 2>&1
 $K create "Second" --mc 1.21.1 >/dev/null 2>&1
