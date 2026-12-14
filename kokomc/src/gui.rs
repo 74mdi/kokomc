@@ -2771,6 +2771,34 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
         });
     }
     {
+        // Two cards with the same name cannot be told apart, so the new-instance sheet says
+        // when a name is already taken instead of quietly making a second one.
+        let weak = w.as_weak();
+        let layout = layout.clone();
+        w.on_new_name_hint(move |text| {
+            let Some(w) = weak.upgrade() else { return };
+            let name = text.trim();
+            if name.is_empty() {
+                w.set_new_name_note("".into());
+                w.set_new_name_taken(false);
+                return;
+            }
+            let base = kokomc_core::instance::slug(name);
+            let taken = Instance::list(&layout.instances())
+                .into_iter()
+                .flatten()
+                .any(|i| i.id == base || i.config.name.eq_ignore_ascii_case(name));
+            if taken {
+                w.set_new_name_note(
+                    format!("an instance called {name} already exists; pick another name").into(),
+                );
+            } else {
+                w.set_new_name_note("".into());
+            }
+            w.set_new_name_taken(taken);
+        });
+    }
+    {
         let weak = w.as_weak();
         let layout = layout.clone();
         w.on_create_instance(move |name, mc, loader| {
