@@ -7,6 +7,9 @@ bad=0
 while IFS= read -r f; do
   case "$f" in
     Cargo.toml|Cargo.lock|LICENSE|.gitignore|*/Cargo.toml|*/build.rs|*/src/*|kokomc*/ui/*|.github/workflows/*|README.md|CHANGELOG.md) continue ;;
+    # Screenshot baselines are read by name by scripts/compare-shots.py, so nothing in the
+    # tree needs to mention them: they are needed by CI by definition.
+    qa/shots-baseline/*) continue ;;
   esac
   b=$(basename "$f")
   if ! git grep -qI -F -- "$b" -- . ":(exclude)$f" ":(exclude)qa/results/*"; then
