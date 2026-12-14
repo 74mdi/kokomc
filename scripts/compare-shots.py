@@ -166,6 +166,11 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--tolerance", type=int, default=DEFAULT_TOLERANCE)
     ap.add_argument("--threshold", type=int, default=DEFAULT_THRESHOLD)
     ap.add_argument("--diff-out", default="", help="directory for per-screen diff images")
+    ap.add_argument(
+        "--control",
+        default="",
+        help="directory of a second run of the same build; screens that differ there are unstable",
+    )
     args = ap.parse_args(argv)
 
     if not os.path.isdir(args.baseline):
@@ -183,6 +188,7 @@ def main(argv: list[str]) -> int:
         os.makedirs(args.diff_out, exist_ok=True)
 
     failed = 0
+    unstable: list[str] = []
     for name in names:
         new_path = os.path.join(args.new, name)
         if not os.path.exists(new_path):
@@ -192,6 +198,21 @@ def main(argv: list[str]) -> int:
         try:
             old = read_png(os.path.join(args.baseline, name))
             cur = read_png(new_path)
+            # A screen that two runs of the same build do not agree on cannot be compared against a
+            # baseline: whatever moves there moves on its own (a blinking caret, a device list, a
+            # clock). It is named in the summary rather than silently passed, so a screen that
+            # starts wobbling is visible while a real change on a stable screen still fails.
+            if args.control:
+                control_path = os.path.join(args.control, name)
+                if os.path.exists(control_path):
+                    wobble, _ = diff_pixels(cur, read_png(control_path), args.tolerance)
+                    if wobble > args.threshold:
+                        print(
+                            f"{name}: unstable - two runs of the same build differ by {wobble} "
+                            f"pixels, so it is not compared against the baseline"
+                        )
+                        unstable.append(name)
+                        continue
             changed, diff = diff_pixels(old, cur, args.tolerance)
         except PngError as e:
             print(f"{name}: {e}")
@@ -209,6 +230,12 @@ def main(argv: list[str]) -> int:
     if failed:
         print(f"compare-shots: {failed} of {len(names)} screens changed")
         return 1
+    if unstable:
+        print(
+            f"compare-shots: all {len(names) - len(unstable)} compared screens match the baseline; "
+            f"{len(unstable)} unstable and not compared: {', '.join(unstable)}"
+        )
+        return 0
     print(f"compare-shots: all {len(names)} screens match the baseline")
     return 0
 

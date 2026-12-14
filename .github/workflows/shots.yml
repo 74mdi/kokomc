@@ -16,7 +16,13 @@ jobs:
       # allows (760x480 is its declared minimum). Every layout failure of the last hour was
       # a narrow-window one, and a single wide baseline is blind to all of them.
       - run: scripts/ci-shots.sh target/release/kokomc shots/1024x700
+      # The same tour a second time, as a control. Two runs of one build do not agree on a screen
+      # that carries something live - a blinking caret, the pad list, a clock - and comparing such
+      # a screen against a baseline says more about the runner than about the app. The compare
+      # step names those screens instead of failing on them.
+      - run: scripts/ci-shots.sh target/release/kokomc control/1024x700
       - run: scripts/ci-shots-narrow.sh target/release/kokomc shots/760x480 760x480
+      - run: scripts/ci-shots-narrow.sh target/release/kokomc control/760x480 760x480
       - run: ls -l target/release/kokomc
       # The guard turns on per size the moment that size has a baseline. A size with no
       # baseline is skipped rather than pretending to compare against nothing.
@@ -25,7 +31,7 @@ jobs:
           for size in 1024x700 760x480; do
             if ls qa/shots-baseline/"$size"/*.png >/dev/null 2>&1; then
               echo "== $size"
-              python3 scripts/compare-shots.py --baseline "qa/shots-baseline/$size" --new "shots/$size" --diff-out "shots-diff/$size"
+              python3 scripts/compare-shots.py --baseline "qa/shots-baseline/$size" --new "shots/$size" --control "control/$size" --diff-out "shots-diff/$size"
             else
               echo "== $size: no baseline yet, skipped"
             fi
