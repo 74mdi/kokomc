@@ -7,6 +7,10 @@ on:
   # Manual runs exist so a change to this workflow can be proven on a branch: they build
   # every artifact and package, and never publish a release (that stays tag-only).
   workflow_dispatch:
+  # The launch end-to-end job costs about 900 MB of downloads, so it runs weekly rather than on every
+  # push: a launch regression is caught within a week without slowing the loop down.
+  schedule:
+    - cron: '0 4 * * 1'
 
 env:
   VERSION: 0.0.94
@@ -78,6 +82,18 @@ jobs:
         with:
           name: kokomc-windows-x86_64
           path: dist/*
+
+  # The launch path, end to end, without starting the game: `launch --print-command` resolves a real
+  # version, fetches the assets, picks a JRE and builds the command line. It costs about 900 MB of
+  # downloads, so it runs weekly and on demand instead of on every push.
+  launch-e2e:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build --release -p kokomc
+      - run: scripts/launch-e2e.sh target/release/kokomc "$RUNNER_TEMP/launch-e2e"
 
   build-macos:
     needs: [audit, test]
