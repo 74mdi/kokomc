@@ -60,7 +60,7 @@ Windows, macOS, arm64, a real GPU, the GPU renderer (`--features gpu`), Microsof
 
 ## Known issues
 
-- Fabulously Optimized and Vanilla Perfected built for Minecraft 26.3 showed "No supported graphics backend" under Xvfb and Mesa. Plain vanilla 26.3 starts there. Cause not confirmed, so the 1.21.1 builds of those packs were tested instead.
+- Fabulously Optimized and Vanilla Perfected built for Minecraft 26.3 showed "No supported graphics backend" under Xvfb and Mesa. Plain vanilla 26.3 starts there, so the 1.21.1 builds of those packs were tested instead. Narrowed since: that sentence is not in our source at all, so it is the game's own message, not something kokomc prints; the test box runs Mesa 25.0.7 as a software rasterizer under Xvfb; and both packs ship a renderer mod. The remaining link - that the pack's renderer wants a newer OpenGL than llvmpipe advertises - is still unconfirmed, and the way to settle it is one launch on a real GPU, not more time on this box.
 - `kokomc/src/main.rs` is 72 lines: the command line, the subcommand handlers and the run() dispatcher live in cli.rs, cmds.rs, modscmd.rs and launchcmd.rs (220499b).
 - The mods tab shows the launch progress stream in the activity row; it is a status line, not a per-file bar.
 
