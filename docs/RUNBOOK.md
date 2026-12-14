@@ -38,6 +38,12 @@ to stderr. On the instance detail page (page 4) the line also carries `instance=
 `d-name`; `detail-title` is the heading of the mod/pack sheet and is a different property, so a
 state check that wants the instance must not reach for it.
 
+The guard runs the tour twice in one job: the second run is a control. A screen that the two runs
+do not agree on is named in the summary as unstable and left out of the baseline comparison, because
+what moves there moves on its own - a blinking caret, the input-device list on the bedrock pads tab.
+A real change on a stable screen still fails, and a screen that starts wobbling shows up in that
+summary line instead of being absorbed.
+
 The committed baseline is captured by CI, on CI's fonts and renderer. A tour run on a laptop
 compared against it can differ on a screen or two for no reason but the environment. To tell that
 apart from a regression, run the previous build's tour on the same machine and compare the two runs
