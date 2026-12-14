@@ -1734,14 +1734,20 @@ export component AppWindow inherits Window {
                         if root.browse-results.length == 0: Label { text: root.browse-status == "" ? "type to search, or press search for the top of the category" : root.browse-status; }
                     }
                 }
-                if root.browse-busy: Rectangle {
-                    height: 2px;
-                    background: Tokens.surface2;
+                // Its own line under the results, with a gap: sharing the last row's bottom
+                // edge drew the bar over that row's buttons.
+                if root.browse-busy: VerticalLayout {
+                    Rectangle { height: Tokens.s2; }
                     Rectangle {
-                        height: parent.height;
-                        width: root.browse-frac > 0 ? parent.width * root.browse-frac : parent.width * 0.25;
-                        background: Tokens.accent;
+                        height: 2px;
+                        background: Tokens.surface2;
+                        Rectangle {
+                            height: parent.height;
+                            width: root.browse-frac > 0 ? parent.width * root.browse-frac : parent.width * 0.25;
+                            background: Tokens.accent;
+                        }
                     }
+                    Rectangle { height: Tokens.s2; }
                 }
                 HorizontalLayout {
                     spacing: Tokens.s2;
