@@ -4647,16 +4647,28 @@ fn progress_fraction(line: &str) -> Option<f32> {
     files_fraction(line)
 }
 
-/// Turn "downloaded 12/340 files" into 0.0..1.0 for the activity bar.
+/// Turn "downloaded 12/340 files" or "ftb:4: files 1271/1421" into 0.0..1.0.
+///
+/// The count sits in a different place in each line the commands print, so it is found
+/// wherever it appears: the line has to mention files, and the first "n/m" in it is the
+/// count. Matching only the line that starts with "downloaded " left the install sheet's bar
+/// empty for a whole pack install, because the pack command writes "files 1271/1421".
 fn files_fraction(line: &str) -> Option<f32> {
-    let rest = line.strip_prefix("downloaded ")?;
-    let (done, rest) = rest.split_once('/')?;
-    let total = rest.split_whitespace().next()?;
-    let (d, t) = (done.trim().parse::<f32>().ok()?, total.parse::<f32>().ok()?);
-    if t <= 0.0 {
+    if !line.contains("files") {
         return None;
     }
-    Some((d / t).clamp(0.0, 1.0))
+    for word in line.split_whitespace() {
+        let Some((a, b)) = word.split_once('/') else {
+            continue;
+        };
+        let (Ok(done), Ok(total)) = (a.trim().parse::<f32>(), b.trim().parse::<f32>()) else {
+            continue;
+        };
+        if total > 0.0 && done >= 0.0 && done <= total {
+            return Some((done / total).clamp(0.0, 1.0));
+        }
+    }
+    None
 }
 
 #[cfg(test)]
@@ -4834,6 +4846,17 @@ mod files_fraction_tests {
         assert_eq!(files_fraction("downloaded 5/5 files"), Some(1.0));
         assert_eq!(files_fraction("downloaded 0/0 files"), None);
         assert_eq!(files_fraction("starting the game"), None);
+        // What the pack command writes. Matching only "downloaded n/m files" left the install
+        // sheet's bar empty for a whole pack install.
+        assert_eq!(
+            files_fraction("ftb:4: files 1271/1421"),
+            Some(1271.0 / 1421.0)
+        );
+        assert_eq!(files_fraction("files 0/10"), Some(0.0));
+        assert_eq!(files_fraction("files 10/10"), Some(1.0));
+        assert_eq!(files_fraction("ftb:4: downloading"), None);
+        assert_eq!(files_fraction("see docs/microsoft-login.md"), None);
+        assert_eq!(files_fraction("files 12/0"), None);
         assert_eq!(
             super::progress_fraction("downloaded 5/200 files, 50.0 of 200.0 MB"),
             Some(0.25)
