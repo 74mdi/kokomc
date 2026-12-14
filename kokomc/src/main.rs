@@ -999,19 +999,19 @@ async fn run(cli: Cli) -> R<()> {
                 let total: u64 = list.iter().map(|c| c.bytes).sum();
                 for c in &list {
                     println!(
-                        "{:>10.1} MB  {}  ({})",
-                        c.bytes as f64 / 1e6,
+                        "{:>10}  {}  ({})",
+                        kokomc_core::util::mb(c.bytes),
                         c.path.display(),
                         c.why
                     );
                 }
                 if apply {
                     let freed = kokomc_core::clean::apply(&list)?;
-                    println!("freed {:.1} MB", freed as f64 / 1e6);
+                    println!("freed {}", kokomc_core::util::mb(freed));
                 } else {
                     println!(
-                        "{:.1} MB can go. Run with --apply to delete.",
-                        total as f64 / 1e6
+                        "{} can go. Run with --apply to delete.",
+                        kokomc_core::util::mb(total)
                     );
                 }
             }
@@ -1920,7 +1920,11 @@ async fn run(cli: Cli) -> R<()> {
                 println!("{}", serde_json::to_string_pretty(&v)?);
             } else {
                 for w in ws {
-                    println!("{:<32} {:>8.1} MB", w.folder, w.size_bytes as f64 / 1e6);
+                    println!(
+                        "{:<32} {:>8} MB",
+                        w.folder,
+                        kokomc_core::util::one_dp(w.size_bytes as f64 / 1e6)
+                    );
                 }
             }
         }
@@ -1972,7 +1976,11 @@ async fn run(cli: Cli) -> R<()> {
                 println!("{}", serde_json::to_string_pretty(&v)?);
             } else {
                 for b in bs {
-                    println!("{:<40} {:>8.1} MB", b.file, b.size_bytes as f64 / 1e6);
+                    println!(
+                        "{:<40} {:>8} MB",
+                        b.file,
+                        kokomc_core::util::one_dp(b.size_bytes as f64 / 1e6)
+                    );
                 }
             }
         }
