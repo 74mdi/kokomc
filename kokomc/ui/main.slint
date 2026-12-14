@@ -1350,9 +1350,10 @@ export component AppWindow inherits Window {
                             alignment: start;
                             // The panel keeps its 340px where there is room and gives way at the
                             // smallest window, where a fixed 340 ran past the right edge and the
-                            // path values were cut. 224 is the narrowest it ever gets (at 760).
+                            // path values were cut. 240 is the narrowest it ever gets (at 760), which
+                            // is what the longest value here ("...settings.toml") needs to stay whole.
                             panel := Rectangle {
-                                width: min(340px, root.width - 536px);
+                                width: min(340px, root.width - 520px);
                                 background: Tokens.surface;
                                 border-width: 1px;
                                 border-color: Tokens.line;
@@ -1377,28 +1378,31 @@ export component AppWindow inherits Window {
                                     // Clicking a row copies the whole path.
                                     row-folder := Rectangle {
                                         height: 20px;
+                                        horizontal-stretch: 1;
                                         HorizontalLayout {
                                             spacing: Tokens.s3;
                                             Label { text: "folder"; width: 76px; }
-                                            Label { text: root.elide-mid(root.data-dir, panel.width - 104px); color: Tokens.ink; horizontal-stretch: 1; overflow: elide; }
+                                            Label { text: root.elide-mid(root.data-dir, panel.width - 120px); color: Tokens.ink; horizontal-stretch: 1; overflow: elide; }
                                         }
                                         TouchArea { clicked => { root.copy-text(root.data-dir); } }
                                     }
                                     row-instances := Rectangle {
                                         height: 20px;
+                                        horizontal-stretch: 1;
                                         HorizontalLayout {
                                             spacing: Tokens.s3;
                                             Label { text: "instances"; width: 76px; }
-                                            Label { text: root.elide-mid(root.data-dir + "/instances", panel.width - 104px); color: Tokens.ink; horizontal-stretch: 1; overflow: elide; }
+                                            Label { text: root.elide-mid(root.data-dir + "/instances", panel.width - 120px); color: Tokens.ink; horizontal-stretch: 1; overflow: elide; }
                                         }
                                         TouchArea { clicked => { root.copy-text(root.data-dir + "/instances"); } }
                                     }
                                     row-settings := Rectangle {
                                         height: 20px;
+                                        horizontal-stretch: 1;
                                         HorizontalLayout {
                                             spacing: Tokens.s3;
                                             Label { text: "settings"; width: 76px; }
-                                            Label { text: root.elide-mid(root.data-dir + "/settings.toml", panel.width - 104px); color: Tokens.ink; horizontal-stretch: 1; overflow: elide; }
+                                            Label { text: root.elide-mid(root.data-dir + "/settings.toml", panel.width - 120px); color: Tokens.ink; horizontal-stretch: 1; overflow: elide; }
                                         }
                                         TouchArea { clicked => { root.copy-text(root.data-dir + "/settings.toml"); } }
                                     }

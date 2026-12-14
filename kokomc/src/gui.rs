@@ -965,9 +965,10 @@ mod login_line_tests {
 /// path and only a narrow one loses the front. The cut lands after a separator when one is
 /// close enough, so the shown part is whole path components.
 fn elide_mid(s: &str, avail_px: f32) -> String {
-    // One character of the interface font at t-sm measures about 7.6px, with a little
-    // slack taken off the width so the last character never touches the panel edge.
-    let budget = (((avail_px - 6.0) / 7.6).floor() as usize).max(8);
+    // One character of the interface font at t-sm measures about 7.5px in the rendered
+    // panel, with a little slack taken off the width so the last character never touches
+    // the edge. Measured off a screenshot: "settings.toml" spans 105px at this size.
+    let budget = (((avail_px - 6.0) / 7.5).floor() as usize).max(8);
     let n = s.chars().count();
     if n <= budget {
         return s.to_string();
