@@ -16,6 +16,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Screenshot comparison tests
+        run: python3 scripts/test-compare-shots.py
       - name: Delete-rule audit (fails on unreferenced files)
         run: scripts/audit-files.sh
       - name: Icon glyph must be centred in every size
