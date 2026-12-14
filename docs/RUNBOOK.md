@@ -27,4 +27,6 @@ fails the guard until the baseline is re-captured from a run on the new commit.
 `KOKOMC_SHOT_STATE=1` makes the app print `STATE page=<n> sheet=<palette|new|browse|update|crash|detail|none>`
 to stderr whenever either changes, so the tour can check that a step landed where it meant to
 instead of naming a screen after a page it may not be showing. Unset, the app writes nothing extra
-to stderr.
+to stderr. On the instance detail page (page 4) the line also carries `instance=<name>`, read from
+`d-name`; `detail-title` is the heading of the mod/pack sheet and is a different property, so a
+state check that wants the instance must not reach for it.

@@ -1740,7 +1740,18 @@ fn shot_state(w: &AppWindow) -> String {
     } else {
         "none"
     };
-    format!("STATE page={} sheet={}", w.get_page(), sheet)
+    // The detail page is the only screen whose meaning lives in a name rather than an index, so
+    // the line carries the instance it is actually showing: a tour step that means "the Survival
+    // overview" can then assert the name instead of trusting that the card it clicked was Survival.
+    // d-name is the instance the detail page (4) is showing; detail-title is the heading of the
+    // mod/pack sheet, which is a different thing and is already covered by sheet=.
+    let inst = if w.get_page() == 4 {
+        let n = w.get_d_name();
+        if n.is_empty() { String::new() } else { format!(" instance={n}") }
+    } else {
+        String::new()
+    };
+    format!("STATE page={} sheet={}{}", w.get_page(), sheet, inst)
 }
 
 pub fn run(layout: Layout) -> Result<(), String> {
