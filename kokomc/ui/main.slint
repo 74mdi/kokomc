@@ -789,7 +789,12 @@ export component AppWindow inherits Window {
         Rectangle { width: 1px; background: Tokens.line; }
 
         // pages: one focus scope, so a page shortcut can put the cursor in the page
+        // The page keeps the window shortcuts alive: Ctrl+1..8 lands the cursor here, and
+        // without this handler every later shortcut died on this FocusScope, so Ctrl+K or
+        // Ctrl+1 did nothing until you clicked the rail again. The wide tour's screens all
+        // showed the bedrock page from the moment it pressed Ctrl+4, which is how it was found.
         page-scope := FocusScope {
+        key-pressed(e) => { if (root.handle-key(e.text, e.modifiers.control)) { accept } else { reject } }
         Rectangle {
             clip: true;
             // instances
