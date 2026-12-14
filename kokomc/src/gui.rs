@@ -2349,7 +2349,13 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                 kokomc_core::lockfile::write(&i, &l).map(|_| n)
             });
             match res {
-                Ok(n) => toast(&w, &format!("pinned {n} mods in kokomc.lock.json")),
+                Ok(n) => toast(
+                    &w,
+                    &format!(
+                        "pinned {} in kokomc.lock.json",
+                        kokomc_core::util::count(n, "mod", "mods")
+                    ),
+                ),
                 Err(e) => toast(&w, &format!("could not pin mods: {e}")),
             }
         });
@@ -2371,7 +2377,14 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             };
             match res {
                 Ok(d) if d.is_empty() => toast(&w, "mods match the lockfile"),
-                Ok(d) => toast(&w, &format!("{} change(s), first: {}", d.len(), d[0])),
+                Ok(d) => toast(
+                    &w,
+                    &format!(
+                        "{}, first: {}",
+                        kokomc_core::util::count(d.len(), "change", "changes"),
+                        d[0]
+                    ),
+                ),
                 Err(e) => toast(&w, &format!("lockfile check failed: {e}")),
             }
         });
@@ -2387,7 +2400,14 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                 return;
             };
             match kokomc_core::loadouts::save(&i, name.trim()) {
-                Ok(n) => toast(&w, &format!("saved loadout {} ({n} mods)", name.trim())),
+                Ok(n) => toast(
+                    &w,
+                    &format!(
+                        "saved loadout {} ({})",
+                        name.trim(),
+                        kokomc_core::util::count(n, "mod", "mods")
+                    ),
+                ),
                 Err(e) => toast(&w, &format!("could not save the loadout: {e}")),
             }
         });
@@ -2404,7 +2424,14 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             };
             match kokomc_core::loadouts::apply(&i, name.trim()) {
                 Ok(n) => {
-                    toast(&w, &format!("loadout {}: {n} mod(s) changed", name.trim()));
+                    toast(
+                        &w,
+                        &format!(
+                            "loadout {}: {} changed",
+                            name.trim(),
+                            kokomc_core::util::count(n, "mod", "mods")
+                        ),
+                    );
                     detail(&w, &layout, &id);
                 }
                 Err(e) => toast(&w, &format!("could not apply the loadout: {e}")),
@@ -3611,7 +3638,13 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                 };
                 let root = layout.root().to_path_buf();
                 let weak2 = w.as_weak();
-                w.set_browse_status(format!("installing {} pack(s)...", slugs.len()).into());
+                w.set_browse_status(
+                    format!(
+                        "installing {}...",
+                        kokomc_core::util::count(slugs.len(), "pack", "packs")
+                    )
+                    .into(),
+                );
                 // A pack install creates an instance; remember what exists so the new one can be
                 // opened when it lands, instead of leaving the user in the sheet.
                 let before: std::collections::BTreeSet<String> =
