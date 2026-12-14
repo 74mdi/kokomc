@@ -948,7 +948,13 @@ async fn main() {
     }
     let cli = Cli::parse();
     if let Err(e) = run(cli).await {
-        eprintln!("error: {e}");
+        // One place decides what a person reads. A core error has a sentence of its own;
+        // anything else falls back to its Display text, which is what the log wants.
+        let line = match e.downcast_ref::<kokomc_core::CoreError>() {
+            Some(core) => core.message(),
+            None => e.to_string(),
+        };
+        eprintln!("error: {line}");
         std::process::exit(1);
     }
 }
