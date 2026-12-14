@@ -1182,6 +1182,29 @@ fn remember_window(w: &AppWindow, layout: &Layout) {
     let _ = s.save(&path);
 }
 
+/// What the detail page refuses to save, and the sentence it says instead. These are the messages a
+/// person is most likely to meet - a typo in the memory field, an empty name, a java path that is
+/// not there - and none of them could be tested while the rules sat inside the callback.
+fn check_detail(name: &str, mem: &str, java: &str) -> Result<Option<u32>, &'static str> {
+    let mem = mem.trim();
+    let max_mem = if mem.is_empty() {
+        None
+    } else {
+        match mem.parse::<u32>() {
+            Ok(m) if m >= 512 => Some(m),
+            _ => return Err("memory must be a number of MB, 512 or more"),
+        }
+    };
+    if name.trim().is_empty() {
+        return Err("an instance needs a name");
+    }
+    let java_path = java.trim();
+    if !java_path.is_empty() && !std::path::Path::new(java_path).is_file() {
+        return Err("java path is not a file; leave it empty to use the default");
+    }
+    Ok(max_mem)
+}
+
 fn toast(w: &AppWindow, text: &str) {
     w.set_toast_text(text.into());
     w.set_toast_shown(true);
@@ -2277,26 +2300,12 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             let Ok(mut i) = Instance::load(&layout.instances().join(&id)) else {
                 return toast(&w, "could not open instance");
             };
-            let mem = mem.trim();
-            if !mem.is_empty() && mem.parse::<u32>().map(|m| m < 512).unwrap_or(true) {
-                return toast(&w, "memory must be a number of MB, 512 or more");
-            }
-            if name.trim().is_empty() {
-                return toast(&w, "an instance needs a name");
-            }
-            let java_path = java.trim();
-            if !java_path.is_empty() && !std::path::Path::new(java_path).is_file() {
-                return toast(
-                    &w,
-                    "java path is not a file; leave it empty to use the default",
-                );
-            }
-            i.config.name = name.trim().to_string();
-            i.config.max_mem_mb = if mem.is_empty() {
-                None
-            } else {
-                mem.parse().ok()
+            let max_mem = match check_detail(&name, &mem, &java) {
+                Ok(m) => m,
+                Err(says) => return toast(&w, says),
             };
+            i.config.name = name.trim().to_string();
+            i.config.max_mem_mb = max_mem;
             i.config.java_path = java.trim().to_string();
             i.config.notes = notes.trim().to_string();
             match i.save() {
