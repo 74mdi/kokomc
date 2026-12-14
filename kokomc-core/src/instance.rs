@@ -367,7 +367,16 @@ impl Instance {
         self.save()
     }
 
+    /// Delete the instance folder and everything in it. This is the one irreversible call in the
+    /// app, so it refuses a folder that does not hold an instance config: a wrong or empty `dir`
+    /// would otherwise remove whatever it points at, including the instances root or the data dir.
     pub fn delete(self) -> Result<(), CoreError> {
+        if !self.dir.join(CONFIG_FILE).is_file() {
+            return Err(CoreError::Invalid(format!(
+                "refusing to delete {}: it does not hold an instance config",
+                self.dir.display()
+            )));
+        }
         fs::remove_dir_all(&self.dir)?;
         Ok(())
     }
@@ -408,6 +417,34 @@ mod tests {
                 version: "0.16.9".into(),
             },
         )
+    }
+
+    #[test]
+    fn delete_refuses_a_folder_that_is_not_an_instance() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path().join("instances");
+        std::fs::create_dir_all(&root).unwrap();
+        std::fs::write(root.join("something.txt"), "not an instance").unwrap();
+        // A folder without an instance config is left alone, and says why.
+        let stray = Instance {
+            id: "stray".into(),
+            dir: root.clone(),
+            config: cfg("stray"),
+        };
+        let err = stray.delete().unwrap_err().to_string();
+        assert!(err.contains("does not hold an instance config"), "{err}");
+        assert!(
+            root.join("something.txt").exists(),
+            "the folder is still there"
+        );
+
+        // A real instance folder goes, with its game files.
+        let made = Instance::create(&root, cfg("Old school")).unwrap();
+        std::fs::create_dir_all(made.dir.join("minecraft/saves")).unwrap();
+        let dir = made.dir.clone();
+        made.delete().unwrap();
+        assert!(!dir.exists(), "a real instance is deleted");
+        assert!(root.exists(), "the instances root itself is not touched");
     }
 
     #[test]
