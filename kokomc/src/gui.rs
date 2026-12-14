@@ -39,6 +39,30 @@ fn played_value(secs: u64) -> String {
     }
 }
 
+/// The reason a command failed, as the command line wrote it: the last line it marked
+/// "error:", without that prefix; otherwise the last line it printed; otherwise a plain
+/// sentence. Five call sites each guessed a line for themselves, so the window could show a
+/// progress line instead of the reason, or a warning that came before it.
+fn cli_reason(stderr: &str) -> String {
+    let mut last_error = None;
+    let mut last_line = None;
+    for line in stderr.lines() {
+        let line = line.trim();
+        if line.is_empty() {
+            continue;
+        }
+        if let Some(rest) = line.strip_prefix("error: ") {
+            last_error = Some(rest.to_string());
+        }
+        last_line = Some(line.to_string());
+    }
+    match (last_error, last_line) {
+        (Some(e), _) => e,
+        (None, Some(l)) => l,
+        (None, None) => "it did not say why".to_string(),
+    }
+}
+
 /// Download counts as text: "20.1M downloads", not 20086185 next to the title.
 fn fmt_downloads(n: u64) -> String {
     match n {
@@ -1881,14 +1905,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                             .unwrap_or("imported")
                             .to_string(),
                     ),
-                    Ok(o) => (
-                        false,
-                        String::from_utf8_lossy(&o.stderr)
-                            .lines()
-                            .last()
-                            .unwrap_or("failed")
-                            .to_string(),
-                    ),
+                    Ok(o) => (false, cli_reason(&String::from_utf8_lossy(&o.stderr))),
                     Err(e) => (false, e.to_string()),
                 };
                 let _ = weak2.upgrade_in_event_loop(move |w| {
@@ -1981,14 +1998,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                     .arg(&major);
                 let (ok, msg) = match cmd.output() {
                     Ok(o) if o.status.success() => (true, format!("installed {vendor} {major}")),
-                    Ok(o) => (
-                        false,
-                        String::from_utf8_lossy(&o.stderr)
-                            .lines()
-                            .last()
-                            .unwrap_or("failed")
-                            .to_string(),
-                    ),
+                    Ok(o) => (false, cli_reason(&String::from_utf8_lossy(&o.stderr))),
                     Err(e) => (false, e.to_string()),
                 };
                 let _ = weak2.upgrade_in_event_loop(move |w| {
@@ -2051,14 +2061,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                         // Last line says the result: "up to date", "build to install: ..." or "updated: ...".
                         (true, out.lines().last().unwrap_or("done").to_string())
                     }
-                    Ok(o) => (
-                        false,
-                        String::from_utf8_lossy(&o.stderr)
-                            .lines()
-                            .last()
-                            .unwrap_or("failed")
-                            .to_string(),
-                    ),
+                    Ok(o) => (false, cli_reason(&String::from_utf8_lossy(&o.stderr))),
                     Err(e) => (false, e.to_string()),
                 };
                 let _ = weak2.upgrade_in_event_loop(move |w| {
@@ -3346,11 +3349,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
         }
         let out = cmd.output().map_err(|e| e.to_string())?;
         if !out.status.success() {
-            return Err(String::from_utf8_lossy(&out.stderr)
-                .lines()
-                .next()
-                .unwrap_or("search failed")
-                .to_string());
+            return Err(cli_reason(&String::from_utf8_lossy(&out.stderr)));
         }
         serde_json::from_slice(&out.stdout).map_err(|e| e.to_string())
     }
@@ -3817,13 +3816,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                 };
                 let _ = weak2.upgrade_in_event_loop(move |w| match out {
                     Ok(o) if o.status.success() => toast(&w, "imported"),
-                    Ok(o) => toast(
-                        &w,
-                        String::from_utf8_lossy(&o.stderr)
-                            .lines()
-                            .next()
-                            .unwrap_or("import failed"),
-                    ),
+                    Ok(o) => toast(&w, &cli_reason(&String::from_utf8_lossy(&o.stderr))),
                     Err(e) => toast(&w, &format!("import failed: {e}")),
                 });
             });
