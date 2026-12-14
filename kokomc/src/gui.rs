@@ -959,6 +959,33 @@ mod login_line_tests {
     }
 }
 
+/// Shortens a path for the about panel by dropping its head, never its tail: the end of a
+/// path is the part a person reads for, so a trailing ellipsis would hide exactly that.
+/// `avail_px` is the width the value has to fit in, so a wide window still shows the whole
+/// path and only a narrow one loses the front. The cut lands after a separator when one is
+/// close enough, so the shown part is whole path components.
+fn elide_mid(s: &str, avail_px: f32) -> String {
+    // One character of the interface font at t-sm measures about 7.6px, with a little
+    // slack taken off the width so the last character never touches the panel edge.
+    let budget = (((avail_px - 6.0) / 7.6).floor() as usize).max(8);
+    let n = s.chars().count();
+    if n <= budget {
+        return s.to_string();
+    }
+    let chars: Vec<char> = s.chars().collect();
+    // Room for the leading ellipsis.
+    let mut start = n - (budget - 1);
+    while start < n && chars[start - 1] != '/' {
+        start += 1;
+    }
+    if n - start < 3 {
+        // No separator close enough to cut at: keep the raw end rather than nothing.
+        start = n - (budget - 1);
+    }
+    let tail: String = chars[start..].iter().collect();
+    format!("\u{2026}{tail}")
+}
+
 /// Puts text on the system clipboard. arboard is already in the tree through
 /// slint's winit backend, so this adds no new crate.
 fn copy_to_clipboard(text: &str) -> Result<(), String> {
@@ -2670,6 +2697,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
     });
     {
         let weak = w.as_weak();
+        w.on_elide_mid(|s, px| elide_mid(s.as_str(), px).into());
         w.on_copy_text(move |text| {
             let Some(w) = weak.upgrade() else { return };
             match copy_to_clipboard(text.as_str()) {

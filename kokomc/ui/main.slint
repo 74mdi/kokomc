@@ -674,6 +674,9 @@ export component AppWindow inherits Window {
     in-out property <string> login-code: "";
     in-out property <string> login-url: "";
     callback copy-text(string);
+    // Shortens a path in the middle so the tail, the part a person reads for, stays
+    // visible in a narrow panel. The full value is what the row copies.
+    pure callback elide-mid(string, length) -> string;
     callback check-update-now();
     callback apply-update();
     callback setting-changed(string, bool);
@@ -1345,8 +1348,11 @@ export component AppWindow inherits Window {
                         VerticalLayout {
                             spacing: Tokens.s3;
                             alignment: start;
-                            Rectangle {
-                                width: 340px;
+                            // The panel keeps its 340px where there is room and gives way at the
+                            // smallest window, where a fixed 340 ran past the right edge and the
+                            // path values were cut. 224 is the narrowest it ever gets (at 760).
+                            panel := Rectangle {
+                                width: min(340px, root.width - 536px);
                                 background: Tokens.surface;
                                 border-width: 1px;
                                 border-color: Tokens.line;
@@ -1365,21 +1371,38 @@ export component AppWindow inherits Window {
                                         Label { text: "license"; width: 76px; }
                                         Label { text: "MIT"; color: Tokens.ink; horizontal-stretch: 1; }
                                     }
-                                    HorizontalLayout {
-                                        spacing: Tokens.s3;
-                                        Label { text: "folder"; width: 76px; }
-                                        Label { text: root.data-dir; color: Tokens.ink; horizontal-stretch: 1; wrap: word-wrap; }
+                                    // A path has no spaces, so word-wrap could not break it and the
+                                    // value ran off the panel at the smallest window. The middle goes
+                                    // and the tail stays: the end of a path is what a person reads for.
+                                    // Clicking a row copies the whole path.
+                                    row-folder := Rectangle {
+                                        height: 20px;
+                                        HorizontalLayout {
+                                            spacing: Tokens.s3;
+                                            Label { text: "folder"; width: 76px; }
+                                            Label { text: root.elide-mid(root.data-dir, panel.width - 104px); color: Tokens.ink; horizontal-stretch: 1; overflow: elide; }
+                                        }
+                                        TouchArea { clicked => { root.copy-text(root.data-dir); } }
                                     }
-                                    HorizontalLayout {
-                                        spacing: Tokens.s3;
-                                        Label { text: "instances"; width: 76px; }
-                                        Label { text: root.data-dir + "/instances"; color: Tokens.ink; horizontal-stretch: 1; wrap: word-wrap; }
+                                    row-instances := Rectangle {
+                                        height: 20px;
+                                        HorizontalLayout {
+                                            spacing: Tokens.s3;
+                                            Label { text: "instances"; width: 76px; }
+                                            Label { text: root.elide-mid(root.data-dir + "/instances", panel.width - 104px); color: Tokens.ink; horizontal-stretch: 1; overflow: elide; }
+                                        }
+                                        TouchArea { clicked => { root.copy-text(root.data-dir + "/instances"); } }
                                     }
-                                    HorizontalLayout {
-                                        spacing: Tokens.s3;
-                                        Label { text: "settings"; width: 76px; }
-                                        Label { text: root.data-dir + "/settings.toml"; color: Tokens.ink; horizontal-stretch: 1; wrap: word-wrap; }
+                                    row-settings := Rectangle {
+                                        height: 20px;
+                                        HorizontalLayout {
+                                            spacing: Tokens.s3;
+                                            Label { text: "settings"; width: 76px; }
+                                            Label { text: root.elide-mid(root.data-dir + "/settings.toml", panel.width - 104px); color: Tokens.ink; horizontal-stretch: 1; overflow: elide; }
+                                        }
+                                        TouchArea { clicked => { root.copy-text(root.data-dir + "/settings.toml"); } }
                                     }
+                                    Label { text: "click a path to copy it"; }
                                 }
                             }
                             AboutSlint { height: 110px; }
