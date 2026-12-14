@@ -576,7 +576,6 @@ export component AppWindow inherits Window {
     callback open-instance(string);
     callback palette-query(string);
     callback palette-run(int);
-    callback open-folder(string);
     in-out property <float> splash: 1;
     animate splash { duration: Tokens.d-move * 2.2; easing: Tokens.e-inout; }
     init => { self.splash = 0; Palette.color-scheme = ColorScheme.dark; }
