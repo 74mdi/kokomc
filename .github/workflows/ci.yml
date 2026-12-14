@@ -4,6 +4,9 @@ on:
     branches: [main]
     tags: ["v*", "0.*"]
   pull_request:
+  # Manual runs exist so a change to this workflow can be proven on a branch: they build
+  # every artifact and package, and never publish a release (that stays tag-only).
+  workflow_dispatch:
 
 env:
   VERSION: 0.0.94
@@ -29,51 +32,71 @@ jobs:
       - run: cargo clippy --workspace --all-targets -- -D warnings
       - run: cargo test --workspace
 
-  build:
+  # One job per platform, not a matrix: the packaging jobs below must not wait for macOS,
+  # and a matrix leg cannot be depended on by name. Artifact and file names are unchanged.
+  build-linux:
     needs: [audit, test]
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { os: ubuntu-22.04, name: linux-x86_64, ext: "" }
-          - { os: windows-latest, name: windows-x86_64, ext: ".exe" }
-          - { os: macos-latest, name: macos-arm64, ext: "" }
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
-      - if: runner.os == 'Linux'
-        run: sudo add-apt-repository -y universe && sudo apt-get update && sudo apt-get install -y libfontconfig1-dev libxkbcommon-dev libx11-dev
+      - run: sudo add-apt-repository -y universe && sudo apt-get update && sudo apt-get install -y libfontconfig1-dev libxkbcommon-dev libx11-dev
       - run: cargo build --release -p kokomc
       - name: Linux build must run on older distros (glibc 2.35 or lower)
-        if: runner.os == 'Linux'
         run: |
           top=$(objdump -T target/release/kokomc | grep -o 'GLIBC_[0-9.]*' | sed 's/GLIBC_//' | sort -V | tail -1)
           echo "highest glibc symbol: $top"
           [ "$(printf '%s\n' "$top" 2.35 | sort -V | tail -1)" = "2.35" ]
+      - name: Package binary and checksum
+        shell: bash
+        run: |
+          mkdir dist
+          cp target/release/kokomc dist/kokomc-linux-x86_64
+          cd dist && (sha256sum * 2>/dev/null || shasum -a 256 *) > SHA256SUMS-linux-x86_64.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kokomc-linux-x86_64
+          path: dist/*
+
+  build-windows:
+    needs: [audit, test]
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo build --release -p kokomc
       - name: Windows exe must not need the Visual C++ runtime (crt-static, .cargo/config.toml)
-        if: runner.os == 'Windows'
         shell: bash
         run: python scripts/check-pe-imports.py target/release/kokomc.exe
       - name: Package binary and checksum
         shell: bash
         run: |
           mkdir dist
-          if [ "${{ runner.os }}" = "Windows" ]; then
-            7z a dist/kokomc-${{ matrix.name }}.zip ./target/release/kokomc${{ matrix.ext }}
-          elif [ "${{ runner.os }}" = "macOS" ]; then
-            tar czf dist/kokomc-${{ matrix.name }}.tar.gz -C target/release kokomc
-          else
-            cp target/release/kokomc dist/kokomc-${{ matrix.name }}
-          fi
-          cd dist && (sha256sum * 2>/dev/null || shasum -a 256 *) > SHA256SUMS-${{ matrix.name }}.txt
+          7z a dist/kokomc-windows-x86_64.zip ./target/release/kokomc.exe
+          cd dist && (sha256sum * 2>/dev/null || shasum -a 256 *) > SHA256SUMS-windows-x86_64.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: kokomc-${{ matrix.name }}
+          name: kokomc-windows-x86_64
+          path: dist/*
+
+  build-macos:
+    needs: [audit, test]
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo build --release -p kokomc
+      - name: Package binary and checksum
+        shell: bash
+        run: |
+          mkdir dist
+          tar czf dist/kokomc-macos-arm64.tar.gz -C target/release kokomc
+          cd dist && (sha256sum * 2>/dev/null || shasum -a 256 *) > SHA256SUMS-macos-arm64.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kokomc-macos-arm64
           path: dist/*
 
   linux-packages:
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
-    needs: build
+    if: (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')) || github.event_name == 'workflow_dispatch'
+    needs: build-linux
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
@@ -87,8 +110,8 @@ jobs:
           path: dist/*
 
   flatpak:
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
-    needs: build
+    if: (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')) || github.event_name == 'workflow_dispatch'
+    needs: build-linux
     # Pinned: the flatpak recipe builds against freedesktop 23.08, and the flatpak
     # packages are not on the newer ubuntu-latest image (0.0.70's tag build failed there).
     runs-on: ubuntu-24.04
@@ -118,8 +141,8 @@ jobs:
           path: dist/*
 
   windows-installer:
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
-    needs: build
+    if: (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')) || github.event_name == 'workflow_dispatch'
+    needs: build-windows
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -144,7 +167,9 @@ jobs:
 
   release:
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
-    needs: [build, linux-packages, flatpak, windows-installer]
+    # macOS is deliberately absent: one arm64 runner outage must not hold back the deb, rpm,
+    # AppImage, flatpak, Windows installer and the two binaries. build-macos feeds macos-asset.
+    needs: [build-linux, build-windows, linux-packages, flatpak, windows-installer]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -161,3 +186,26 @@ jobs:
           prerelease: true
           files: dist/*
           body_path: RELEASE_NOTES.md
+
+  macos-asset:
+    # The macOS build is off the release's critical path. When its runner is available it lands
+    # here, on the same release page, and the body says so. Adding an asset moves no tag and
+    # rewrites no history.
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+    needs: [release, build-macos]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: kokomc-macos-arm64
+          path: dist
+      - name: Add the macOS asset to the published release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload "$GITHUB_REF_NAME" dist/* --clobber --repo "$GITHUB_REPOSITORY"
+          gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --json body -q .body > body.md
+          printf '\nThe macOS arm64 build (kokomc-macos-arm64.tar.gz) joined this release at %s, when GitHub handed out a runner.\n' "$(date -u +'%Y-%m-%d %H:%M UTC')" >> body.md
+          gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --notes-file body.md
