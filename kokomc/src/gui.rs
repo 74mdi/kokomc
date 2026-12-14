@@ -57,7 +57,7 @@ fn short_count(n: u64) -> String {
     } else {
         (n as f64 / 1_000_000.0, "M")
     };
-    format!("{}{suffix}", format!("{v:.1}").trim_end_matches(".0"))
+    format!("{}{suffix}", one_dp(v))
 }
 
 /// The one instance that appeared after a pack install, if exactly one did.
@@ -815,13 +815,29 @@ fn backup_rows(layout: &Layout) -> Vec<Row> {
         .collect()
 }
 
+/// Sizes as people read them: "940 B", "40 KB", "12.5 MB", "1.5 GB". Integer division used
+/// to turn a 12.5 MB backup into "12 MB" and a 999 999 byte file into "999 KB".
 fn size_text(bytes: u64) -> String {
-    if bytes >= 1_000_000 {
-        format!("{} MB", bytes / 1_000_000)
-    } else if bytes >= 1_000 {
-        format!("{} KB", bytes / 1_000)
+    let mut v = bytes as f64;
+    let mut unit = 0;
+    while v >= 999.95 && unit < 3 {
+        v /= 1_000.0;
+        unit += 1;
+    }
+    if unit == 0 {
+        return format!("{bytes} B");
+    }
+    let name = ["B", "KB", "MB", "GB"][unit];
+    format!("{} {name}", one_dp(v))
+}
+
+/// One decimal place, and none when the value is whole: 12.5, 12, 1.2.
+fn one_dp(v: f64) -> String {
+    let tenths = (v * 10.0).round() / 10.0;
+    if (tenths - tenths.round()).abs() < 1e-9 {
+        format!("{}", tenths.round() as u64)
     } else {
-        format!("{bytes} B")
+        format!("{tenths:.1}")
     }
 }
 
@@ -3446,7 +3462,8 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                                 slug: h["slug"].as_str().unwrap_or("").into(),
                                 title: h["title"].as_str().unwrap_or("").into(),
                                 desc: h["description"].as_str().unwrap_or("").into(),
-                                downloads: fmt_downloads(h["downloads"].as_u64().unwrap_or(0)).into(),
+                                downloads: fmt_downloads(h["downloads"].as_u64().unwrap_or(0))
+                                    .into(),
                                 selected: false,
                                 icon: icons
                                     .get(n)
@@ -4757,9 +4774,13 @@ mod files_fraction_tests {
 
     #[test]
     fn size_text_units() {
+        assert_eq!(super::size_text(0), "0 B");
         assert_eq!(super::size_text(940), "940 B");
+        assert_eq!(super::size_text(1_234), "1.2 KB");
         assert_eq!(super::size_text(40_000), "40 KB");
-        assert_eq!(super::size_text(12_500_000), "12 MB");
+        assert_eq!(super::size_text(999_999), "1 MB");
+        assert_eq!(super::size_text(12_500_000), "12.5 MB");
+        assert_eq!(super::size_text(1_500_000_000), "1.5 GB");
     }
 
     #[test]
