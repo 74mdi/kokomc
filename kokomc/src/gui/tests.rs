@@ -318,3 +318,22 @@ fn detail_page_says_why_it_will_not_save() {
     // The order is the order the page checks them in, so the first fault is the one it names.
     assert_eq!(check_detail("", "abc", "/nope"), Err(mem_err));
 }
+
+// A server name is joined into a path, so anything that could escape the servers folder or make a
+// name ambiguous has to be refused before a directory is created.
+#[test]
+fn server_names_stay_inside_the_servers_folder() {
+    assert_eq!(server_folder_name("survival"), Some("survival".to_string()));
+    assert_eq!(
+        server_folder_name(" my-server_1 "),
+        Some("my-server_1".to_string())
+    );
+    assert_eq!(server_folder_name(""), None);
+    assert_eq!(server_folder_name("   "), None);
+    assert_eq!(server_folder_name("../escape"), None);
+    assert_eq!(server_folder_name("a/b"), None);
+    assert_eq!(server_folder_name("a\\b"), None);
+    assert_eq!(server_folder_name("two words"), None);
+    assert_eq!(server_folder_name(".hidden"), None);
+    assert_eq!(server_folder_name("/etc/passwd"), None);
+}
