@@ -24,12 +24,24 @@ fails the guard until the baseline is re-captured from a run on the new commit.
 
 ## Shot state flag
 
+The state line is the full identity of a screen: page, sheet, instance and, on the detail page, the
+active tab by name (`overview`, `mods`, `worlds`, `logs`, `shots`, `packs`, `options`, `pads`). The
+names come from `tab_name` in gui.rs, which mirrors the Tab order in ui/main.slint, so adding or
+reordering a tab means updating that function and re-measuring the positions of every step that
+clicks one. The tab steps assert the name, not the index, because a name that moves shows up as a
+failing step naming the wrong tab while an index would just be a different screen.
+
 `KOKOMC_SHOT_STATE=1` makes the app print `STATE page=<n> sheet=<palette|new|browse|update|crash|detail|none>`
 to stderr whenever either changes, so the tour can check that a step landed where it meant to
 instead of naming a screen after a page it may not be showing. Unset, the app writes nothing extra
 to stderr. On the instance detail page (page 4) the line also carries `instance=<name>`, read from
 `d-name`; `detail-title` is the heading of the mod/pack sheet and is a different property, so a
 state check that wants the instance must not reach for it.
+
+The committed baseline is captured by CI, on CI's fonts and renderer. A tour run on a laptop
+compared against it can differ on a screen or two for no reason but the environment. To tell that
+apart from a regression, run the previous build's tour on the same machine and compare the two runs
+directly: the machine cancels out, and anything that still differs is yours.
 
 A click that does not register at all is retried once by `clickto`, and only that: if the state
 changed to something else the click landed in the wrong place and fails on the first try. Every

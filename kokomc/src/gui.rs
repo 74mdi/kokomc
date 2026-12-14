@@ -1720,6 +1720,23 @@ fn palette_entries(layout: &Layout, q: &str) -> Vec<String> {
         .collect()
 }
 
+/// The name of the tab at `i`, mirroring the Tab order in ui/main.slint (overview, mods, worlds,
+/// logs, shots, packs, options, pads). A tour step asserts the name rather than the number, so a
+/// reordered tab shows up as a wrong name in a failing step instead of a silently different screen.
+fn tab_name(i: i32) -> &'static str {
+    match i {
+        0 => "overview",
+        1 => "mods",
+        2 => "worlds",
+        3 => "logs",
+        4 => "shots",
+        5 => "packs",
+        6 => "options",
+        7 => "pads",
+        _ => "unknown",
+    }
+}
+
 /// One line saying where the window is: the page index and whichever sheet is open. The
 /// screenshot tour reads it after each step instead of trusting that a click landed, so a
 /// screen is only named for a page it is actually showing. Silent unless KOKOMC_SHOT_STATE=1,
@@ -1747,7 +1764,8 @@ fn shot_state(w: &AppWindow) -> String {
     // mod/pack sheet, which is a different thing and is already covered by sheet=.
     let inst = if w.get_page() == 4 {
         let n = w.get_d_name();
-        if n.is_empty() { String::new() } else { format!(" instance={n}") }
+        let tab = tab_name(w.get_tab());
+        if n.is_empty() { format!(" tab={tab}") } else { format!(" instance={n} tab={tab}") }
     } else {
         String::new()
     };
