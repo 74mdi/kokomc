@@ -35,7 +35,10 @@ jobs:
         with:
           name: shots-diff
           path: shots-diff/*/*
+      # Always, not only on success: when the compare step fails these images are the only
+      # way to see what moved, and a failed run used to throw them away.
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: shots
           path: shots/*/*
