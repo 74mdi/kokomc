@@ -54,13 +54,18 @@ shot() { scrot -o "$OUT/$1.png"; }
 # match, naming the step and what the app actually reported. The app prints those lines only
 # when KOKOMC_SHOT_STATE=1 (see docs/RUNBOOK.md).
 state_line() { grep '^STATE' "$OUT/app.log" | tail -1; }
-expect_state() { # expect_state STEP PAGE [SHEET]
-  want_page=$2; want_sheet=${3:-}
+expect_state() { # expect_state STEP PAGE [SHEET [INSTANCE]]
+  want_page=$2; want_sheet=${3:-}; want_inst=${4:-}
   line=$(state_line)
   got_page=$(printf '%s' "$line" | sed -n 's/.*page=\([0-9]*\).*/\1/p')
   got_sheet=$(printf '%s' "$line" | sed -n 's/.*sheet=\([a-z]*\).*/\1/p')
-  if [ "$got_page" != "$want_page" ] || { [ -n "$want_sheet" ] && [ "$got_sheet" != "$want_sheet" ]; }; then
-    echo "ci-shots: step $1 landed on page=$got_page sheet=$got_sheet, expected page=$want_page${want_sheet:+ sheet=$want_sheet}" >&2
+  got_inst=$(printf '%s' "$line" | sed -n 's/.*instance=//p')
+  bad=
+  [ "$got_page" = "$want_page" ] || bad=1
+  [ -z "$want_sheet" ] || [ "$got_sheet" = "$want_sheet" ] || bad=1
+  [ -z "$want_inst" ] || [ "$got_inst" = "$want_inst" ] || bad=1
+  if [ -n "$bad" ]; then
+    echo "ci-shots: step $1 landed on page=$got_page sheet=$got_sheet instance=${got_inst:-none}, expected page=$want_page${want_sheet:+ sheet=$want_sheet}${want_inst:+ instance=$want_inst}" >&2
     kill $APP $XV 2>/dev/null
     exit 4
   fi
@@ -91,25 +96,25 @@ click 650 420; expect_state 10e-bedrock-loader 0 new; shot 10e-bedrock-loader
 # scrim over every later screen.
 click 687 471; sleep 1; expect_state after-cancelling-the-new-instance-sheet 0 none
 # The instance detail is its own page (4) in the app's page index, not a sheet.
-click 300 130; expect_state 12-instance-overview 4 none; shot 12-instance-overview
-for x in 320 384 448 508 248; do click "$x" 125; shot "13-tab-$x"; done
-click 320 125; shot 14-mods-tab
+click 300 130; expect_state 12-instance-overview 4 none "Old school"; shot 12-instance-overview
+for x in 320 384 448 508 248; do click "$x" 125; expect_state "13-tab-$x" 4 none "Old school"; shot "13-tab-$x"; done
+click 320 125; expect_state 14-mods-tab 4 none "Old school"; shot 14-mods-tab
 click 540 236; sleep 1; shot 16a-save-loadout-empty
 click 672 236; sleep 1; shot 16b-apply-loadout-empty
 # get mods sits at (304,185): the old (270,196) landed below the button.
 click 304 185; sleep 2; expect_state 15-get-mods-sheet 4 browse; shot 15-get-mods-sheet
 xdotool type --delay 40 "sodium"; xdotool key Return; sleep 6; shot 15b-get-mods-results
 xdotool key Escape; sleep 1; shot 15c-get-mods-closed
-click 384 125; shot 17-worlds-with-data
-click 448 125; shot 17b-logs-with-data
-click 508 125; shot 17c-shots
+click 384 125; expect_state 17-worlds-with-data 4 none "Old school"; shot 17-worlds-with-data
+click 448 125; expect_state 17b-logs-with-data 4 none "Old school"; shot 17b-logs-with-data
+click 508 125; expect_state 17c-shots 4 none "Old school"; shot 17c-shots
 # bedrock instance detail: every tab with the seeded data
 click 236 70; sleep 1.5
-click 760 130; sleep 2; shot 18-bedrock-overview
-click 327 140; shot 18b-bedrock-worlds
-click 450 140; shot 18c-bedrock-packs
-click 525 140; shot 18d-bedrock-options
-click 590 140; shot 18e-bedrock-pads
+click 760 130; sleep 1; expect_state 18-bedrock-overview 4 none "Pocket"; shot 18-bedrock-overview
+click 327 140; expect_state 18b-bedrock-worlds 4 none "Pocket"; shot 18b-bedrock-worlds
+click 450 140; expect_state 18c-bedrock-packs 4 none "Pocket"; shot 18c-bedrock-packs
+click 525 140; expect_state 18d-bedrock-options 4 none "Pocket"; shot 18d-bedrock-options
+click 590 140; expect_state 18e-bedrock-pads 4 none "Pocket"; shot 18e-bedrock-pads
 click 240 140
 # window chrome: the OS runs these, so they only do something with a window manager
 if [ -n "$WM" ]; then
