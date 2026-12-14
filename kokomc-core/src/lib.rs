@@ -82,3 +82,57 @@ pub enum CoreError {
     #[error("not found: {0}")]
     NotFound(String),
 }
+
+impl CoreError {
+    /// The one place that turns a core error into a sentence for the window. The Display
+    /// form keeps its "io: " and "config: " prefixes for the log, where a machine reads it;
+    /// a person gets words that say what happened and what they can do about it.
+    pub fn message(&self) -> String {
+        match self {
+            CoreError::Io(e) => match e.kind() {
+                std::io::ErrorKind::NotFound => "that file is not there any more".to_string(),
+                std::io::ErrorKind::PermissionDenied => {
+                    "kokomc is not allowed to change that file".to_string()
+                }
+                std::io::ErrorKind::AlreadyExists => "that is already there".to_string(),
+                _ => format!("the disk could not be read or written ({e})"),
+            },
+            CoreError::Config(s) => format!("the settings file could not be used: {s}"),
+            // These are written as sentences where they are raised, so they pass through.
+            CoreError::Invalid(s) => s.clone(),
+            CoreError::NotFound(s) => format!("{s} is not there"),
+        }
+    }
+}
+
+#[cfg(test)]
+mod error_tests {
+    use super::CoreError;
+
+    #[test]
+    fn errors_read_as_sentences() {
+        let missing = CoreError::Io(std::io::Error::from(std::io::ErrorKind::NotFound));
+        assert_eq!(missing.message(), "that file is not there any more");
+        let denied = CoreError::Io(std::io::Error::from(std::io::ErrorKind::PermissionDenied));
+        assert_eq!(
+            denied.message(),
+            "kokomc is not allowed to change that file"
+        );
+        let other = CoreError::Io(std::io::Error::other("disk on fire"));
+        assert!(other
+            .message()
+            .starts_with("the disk could not be read or written"));
+        assert_eq!(
+            CoreError::Invalid("an instance called x already exists".into()).message(),
+            "an instance called x already exists"
+        );
+        assert_eq!(
+            CoreError::NotFound("the 1.21.4 manifest".into()).message(),
+            "the 1.21.4 manifest is not there"
+        );
+        assert_eq!(
+            CoreError::Config("line 3 is not a table".into()).message(),
+            "the settings file could not be used: line 3 is not a table"
+        );
+    }
+}
