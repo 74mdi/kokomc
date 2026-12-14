@@ -1,6 +1,7 @@
 //! `mods` subcommand and Modrinth add flow, split out of main.rs.
 
-use super::*;
+use crate::cli::*;
+use crate::cmds::toggle_mod;
 
 pub(crate) async fn mods(layout: &Layout, settings: &Settings, cmd: ModsCmd) -> R<()> {
     if !settings.allows_network(kokomc_core::settings::NetPurpose::ModApis)

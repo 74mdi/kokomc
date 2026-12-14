@@ -1,6 +1,6 @@
 //! CLI subcommand handlers split out of main.rs (accounts, instances, bedrock, skins, local server).
 
-use super::*;
+use crate::cli::*;
 
 pub(crate) fn kind_name(k: kokomc_core::accounts::AccountKind) -> &'static str {
     match k {
