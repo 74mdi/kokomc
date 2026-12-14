@@ -3,6 +3,14 @@
 How to run the things around the app: the screenshot tours, the pixel guard, and the checks CI
 runs on every push.
 
+## Reading a red run
+
+Before hunting a regression in a run marked "failure", look at the job list rather than the run
+conclusion. A job that was cancelled before it ran is not a code failure: build-macos has been
+cancelled with zero steps recorded twice, on runs where every other job was green, and succeeded on
+the next commit with no change to the workflow. A run also reads as failure when one job of ten was
+cancelled, so the conclusion alone cannot tell you whether anything actually failed.
+
 ## Screenshot tours
 
 - `scripts/ci-shots.sh BINARY OUTDIR` drives the whole window at 1024x700: the rail, the pages,
