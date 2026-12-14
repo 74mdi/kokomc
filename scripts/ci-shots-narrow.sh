@@ -20,7 +20,17 @@ $K create "Survival" --mc 1.21.1 >/dev/null 2>&1
 $K create "Second" --mc 1.21.1 >/dev/null 2>&1
 cd "$D"; "$BIN" --data-dir "$D" >"$OUT/app.log" 2>&1 &
 APP=$!; sleep 5
-W=$(xdotool search --onlyvisible --name kokomc | tail -1); xdotool windowfocus "$W" 2>/dev/null; sleep 1
+W=$(xdotool search --onlyvisible --name kokomc | tail -1)
+# There is no window manager under Xvfb, so nothing resizes the window to the screen: it
+# opens at its preferred 980x640 and a smaller screen silently crops it. scrot then
+# photographs the top-left corner of a bigger window, which reads as pages overflowing
+# the right edge. Ask for the size the tour claims and refuse to shoot if it did not take.
+WANT_W=${SIZE%x*}; WANT_H=${SIZE#*x}
+xdotool windowsize "$W" "$WANT_W" "$WANT_H"; sleep 1.5
+GOT=$(xdotool getwindowgeometry "$W" | sed -n 's/.*Geometry: \([0-9]*x[0-9]*\).*/\1/p')
+if [ "$GOT" != "$SIZE" ]; then echo "ci-shots-narrow: window is $GOT, asked for $SIZE"; kill $XV 2>/dev/null; exit 3; fi
+echo "ci-shots-narrow: window geometry $GOT"
+xdotool windowfocus "$W" 2>/dev/null; sleep 1
 shot() { scrot -o "$OUT/$1.png"; }
 shot 01-instances
 # The eight rail items, top to bottom: instances, accounts, java, bedrock, activity, server,
