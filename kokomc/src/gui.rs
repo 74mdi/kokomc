@@ -1185,6 +1185,14 @@ fn remember_window(w: &AppWindow, layout: &Layout) {
 /// What the detail page refuses to save, and the sentence it says instead. These are the messages a
 /// person is most likely to meet - a typo in the memory field, an empty name, a java path that is
 /// not there - and none of them could be tested while the rules sat inside the callback.
+/// The instance a detail-page callback is working on, loaded the one way every one of them loads it,
+/// with the one sentence they all say when its folder is gone. Pulled out of the callbacks so the
+/// failure can be tested: an instance folder deleted while its page was open is a real case, and that
+/// sentence is the only thing a person sees when it happens.
+fn open_instance(layout: &Layout, id: &str) -> Result<Instance, &'static str> {
+    Instance::load(&layout.instances().join(id)).map_err(|_| "could not open instance")
+}
+
 fn check_detail(name: &str, mem: &str, java: &str) -> Result<Option<u32>, &'static str> {
     let mem = mem.trim();
     let max_mem = if mem.is_empty() {
@@ -2269,7 +2277,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             w.on_save_version(move |mc, loader| {
                 let Some(w) = weak.upgrade() else { return };
                 let id = cur.borrow().clone();
-                let Ok(mut i) = Instance::load(&layout.instances().join(&id)) else {
+                let Ok(mut i) = open_instance(&layout, &id) else {
                     return toast(&w, "could not open instance");
                 };
                 let mc = mc.trim().to_string();
@@ -2308,7 +2316,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
         w.on_save_detail(move |name, mem, java, notes| {
             let Some(w) = weak.upgrade() else { return };
             let id = cur2.borrow().clone();
-            let Ok(mut i) = Instance::load(&layout.instances().join(&id)) else {
+            let Ok(mut i) = open_instance(&layout, &id) else {
                 return toast(&w, "could not open instance");
             };
             let max_mem = match check_detail(&name, &mem, &java) {
@@ -2336,7 +2344,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
         w.on_backup_instance(move || {
             let Some(w) = weak.upgrade() else { return };
             let id = cur.borrow().clone();
-            let Ok(i) = Instance::load(&layout.instances().join(&id)) else {
+            let Ok(i) = open_instance(&layout, &id) else {
                 return;
             };
             match kokomc_core::backup::backup_instance(&layout, &i) {
@@ -2414,7 +2422,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
         w.on_duplicate_instance(move || {
             let Some(w) = weak.upgrade() else { return };
             let id = cur.borrow().clone();
-            let Ok(i) = Instance::load(&layout.instances().join(&id)) else {
+            let Ok(i) = open_instance(&layout, &id) else {
                 return;
             };
             let new_name = format!("{} copy", i.config.name);
@@ -2447,7 +2455,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                 toast(&w, "stop the game before deleting it");
                 return;
             }
-            let Ok(i) = Instance::load(&layout.instances().join(&id)) else {
+            let Ok(i) = open_instance(&layout, &id) else {
                 return toast(&w, "could not open instance");
             };
             let name = i.config.name.clone();
@@ -2476,7 +2484,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
         w.on_lock_pin(move || {
             let Some(w) = weak.upgrade() else { return };
             let id = cur.borrow().clone();
-            let Ok(i) = Instance::load(&layout.instances().join(&id)) else {
+            let Ok(i) = open_instance(&layout, &id) else {
                 return;
             };
             let res = kokomc_core::lockfile::pin(&i).and_then(|l| {
@@ -2502,7 +2510,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
         w.on_lock_check(move || {
             let Some(w) = weak.upgrade() else { return };
             let id = cur.borrow().clone();
-            let Ok(i) = Instance::load(&layout.instances().join(&id)) else {
+            let Ok(i) = open_instance(&layout, &id) else {
                 return;
             };
             let res = match kokomc_core::lockfile::read(&i) {
@@ -2531,7 +2539,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
         w.on_loadout_save(move |name| {
             let Some(w) = weak.upgrade() else { return };
             let id = cur.borrow().clone();
-            let Ok(i) = Instance::load(&layout.instances().join(&id)) else {
+            let Ok(i) = open_instance(&layout, &id) else {
                 return;
             };
             match kokomc_core::loadouts::save(&i, name.trim()) {
@@ -2554,7 +2562,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
         w.on_loadout_apply(move |name| {
             let Some(w) = weak.upgrade() else { return };
             let id = cur.borrow().clone();
-            let Ok(i) = Instance::load(&layout.instances().join(&id)) else {
+            let Ok(i) = open_instance(&layout, &id) else {
                 return;
             };
             match kokomc_core::loadouts::apply(&i, name.trim()) {
@@ -3114,7 +3122,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
         w.on_world_backup(move |folder| {
             let Some(w) = weak.upgrade() else { return };
             let id = cur.borrow().clone();
-            let Ok(i) = Instance::load(&layout.instances().join(&id)) else {
+            let Ok(i) = open_instance(&layout, &id) else {
                 return;
             };
             if i.is_bedrock() {
@@ -3137,7 +3145,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
         w.on_world_duplicate(move |folder| {
             let Some(w) = weak.upgrade() else { return };
             let id = cur.borrow().clone();
-            let Ok(i) = Instance::load(&layout.instances().join(&id)) else {
+            let Ok(i) = open_instance(&layout, &id) else {
                 return;
             };
             match kokomc_core::bedrock_worlds::duplicate(&i, folder.as_str()) {
@@ -3156,7 +3164,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
         w.on_bedrock_use(move |game| {
             let Some(w) = weak.upgrade() else { return };
             let id = cur.borrow().clone();
-            let Ok(mut i) = Instance::load(&layout.instances().join(&id)) else {
+            let Ok(mut i) = open_instance(&layout, &id) else {
                 return;
             };
             i.config.bedrock_game = game.to_string();
@@ -3176,7 +3184,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
         w.on_pack_install(move |path| {
             let Some(w) = weak.upgrade() else { return };
             let id = cur.borrow().clone();
-            let Ok(i) = Instance::load(&layout.instances().join(&id)) else {
+            let Ok(i) = open_instance(&layout, &id) else {
                 return;
             };
             match kokomc_core::bedrock_packs::install(&i, std::path::Path::new(path.as_str())) {
@@ -3208,7 +3216,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
         w.on_pack_toggle(move |uuid| {
             let Some(w) = weak.upgrade() else { return };
             let id = cur.borrow().clone();
-            let Ok(i) = Instance::load(&layout.instances().join(&id)) else {
+            let Ok(i) = open_instance(&layout, &id) else {
                 return;
             };
             let world = pack_world(&kokomc_core::bedrock_worlds::list(&i));
@@ -3247,7 +3255,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
         w.on_world_import(move |path| {
             let Some(w) = weak.upgrade() else { return };
             let id = cur.borrow().clone();
-            let Ok(i) = Instance::load(&layout.instances().join(&id)) else {
+            let Ok(i) = open_instance(&layout, &id) else {
                 return;
             };
             match kokomc_core::bedrock_worlds::import(&i, std::path::Path::new(path.as_str())) {
@@ -3267,7 +3275,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
         w.on_world_export(move |folder| {
             let Some(w) = weak.upgrade() else { return };
             let id = cur.borrow().clone();
-            let Ok(i) = Instance::load(&layout.instances().join(&id)) else {
+            let Ok(i) = open_instance(&layout, &id) else {
                 return;
             };
             let dir = layout.root().join("exports");
@@ -3286,7 +3294,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
         w.on_bd_opt_set(move |key, value| {
             let Some(w) = weak.upgrade() else { return };
             let id = cur.borrow().clone();
-            let Ok(mut i) = Instance::load(&layout.instances().join(&id)) else {
+            let Ok(mut i) = open_instance(&layout, &id) else {
                 return;
             };
             match kokomc_core::bedrock_options::normalise(key.as_str(), value.as_str()) {
@@ -3320,7 +3328,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
         w.on_bd_opt_unset(move |key| {
             let Some(w) = weak.upgrade() else { return };
             let id = cur.borrow().clone();
-            let Ok(mut i) = Instance::load(&layout.instances().join(&id)) else {
+            let Ok(mut i) = open_instance(&layout, &id) else {
                 return;
             };
             i.config.bedrock_game_options.remove(key.as_str());
@@ -3340,7 +3348,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
         w.on_pack_check(move || {
             let Some(w) = weak.upgrade() else { return };
             let id = cur.borrow().clone();
-            let Ok(i) = Instance::load(&layout.instances().join(&id)) else {
+            let Ok(i) = open_instance(&layout, &id) else {
                 return;
             };
             let problems = kokomc_core::bedrock_packs::check(&i);
@@ -3361,7 +3369,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
         w.on_world_delete(move |folder| {
             let Some(w) = weak.upgrade() else { return };
             let id = cur.borrow().clone();
-            let Ok(i) = Instance::load(&layout.instances().join(&id)) else {
+            let Ok(i) = open_instance(&layout, &id) else {
                 return;
             };
             let gone = if i.is_bedrock() {
@@ -3385,7 +3393,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
         w.on_mod_toggled(move |file| {
             let Some(w) = weak.upgrade() else { return };
             let id = cur.borrow().clone();
-            let Ok(i) = Instance::load(&layout.instances().join(&id)) else {
+            let Ok(i) = open_instance(&layout, &id) else {
                 return;
             };
             let list = kokomc_core::mods::list(&i.mods_dir());

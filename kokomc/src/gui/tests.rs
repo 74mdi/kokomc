@@ -337,3 +337,27 @@ fn server_names_stay_inside_the_servers_folder() {
     assert_eq!(server_folder_name(".hidden"), None);
     assert_eq!(server_folder_name("/etc/passwd"), None);
 }
+
+// Every callback on the detail page loads the instance the same way and says the same sentence when
+// its folder is gone - a real case, since the page can be open while the folder is deleted. That
+// sentence used to be untestable because the loading happened inside each callback.
+#[test]
+fn a_missing_instance_says_so_instead_of_panicking() {
+    let dir = tempfile::tempdir().unwrap();
+    let layout = Layout::new(dir.path().join("data"));
+    std::fs::create_dir_all(layout.instances()).unwrap();
+    match open_instance(&layout, "gone") {
+        Err(says) => assert_eq!(says, "could not open instance"),
+        Ok(_) => panic!("a missing instance folder must not load"),
+    }
+
+    create_instance(&layout, "Old school", "1.8.9", "vanilla").unwrap();
+    let id = std::fs::read_dir(layout.instances())
+        .unwrap()
+        .filter_map(|e| e.ok())
+        .map(|e| e.file_name().to_string_lossy().to_string())
+        .next()
+        .unwrap();
+    let found = open_instance(&layout, &id).unwrap();
+    assert_eq!(found.config.name, "Old school");
+}
