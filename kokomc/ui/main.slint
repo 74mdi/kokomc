@@ -297,8 +297,10 @@ component SettingsBottom inherits VerticalLayout {
                             spacing: Tokens.s3;
                             Label { text: "backups"; width: 132px; vertical-alignment: center; }
                             KButton { width: 160px; text: "back up settings"; clicked => { root.backup-settings(); } }
-                            if root.backup-rows.length == 0: Label { text: "no backups yet. Instance backups are made from an instance's overview."; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
                         }
+                        // On its own line and wrapping: the note used to be elided inside the
+                        // row, so it ended mid-sentence with an ellipsis on a settings page.
+                        if root.backup-rows.length == 0: Label { text: "no backups yet. Instance backups are made from an instance's overview."; wrap: word-wrap; }
                         for b in root.backup-rows: Rectangle {
                             height: 32px;
                             HorizontalLayout {
