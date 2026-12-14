@@ -1720,6 +1720,29 @@ fn palette_entries(layout: &Layout, q: &str) -> Vec<String> {
         .collect()
 }
 
+/// One line saying where the window is: the page index and whichever sheet is open. The
+/// screenshot tour reads it after each step instead of trusting that a click landed, so a
+/// screen is only named for a page it is actually showing. Silent unless KOKOMC_SHOT_STATE=1,
+/// so a normal launch writes nothing to stderr.
+fn shot_state(w: &AppWindow) -> String {
+    let sheet = if w.get_pal_open() {
+        "palette"
+    } else if w.get_new_open() {
+        "new"
+    } else if w.get_browse_open() {
+        "browse"
+    } else if w.get_update_open() {
+        "update"
+    } else if w.get_crash_open() {
+        "crash"
+    } else if !w.get_detail_title().is_empty() {
+        "detail"
+    } else {
+        "none"
+    };
+    format!("STATE page={} sheet={}", w.get_page(), sheet)
+}
+
 pub fn run(layout: Layout) -> Result<(), String> {
     let t0 = std::time::Instant::now();
     // Linux: the app id (Wayland app_id / X11 class) must match kokomc.desktop so the
@@ -1731,6 +1754,29 @@ pub fn run(layout: Layout) -> Result<(), String> {
         eprintln!("timing: build {} ms", t0.elapsed().as_millis());
     }
     w.show().map_err(|e| e.to_string())?;
+    // Slint has no property-change hook, so one timer polls shot_state and prints only when the
+    // line changes: one function, one place, and nothing on stderr unless the flag asks for it.
+    if std::env::var("KOKOMC_SHOT_STATE").as_deref() == Ok("1") {
+        let weak = w.as_weak();
+        let mut last = String::new();
+        let t = slint::Timer::default();
+        t.start(
+            slint::TimerMode::Repeated,
+            std::time::Duration::from_millis(120),
+            move || {
+                if let Some(w) = weak.upgrade() {
+                    let line = shot_state(&w);
+                    if line != last {
+                        eprintln!("{line}");
+                        last = line.clone();
+                    }
+                }
+            },
+        );
+        // The timer must outlive this scope; one leaked timer in a process started with a
+        // debug flag is the simplest correct thing.
+        std::mem::forget(t);
+    }
     // After show, because the window takes its preferred size when it is first mapped. The
     // maximized flag goes through a short timer: a window manager ignores it until the window
     // it is asking about has been mapped.
