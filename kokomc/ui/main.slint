@@ -1592,6 +1592,9 @@ export component AppWindow inherits Window {
                         if (e.text == Key.DownArrow) { root.pal-sel = min(root.pal-sel + 1, root.palette-items.length - 1); return accept; }
                         if (e.text == Key.UpArrow) { root.pal-sel = max(root.pal-sel - 1, 0); return accept; }
                         if (e.text == Key.Escape) { root.pal-open = false; return accept; }
+                        // Tab leaves the field, so the palette closes with it: it used to stay open
+                        // over a window whose cursor had already moved to the rail behind it.
+                        if (e.text == Key.Tab) { root.pal-open = false; reject }
                         reject
                     }
                 }
