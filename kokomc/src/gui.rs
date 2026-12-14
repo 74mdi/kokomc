@@ -1605,6 +1605,17 @@ fn pad_rows() -> Vec<Row> {
 /// its newest stable version. Runs on a worker thread because it may need the network.
 /// A panic inside instance creation used to kill the whole app. Turn it into
 /// an error toast; the panic hook has already written logs/panics.log.
+/// A server name becomes a folder under <data>/servers and is joined into paths, so it has to be a
+/// plain folder name: not empty, no separators, no spaces, not hidden. None means the page says
+/// "server name must be a plain folder name" and does nothing. It lived in a closure, untested.
+fn server_folder_name(name: &str) -> Option<String> {
+    let n = name.trim();
+    if n.is_empty() || n.contains(['/', '\\', ' ']) || n.starts_with('.') {
+        return None;
+    }
+    Some(n.to_string())
+}
+
 fn create_guarded(layout: &Layout, name: &str, mc: &str, loader: &str) -> Result<String, String> {
     match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         create_instance(layout, name, mc, loader)
@@ -2566,12 +2577,13 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
         let slot: std::sync::Arc<std::sync::Mutex<Option<std::process::ChildStdin>>> =
             Default::default();
         let valid = |w: &AppWindow| -> Option<String> {
-            let n = w.get_srv_name().trim().to_string();
-            if n.is_empty() || n.contains(['/', '\\', ' ']) || n.starts_with('.') {
-                toast(w, "server name must be a plain folder name");
-                return None;
+            match server_folder_name(&w.get_srv_name()) {
+                Some(n) => Some(n),
+                None => {
+                    toast(w, "server name must be a plain folder name");
+                    None
+                }
             }
-            Some(n)
         };
         let weak = w.as_weak();
         let layout2 = layout.clone();
