@@ -17,6 +17,10 @@ pub struct LastLaunch {
     pub outcome: String,
     /// When the record was written, in the launcher's own clock format.
     pub at: String,
+    /// The same moment in seconds since the Unix epoch. Zero on records written before
+    /// this existed, which is why `at` is kept: a clock time with no date cannot say how
+    /// old it is.
+    pub at_secs: u64,
 }
 
 fn path(root: &Path) -> PathBuf {
@@ -47,8 +51,30 @@ impl LastLaunch {
             instance: instance.to_string(),
             outcome: outcome.to_string(),
             at: at.to_string(),
+            at_secs: crate::instance::now(),
         }
         .save(root);
+    }
+
+    /// How long ago this was, as words: "just now", "12 min ago", "at 21:44",
+    /// "yesterday at 21:44", "3 days ago". The activity page said "at 21:44" for a launch
+    /// from three days earlier, which reads as if it just happened.
+    pub fn when(&self, now_secs: u64) -> String {
+        if self.at_secs == 0 {
+            return format!("at {}", self.at);
+        }
+        let d = now_secs.saturating_sub(self.at_secs);
+        if d < 60 {
+            "just now".to_string()
+        } else if d < 3_600 {
+            format!("{} min ago", d / 60)
+        } else if d < 86_400 {
+            format!("at {}", self.at)
+        } else if d < 172_800 {
+            format!("yesterday at {}", self.at)
+        } else {
+            format!("{} days ago", d / 86_400)
+        }
     }
 }
 
@@ -72,6 +98,29 @@ mod tests {
         assert_eq!(back.instance, "skyfactory");
         assert_eq!(back.outcome, "exited with code 255");
         assert_eq!(back.at, "21:44");
+    }
+
+    #[test]
+    fn age_is_written_as_words() {
+        use super::LastLaunch;
+        let mut l = LastLaunch {
+            instance: "survival".into(),
+            outcome: "crashed".into(),
+            at: "21:44".into(),
+            at_secs: 1_000_000,
+        };
+        assert_eq!(l.when(1_000_000), "just now");
+        assert_eq!(l.when(1_000_059), "just now");
+        assert_eq!(l.when(1_000_060), "1 min ago");
+        assert_eq!(l.when(1_003_599), "59 min ago");
+        assert_eq!(l.when(1_003_600), "at 21:44");
+        assert_eq!(l.when(1_086_399), "at 21:44");
+        assert_eq!(l.when(1_086_400), "yesterday at 21:44");
+        assert_eq!(l.when(1_172_800), "2 days ago");
+        assert_eq!(l.when(1_259_200), "3 days ago");
+        // A record from before the field existed still says something usable.
+        l.at_secs = 0;
+        assert_eq!(l.when(1_000_000), "at 21:44");
     }
 
     #[test]
