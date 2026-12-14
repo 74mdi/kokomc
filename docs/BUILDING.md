@@ -2,7 +2,8 @@
 
 ## Requirements
 
-- A stable Rust toolchain (rustup, recent stable).
+- Rust 1.99.0. The version is pinned in `rust-toolchain.toml`, so rustup resolves the same
+  compiler, rustfmt and clippy here and in CI; without rustup, install 1.99.0 yourself.
 - On Linux: the fontconfig and xkbcommon development packages
   (`libfontconfig-dev`, `libxkbcommon-dev` on Debian/Ubuntu).
 - Windows and macOS need nothing extra; CI builds both.
