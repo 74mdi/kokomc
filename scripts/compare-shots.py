@@ -194,7 +194,11 @@ def main(argv: list[str]) -> int:
         print(f"compare-shots: no screenshot directory at {args.new}", file=sys.stderr)
         return 2
 
-    names = sorted(n for n in os.listdir(args.baseline) if n.endswith(".png"))
+    try:
+        names = sorted(n for n in os.listdir(args.baseline) if n.endswith(".png"))
+    except OSError as e:
+        print(f"compare-shots: could not read {args.baseline}: {e}", file=sys.stderr)
+        return 2
     if not names:
         print(f"compare-shots: {args.baseline} holds no PNGs to compare against", file=sys.stderr)
         return 2
@@ -266,4 +270,14 @@ def main(argv: list[str]) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+    # Silence must never be readable as success: a comparison tool that can print nothing and exit 0
+    # is a check that cannot fail. Every path that ends here either printed a verdict or says why it
+    # could not compare, and anything unexpected becomes a sentence rather than a traceback.
+    try:
+        code = main(sys.argv[1:])
+    except SystemExit:
+        raise
+    except Exception as e:  # noqa: BLE001 - never leave a bare traceback, always a sentence
+        print(f"compare-shots: could not compare: {e}", file=sys.stderr)
+        sys.exit(2)
+    sys.exit(code)

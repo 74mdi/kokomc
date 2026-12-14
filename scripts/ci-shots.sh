@@ -5,6 +5,8 @@ set -u
 # A full disk turns a screenshot into a zero-byte file, which reads like a crash.
 if ! bash "$(dirname "$0")/preflight.sh"; then echo "ci-shots: not enough disk space"; exit 2; fi
 BIN=$(realpath "$1"); OUT=$(realpath -m "$2"); mkdir -p "$OUT"
+# The tour changes into the app's data dir later, so anything it runs by path has to be absolute.
+REPO=$(cd "$(dirname "$0")/.." && pwd)
 export DISPLAY=:96
 Xvfb :96 -screen 0 1024x700x24 >/dev/null 2>&1 &
 XV=$!; sleep 2
