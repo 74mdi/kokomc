@@ -312,6 +312,8 @@ component SettingsBottom inherits VerticalLayout {
                             }
                             Rectangle { y: parent.height - 1px; height: 1px; background: Tokens.line; }
                         }
+                        // Its own gap: the credit is the page footer, not a third line of the note above it.
+                        Rectangle { height: Tokens.s5; }
                         Text { text: "Koko Launcher by 7amdi (https://7amdi.is-a.dev), inspired by Prism Launcher."; color: Tokens.ink3; font-family: Tokens.font; font-size: Tokens.t-xs; wrap: word-wrap; }
                             }
 }
@@ -560,6 +562,10 @@ export component AppWindow inherits Window {
     in-out property <int> browse-kind: 0;
     in property <[BrowseRow]> browse-results: [];
     in property <string> browse-status: "";
+    // A pack install streams progress; the sheet shows a bar from it instead of only a line
+    // of text, which is what the status line alone used to be.
+    in-out property <bool> browse-busy: false;
+    in-out property <float> browse-frac: 0;
     in-out property <string> detail-title: "";
     in property <[Row]> detail-lines: [];
     callback browse-search(string);
@@ -1726,6 +1732,15 @@ export component AppWindow inherits Window {
                             }
                         }
                         if root.browse-results.length == 0: Label { text: root.browse-status == "" ? "type to search, or press search for the top of the category" : root.browse-status; }
+                    }
+                }
+                if root.browse-busy: Rectangle {
+                    height: 2px;
+                    background: Tokens.surface2;
+                    Rectangle {
+                        height: parent.height;
+                        width: root.browse-frac > 0 ? parent.width * root.browse-frac : parent.width * 0.25;
+                        background: Tokens.accent;
                     }
                 }
                 HorizontalLayout {

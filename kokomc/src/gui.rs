@@ -1080,10 +1080,23 @@ fn stream_pack(
                 for line in std::io::BufReader::new(out).lines().map_while(Result::ok) {
                     msg = line.clone();
                     let shown = format!("{head}: {line}");
+                    let frac = progress_fraction(&line);
                     let w2 = weak.clone();
-                    let _ = w2.upgrade_in_event_loop(move |w| w.set_browse_status(shown.into()));
+                    let _ = w2.upgrade_in_event_loop(move |w| {
+                        w.set_browse_status(shown.into());
+                        if let Some(f) = frac {
+                            w.set_browse_frac(f);
+                            w.set_browse_busy(true);
+                        }
+                    });
                 }
             }
+            // The bar goes away when the command is done, whatever the outcome.
+            let w3 = weak.clone();
+            let _ = w3.upgrade_in_event_loop(move |w| {
+                w.set_browse_busy(false);
+                w.set_browse_frac(0.0);
+            });
             let ok = c.wait().map(|s| s.success()).unwrap_or(false);
             let e = err_t.join().unwrap_or_default();
             if !ok {
@@ -3707,10 +3720,23 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                         return;
                     }
                 };
-                // Stream stdout lines into the status line as they arrive.
+                // Stream stdout lines into the status line as they arrive, and read stderr in
+                // its own thread: it carries the reason a download failed, and a piped stderr
+                // nobody reads can also fill up and block the child.
                 use std::io::BufRead;
                 let mut last = String::new();
                 let mut done = 0usize;
+                let err = child.stderr.take();
+                let err_t = std::thread::spawn(move || {
+                    let mut text = String::new();
+                    if let Some(e) = err {
+                        for l in std::io::BufReader::new(e).lines().map_while(Result::ok) {
+                            text.push_str(&l);
+                            text.push('\n');
+                        }
+                    }
+                    text
+                });
                 if let Some(out) = child.stdout.take() {
                     for line in std::io::BufReader::new(out).lines() {
                         let Ok(line) = line else { break };
@@ -3725,12 +3751,13 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                     }
                 }
                 let status = child.wait().map(|s| s.success()).unwrap_or(false);
+                let why = err_t.join().unwrap_or_default();
                 let _ = weak2.upgrade_in_event_loop(move |w| {
                     w.set_browse_status(
                         if status {
                             format!("done: {last}")
                         } else {
-                            format!("failed: {last}")
+                            format!("failed: {}", cli_reason(&why))
                         }
                         .into(),
                     );
