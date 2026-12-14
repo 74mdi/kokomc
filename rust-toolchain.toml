@@ -1,0 +1,7 @@
+# One compiler for every machine. CI takes whatever stable the runner image carries,
+# the build box has 1.99.0, and the two rustfmt versions disagreed on where a long line
+# wraps: a green local check went red in CI. With this file rustup resolves the same
+# toolchain for both.
+[toolchain]
+channel = "1.99.0"
+components = ["rustfmt", "clippy"]
