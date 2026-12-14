@@ -962,20 +962,36 @@ export component AppWindow inherits Window {
                                 Rectangle { y: parent.height - 1px; height: 1px; background: Tokens.line; }
                             }
                             if root.builds.length == 0: Label { text: "nothing imported yet. Browse to the .apk, then press import."; wrap: word-wrap; }
-                            HorizontalLayout {
+                            // One row needs about 500px. At the 760 floor that pushed the backend
+                            // column past the right edge and cut its text mid-sentence, so the same
+                            // four controls take two rows there.
+                            if root.width > 900px: HorizontalLayout {
                                 spacing: Tokens.s2;
                                 KInput { text <=> root.bd-path; placeholder-text: "path to your .apk"; accepted => { root.bd-status = "importing..."; root.bedrock-import(root.bd-path, root.bd-label); } }
                                 KButton { text: "browse"; clicked => { root.pick-open-at(root.bd-path); } }
                                 KInput { text <=> root.bd-label; placeholder-text: "label (optional)"; width: 140px; accepted => { if (root.bd-path != "") { root.bd-status = "importing..."; root.bedrock-import(root.bd-path, root.bd-label); } } }
                                 KButton { text: "import"; primary: true; enabled: root.bd-path != ""; clicked => { root.bd-status = "importing..."; root.bedrock-import(root.bd-path, root.bd-label); } }
                             }
+                            if root.width <= 900px: VerticalLayout {
+                                spacing: Tokens.s2;
+                                HorizontalLayout {
+                                    spacing: Tokens.s2;
+                                    KInput { text <=> root.bd-path; placeholder-text: "path to your .apk"; accepted => { root.bd-status = "importing..."; root.bedrock-import(root.bd-path, root.bd-label); } }
+                                    KButton { text: "browse"; clicked => { root.pick-open-at(root.bd-path); } }
+                                }
+                                HorizontalLayout {
+                                    spacing: Tokens.s2;
+                                    KInput { text <=> root.bd-label; placeholder-text: "label (optional)"; accepted => { if (root.bd-path != "") { root.bd-status = "importing..."; root.bedrock-import(root.bd-path, root.bd-label); } } }
+                                    KButton { text: "import"; primary: true; enabled: root.bd-path != ""; clicked => { root.bd-status = "importing..."; root.bedrock-import(root.bd-path, root.bd-label); } }
+                                }
+                            }
                             Label { text: root.bd-status; wrap: word-wrap; }
                         }
                         VerticalLayout {
-                            width: 270px;
+                            width: min(270px, root.width - 500px);
                             spacing: Tokens.s3;
                             alignment: start;
-                            Label { text: "backend (mcpelauncher)"; }
+                            Label { text: "backend (mcpelauncher)"; wrap: word-wrap; }
                             if !root.bd-ready: Label { text: "a separate download from your APK. kokomc fetches the official build, which takes a minute, and a Bedrock instance cannot start without it."; wrap: word-wrap; }
                             if root.bd-ready: Label { text: "installed. kokomc keeps it up to date from here."; wrap: word-wrap; }
                             HorizontalLayout {
