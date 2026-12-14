@@ -222,6 +222,7 @@ fn gui_suite() {
     ms_client_id_setting_persists();
     theme_choice_persists();
     counts_read_as_words();
+    a_failed_command_says_why();
 }
 
 // Play time and download counts are read by people, so they are checked as text, not
@@ -242,4 +243,24 @@ fn counts_read_as_words() {
     assert_eq!(fmt_downloads(1_000), "1k downloads");
     assert_eq!(fmt_downloads(1_250), "1.3k downloads");
     assert_eq!(fmt_downloads(20_086_185), "20.1M downloads");
+}
+
+// The window shows one line about a failed command. It used to take whichever line came
+// first or last, so a progress line could stand in for the reason.
+#[test]
+fn a_failed_command_says_why() {
+    assert_eq!(
+        cli_reason("downloaded 3/9 files\nerror: that file is not an .apk\n"),
+        "that file is not an .apk"
+    );
+    assert_eq!(
+        cli_reason("progress 1\nprogress 2\nerror: first\nerror: second\n"),
+        "second"
+    );
+    assert_eq!(
+        cli_reason("warning: odd\nsomething broke\n"),
+        "something broke"
+    );
+    assert_eq!(cli_reason(""), "it did not say why");
+    assert_eq!(cli_reason("   \n\n"), "it did not say why");
 }
