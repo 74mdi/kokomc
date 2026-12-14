@@ -1765,7 +1765,11 @@ fn shot_state(w: &AppWindow) -> String {
     let inst = if w.get_page() == 4 {
         let n = w.get_d_name();
         let tab = tab_name(w.get_tab());
-        if n.is_empty() { format!(" tab={tab}") } else { format!(" instance={n} tab={tab}") }
+        if n.is_empty() {
+            format!(" tab={tab}")
+        } else {
+            format!(" instance={n} tab={tab}")
+        }
     } else {
         String::new()
     };

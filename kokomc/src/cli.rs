@@ -1,8 +1,8 @@
 //! The command line: every subcommand, the helpers they share, and the dispatch that runs them.
 //! Kept out of `main.rs` so the binary entry point stays readable.
 
-use crate::gui;
 use crate::cmds::*;
+use crate::gui;
 use crate::launchcmd::*;
 use crate::modscmd::*;
 
@@ -2386,4 +2386,3 @@ pub(crate) async fn run(cli: Cli) -> R<()> {
     }
     Ok(())
 }
-

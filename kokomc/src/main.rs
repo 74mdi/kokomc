@@ -69,6 +69,6 @@ async fn main() {
 }
 
 use clap::Parser;
-use cli::{run, Cli, CREDITS};
 #[cfg(windows)]
 use cli::attach_parent_console_for_cli;
+use cli::{run, Cli, CREDITS};
