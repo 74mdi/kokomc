@@ -1,3 +1,18 @@
+## 0.0.93
+
+A pass over what the window writes: numbers read as words, and errors read as sentences.
+
+- A fresh instance said "played 0 min". It says "never played" on the card and "never" in the overview row now, because a new instance has not been played.
+- The mod browser printed raw download counts next to each result ("Fabulously Optimized 20086185"). They read "20.1M downloads" now, and the small cases are spelled out ("no downloads", "1 download").
+- The activity page said "crashed at 21:44" for a launch from three days earlier, because only a clock time was stored. The record keeps the moment now, and the page says "just now", "12 min ago", "at 21:44", "yesterday at 21:44" or "3 days ago". Records written before this change still read as they did.
+- Sizes were truncated by integer division: a 12.5 MB backup showed as "12 MB", a 999 999 byte file as "999 KB". One formatter covers B, KB, MB and GB with a decimal place.
+- Seven messages wrote a count with "(s)" in the middle ("2 private item(s) removed", "3 change(s)", "installing 2 pack(s)") and two said "1 mods". Every count now carries its noun: "1 mod", "3 mods", "1 change".
+- Errors read as sentences. The window printed the core error enum as stored, so a toast could say "io: Permission denied (os error 13)". One function turns each error into words a person can act on ("kokomc is not allowed to change that file"), and both the command line's error line and the window use it. The log keeps the raw form.
+- The compiler is pinned in `rust-toolchain.toml` (1.99.0 with rustfmt and clippy), so the build machine and CI format the same way. Two rustfmt versions had disagreed on where one line wraps, which turned a green local check into a red CI run.
+- Removed a callback the interface declared and nothing called.
+
+Checked on Linux with the v0.0.93 build: the screenshot tour of every page and sheet ran clean, and the card text ("never played") and the download counts ("20.1M downloads") are seen in those pictures. The rest is covered by tests rather than by eye: the age words, the size formatter, the count helper and the error sentences each have unit tests at their boundaries. 268 core tests, 50 headless GUI tests and 7 edge tests pass, clippy is clean and the file audit is clean. Windows and macOS await a real machine, as before.
+
 ## 0.0.92
 
 The new instance sheet says when a name is already taken.
