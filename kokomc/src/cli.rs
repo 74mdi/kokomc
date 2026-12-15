@@ -882,6 +882,25 @@ pub(crate) fn downloader(settings: &Settings) -> R<Downloader> {
     )?)
 }
 
+/// One line per finished file, for a window to read: the count, and the file the download is on
+/// once one is in flight. Every import path prints through this, so a window that streams the
+/// output can name the file instead of only counting them.
+pub(crate) fn file_progress() -> kokomc_core::download::OnProgress {
+    let last = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(usize::MAX));
+    std::sync::Arc::new(move |pr: kokomc_core::download::Progress| {
+        if last.swap(pr.files_done, std::sync::atomic::Ordering::Relaxed) != pr.files_done {
+            if pr.current.is_empty() {
+                println!("files {}/{}", pr.files_done, pr.files_total);
+            } else {
+                println!(
+                    "files {}/{} · {}",
+                    pr.files_done, pr.files_total, pr.current
+                );
+            }
+        }
+    })
+}
+
 /// Windows only: a GUI-subsystem binary has no console, so CLI use would
 /// print into the void. When started with arguments, borrow the caller's
 /// terminal. This is the one allowed unsafe in this crate: AttachConsole is
@@ -1990,19 +2009,12 @@ pub(crate) async fn run(cli: Cli) -> R<()> {
         Cmd::Import { path } if path.to_str().is_some_and(|s| s.starts_with("ftb:")) => {
             let (id, ver) = kokomc_core::ftb::parse_ref(path.to_str().unwrap_or(""))
                 .ok_or("use ftb:PACKID or ftb:PACKID:VERSIONID")?;
-            // One line per finished file so a window can show progress.
-            let last = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(usize::MAX));
-            let on_progress: kokomc_core::download::OnProgress = std::sync::Arc::new(move |pr| {
-                if last.swap(pr.files_done, std::sync::atomic::Ordering::Relaxed) != pr.files_done {
-                    println!("files {}/{}", pr.files_done, pr.files_total);
-                }
-            });
             let (inst, no_url) = kokomc_core::ftb::import(
                 &downloader(&settings)?,
                 &layout.instances(),
                 id,
                 ver,
-                Some(on_progress),
+                Some(file_progress()),
             )
             .await?;
             println!(
@@ -2035,13 +2047,14 @@ pub(crate) async fn run(cli: Cli) -> R<()> {
                     downloader(&settings)?,
                     &settings.curseforge_key(),
                 )?;
-                cf.import_pack(&path, &layout.instances(), None).await?
+                cf.import_pack(&path, &layout.instances(), Some(file_progress()))
+                    .await?
             } else if path.extension().is_some_and(|e| e == "mrpack") {
                 kokomc_core::mrpack::import(
                     &path,
                     &layout.instances(),
                     &downloader(&settings)?,
-                    None,
+                    Some(file_progress()),
                 )
                 .await?
             } else {
