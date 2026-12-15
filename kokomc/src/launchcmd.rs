@@ -151,11 +151,12 @@ pub(crate) async fn launch(
         };
         if l2.swap(step, std::sync::atomic::Ordering::Relaxed) != step {
             // The first line lands before any file is in flight, so name one only when there
-            // is one.
+            // is one. The name sits behind " | " so a reader (the GUI row) can put the counts
+            // and the file in different columns instead of running one long line off the edge.
             let name = if p.current.is_empty() {
                 String::new()
             } else {
-                format!(", {}", p.current)
+                format!(" | {}", p.current)
             };
             if p.bytes_total > 0 {
                 eprintln!(

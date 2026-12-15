@@ -4249,11 +4249,19 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                                     if let Some(m) =
                                         w.get_activity().as_any().downcast_ref::<VecModel<Row>>()
                                     {
+                                        // The counts stay on the right; the file being fetched
+                                        // takes the column that elides, so a long path shortens
+                                        // instead of running off the row.
+                                        let (counts, file) = match p.split_once(" | ") {
+                                            Some((c, f)) => (c.to_string(), f.to_string()),
+                                            None => (p.clone(), String::new()),
+                                        };
                                         let want = format!("launch {id2}");
                                         for i in 0..m.row_count() {
                                             if let Some(mut r) = m.row_data(i) {
                                                 if r.a == want {
-                                                    r.c = p.clone().into();
+                                                    r.c = counts.into();
+                                                    r.b = file.into();
                                                     m.set_row_data(i, r);
                                                     break;
                                                 }
