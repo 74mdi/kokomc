@@ -443,6 +443,61 @@ fn meta(e: crate::meta::MetaError) -> CoreError {
 mod tests {
     use super::loader_version_key;
 
+    /// Fabric's own loader list, saved from meta.fabricmc.net on 2026-12-15 (trimmed), served by a
+    /// socket in the test so the code under test builds its URL, parses the shape and orders the
+    /// result exactly as it does against the live service. Nothing here reaches the internet.
+    const FABRIC_LIST: &str = r#"[
+      {"loader":{"separator":"..","build":2,"maven":"net.fabricmc:fabric-loader:0.20.1","version":"0.20.1","stable":true},"intermediary":{"version":"0.1"}},
+      {"loader":{"separator":"..","build":1,"maven":"net.fabricmc:fabric-loader:0.20.0-beta.9","version":"0.20.0-beta.9","stable":false},"intermediary":{"version":"0.1"}},
+      {"loader":{"separator":"..","build":3,"maven":"net.fabricmc:fabric-loader:0.19.2","version":"0.19.2","stable":true},"intermediary":{"version":"0.1"}}
+    ]"#;
+
+    /// A one-request HTTP server on localhost that answers with `body` and stops.
+    fn serve_once(body: &'static str) -> (String, std::thread::JoinHandle<String>) {
+        use std::io::{Read, Write};
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let handle = std::thread::spawn(move || {
+            let (mut s, _) = listener.accept().unwrap();
+            let mut buf = [0u8; 1024];
+            let _ = s.read(&mut buf);
+            let req = String::from_utf8_lossy(&buf).to_string();
+            let resp = format!(
+                "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+                body.len(),
+                body
+            );
+            let _ = s.write_all(resp.as_bytes());
+            req.lines().next().unwrap_or("").to_string()
+        });
+        (format!("http://127.0.0.1:{port}"), handle)
+    }
+
+    #[tokio::test]
+    async fn fabric_loader_versions_come_from_its_own_list() {
+        let (base, server) = serve_once(FABRIC_LIST);
+        let dir = tempfile::tempdir().unwrap();
+        let mut inst = super::Installer::new(
+            crate::layout::Layout::new(dir.path()),
+            crate::download::Downloader::new(1, "t").unwrap(),
+        );
+        inst.endpoints.fabric_meta = base;
+        let list = inst
+            .loader_versions(crate::instance::LoaderKind::Fabric, "1.21.1")
+            .await
+            .unwrap();
+        let request = server.join().unwrap();
+        // The path the code asks for is the one Fabric documents for a game version's loaders.
+        assert!(request.contains("/versions/loader/1.21.1"), "{request}");
+        // Newest first, and the beta keeps its unstable flag rather than being dropped.
+        assert_eq!(list[0].0, "0.20.1");
+        assert!(list[0].1);
+        assert!(list
+            .iter()
+            .any(|(v, stable)| v == "0.20.0-beta.9" && !*stable));
+        assert_eq!(list.last().unwrap().0, "0.19.2");
+    }
+
     #[test]
     fn loader_versions_sort_newest_first_with_prerelease_last() {
         let mut v = vec![
