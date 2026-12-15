@@ -4,7 +4,7 @@
 //! lists the files. The same API is served by Technic's own Solder and by the ones people run
 //! themselves, so the base URL is a parameter and only the default is Technic's.
 
-use crate::download::{Downloader, Job, OnProgress};
+use crate::download::{Downloader, Hash, Job, OnProgress};
 use crate::instance::{Instance, InstanceConfig, Loader, LoaderKind};
 use crate::CoreError;
 use std::path::Path;
@@ -132,6 +132,44 @@ fn safe_name(name: &str, version: &str) -> String {
     }
 }
 
+/// The Forge version a build ships as a file, when it ships one.
+///
+/// Solder's `forge` field is empty on every pack Technic itself serves: the loader travels as a
+/// file instead. A custom Solder may list it as `forge-<mc>-<forge>.jar` or as `modpack.jar` with
+/// the version in its own field, and that is the exact loader, not a guess.
+pub fn forge_from_files(mods: &[Mod], mc: &str) -> Option<String> {
+    let tag = format!("forge-{mc}-");
+    for m in mods {
+        let hay = format!("{} {} {}", m.name, m.version, m.url);
+        let lower = hay.to_ascii_lowercase();
+        if let Some(i) = lower.find(&tag) {
+            let rest = &hay[i + tag.len()..];
+            let ver: String = rest
+                .chars()
+                .take_while(|c| c.is_ascii_digit() || *c == '.')
+                .collect();
+            let ver = ver.trim_end_matches('.').to_string();
+            if !ver.is_empty() {
+                return Some(ver);
+            }
+        }
+        if lower.contains("modpack.jar") {
+            let v = m.version.trim_start_matches('v').trim().to_string();
+            if v.chars().next().is_some_and(|c| c.is_ascii_digit()) {
+                return Some(v);
+            }
+        }
+    }
+    None
+}
+
+/// True for the file that is the loader itself, which must not be downloaded into the mods
+/// folder: kokomc installs Forge from the official installer instead.
+fn is_loader_file(m: &Mod, mc: &str) -> bool {
+    let hay = format!("{} {} {}", m.name, m.version, m.url).to_ascii_lowercase();
+    hay.contains(&format!("forge-{mc}-")) || hay.contains("modpack.jar")
+}
+
 /// Which build to install: the one asked for, else the recommended one, else the latest.
 pub fn pick_build(pack: &Pack, wanted: Option<&str>) -> Result<String, CoreError> {
     if let Some(b) = wanted {
@@ -183,8 +221,11 @@ pub async fn import(
     // Forge for the pack's game version is used instead, and the note says it was a fallback.
     let mut forge_fallback = false;
     let mut forge_lookup_failed = None;
+    let from_files = forge_from_files(&b.mods, &b.minecraft);
     let forge = if !b.forge.is_empty() {
         Some(b.forge.clone())
+    } else if from_files.is_some() {
+        from_files.clone()
     } else {
         match crate::forge::versions(dl, LoaderKind::Forge, &b.minecraft).await {
             Ok(v) if !v.is_empty() => {
@@ -246,9 +287,15 @@ pub async fn import(
             no_url.push(format!("{} {}", m.name, m.version));
             continue;
         }
+        if is_loader_file(m, &b.minecraft) {
+            continue;
+        }
         let mut job = Job::new(m.url.clone(), mods_dir.join(safe_name(&m.name, &m.version)));
         if m.size > 0 {
             job.size = Some(m.size);
+        }
+        if !m.md5.is_empty() {
+            job.hash = Some(Hash::Md5(m.md5.clone()));
         }
         jobs.push(job);
     }
@@ -315,6 +362,47 @@ mod tests {
         let p = parse_pack(PACK).unwrap();
         assert_eq!(pick_build(&p, None).unwrap(), "1.0.11");
         assert_eq!(pick_build(&p, Some("2.0.1c")).unwrap(), "2.0.1c");
+    }
+
+    #[test]
+    fn a_build_that_ships_forge_names_the_exact_loader() {
+        let m = |name: &str, ver: &str, url: &str| Mod {
+            name: name.into(),
+            version: ver.into(),
+            url: url.into(),
+            md5: String::new(),
+            size: 0,
+        };
+        let mods = vec![
+            m("armorbar", "v0.7.1", "https://x/armorbar.zip"),
+            m(
+                "forge",
+                "1.6.4",
+                "https://x/bin/forge-1.6.4-9.11.1.965-universal.jar",
+            ),
+        ];
+        assert_eq!(forge_from_files(&mods, "1.6.4"), Some("9.11.1.965".into()));
+        // The loader file is not a mod, so it is not copied into the mods folder.
+        assert!(is_loader_file(&mods[1], "1.6.4"));
+        assert!(!is_loader_file(&mods[0], "1.6.4"));
+    }
+
+    #[test]
+    fn a_modpack_jar_carries_its_version_in_the_version_field() {
+        let mods = vec![Mod {
+            name: "modpack.jar".into(),
+            version: "v9.11.1.1345".into(),
+            url: "https://x/bin/modpack.jar".into(),
+            md5: String::new(),
+            size: 0,
+        }];
+        assert_eq!(forge_from_files(&mods, "1.6.4"), Some("9.11.1.1345".into()));
+    }
+
+    #[test]
+    fn a_pack_with_no_loader_file_names_none() {
+        let b = parse_build(BUILD).unwrap();
+        assert_eq!(forge_from_files(&b.mods, &b.minecraft), None);
     }
 
     #[test]
