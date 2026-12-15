@@ -2200,6 +2200,9 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
     w.set_auto_update(settings.auto_update_koko);
     w.set_update_beta(settings.update_channel != "stable");
     w.set_reduce_motion(settings.reduce_motion);
+    // With reduce-motion on, the launch overlay is skipped rather than shortened: nothing
+    // animates over the UI, and the welcome screen is there from the first frame.
+    w.set_no_splash(settings.reduce_motion);
     w.set_offline_mode(settings.offline_mode);
     w.set_jvm_preset(match settings.jvm_preset.as_str() {
         "performance" => 1,
@@ -4765,6 +4768,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
     }
     {
         let layout = layout.clone();
+        let weak = w.as_weak();
         w.on_setting_changed(move |key, value| {
             let path = layout.settings_file();
             let mut s = Settings::load(&path).unwrap_or_default();
@@ -4772,7 +4776,12 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                 "check_launcher_updates" => s.check_launcher_updates = value,
                 "auto_update_koko" => s.auto_update_koko = value,
                 "update_beta" => s.update_channel = if value { "beta" } else { "stable" }.into(),
-                "reduce_motion" => s.reduce_motion = value,
+                "reduce_motion" => {
+                    s.reduce_motion = value;
+                    if let Some(w) = weak.upgrade() {
+                        w.set_no_splash(value);
+                    }
+                }
                 "offline_mode" => s.offline_mode = value,
                 "discord_presence" => s.discord_presence = value,
                 _ => return,
