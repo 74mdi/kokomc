@@ -193,6 +193,28 @@ async fn bad_checksum_fails_and_leaves_no_file() {
     assert!(!dir.path().join("b.txt.part").exists());
 }
 
+/// A wrong md5 has to say which file and both hashes, not just "mismatch": this is the sentence a
+/// person sees when a mirror hands them a broken jar, and it was written but never seen until here.
+#[tokio::test]
+async fn a_wrong_md5_names_both_hashes() {
+    let (base, log) = serve(vec![("/b", b"hello".to_vec())]).await;
+    let dir = tempfile::tempdir().unwrap();
+    let d = Downloader::new(1, "koko-test").unwrap().with_attempts(2);
+    // md5 of "world", not of "hello": the file arrives, the hash does not match.
+    let wrong = "7d793037a0760186574b0282f2f435e7";
+    let job = Job::new(format!("{base}/b"), dir.path().join("b.txt")).md5(wrong);
+    let err = d.run(vec![job], None).await.unwrap_err();
+    let msg = err.to_string();
+    println!("the sentence a person sees: {msg}");
+    assert!(msg.contains(wrong), "{msg}");
+    // md5("hello"), computed by the code under test.
+    assert!(msg.contains("5d41402abc4b2a76b9719d911017c592"), "{msg}");
+    assert!(msg.contains("got"), "{msg}");
+    // The file is tried twice (the retry) and then refused; nothing is left behind.
+    assert_eq!(log.lock().unwrap().len(), 2, "{:?}", log.lock().unwrap());
+    assert!(!dir.path().join("b.txt").exists());
+}
+
 #[tokio::test]
 async fn cancel_stops_the_run() {
     let (base, _) = serve(vec![("/b", b"hello".to_vec())]).await;
