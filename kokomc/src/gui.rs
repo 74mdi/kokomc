@@ -1000,8 +1000,9 @@ fn copy_to_clipboard(text: &str) -> Result<(), String> {
 enum PackTarget {
     Ftb(String),
     Slug(String),
-    Technic(String),
-    Atl(String),
+    /// The pack, and the version or build when one was typed: `technic:hexxit:1.0.11`.
+    Technic(String, Option<String>),
+    Atl(String, Option<String>),
 }
 
 /// Reads a typed pack code. A bare number or `ftb:123` is an FTB pack id; a
@@ -1013,11 +1014,11 @@ fn pack_target(text: &str) -> Option<PackTarget> {
     }
     // Technic and ATLauncher packs are named by their platforms' own refs, so the same code
     // typed here and on the command line means the same pack.
-    if let Some((slug, _)) = kokomc_core::technic::parse_ref(t) {
-        return Some(PackTarget::Technic(slug));
+    if let Some((slug, build)) = kokomc_core::technic::parse_ref(t) {
+        return Some(PackTarget::Technic(slug, build));
     }
-    if let Some((pack, _)) = kokomc_core::atlauncher::parse_ref(t) {
-        return Some(PackTarget::Atl(pack));
+    if let Some((pack, version)) = kokomc_core::atlauncher::parse_ref(t) {
+        return Some(PackTarget::Atl(pack, version));
     }
     if let Some(rest) = t.strip_prefix("ftb:") {
         let rest = rest.trim();
@@ -1076,20 +1077,24 @@ mod pack_target_tests {
     fn a_platform_ref_is_that_platform_pack() {
         assert_eq!(
             pack_target("technic:hexxit"),
-            Some(PackTarget::Technic("hexxit".into()))
+            Some(PackTarget::Technic("hexxit".into(), None))
         );
         assert_eq!(
             pack_target("atl:SkyFactory4"),
-            Some(PackTarget::Atl("SkyFactory4".into()))
+            Some(PackTarget::Atl("SkyFactory4".into(), None))
         );
         assert_eq!(
             pack_target(" atlauncher:SkyFactory4 "),
-            Some(PackTarget::Atl("SkyFactory4".into()))
+            Some(PackTarget::Atl("SkyFactory4".into(), None))
         );
-        // The version part is the command line's business, not the sheet's.
+        // A typed version is kept: the sheet installs that build, not the newest one.
         assert_eq!(
             pack_target("technic:hexxit:1.0.11"),
-            Some(PackTarget::Technic("hexxit".into()))
+            Some(PackTarget::Technic("hexxit".into(), Some("1.0.11".into())))
+        );
+        assert_eq!(
+            pack_target("atl:SkyFactory4:4.0.1"),
+            Some(PackTarget::Atl("SkyFactory4".into(), Some("4.0.1".into())))
         );
     }
 
@@ -3797,8 +3802,10 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             let head = match &target {
                 PackTarget::Ftb(id) => format!("ftb:{id}"),
                 PackTarget::Slug(slug) => slug.clone(),
-                PackTarget::Technic(slug) => format!("technic:{slug}"),
-                PackTarget::Atl(pack) => format!("atl:{pack}"),
+                PackTarget::Technic(slug, Some(b)) => format!("technic:{slug}:{b}"),
+                PackTarget::Technic(slug, None) => format!("technic:{slug}"),
+                PackTarget::Atl(pack, Some(v)) => format!("atl:{pack}:{v}"),
+                PackTarget::Atl(pack, None) => format!("atl:{pack}"),
             };
             w.set_browse_status(format!("installing {head}...").into());
             let weak2 = w.as_weak();
@@ -3813,11 +3820,21 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                     PackTarget::Slug(slug) => {
                         cmd.arg("mods").arg("pack-install").arg(slug);
                     }
-                    PackTarget::Technic(slug) => {
-                        cmd.arg("import").arg(format!("technic:{slug}"));
+                    PackTarget::Technic(slug, b) => {
+                        let mut r = format!("technic:{slug}");
+                        if let Some(b) = b {
+                            r.push(':');
+                            r.push_str(b);
+                        }
+                        cmd.arg("import").arg(r);
                     }
-                    PackTarget::Atl(pack) => {
-                        cmd.arg("import").arg(format!("atl:{pack}"));
+                    PackTarget::Atl(pack, v) => {
+                        let mut r = format!("atl:{pack}");
+                        if let Some(v) = v {
+                            r.push(':');
+                            r.push_str(v);
+                        }
+                        cmd.arg("import").arg(r);
                     }
                 }
                 let msg = stream_pack(weak2.clone(), head.clone(), cmd);
