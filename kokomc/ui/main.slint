@@ -13,7 +13,10 @@ export struct BrowseRow { slug: string, title: string, desc: string, downloads: 
 export struct PickRow { name: string, path: string, dir: bool }
 
 component WinBtn inherits Rectangle {
+    // The word stays as the accessible label; what is drawn is the mark, because the window is
+    // frameless and a person looks for the same three marks their other windows carry.
     in property <string> text;
+    in property <string> kind: "min";
     in property <bool> danger: false;
     callback clicked;
     accessible-role: button;
@@ -22,13 +25,33 @@ component WinBtn inherits Rectangle {
     width: 52px;
     background: ta.pressed ? Tokens.highlight : ta.has-hover ? (root.danger ? Tokens.danger : Tokens.surface) : transparent;
     animate background { duration: Tokens.d-hover; easing: Tokens.e-out; }
-    Text {
-        text: root.text;
-        color: ta.has-hover ? (root.danger ? Tokens.on-accent : Tokens.ink) : Tokens.ink2;
-        font-family: Tokens.font;
-        font-size: Tokens.t-sm;
-        horizontal-alignment: center;
-        vertical-alignment: center;
+    property <color> glyph: ta.has-hover ? (root.danger ? Tokens.on-accent : Tokens.ink) : Tokens.ink2;
+    if root.kind == "min" : Rectangle {
+        width: 10px;
+        height: 1px;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        background: root.glyph;
+    }
+    if root.kind == "max" : Rectangle {
+        width: 10px;
+        height: 10px;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        background: transparent;
+        border-width: 1px;
+        border-color: root.glyph;
+    }
+    if root.kind == "close" : Path {
+        width: 10px;
+        height: 10px;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        viewbox-width: 10;
+        viewbox-height: 10;
+        stroke: root.glyph;
+        stroke-width: 1.2px;
+        commands: "M0 0 L10 10 M10 0 L0 10";
     }
     ta := TouchArea { clicked => { root.clicked(); } }
 }
@@ -789,9 +812,9 @@ export component AppWindow inherits Window {
                     double-clicked => { root.win-maximize(); }
                 }
             }
-            WinBtn { text: "min"; clicked => { root.win-minimize(); } }
-            WinBtn { text: "max"; clicked => { root.win-maximize(); } }
-            WinBtn { text: "close"; danger: true; clicked => { root.win-close(); } }
+            WinBtn { text: "min"; kind: "min"; clicked => { root.win-minimize(); } }
+            WinBtn { text: "max"; kind: "max"; clicked => { root.win-maximize(); } }
+            WinBtn { text: "close"; kind: "close"; danger: true; clicked => { root.win-close(); } }
         }
         Rectangle { y: parent.height - 1px; height: 1px; width: 100%; background: Tokens.line; }
     }
