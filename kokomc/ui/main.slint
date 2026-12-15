@@ -896,23 +896,27 @@ export component AppWindow inherits Window {
                             KButton { text: "check updates"; clicked => { root.mods-update(); } }
                             KButton { text: "import zip"; clicked => { root.import-zip(); } }
                             if !root.mods-busy: Label { text: root.mods-status; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
+                            // While the bar has its own row the buttons keep their own width instead
+                            // of stretching across the page.
+                            if root.mods-busy: Rectangle { horizontal-stretch: 1; }
                         }
                         // The bar sits on its own row so the count, the file and the fill are not
-                        // squeezed between three buttons.
+                        // squeezed between three buttons. The words come first because a file name
+                        // is long, and the bar keeps a fixed width at the end where it can be read.
                         if root.mods-busy: HorizontalLayout {
                             spacing: Tokens.s3;
                             padding-bottom: Tokens.s2;
+                            Label { text: root.mods-status; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
                             Rectangle {
-                                height: 2px;
-                                horizontal-stretch: 1;
+                                width: 160px;
+                                height: 4px;
                                 background: Tokens.surface2;
                                 Rectangle {
                                     height: parent.height;
-                                    width: root.mods-frac > 0 ? parent.width * root.mods-frac : parent.width * 0.25;
+                                    width: parent.width * root.mods-frac;
                                     background: Tokens.accent;
                                 }
                             }
-                            Label { text: root.mods-status; vertical-alignment: center; }
                         }
                         if root.mods-path-open: HorizontalLayout {
                             spacing: Tokens.s2;
