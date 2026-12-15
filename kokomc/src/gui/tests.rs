@@ -226,8 +226,9 @@ fn gui_suite() {
     deleting_a_running_instance_is_refused_with_a_reason();
     restoring_a_backup_that_is_gone_says_so();
     copying_options_from_the_same_instance_is_refused();
-    a_second_launch_is_refused_while_one_runs();
+    a_second_launch_is_refused_when_one_runs();
     geyser_on_a_vanilla_server_says_why_it_cannot();
+    importing_something_that_is_not_an_apk_says_so();
 }
 
 // Play time and download counts are read by people, so they are checked as text, not
@@ -500,7 +501,7 @@ fn copying_options_from_the_same_instance_is_refused() {
 }
 
 // A double click on play, or a second card, must not spawn a second game.
-fn a_second_launch_is_refused_while_one_runs() {
+fn a_second_launch_is_refused_when_one_runs() {
     let (_d, w) = window();
     w.invoke_add_offline("Steve".into());
     w.invoke_create_instance("Survival".into(), "1.21.1".into(), "vanilla".into());
@@ -528,5 +529,26 @@ fn geyser_on_a_vanilla_server_says_why_it_cannot() {
         w.get_srv_status().contains("Paper"),
         "the status line has to say what to do instead: {}",
         w.get_srv_status()
+    );
+}
+
+// Bedrock runs only from an APK the person imported. Handing it a text file must say what to pick
+// instead of starting an import that cannot work, and a path that is not there must say that.
+fn importing_something_that_is_not_an_apk_says_so() {
+    let (d, w) = window();
+    let txt = d.path().join("notes.txt");
+    std::fs::write(&txt, b"not an apk").unwrap();
+    w.invoke_bedrock_import(txt.display().to_string().into(), String::new().into());
+    assert_eq!(
+        w.get_bd_status().as_str(),
+        "that file is not an .apk: pick the .apk you downloaded from Google Play"
+    );
+    w.invoke_bedrock_import(
+        d.path().join("gone.apk").display().to_string().into(),
+        String::new().into(),
+    );
+    assert_eq!(
+        w.get_bd_status().as_str(),
+        "that file does not exist: use browse to find your APK"
     );
 }
