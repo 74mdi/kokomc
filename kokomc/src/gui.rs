@@ -1163,10 +1163,11 @@ fn import_kind(path: &str) -> Result<bool, String> {
     if lower.ends_with(".mrpack") || lower.ends_with(".zip") {
         return Ok(true);
     }
-    Err(format!(
-        "{} is not a .jar, .zip or .mrpack. A jar goes into the mods folder; a zip or mrpack is a pack",
-        path
-    ))
+    let name = std::path::Path::new(path)
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_else(|| path.to_string());
+    Err(format!("{name} is not a .jar, .zip or .mrpack"))
 }
 
 /// Runs one mods-tab command and streams its output into the tab's bar, so an import shows the
@@ -1249,8 +1250,12 @@ fn import_from_mods_tab(
     let is_pack = match import_kind(&path) {
         Ok(p) => p,
         Err(why) => {
+            // The tab's status row is wide and does not elide like a toast, so the whole
+            // sentence goes there and the toast keeps only the part that says what to do.
+            let full = format!("{why}. A jar goes into the mods folder; a zip or mrpack is a pack");
             let _ = weak.upgrade_in_event_loop(move |w| {
                 w.set_mods_busy(false);
+                w.set_mods_status(full.into());
                 toast(&w, &why);
             });
             return;
@@ -5214,6 +5219,8 @@ mod files_fraction_tests {
         let e = super::import_kind("/tmp/notes.txt").unwrap_err();
         assert!(e.contains("notes.txt"), "{e}");
         assert!(e.contains("not a .jar, .zip or .mrpack"), "{e}");
+        // Short enough for the toast, which elides: the file name and the reason only.
+        assert!(e.len() < 60, "{e}");
     }
 
     #[test]
