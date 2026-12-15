@@ -2033,10 +2033,17 @@ pub(crate) async fn run(cli: Cli) -> R<()> {
             if let Some(w) = &done.warning {
                 println!("{w}");
             }
+            if done.deleted > 0 {
+                println!(
+                    "{}",
+                    kokomc_core::util::count(done.deleted, "file", "files")
+                        + " the pack said must not be there were removed"
+                );
+            }
             if !done.skipped.is_empty() {
                 println!(
-                    "{} files cannot be downloaded by a launcher and were not installed:",
-                    done.skipped.len()
+                    "{} cannot be downloaded by a launcher and were not installed:",
+                    kokomc_core::util::count(done.skipped.len(), "file", "files")
                 );
                 for p in done.skipped.iter().take(20) {
                     println!("  {p}");

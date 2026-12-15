@@ -41,6 +41,12 @@ pub struct File {
     pub md5: String,
     pub size: u64,
     pub kind: String,
+    /// Server-only files say `client: false`: they must not land in a client instance.
+    pub client: Option<bool>,
+    /// Loader libraries are installed by the loader, not copied into mods.
+    pub library: bool,
+    /// Where an "extract" entry unpacks, relative to the game folder.
+    pub extract_folder: String,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -57,6 +63,8 @@ pub struct Config {
     pub loader: Option<Loader>,
     pub mods: Vec<File>,
     pub configs: Option<Configs>,
+    /// Paths the pack says must not be there after the install.
+    pub deletes: Vec<String>,
 }
 
 /// "atl:SkyFactory4" or "atl:SkyFactory4:4.0.1".
@@ -142,6 +150,27 @@ pub fn parse_config(json: &str) -> Result<Config, CoreError> {
                         md5: m["md5"].as_str().unwrap_or_default().to_string(),
                         size: m["filesize"].as_u64().unwrap_or(0),
                         kind: m["type"].as_str().unwrap_or_default().to_string(),
+                        client: m["client"].as_bool(),
+                        library: m["library"].as_bool().unwrap_or(false),
+                        extract_folder: m["extractFolder"]
+                            .as_str()
+                            .unwrap_or_default()
+                            .trim_start_matches('/')
+                            .to_string(),
+                    })
+                    .collect()
+            })
+            .unwrap_or_default(),
+        deletes: v["deletes"]
+            .as_array()
+            .map(|a| {
+                a.iter()
+                    .filter_map(|d| match d {
+                        serde_json::Value::String(s) => Some(s.clone()),
+                        other => other["file"]
+                            .as_str()
+                            .or_else(|| other["path"].as_str())
+                            .map(str::to_string),
                     })
                     .collect()
             })
@@ -214,8 +243,10 @@ pub fn file_url(f: &File) -> Option<String> {
 /// What an import leaves behind.
 pub struct Imported {
     pub inst: Instance,
-    /// Files the pack asks for that cannot be fetched (browser-only downloads).
+    /// Files the pack asks for that were not installed, and why.
     pub skipped: Vec<String>,
+    /// How many files the pack's own `deletes` list removed.
+    pub deleted: usize,
     pub warning: Option<String>,
 }
 
@@ -319,21 +350,42 @@ pub async fn import(
     std::fs::create_dir_all(game.join("mods"))?;
     let mut jobs = Vec::new();
     let mut skipped = Vec::new();
+    // Where a non-mod file lands, so an "extract" entry never sits in mods/ as a jar the game
+    // tries to load, which is a crash with no explanation.
+    let mut extract_jobs: Vec<(std::path::PathBuf, std::path::PathBuf)> = Vec::new();
     for f in &c.mods {
-        if is_loader_entry(f) {
+        if is_loader_entry(f) || f.library {
+            continue;
+        }
+        if f.client == Some(false) {
+            skipped.push(format!("{} {} (server only)", f.name, f.version));
             continue;
         }
         let Some(url) = file_url(f) else {
-            skipped.push(format!("{} {}", f.name, f.version));
+            skipped.push(format!("{} {} (browser only)", f.name, f.version));
             continue;
         };
         let name = if f.file.is_empty() { &f.name } else { &f.file };
-        let mut job = Job::new(url, game.join("mods").join(safe_file_name(name)));
+        let is_extract = f.kind.eq_ignore_ascii_case("extract");
+        let dest = if is_extract {
+            game.join(".atlauncher-extract").join(safe_file_name(name))
+        } else {
+            game.join("mods").join(safe_file_name(name))
+        };
+        let mut job = Job::new(url, &dest);
         if f.size > 0 {
             job.size = Some(f.size);
         }
         if !f.md5.is_empty() {
             job.hash = Some(Hash::Md5(f.md5.clone()));
+        }
+        if is_extract {
+            let into = if f.extract_folder.is_empty() {
+                game.to_path_buf()
+            } else {
+                game.join(&f.extract_folder)
+            };
+            extract_jobs.push((dest.clone(), into));
         }
         jobs.push(job);
     }
@@ -361,6 +413,31 @@ pub async fn import(
         extract_root(&cfg_zip, &game)?;
         let _ = std::fs::remove_file(&cfg_zip);
     }
+    for (zip_path, into) in extract_jobs {
+        if zip_path.exists() {
+            std::fs::create_dir_all(&into)?;
+            extract_root(&zip_path, &into)?;
+            let _ = std::fs::remove_file(&zip_path);
+        }
+    }
+    // The pack's own deletes: files its author knows must not be there after the install.
+    let mut deleted = 0;
+    for d in &c.deletes {
+        let Some(rel) = crate::mrpack::safe_relative(d) else {
+            continue;
+        };
+        let p = game.join(rel);
+        if p.is_file() {
+            if std::fs::remove_file(&p).is_ok() {
+                deleted += 1;
+            }
+        } else if p.is_dir() {
+            if std::fs::remove_dir_all(&p).is_ok() {
+                deleted += 1;
+            }
+        }
+    }
+
     let warning = if matches!(loader.kind, LoaderKind::Vanilla) {
         Some(format!(
             "this version names no loader, so the instance is vanilla and its mods will not load until you set one."
@@ -371,6 +448,7 @@ pub async fn import(
     Ok(Imported {
         inst,
         skipped,
+        deleted,
         warning,
     })
 }
@@ -446,6 +524,25 @@ mod tests {
         let l = loader_of(&c);
         assert_eq!(l.kind, LoaderKind::Forge);
         assert_eq!(l.version, "14.23.5.2860");
+    }
+
+    #[test]
+    fn a_server_only_file_is_not_part_of_a_client_install() {
+        let json = r#"{"version":"1","minecraft":"1.12.2","mods":[
+            {"name":"Configs for servers","version":"1","url":"packs/x/Configs.zip","file":"Configs.zip","download":"server","md5":"","filesize":273,"type":"extract","extractFolder":"/","client":false,"library":false},
+            {"name":"A mod","version":"1","url":"packs/x/a.jar","file":"a.jar","download":"server","md5":"","filesize":1,"type":"mods","client":true,"library":false}]}"#;
+        let c = parse_config(json).unwrap();
+        assert_eq!(c.mods[0].client, Some(false));
+        assert_eq!(c.mods[0].extract_folder, "");
+        assert_eq!(c.mods[1].client, Some(true));
+    }
+
+    #[test]
+    fn a_deletes_list_is_read_in_either_shape() {
+        let json = r#"{"version":"1","minecraft":"1.12.2","mods":[],
+            "deletes":["mods/old.jar",{"file":"config/old.cfg"}]}"#;
+        let c = parse_config(json).unwrap();
+        assert_eq!(c.deletes, vec!["mods/old.jar", "config/old.cfg"]);
     }
 
     #[test]
