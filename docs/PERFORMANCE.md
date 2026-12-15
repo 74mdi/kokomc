@@ -17,13 +17,23 @@ heavier sitting idle. That is the opposite of what the earlier table below claim
 earlier table was taken from an older kokomc build, so it is kept with its date rather than
 deleted.
 
-What this method does not measure: the first painted frame. The clock stops when a window
-exists and can be found, which can be a few milliseconds before anything is drawn in it, so a
-launcher that creates its window early and fills it late looks fast here. Measuring to the
-first non-blank frame is the next step, and until it is done these numbers say "window up",
-not "usable".
+Time to a window is not the number a person feels, so it was measured separately with
+`scripts/measure-first-frame2.sh`: the display is recorded at 240 fps and every frame is
+scored, five runs per case, giving exec to the first frame that carries anything and then to
+the last change before the UI settles.
 
-# Performance
+| | before the overlay fix | after 58565d7 |
+|---|---|---|
+| first-run data dir: first visible / whole UI | 1134 ms / 1212 ms | 235 ms / 313 ms |
+| seeded data dir: first visible / whole UI | 1132 ms / 1418 ms | 228 ms / 312 ms |
+
+The second was not start-up work. The app is built and its window shown inside 20 ms, and the
+main thread is idle at 300 ms. It was the launch overlay: it faded over 1760 ms and drew its
+mark in from nothing, so the first third of every launch was an empty dark rectangle. 58565d7
+puts the mark on the first frame, clears the overlay in 300 ms and skips it entirely under
+reduce-motion.
+
+## The numbers before this, kept with their date
 
 Measured with `qa/measure.sh` on one Linux x86_64 machine (4 cores, 8 GB,
 Xvfb, Mesa software GL), both apps idle on the same machine in the same
