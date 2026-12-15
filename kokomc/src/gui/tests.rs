@@ -226,6 +226,8 @@ fn gui_suite() {
     deleting_a_running_instance_is_refused_with_a_reason();
     restoring_a_backup_that_is_gone_says_so();
     copying_options_from_the_same_instance_is_refused();
+    a_second_launch_is_refused_while_one_runs();
+    geyser_on_a_vanilla_server_says_why_it_cannot();
 }
 
 // Play time and download counts are read by people, so they are checked as text, not
@@ -494,5 +496,37 @@ fn copying_options_from_the_same_instance_is_refused() {
     assert_eq!(
         w.get_toast_text().as_str(),
         "pick a different instance to copy from"
+    );
+}
+
+// A double click on play, or a second card, must not spawn a second game.
+fn a_second_launch_is_refused_while_one_runs() {
+    let (_d, w) = window();
+    w.invoke_add_offline("Steve".into());
+    w.invoke_create_instance("Survival".into(), "1.21.1".into(), "vanilla".into());
+    let id = w.get_instances().row_data(0).unwrap().id.to_string();
+    w.set_running_id(id.clone().into());
+    w.invoke_play(id.into());
+    assert_eq!(
+        w.get_toast_text().as_str(),
+        "a game is already running; stop it first"
+    );
+}
+
+// Geyser is a Paper plugin: pressing it on a vanilla server has to say so instead of starting
+// something that cannot work.
+fn geyser_on_a_vanilla_server_says_why_it_cannot() {
+    let (d, w) = window();
+    let dir = d.path().join("data/servers/Paperless");
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("server.jar"), b"not a real jar").unwrap();
+    kokomc_core::localserver::write_kind(&dir, kokomc_core::localserver::Kind::Vanilla).unwrap();
+    w.set_srv_name("Paperless".into());
+    w.invoke_srv_geyser();
+    assert_eq!(w.get_toast_text().as_str(), "geyser needs a Paper server");
+    assert!(
+        w.get_srv_status().contains("Paper"),
+        "the status line has to say what to do instead: {}",
+        w.get_srv_status()
     );
 }
