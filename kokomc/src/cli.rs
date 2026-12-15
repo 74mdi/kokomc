@@ -635,7 +635,13 @@ pub(crate) enum Cmd {
     /// Handle a koko:// link, as registered with the desktop.
     Uri { url: String },
     /// Import a Prism or MultiMC instance folder, a .mrpack, a CurseForge pack zip, an FTB pack by id (ftb:96), a Technic pack by name (technic:hexxit) or an ATLauncher pack by name (atl:SkyFactory4). Find FTB ids with `kokomc mods ftb-search NAME`.
-    Import { path: PathBuf },
+    Import {
+        path: PathBuf,
+        /// Read a Technic pack from this Solder instead of Technic's own: people run their own,
+        /// and the pack endpoints are the same shape.
+        #[arg(long)]
+        solder: Option<String>,
+    },
     /// Update a pack instance from a newer .mrpack, or ftb:PACKID[:VERSIONID]: show the diff, keep your changes. Add --apply to do it.
     PackUpdate {
         instance: String,
@@ -2009,7 +2015,7 @@ pub(crate) async fn run(cli: Cli) -> R<()> {
             }
         }
         Cmd::Mods { cmd } => mods(&layout, &settings, cmd).await?,
-        Cmd::Import { path }
+        Cmd::Import { path, .. }
             if path
                 .to_str()
                 .is_some_and(|s| s.starts_with("atl:") || s.starts_with("atlauncher:")) =>
@@ -2053,13 +2059,13 @@ pub(crate) async fn run(cli: Cli) -> R<()> {
                 }
             }
         }
-        Cmd::Import { path } if path.to_str().is_some_and(|s| s.starts_with("technic:")) => {
+        Cmd::Import { path, solder } if path.to_str().is_some_and(|s| s.starts_with("technic:")) => {
             let (slug, build) = kokomc_core::technic::parse_ref(path.to_str().unwrap_or(""))
                 .ok_or("use technic:PACK, or technic:PACK:BUILD to pick a build")?;
             let done = kokomc_core::technic::import(
                 &downloader(&settings)?,
                 &layout.instances(),
-                kokomc_core::technic::SOLDER,
+                solder.as_deref().unwrap_or(kokomc_core::technic::SOLDER),
                 &slug,
                 build.as_deref(),
                 Some(file_progress()),
@@ -2087,7 +2093,7 @@ pub(crate) async fn run(cli: Cli) -> R<()> {
                 }
             }
         }
-        Cmd::Import { path } if path.to_str().is_some_and(|s| s.starts_with("ftb:")) => {
+        Cmd::Import { path, .. } if path.to_str().is_some_and(|s| s.starts_with("ftb:")) => {
             let (id, ver) = kokomc_core::ftb::parse_ref(path.to_str().unwrap_or(""))
                 .ok_or("use ftb:PACKID or ftb:PACKID:VERSIONID")?;
             let (inst, no_url) = kokomc_core::ftb::import(
@@ -2115,7 +2121,7 @@ pub(crate) async fn run(cli: Cli) -> R<()> {
                 }
             }
         }
-        Cmd::Import { path } => {
+        Cmd::Import { path, .. } => {
             // Name the path: the bare "io: No such file or directory" did not say which one.
             if !path.exists() {
                 return Err(format!(
