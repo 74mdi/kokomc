@@ -1,3 +1,17 @@
+## 0.0.101
+
+The same program with four things it can now prove, and one real fix.
+
+- A launcher no longer says "running" for four seconds after the game is gone. When the game exited while a child of its own still held its output pipes, the wait was two seconds per pipe; it is one timeout around all of them now, two seconds at worst. Found by a new test, which failed on its first run.
+- Fabric install is tested. It was the one core path with nothing driving it, and the version picker offers fabric. A test serves Fabric's own loader list from a socket on localhost, so it never reaches the internet, and checks the path asked for, the newest-first order and that a beta keeps its unstable flag. Run for real as well: a 1.21.1 Fabric instance installed 3956 files and produced a launch command with fabric-loader-0.20.1.jar and the Fabric KnotClient main class, not vanilla.
+- A pack update that fails leaves the instance exactly as it was. The code already put the backup back; nothing proved it. The test points a new file at a closed port, applies, and checks nothing the update touched changed and the pack record still names the old version.
+- The screenshots list is tested: newest first, only .png, and a missing folder is an empty list rather than a panic.
+- docs/AUDIT.md says where this stands against the old app, feature by feature: 298 tests counted by asking the test binaries rather than by grepping the source, and three states per feature, run here with what was seen, unit-tested only, and not run with the reason.
+- scripts/pre-push-check.sh runs the same gates CI runs, on the tree about to be pushed, and now refuses to start when the disk is too full, with its own verdict and exit code. A full disk had failed five unrelated tests and looked like a code failure.
+- README and qa/REPORT.md carry the current version and the recounted file counts (14,267 in the old repo against 235 here).
+
+Checked on Linux: the whole suite, clippy and fmt pass on the tagged commit, and the release is published by the pipeline from that tag. What I have not run: Microsoft sign-in, CurseForge without a key, self-update against the real feed, log sharing to mclo.gs, Bedrock with a real APK, and anything on real Windows or macOS hardware. The audit document lists each of those with what it would take.
+
 ## 0.0.100
 
 The same code as 0.0.99, plus one fix that 0.0.99 never published without.
