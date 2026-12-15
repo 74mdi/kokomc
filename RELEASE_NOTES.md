@@ -1,3 +1,13 @@
+## 0.0.96
+
+The packaged files carry the release's own number.
+
+- 0.0.95 shipped its deb, rpm, AppImage, flatpak and Windows installer named 0.0.94, because the version those file names come from was written by hand in the build file and I did not update it. The build itself was 0.0.95; only the names were wrong, which is the part you see when you download.
+- The version now comes from `Cargo.toml` in every job that names a file, so it cannot disagree with the binary or with the tag again.
+- The release job checks every packaged file for the release's number and fails before publishing if one does not carry it, so a wrong name is caught by the build rather than by you.
+
+Nothing else changed: this is the same code as 0.0.95. The 0.0.95 release stays as it was, files and all, since a published release is not rewritten.
+
 ## 0.0.95
 
 Packs from two more launchers, an import bar that names the file, and a sheet that says what it can take.
