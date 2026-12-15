@@ -229,6 +229,7 @@ fn gui_suite() {
     a_second_launch_is_refused_when_one_runs();
     geyser_on_a_vanilla_server_says_why_it_cannot();
     importing_something_that_is_not_an_apk_says_so();
+    starting_a_server_without_the_eula_says_so();
 }
 
 // Play time and download counts are read by people, so they are checked as text, not
@@ -550,5 +551,21 @@ fn importing_something_that_is_not_an_apk_says_so() {
     assert_eq!(
         w.get_bd_status().as_str(),
         "that file does not exist: use browse to find your APK"
+    );
+}
+
+// Mojang's EULA has to be accepted before a server may run, and the refusal has to say which step is
+// missing rather than leaving a start button that does nothing.
+fn starting_a_server_without_the_eula_says_so() {
+    let (d, w) = window();
+    let dir = d.path().join("data/servers/Paperless");
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("server.jar"), b"not a real jar").unwrap();
+    kokomc_core::localserver::write_kind(&dir, kokomc_core::localserver::Kind::Vanilla).unwrap();
+    w.set_srv_name("Paperless".into());
+    w.invoke_srv_start();
+    assert_eq!(
+        w.get_toast_text().as_str(),
+        "accept the Minecraft EULA first"
     );
 }
