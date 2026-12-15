@@ -62,10 +62,24 @@ States: **run here** means it was exercised in this app and what was seen is nam
 | 49 | Network activity log | none found by name | not run: no test found by that name |
 | 50 | Log share to mclo.gs (opt-in) | share 3 | not run: log share has never been uploaded to mclo.gs |
 | 51 | Crash report bundle with redaction | export 1 | unit tests only |
-| 52 | Desktop notifications | notify 2 | run here: Technic: hexxit imported twice, 55 files each, md5 checked; the Forge-jar branch against a fixture Solder |
-| 53 | Discord rich presence | none found by name | run here: ATLauncher: SkyFactory4 live, 202 mods; the client-side extract against a fixture ATL server |
+| 52 | Desktop notifications | notify 2 | unit tests only |
+| 53 | Discord rich presence | none found by name | not run: no test found by that name |
 | 54 | Shell completions | none found by name | not run: no test found by that name |
 | 55 | First-run setup | setup 1 | unit tests only |
 | 56 | Command palette (Ctrl+K) | none found by name | not run: no test found by that name |
 | 57 | Keyboard navigation | none found by name | not run: no test found by that name |
 | 58 | Installer scripts, site | install 1 | unit tests only |
+
+## Features that are new here, not in the old app
+
+These are not rows in `docs/FEATURES.md`, which is a port list. They are the ones a reader
+should judge on their own evidence.
+
+| Feature | tests now | state |
+|---|---|---|
+| Technic import (`import technic:PACK[:BUILD]`) | technic 11 | run here: hexxit imported twice, 55 files each, every file checked against its md5 |
+| The Forge version a pack ships as a jar | technic 11 | run here: against a fixture Solder, the version came out of the file's name (14.23.5.2860), and the control pack with no jar fell back and said so |
+| ATLauncher import (`import atl:PACK[:VERSION]`) | atlauncher 9 | run here: SkyFactory4 4.2.4, 202 mods, configs unpacked, Forge from the manifest |
+| An ATLauncher client-side extract entry | atlauncher 9 | run here: against a fixture ATL server, the zip unpacked to config/fixture/ and the server-only file was refused by name |
+| Technic's own pack list in the sheet | - | run here: the nine packs listed by name, and installing Hexxit from that row made the Hexxit instance |
+| Applying mod updates from the window, with undo | modupdate 1 | run here: check, apply, undo, the jar changing and changing back |
