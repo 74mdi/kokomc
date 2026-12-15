@@ -1,3 +1,18 @@
+## 0.0.95
+
+Packs from two more launchers, an import bar that names the file, and a sheet that says what it can take.
+
+- The mods tab shows an import as a bar, not a line of text: the count, the file the download is on, and a fill. The same row now sits in the pack sheet with the count and the file on their own lines and the bar across the full width, checked at 760 pixels with `mods/DefaultOptions_1.12.2-9.2.8.jar`, because a long name used to squeeze the bar to a stub and run into the sheet's edge.
+- Every import prints the file it is on, not only a count. The command line reads `files 12/34 · mods/sodium.jar`.
+- Technic packs install with `kokomc import technic:hexxit` (or `technic:PACK:BUILD`), read from Technic's public Solder. Every file is checked against its md5 and a mismatch is retried once, then refused with both hashes. Technic's Solder names no Forge version on any pack it serves, so a build that ships the loader as a file uses that exact version, and one that does not falls back to the newest Forge for the pack's game version and says so in the instance's notes. Seen live: Hexxit, 55 files, 1.5.2, Forge 7.8.1.738.
+- ATLauncher packs install with `kokomc import atl:SkyFactory4` (or `atl:PACK:VERSION`), read from its public API and CDN: no pack file, just a `Configs.json` with the loader, the files and an optional configs zip. Seen live: SkyFactory4 4.2.4, 202 mods, the configs zip unpacked over the game folder, Forge 14.23.5.2860 from the manifest. Files a pack marks server-only or library are left out and named; a zip the pack wants unpacked is unpacked where the manifest says, not left in `mods/` for the game to try to load; and the manifest's own `deletes` run after the install.
+- The pack code box in the sheet takes the same refs (`technic:hexxit`, `atl:SkyFactory4`, with an optional version), installs through the same streamed bar, and installs the version typed rather than always the newest.
+- "import zip" on the mods tab no longer dead-ends on a machine without zenity or kdialog: it opens a path box, refuses a path that is not there, and refuses a file that is not a `.jar`, `.zip` or `.mrpack` by name.
+- "install selected" and "download selected" are disabled until something is ticked; before, they looked ready and did nothing.
+- Downloads can be checked against md5 (Technic and ATLauncher both publish md5 and nothing else). The md5 is implemented in the tree and pinned to RFC 1321's published vectors.
+
+Checked on Linux with the v0.0.95 build: the import bar photographed mid-import on a 340-file pack and again at 760 pixels, a real Technic pack imported with all 55 files matching their md5, a real ATLauncher pack imported with 202 mods and its configs unpacked, and both refs typed into the sheet's code box. Unit tests cover the Solder and Configs.json parsers on saved responses, the ref parsing, the progress line split, and the md5 vectors. Not run: a Technic pack whose Solder ships a Forge jar, an ATLauncher `extract` entry that is not server-only, Windows and macOS.
+
 ## 0.0.94
 
 The settings page reads as one page, pack installs show progress, and failures say why.
