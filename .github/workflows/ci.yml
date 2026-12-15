@@ -63,7 +63,7 @@ jobs:
         run: |
           mkdir dist
           cp target/release/kokomc dist/kokomc-linux-x86_64
-          cd dist && (sha256sum * 2>/dev/null || shasum -a 256 *) > SHA256SUMS-linux-x86_64.txt
+          scripts/write-checksums.sh linux-x86_64
       - uses: actions/upload-artifact@v4
         with:
           name: kokomc-linux-x86_64
@@ -83,7 +83,7 @@ jobs:
         run: |
           mkdir dist
           7z a dist/kokomc-windows-x86_64.zip ./target/release/kokomc.exe
-          cd dist && (sha256sum * 2>/dev/null || shasum -a 256 *) > SHA256SUMS-windows-x86_64.txt
+          scripts/write-checksums.sh windows-x86_64
       - uses: actions/upload-artifact@v4
         with:
           name: kokomc-windows-x86_64
@@ -119,7 +119,7 @@ jobs:
         run: |
           mkdir dist
           tar czf "dist/kokomc-$VERSION-macos-arm64.tar.gz" -C target/release kokomc
-          cd dist && (sha256sum * 2>/dev/null || shasum -a 256 *) > SHA256SUMS-macos-arm64.txt
+          scripts/write-checksums.sh macos-arm64
       - uses: actions/upload-artifact@v4
         with:
           name: kokomc-macos-arm64
@@ -137,6 +137,8 @@ jobs:
         run: echo "VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' "$VERSION_FILE" | head -1)" >> "$GITHUB_ENV"
       - name: deb, rpm, AppImage (scripts/make-packages.sh)
         run: scripts/make-packages.sh "$VERSION"
+      - name: checksums for the packages
+        run: scripts/write-checksums.sh linux-packages
       - uses: actions/upload-artifact@v4
         with:
           name: kokomc-linux-packages
@@ -170,6 +172,7 @@ jobs:
           flatpak-builder --force-clean --repo=repo build-dir packaging/flatpak/dev.is_a._7amdi.kokomc.yml
           mkdir dist
           flatpak build-bundle repo "dist/kokomc-$VERSION.flatpak" dev.is_a._7amdi.kokomc
+          scripts/write-checksums.sh flatpak
       - uses: actions/upload-artifact@v4
         with:
           name: kokomc-flatpak
@@ -197,7 +200,7 @@ jobs:
           cp target/release/kokomc.exe kokomc.exe
           MSYS_NO_PATHCONV=1 "/c/Program Files (x86)/NSIS/makensis.exe" /DVERSION=$VERSION packaging/windows/installer.nsi
           mkdir dist && mv packaging/windows/kokomc-$VERSION-setup.exe dist/
-          cd dist && sha256sum * > SHA256SUMS-windows-installer.txt
+          scripts/write-checksums.sh windows-installer
       - uses: actions/upload-artifact@v4
         with:
           name: kokomc-windows-installer

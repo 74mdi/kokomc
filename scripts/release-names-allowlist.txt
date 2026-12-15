@@ -1,0 +1,11 @@
+# Packaged files that may go on a release without carrying its number, and why.
+# One pattern per line: <shell glob> <tab> <reason>. scripts/check-release-names.sh reads this
+# file, so adding an artifact means adding a line here with the reason, not reading a failure.
+#
+# Keep this list short. A file that could carry the version should carry it: 0.0.95 shipped a
+# deb, rpm, AppImage, flatpak and Windows installer named 0.0.94 because a version was typed by
+# hand, and 0.0.97's macOS tarball was plain kokomc-macos-arm64.tar.gz until it was renamed.
+
+kokomc-linux-x86_64	The plain Linux binary, named for its platform like a release download; its checksum sits beside it in SHA256SUMS-linux-x86_64.txt.
+kokomc-windows-x86_64.zip	The plain Windows binary in a zip, named for its platform for the same reason as the Linux one.
+SHA256SUMS*	The checksum files themselves. A file cannot carry a hash of itself, so these never carry a version.
