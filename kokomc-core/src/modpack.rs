@@ -552,4 +552,46 @@ mod tests {
         assert_eq!(fs::read_to_string(g.join("config/b.toml")).unwrap(), "mine");
         assert_eq!(load_state(&inst).unwrap().version, "1");
     }
+
+    /// A pack update that cannot finish must leave the instance exactly as it was: same files,
+    /// same pack record. Half an update is worse than none, because the game then runs a mix of
+    /// two pack versions and nothing on disk says so.
+    #[tokio::test]
+    async fn a_failed_update_leaves_the_instance_as_it_was() {
+        let t = tempfile::tempdir().unwrap();
+        let mut inst = Instance::create(
+            t.path(),
+            InstanceConfig::new("T", "1.20.4", Loader::default()),
+        )
+        .unwrap();
+        let g = inst.game_dir();
+        let v1 = Spec::from_mrpack(&pack(
+            t.path(),
+            "1",
+            &[("config/a.toml", "a1"), ("config/b.toml", "b1")],
+        ))
+        .unwrap();
+        extract_some(&v1.pack, &g, &v1.overrides.keys().cloned().collect()).unwrap();
+        record(&inst, &v1).unwrap();
+        // v2 changes a.toml and removes b.toml, and the new file cannot be downloaded: the
+        // address is closed, so the download fails rather than the pack being malformed.
+        let mut v2 = Spec::from_mrpack(&pack(t.path(), "2", &[("config/b.toml", "b1")])).unwrap();
+        v2.files.push(SpecFile {
+            path: "mods/unreachable.jar".into(),
+            sha1: "0000000000000000000000000000000000000000".into(),
+            sha512: String::new(),
+            urls: vec!["http://127.0.0.1:1/unreachable.jar".into()],
+            size: 0,
+        });
+        let plan = plan(&inst, &v2).unwrap();
+        assert_eq!(plan.added, ["mods/unreachable.jar"]);
+        let dl = Downloader::new(1, "t").unwrap();
+        let err = apply(&mut inst, &v2, &plan, &dl, None).await;
+        assert!(err.is_err(), "the update should have failed");
+        // Nothing the update would have touched is different, and the pack record still says v1.
+        assert!(!g.join("mods/unreachable.jar").exists());
+        assert_eq!(fs::read_to_string(g.join("config/a.toml")).unwrap(), "a1");
+        assert_eq!(fs::read_to_string(g.join("config/b.toml")).unwrap(), "b1");
+        assert_eq!(load_state(&inst).unwrap().version, "1");
+    }
 }
