@@ -167,7 +167,10 @@ pub(crate) async fn launch(
                     name
                 );
             } else {
-                eprintln!("downloaded {}/{} files{}", p.files_done, p.files_total, name);
+                eprintln!(
+                    "downloaded {}/{} files{}",
+                    p.files_done, p.files_total, name
+                );
             }
         }
     });
