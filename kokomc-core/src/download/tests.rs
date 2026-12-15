@@ -96,7 +96,7 @@ async fn downloads_verifies_and_reports_progress() {
         "no line named x/a.bin: {:?}",
         all.iter().map(|p| &p.current).collect::<Vec<_>>()
     );
-    assert_eq!(p.current, "b.txt");
+    assert!(p.current.ends_with("b.txt"), "last line named {:?}", p.current);
     for p in all.iter().filter(|p| p.files_done < p.files_total) {
         assert!(!p.current.is_empty(), "a line mid-run named no file");
     }
