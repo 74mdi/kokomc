@@ -7,7 +7,8 @@ rather than counting attributes in the source. A grep for `#[test]` missed every
 
 States: **run here** means it was exercised in this app and what was seen is named;
 **unit tests only** means tests pass but nothing has driven it end to end;
-**not run** means neither, and the reason says what it would take.
+**implemented, untested** means the code is there and named, and nothing has driven it;
+**not run** means it has never been driven, and the reason says what it would take.
 
 | # | Feature | tests now | state |
 |---|---|---|---|
@@ -25,7 +26,7 @@ States: **run here** means it was exercised in this app and what was seen is nam
 | 12 | Skin and cape manager (Microsoft only) | skins 4 | unit tests only |
 | 13 | Instances: create, show, set, duplicate, rename, delete, groups, notes | instance 10 | unit tests only |
 | 14 | Instance shortcut (Linux .desktop) | shortcut 2 | unit tests only |
-| 15 | Fabric, Quilt, LegacyFabric install | none found by name | not run: no test found by that name |
+| 15 | Fabric, Quilt, LegacyFabric install | install 1 | implemented, untested: kokomc-core/src/install.rs installs the loader from Fabric's own meta (fabric_meta endpoints, install()); the version picker offers fabric, and no test drives a Fabric install and no run of it was recorded |
 | 16 | Forge, NeoForge install (installer jar) | forge 7 | unit tests only |
 | 17 | LiteLoader (1.5.2 to 1.12.2) | liteloader 3 | unit tests only |
 | 18 | Mods folder: list, enable, disable, duplicates, jar metadata, dependency check | mods 8 | run here: mods list and toggle in the window, and .zip mods listed after the Hexxit import |
@@ -41,7 +42,7 @@ States: **run here** means it was exercised in this app and what was seen is nam
 | 28 | FTB packs (modpacks.ch) | ftb 2 | run here: an FTB pack imported |
 | 29 | Pack update with diff, kept user changes, rollback | modpack 2 | unit tests only |
 | 30 | Worlds list, zip backup, restore, auto-backup, prune | worlds 4 | unit tests only |
-| 31 | Screenshots list | none found by name | not run: no test found by that name |
+| 31 | Screenshots list | worlds 4 | implemented, untested: the `screenshots` command in kokomc/src/cli.rs, reading the folder in kokomc-core/src/worlds.rs |
 | 32 | Server list editor (servers.dat, NBT) | nbt 2, serverlist 1 | unit tests only |
 | 33 | Server ping | servers 4 | unit tests only |
 | 34 | Local server (vanilla, Paper, Fabric) and Geyser | geyser 1, localserver 2 | run here: local server commands run |
@@ -50,7 +51,7 @@ States: **run here** means it was exercised in this app and what was seen is nam
 | 37 | Bedrock options, controllers | bedrock_options 4, bedrock_pads 3 | unit tests only |
 | 38 | Windows official Bedrock locate/start | bedrock_official 2 | not run: needs Windows, and no Windows machine has run it |
 | 39 | Launch helpers: gamemode, MangoHud, PRIME, X11 fallback | wrappers 6 | unit tests only |
-| 40 | JVM presets | none found by name | not run: no test found by that name |
+| 40 | JVM presets | none | implemented, untested: `jvm-preset` in kokomc/src/cli.rs |
 | 41 | Heap size suggestion | tune 4 | unit tests only |
 | 42 | Doctor (data folder, instances, Java, network) | doctor 11 | unit tests only |
 | 43 | Self-update with SHA-256 check and rollback | update 5 | not run: self-update tested against a fake feed only |
@@ -59,15 +60,15 @@ States: **run here** means it was exercised in this app and what was seen is nam
 | 46 | Lockfile (pin and verify) | lockfile 1 | unit tests only |
 | 47 | Sync options.txt between instances | optsync 2 | unit tests only |
 | 48 | Disk clean | clean 1 | unit tests only |
-| 49 | Network activity log | none found by name | not run: no test found by that name |
+| 49 | Network activity log | none | implemented, untested: the `activity` command in kokomc/src/cli.rs, recording in kokomc/src/presence.rs |
 | 50 | Log share to mclo.gs (opt-in) | share 3 | not run: log share has never been uploaded to mclo.gs |
 | 51 | Crash report bundle with redaction | export 1 | unit tests only |
 | 52 | Desktop notifications | notify 2 | unit tests only |
-| 53 | Discord rich presence | none found by name | not run: no test found by that name |
-| 54 | Shell completions | none found by name | not run: no test found by that name |
+| 53 | Discord rich presence | none | implemented, untested: kokomc/src/presence.rs speaks the Discord IPC protocol directly, and nothing has been run against a running Discord |
+| 54 | Shell completions | none | implemented, untested: clap_complete in kokomc/src/cli.rs |
 | 55 | First-run setup | setup 1 | unit tests only |
-| 56 | Command palette (Ctrl+K) | none found by name | not run: no test found by that name |
-| 57 | Keyboard navigation | none found by name | not run: no test found by that name |
+| 56 | Command palette (Ctrl+K) | gui tests 1 | implemented and tested: kokomc/src/gui/tests.rs drives the palette query and runs its first item |
+| 57 | Keyboard navigation | none | implemented, untested: the key handlers in kokomc/ui/main.slint, photographed by hand but not tested |
 | 58 | Installer scripts, site | install 1 | unit tests only |
 
 ## Features that are new here, not in the old app
