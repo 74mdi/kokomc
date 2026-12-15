@@ -994,11 +994,14 @@ fn copy_to_clipboard(text: &str) -> Result<(), String> {
     clip.set_text(text.to_string()).map_err(|e| e.to_string())
 }
 
-/// What a typed pack code means: an FTB pack id, or a Modrinth project slug.
+/// What a typed pack code means: an FTB pack id, a Modrinth project slug, or a pack from another
+/// platform, named the way that platform's own tool names it.
 #[derive(Debug, PartialEq)]
 enum PackTarget {
     Ftb(String),
     Slug(String),
+    Technic(String),
+    Atl(String),
 }
 
 /// Reads a typed pack code. A bare number or `ftb:123` is an FTB pack id; a
@@ -1007,6 +1010,14 @@ fn pack_target(text: &str) -> Option<PackTarget> {
     let t = text.trim();
     if t.is_empty() {
         return None;
+    }
+    // Technic and ATLauncher packs are named by their platforms' own refs, so the same code
+    // typed here and on the command line means the same pack.
+    if let Some((slug, _)) = kokomc_core::technic::parse_ref(t) {
+        return Some(PackTarget::Technic(slug));
+    }
+    if let Some((pack, _)) = kokomc_core::atlauncher::parse_ref(t) {
+        return Some(PackTarget::Atl(pack));
     }
     if let Some(rest) = t.strip_prefix("ftb:") {
         let rest = rest.trim();
@@ -1059,6 +1070,27 @@ mod pack_target_tests {
         );
         assert_eq!(pack_label(st("  ", "22.0")), None);
         assert_eq!(pack_label(None), None);
+    }
+
+    #[test]
+    fn a_platform_ref_is_that_platform_pack() {
+        assert_eq!(
+            pack_target("technic:hexxit"),
+            Some(PackTarget::Technic("hexxit".into()))
+        );
+        assert_eq!(
+            pack_target("atl:SkyFactory4"),
+            Some(PackTarget::Atl("SkyFactory4".into()))
+        );
+        assert_eq!(
+            pack_target(" atlauncher:SkyFactory4 "),
+            Some(PackTarget::Atl("SkyFactory4".into()))
+        );
+        // The version part is the command line's business, not the sheet's.
+        assert_eq!(
+            pack_target("technic:hexxit:1.0.11"),
+            Some(PackTarget::Technic("hexxit".into()))
+        );
     }
 
     #[test]
@@ -3759,6 +3791,8 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             let head = match &target {
                 PackTarget::Ftb(id) => format!("ftb:{id}"),
                 PackTarget::Slug(slug) => slug.clone(),
+                PackTarget::Technic(slug) => format!("technic:{slug}"),
+                PackTarget::Atl(pack) => format!("atl:{pack}"),
             };
             w.set_browse_status(format!("installing {head}...").into());
             let weak2 = w.as_weak();
@@ -3772,6 +3806,12 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                     }
                     PackTarget::Slug(slug) => {
                         cmd.arg("mods").arg("pack-install").arg(slug);
+                    }
+                    PackTarget::Technic(slug) => {
+                        cmd.arg("import").arg(format!("technic:{slug}"));
+                    }
+                    PackTarget::Atl(pack) => {
+                        cmd.arg("import").arg(format!("atl:{pack}"));
                     }
                 }
                 let msg = stream_pack(weak2.clone(), head.clone(), cmd);
