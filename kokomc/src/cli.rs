@@ -634,7 +634,7 @@ pub(crate) enum Cmd {
     },
     /// Handle a koko:// link, as registered with the desktop.
     Uri { url: String },
-    /// Import a Prism or MultiMC instance folder, a .mrpack, a CurseForge pack zip, an FTB pack by id (ftb:96) or a Technic pack by name (technic:hexxit). Find FTB ids with `kokomc mods ftb-search NAME`.
+    /// Import a Prism or MultiMC instance folder, a .mrpack, a CurseForge pack zip, an FTB pack by id (ftb:96), a Technic pack by name (technic:hexxit) or an ATLauncher pack by name (atl:SkyFactory4). Find FTB ids with `kokomc mods ftb-search NAME`.
     Import { path: PathBuf },
     /// Update a pack instance from a newer .mrpack, or ftb:PACKID[:VERSIONID]: show the diff, keep your changes. Add --apply to do it.
     PackUpdate {
@@ -2006,6 +2006,43 @@ pub(crate) async fn run(cli: Cli) -> R<()> {
             }
         }
         Cmd::Mods { cmd } => mods(&layout, &settings, cmd).await?,
+        Cmd::Import { path }
+            if path
+                .to_str()
+                .is_some_and(|s| s.starts_with("atl:") || s.starts_with("atlauncher:")) =>
+        {
+            let (pack, version) = kokomc_core::atlauncher::parse_ref(path.to_str().unwrap_or(""))
+                .ok_or("use atl:PACK, or atl:PACK:VERSION to pick a version")?;
+            let done = kokomc_core::atlauncher::import(
+                &downloader(&settings)?,
+                &layout.instances(),
+                kokomc_core::atlauncher::API,
+                kokomc_core::atlauncher::CDN,
+                &pack,
+                version.as_deref(),
+                Some(file_progress()),
+            )
+            .await?;
+            let inst = done.inst;
+            println!(
+                "imported as {} ({} {})",
+                inst.id,
+                inst.config.mc_version,
+                inst.config.loader.kind.label()
+            );
+            if let Some(w) = &done.warning {
+                println!("{w}");
+            }
+            if !done.skipped.is_empty() {
+                println!(
+                    "{} files cannot be downloaded by a launcher and were not installed:",
+                    done.skipped.len()
+                );
+                for p in done.skipped.iter().take(20) {
+                    println!("  {p}");
+                }
+            }
+        }
         Cmd::Import { path } if path.to_str().is_some_and(|s| s.starts_with("technic:")) => {
             let (slug, build) = kokomc_core::technic::parse_ref(path.to_str().unwrap_or(""))
                 .ok_or("use technic:PACK, or technic:PACK:BUILD to pick a build")?;
