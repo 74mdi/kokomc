@@ -7,6 +7,8 @@ The packaged files carry the release's own number.
 - The version now comes from `Cargo.toml` in every job that names a file, so it cannot disagree with the binary or with the tag again.
 - The release job checks every packaged file for the release's number and fails before publishing if one does not carry it, so a wrong name is caught by the build rather than by you.
 
+macOS is the one platform missing from this release: the runner cancelled its job before it started, so no macOS file was built. Everything else in this release was built and published from the same run.
+
 Nothing else changed: this is the same code as 0.0.95. The 0.0.95 release stays as it was, files and all, since a published release is not rewritten.
 
 ## 0.0.95
