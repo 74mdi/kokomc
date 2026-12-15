@@ -11,6 +11,17 @@
 set -eu
 cd "${1:-.}"
 echo "== tree: $(pwd) at $(git rev-parse --short HEAD 2>/dev/null || echo 'not a git tree')"
+# A full disk fails the tests in ways that look like code failures: on 2026-12-15 five unrelated
+# tests failed with "No space left on device" and the same tree passed once space was freed. Say
+# so as its own verdict, with its own exit code, so a red gate can never be the machine again.
+need_kb=$((3 * 1024 * 1024))
+for where in . "${TMPDIR:-/tmp}"; do
+  free_kb=$(df -Pk "$where" 2>/dev/null | awk 'NR==2 {print $4}')
+  if [ -n "${free_kb:-}" ] && [ "$free_kb" -lt "$need_kb" ]; then
+    echo "insufficient disk: $where has $((free_kb / 1024)) MB free, the build needs about $((need_kb / 1024)) MB"
+    exit 2
+  fi
+done
 echo "== cargo metadata --locked (a stale lock fails here, not in the release)"
 cargo metadata --locked --format-version 1 > /dev/null
 echo "== cargo fmt --check"
