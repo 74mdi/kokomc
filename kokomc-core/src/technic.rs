@@ -197,7 +197,10 @@ pub struct Imported {
 
 /// The packs Technic's own Solder serves, as (slug, name) sorted by name. Its index is the only
 /// list it publishes: the pack endpoints are per slug, and the website's search API wants a key.
-pub async fn official_packs(dl: &Downloader, solder: &str) -> Result<Vec<(String, String)>, CoreError> {
+pub async fn official_packs(
+    dl: &Downloader,
+    solder: &str,
+) -> Result<Vec<(String, String)>, CoreError> {
     let base = solder.trim_end_matches('/');
     let json = dl
         .get_text(&format!("{base}/modpack"))
@@ -212,8 +215,8 @@ pub fn parse_index(json: &str) -> Result<Vec<(String, String)>, CoreError> {
     struct Index {
         modpacks: std::collections::BTreeMap<String, String>,
     }
-    let idx: Index =
-        serde_json::from_str(json).map_err(|e| CoreError::Invalid(format!("unreadable index: {e}")))?;
+    let idx: Index = serde_json::from_str(json)
+        .map_err(|e| CoreError::Invalid(format!("unreadable index: {e}")))?;
     let mut out: Vec<(String, String)> = idx
         .modpacks
         .into_iter()
@@ -349,7 +352,10 @@ mod tests {
         assert_eq!(
             packs,
             vec![
-                ("attack-of-the-bteam".to_string(), "Attack of the B-Team".to_string()),
+                (
+                    "attack-of-the-bteam".to_string(),
+                    "Attack of the B-Team".to_string()
+                ),
                 ("hexxit".to_string(), "Hexxit".to_string()),
                 ("tekkitmain".to_string(), "Tekkit".to_string()),
                 ("vanilla".to_string(), "Vanilla".to_string()),
