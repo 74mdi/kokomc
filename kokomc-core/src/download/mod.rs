@@ -140,6 +140,12 @@ impl Job {
             size: None,
         }
     }
+    /// Check the file against an md5 (Technic's Solder publishes nothing else).
+    pub fn md5(mut self, h: impl Into<String>) -> Job {
+        self.hash = Some(Hash::Md5(h.into()));
+        self
+    }
+
     pub fn sha1(mut self, h: impl Into<String>) -> Job {
         self.hash = Some(Hash::Sha1(h.into()));
         self
