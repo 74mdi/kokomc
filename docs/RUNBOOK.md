@@ -11,6 +11,21 @@ cancelled with zero steps recorded twice, on runs where every other job was gree
 the next commit with no change to the workflow. A run also reads as failure when one job of ten was
 cancelled, so the conclusion alone cannot tell you whether anything actually failed.
 
+## A build that dies on the disk
+
+`cargo build` failing with `collect2: fatal error: ld terminated with signal 7 [Bus error]` is not a
+linker bug, it is the box out of space: /data holds the checkout and every test download, and it
+runs near full. Check `df -h /data` first. A real 1.21.1 install for a screenshot costs 917.7 MB
+(3,948 files) under `<data-dir>/assets`, `libraries`, `cache` and `versions`, and a failed
+`launch-e2e` once left 712 MB of a partial one behind. Freeing it:
+
+    rm -rf <data-dir>/assets <data-dir>/cache <data-dir>/libraries <data-dir>/versions \
+           <data-dir>/instances/<name>/minecraft /data/tmp/tmp.* /data/tmp/w*
+
+`target/debug` also grows past a gigabyte; `rm -rf target/debug` when nothing is building. Do not
+run a fresh install while the disk is under about 1.2 GB free: the download stops at "No space left
+on device" and the launcher reports it as a failed download, not as a full disk.
+
 ## Screenshot tours
 
 - `scripts/ci-shots.sh BINARY OUTDIR` drives the whole window at 1024x700: the rail, the pages,
