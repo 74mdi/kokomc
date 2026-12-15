@@ -1,5 +1,30 @@
 # Performance
 
+## Measured again on 2026-12-15, against the old launcher's published build
+
+Both binaries on the same machine in the same session (4 cores, 8 GB, Xvfb at 1024x700, Mesa
+software GL), five runs each, `scripts/measure-startup.sh` doing the timing. The old launcher
+is its published `v0.3.2` Linux tarball, not a build of my own, so the comparison is against
+what a user could actually download.
+
+| | Koko Launcher 0.3.2 (old, iced) | kokomc 0.0.101 (Slint) |
+|---|---|---|
+| Time from exec to a window, median of 5 | 30 ms (27-34) | 37 ms (30-42) |
+| Idle RSS after 8 s | about 24.0 MB | about 24.6 MB |
+
+Read plainly: kokomc is about 7 ms slower to put a window up and about half a megabyte
+heavier sitting idle. That is the opposite of what the earlier table below claimed, and the
+earlier table was taken from an older kokomc build, so it is kept with its date rather than
+deleted.
+
+What this method does not measure: the first painted frame. The clock stops when a window
+exists and can be found, which can be a few milliseconds before anything is drawn in it, so a
+launcher that creates its window early and fills it late looks fast here. Measuring to the
+first non-blank frame is the next step, and until it is done these numbers say "window up",
+not "usable".
+
+# Performance
+
 Measured with `qa/measure.sh` on one Linux x86_64 machine (4 cores, 8 GB,
 Xvfb, Mesa software GL), both apps idle on the same machine in the same
 session. Startup is the median of 11 timed runs to a mapped window; memory is
