@@ -3820,6 +3820,56 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
         });
     }
     {
+        // Technic's Solder publishes one list of its own packs and no search, so the sheet reads
+        // that list and offers each pack by name; installing is the same technic:<slug> ref the
+        // code box takes, so there is no second install path.
+        let weak = w.as_weak();
+        w.on_technic_list(move || {
+            let weak2 = weak.clone();
+            std::thread::spawn(move || {
+                let packs = (|| -> Result<Vec<(String, String)>, String> {
+                    let rt = tokio::runtime::Builder::new_current_thread()
+                        .enable_all()
+                        .build()
+                        .map_err(|e| e.to_string())?;
+                    let dl = kokomc_core::download::Downloader::new(1, "kokomc-gui")
+                        .map_err(|e| e.to_string())?;
+                    rt.block_on(kokomc_core::technic::official_packs(
+                        &dl,
+                        kokomc_core::technic::SOLDER,
+                    ))
+                    .map_err(|e| e.to_string())
+                })();
+                // The rows are built on the window's own thread: a ModRow holds a slint image,
+                // which cannot cross from a worker thread.
+                match packs {
+                    Ok(list) => {
+                        let _ = weak2.upgrade_in_event_loop(move |w| {
+                            let rows: Vec<ModRow> = list
+                                .into_iter()
+                                .map(|(slug, name)| ModRow {
+                                    a: name.into(),
+                                    b: slug.clone().into(),
+                                    c: "".into(),
+                                    file: slug.into(),
+                                    icon: slint::Image::default(),
+                                })
+                                .collect();
+                            w.set_d_technic(ModelRc::from(Rc::new(VecModel::from(rows))));
+                        });
+                    }
+                    Err(e) => {
+                        let _ = weak2.upgrade_in_event_loop(move |w| {
+                            w.set_mods_status(
+                                format!("could not read Technic's pack list: {e}").into(),
+                            );
+                        });
+                    }
+                }
+            });
+        });
+    }
+    {
         // Putting the mods back is one command over the snapshot the apply took, so the tab runs
         // it instead of telling the user to.
         let weak = w.as_weak();
