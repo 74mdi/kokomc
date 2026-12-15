@@ -4260,12 +4260,18 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                                     if let Some(m) =
                                         w.get_activity().as_any().downcast_ref::<VecModel<Row>>()
                                     {
-                                        // The middle column says "running" and drives the
-                                        // row's progress bar, so the file goes after the counts
-                                        // and only when it reads as a name: most of a Minecraft
-                                        // install is stored under hashes, and
-                                        // "objects/5b/5b1675279bbc245fc6bbb705de8ea09fb3f32" is
-                                        // not something a person can use.
+                                        // What each column of a launch row is for: the label,
+                                        // then the run's state (the middle column says "running"
+                                        // and drives the bar under the row), then what it is
+                                        // doing. The launch's session id is not on the row at
+                                        // all; it stays in the launch log and the crash report,
+                                        // where a bug report can still get it.
+                                        //
+                                        // The file goes after the counts, and only when it reads
+                                        // as a name. Most of a Minecraft install is stored under
+                                        // hashes - every asset object is named by its hash - and
+                                        // "objects/5b/5b1675279bbc245fc6bbb705de8ea09fb3f32" tells
+                                        // a person nothing, so those lines keep the counts.
                                         let (counts, file) = match p.split_once(" | ") {
                                             Some((c, f)) => (c.to_string(), f.to_string()),
                                             None => (p.clone(), String::new()),
