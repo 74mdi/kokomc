@@ -150,20 +150,24 @@ pub(crate) async fn launch(
             p.files_done
         };
         if l2.swap(step, std::sync::atomic::Ordering::Relaxed) != step {
+            // The first line lands before any file is in flight, so name one only when there
+            // is one.
+            let name = if p.current.is_empty() {
+                String::new()
+            } else {
+                format!(", {}", p.current)
+            };
             if p.bytes_total > 0 {
                 eprintln!(
-                    "downloaded {}/{} files, {} of {}, {}",
+                    "downloaded {}/{} files, {} of {}{}",
                     p.files_done,
                     p.files_total,
                     kokomc_core::util::mb(p.bytes_done),
                     kokomc_core::util::mb(p.bytes_total),
-                    p.current
+                    name
                 );
             } else {
-                eprintln!(
-                    "downloaded {}/{} files, {}",
-                    p.files_done, p.files_total, p.current
-                );
+                eprintln!("downloaded {}/{} files{}", p.files_done, p.files_total, name);
             }
         }
     });
