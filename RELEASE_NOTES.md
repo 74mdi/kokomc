@@ -11,7 +11,9 @@ Packs from two more launchers, an import bar that names the file, and a sheet th
 - "install selected" and "download selected" are disabled until something is ticked; before, they looked ready and did nothing.
 - Downloads can be checked against md5 (Technic and ATLauncher both publish md5 and nothing else). The md5 is implemented in the tree and pinned to RFC 1321's published vectors.
 
-Checked on Linux with the v0.0.95 build: the import bar photographed mid-import on a 340-file pack and again at 760 pixels, a real Technic pack imported with all 55 files matching their md5, a real ATLauncher pack imported with 202 mods and its configs unpacked, and both refs typed into the sheet's code box. Unit tests cover the Solder and Configs.json parsers on saved responses, the ref parsing, the progress line split, and the md5 vectors. Not run: a Technic pack whose Solder ships a Forge jar, an ATLauncher `extract` entry that is not server-only, Windows and macOS.
+Checked on Linux with the v0.0.95 build: the import bar photographed mid-import on a 340-file pack and again at the window's narrowest width, a real Technic pack imported with all 55 files matching their md5, a real ATLauncher pack imported with 202 mods and its configs unpacked, and both refs typed into the sheet's code box. Unit tests cover the Solder and Configs.json parsers on saved responses, the ref parsing, the progress line split, and the md5 vectors.
+
+What I could not run: a Technic pack whose Solder ships its own Forge jar (none of Technic's own packs do), an ATLauncher extract entry that is not server-only, and anything on Windows or macOS, which still need a real machine.
 
 ## 0.0.94
 
