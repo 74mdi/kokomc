@@ -1,0 +1,326 @@
+//! Importing Technic packs from a Solder API.
+//!
+//! A Technic pack is a Solder build: `/modpack/<slug>` names the builds, `/modpack/<slug>/<build>`
+//! lists the files. The same API is served by Technic's own Solder and by the ones people run
+//! themselves, so the base URL is a parameter and only the default is Technic's.
+
+use crate::download::{Downloader, Job, OnProgress};
+use crate::instance::{Instance, InstanceConfig, Loader, LoaderKind};
+use crate::CoreError;
+use std::path::Path;
+
+/// Technic's own Solder. Another install passes its own base, ending in `/api`.
+pub const SOLDER: &str = "https://solder.technicpack.net/api";
+
+/// What `/modpack/<slug>` says: the builds this pack has.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Pack {
+    pub name: String,
+    pub display: String,
+    pub recommended: String,
+    pub latest: String,
+    pub builds: Vec<String>,
+}
+
+/// One file a build asks for.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Mod {
+    pub name: String,
+    pub version: String,
+    pub url: String,
+    pub md5: String,
+    pub size: u64,
+}
+
+/// What `/modpack/<slug>/<build>` says.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Build {
+    pub minecraft: String,
+    /// The Forge version Solder names. Empty on old builds, which shipped Forge inside the pack.
+    pub forge: String,
+    pub mods: Vec<Mod>,
+}
+
+/// "technic:hexxit" or "technic:hexxit:1.0.11".
+pub fn parse_ref(s: &str) -> Option<(String, Option<String>)> {
+    let rest = s.strip_prefix("technic:")?;
+    let (slug, build) = match rest.split_once(':') {
+        Some((a, b)) => (a, Some(b.to_string())),
+        None => (rest, None),
+    };
+    if slug.is_empty() {
+        return None;
+    }
+    Some((slug.to_string(), build.filter(|b| !b.is_empty())))
+}
+
+pub fn parse_pack(json: &str) -> Result<Pack, CoreError> {
+    let v: serde_json::Value =
+        serde_json::from_str(json).map_err(|e| CoreError::Config(format!("solder pack: {e}")))?;
+    let s = |k: &str| v[k].as_str().unwrap_or_default().to_string();
+    let pack = Pack {
+        name: s("name"),
+        display: s("display_name"),
+        recommended: s("recommended"),
+        latest: s("latest"),
+        builds: v["builds"]
+            .as_array()
+            .map(|a| {
+                a.iter()
+                    .filter_map(|b| b.as_str().map(str::to_string))
+                    .collect()
+            })
+            .unwrap_or_default(),
+    };
+    if pack.name.is_empty() {
+        return Err(CoreError::Invalid(
+            "that Solder has no pack by that name".into(),
+        ));
+    }
+    Ok(pack)
+}
+
+pub fn parse_build(json: &str) -> Result<Build, CoreError> {
+    let v: serde_json::Value =
+        serde_json::from_str(json).map_err(|e| CoreError::Config(format!("solder build: {e}")))?;
+    let b = Build {
+        minecraft: v["minecraft"].as_str().unwrap_or_default().to_string(),
+        forge: v["forge"].as_str().unwrap_or_default().to_string(),
+        mods: v["mods"]
+            .as_array()
+            .map(|a| {
+                a.iter()
+                    .map(|m| Mod {
+                        name: m["name"].as_str().unwrap_or_default().to_string(),
+                        version: m["version"].as_str().unwrap_or_default().to_string(),
+                        url: m["url"].as_str().unwrap_or_default().to_string(),
+                        md5: m["md5"].as_str().unwrap_or_default().to_string(),
+                        size: m["filesize"].as_u64().unwrap_or(0),
+                    })
+                    .collect()
+            })
+            .unwrap_or_default(),
+    };
+    if b.minecraft.is_empty() {
+        return Err(CoreError::Invalid(
+            "that build does not name a Minecraft version".into(),
+        ));
+    }
+    Ok(b)
+}
+
+/// A file name safe to write: the mod's own name and version, with anything that could climb out
+/// of the mods folder removed.
+fn safe_name(name: &str, version: &str) -> String {
+    let clean = |s: &str| {
+        s.chars()
+            .map(|c| {
+                if c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_' | '+') {
+                    c
+                } else {
+                    '_'
+                }
+            })
+            .collect::<String>()
+    };
+    let n = clean(name);
+    let v = clean(version);
+    if v.is_empty() {
+        format!("{n}.zip")
+    } else {
+        format!("{n}-{v}.zip")
+    }
+}
+
+/// Which build to install: the one asked for, else the recommended one, else the latest.
+pub fn pick_build(pack: &Pack, wanted: Option<&str>) -> Result<String, CoreError> {
+    if let Some(b) = wanted {
+        return Ok(b.to_string());
+    }
+    if !pack.recommended.is_empty() {
+        return Ok(pack.recommended.clone());
+    }
+    if !pack.latest.is_empty() {
+        return Ok(pack.latest.clone());
+    }
+    Err(CoreError::Invalid(format!(
+        "{} has no builds to install",
+        pack.name
+    )))
+}
+
+/// What an import leaves behind: the instance, the files Solder gave no URL for, and the one
+/// thing a person has to know before launching it, when there is one.
+pub struct Imported {
+    pub inst: Instance,
+    pub no_url: Vec<String>,
+    pub warning: Option<String>,
+}
+
+/// Installs a Technic pack as its own instance.
+pub async fn import(
+    dl: &Downloader,
+    instances_root: &Path,
+    solder: &str,
+    slug: &str,
+    build: Option<&str>,
+    on_progress: Option<OnProgress>,
+) -> Result<Imported, CoreError> {
+    let base = solder.trim_end_matches('/');
+    let pack_json = dl
+        .get_text(&format!("{base}/modpack/{slug}"))
+        .await
+        .map_err(|e| CoreError::Invalid(format!("could not reach {base}: {e}")))?;
+    let pack = parse_pack(&pack_json)?;
+    let build = pick_build(&pack, build)?;
+    let build_json = dl
+        .get_text(&format!("{base}/modpack/{slug}/{build}"))
+        .await
+        .map_err(|e| CoreError::Invalid(format!("could not read build {build}: {e}")))?;
+    let b = parse_build(&build_json)?;
+    // Technic's own Solder leaves `forge` empty on every pack it serves: the pack carries its own
+    // Forge jar. Falling back to vanilla left the mods with nothing to load them, so the newest
+    // Forge for the pack's game version is used instead, and the note says it was a fallback.
+    let mut forge_fallback = false;
+    let mut forge_lookup_failed = None;
+    let forge = if !b.forge.is_empty() {
+        Some(b.forge.clone())
+    } else {
+        match crate::forge::versions(dl, LoaderKind::Forge, &b.minecraft).await {
+            Ok(v) if !v.is_empty() => {
+                forge_fallback = true;
+                v.first().map(|(ver, _)| ver.clone())
+            }
+            Ok(_) => None,
+            // Saying "none was found" when the lookup itself failed would be a false claim.
+            Err(e) => {
+                forge_lookup_failed = Some(e.to_string());
+                None
+            }
+        }
+    };
+    let loader = match &forge {
+        Some(v) => Loader {
+            kind: LoaderKind::Forge,
+            version: v.clone(),
+        },
+        None => Loader::default(),
+    };
+    let name = if pack.display.is_empty() {
+        pack.name.clone()
+    } else {
+        pack.display.clone()
+    };
+    let mut cfg = InstanceConfig::new(&name, &b.minecraft, loader);
+    // An old build carries its Forge inside the pack and names no version here. Saying so now
+    // beats a launch that reports a missing loader after 55 mods are already in place.
+    let warning = match (&forge, forge_fallback) {
+        (Some(v), true) => Some(format!(
+            "this build names no Forge version, so the newest Forge for {} ({v}) is used. If the pack does not start, set the loader it asks for.",
+            b.minecraft
+        )),
+        (None, _) => Some(match &forge_lookup_failed {
+            Some(why) => format!(
+                "this build names no Forge version and the lookup failed ({why}), so the instance is vanilla and its {} mods will not load until you set a loader.",
+                b.mods.len()
+            ),
+            None => format!(
+                "this build names no Forge version and Forge has none for {}, so the instance is vanilla and its {} mods will not load until you set a loader.",
+                b.minecraft,
+                b.mods.len()
+            ),
+        }),
+        _ => None,
+    };
+    cfg.notes = match &warning {
+        Some(w) => format!("Technic {slug} {build}: {w}"),
+        None => format!("Technic {slug} {build}"),
+    };
+    let inst = Instance::create(instances_root, cfg)?;
+    let mods_dir = inst.mods_dir();
+    std::fs::create_dir_all(&mods_dir)?;
+    let mut jobs = Vec::new();
+    let mut no_url = Vec::new();
+    for m in &b.mods {
+        if m.url.is_empty() {
+            no_url.push(format!("{} {}", m.name, m.version));
+            continue;
+        }
+        let mut job = Job::new(m.url.clone(), mods_dir.join(safe_name(&m.name, &m.version)));
+        if m.size > 0 {
+            job.size = Some(m.size);
+        }
+        jobs.push(job);
+    }
+    dl.run(jobs, on_progress)
+        .await
+        .map_err(|e| CoreError::Invalid(e.to_string()))?;
+    Ok(Imported {
+        inst,
+        no_url,
+        warning,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // Saved from solder.technicpack.net on 2026-12-15, trimmed to what the parser reads.
+    const PACK: &str = r#"{"name":"hexxit","display_name":"Hexxit","recommended":"1.0.11","latest":"2.0.1c","builds":["1.0.10","2.0.1c","1.0.11"]}"#;
+    const BUILD: &str = r#"{"minecraft":"1.5.2","forge":null,"java":"","memory":0,"mods":[
+        {"name":"armorbar","version":"v0.7.1","md5":"f323a8d582302ea0abd615a223f8a68b","url":"https://mirror-mods.technicpack.net/mods/armorbar/armorbar-v0.7.1.zip","filesize":24143},
+        {"name":"no url here","version":"1","md5":"","url":"","filesize":0}]}"#;
+
+    #[test]
+    fn a_ref_names_a_slug_and_maybe_a_build() {
+        assert_eq!(parse_ref("technic:hexxit"), Some(("hexxit".into(), None)));
+        assert_eq!(
+            parse_ref("technic:hexxit:1.0.11"),
+            Some(("hexxit".into(), Some("1.0.11".into())))
+        );
+        assert_eq!(parse_ref("technic:"), None);
+        assert_eq!(parse_ref("ftb:96"), None);
+    }
+
+    #[test]
+    fn a_pack_lists_its_builds() {
+        let p = parse_pack(PACK).unwrap();
+        assert_eq!(p.display, "Hexxit");
+        assert_eq!(p.recommended, "1.0.11");
+        assert_eq!(p.builds.len(), 3);
+    }
+
+    #[test]
+    fn a_pack_with_no_name_is_refused() {
+        assert!(parse_pack(r#"{"error":"no such pack"}"#).is_err());
+    }
+
+    #[test]
+    fn a_build_names_its_files_and_its_game() {
+        let b = parse_build(BUILD).unwrap();
+        assert_eq!(b.minecraft, "1.5.2");
+        assert_eq!(b.mods.len(), 2);
+        assert_eq!(b.mods[0].size, 24143);
+        assert!(b.forge.is_empty(), "this build names no forge");
+    }
+
+    #[test]
+    fn a_build_without_a_game_version_is_refused() {
+        assert!(parse_build(r#"{"mods":[]}"#).is_err());
+    }
+
+    #[test]
+    fn the_recommended_build_wins_over_the_latest() {
+        let p = parse_pack(PACK).unwrap();
+        assert_eq!(pick_build(&p, None).unwrap(), "1.0.11");
+        assert_eq!(pick_build(&p, Some("2.0.1c")).unwrap(), "2.0.1c");
+    }
+
+    #[test]
+    fn a_file_name_cannot_climb_out_of_the_mods_folder() {
+        assert_eq!(safe_name("../evil", "1.0"), ".._evil-1.0.zip");
+        assert_eq!(safe_name("armorbar", "v0.7.1"), "armorbar-v0.7.1.zip");
+        assert_eq!(safe_name("sodium", ""), "sodium.zip");
+    }
+}

@@ -55,6 +55,7 @@ pub mod setup;
 pub mod share;
 pub mod shortcut;
 pub mod skins;
+pub mod technic;
 pub mod tune;
 pub mod update;
 pub mod uri;
