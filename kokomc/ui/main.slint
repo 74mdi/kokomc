@@ -597,6 +597,10 @@ export component AppWindow inherits Window {
     // only lists them, and applying is a second command with a snapshot behind it.
     in-out property <int> mods-updates: 0;
     callback mods-apply();
+    // After an apply the window can put the mods back itself: the command line keeps a snapshot
+    // and `mods undo` restores it, so the tab offers that instead of printing a command to type.
+    in-out property <bool> mods-undo: false;
+    callback mods-undo-run();
     in property <[Row]> d-worlds;
     in property <[Row]> javas;
     in property <[string]> palette-items;
@@ -907,10 +911,8 @@ export component AppWindow inherits Window {
                             KButton { text: "check updates"; clicked => { root.mods-update(); } }
                             KButton { text: "import zip"; clicked => { root.import-zip(); } }
                             if root.mods-updates > 0 && !root.mods-busy: KButton { text: "apply " + root.mods-updates + (root.mods-updates == 1 ? " update" : " updates"); primary: true; clicked => { root.mods-apply(); } }
-                            if !root.mods-busy: Label { text: root.mods-status; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
-                            // While the bar has its own row the buttons keep their own width instead
-                            // of stretching across the page.
-                            if root.mods-busy: Rectangle { horizontal-stretch: 1; }
+                            // The buttons keep their own width instead of stretching across the page.
+                            Rectangle { horizontal-stretch: 1; }
                         }
                         // The bar sits on its own row so the count, the file and the fill are not
                         // squeezed between three buttons. The words come first because a file name
@@ -931,6 +933,15 @@ export component AppWindow inherits Window {
                                     background: Tokens.accent;
                                 }
                             }
+                        }
+                        // What the last command said gets the whole width. Sharing the row with four
+                        // buttons cut it off: the check's update line and the snapshot name in the
+                        // undo hint both ran past the right edge.
+                        if !root.mods-busy && (root.mods-status != "" || root.mods-undo): HorizontalLayout {
+                            spacing: Tokens.s2;
+                            padding-bottom: Tokens.s2;
+                            Label { text: root.mods-status; horizontal-stretch: 1; overflow: elide; vertical-alignment: center; }
+                            if root.mods-undo: KButton { text: "undo update"; clicked => { root.mods-undo-run(); } }
                         }
                         if root.mods-path-open: HorizontalLayout {
                             spacing: Tokens.s2;
