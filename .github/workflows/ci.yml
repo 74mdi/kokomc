@@ -220,16 +220,18 @@ jobs:
         run: |
           v="${GITHUB_REF_NAME#v}"
           bad=0
-          for f in dist/*; do
+          # The artifacts arrive one folder per job, so the check walks files, not names in dist/:
+          # its first version read the folder names and refused a release over "kokomc-flatpak".
+          while IFS= read -r f; do
             b=$(basename "$f")
             case "$b" in
               kokomc-linux-x86_64|kokomc-windows-x86_64.zip|SHA256SUMS*) continue ;;
             esac
             case "$b" in
-              *"$v"*) ;;
+              *"$v"*) echo "ok   $b" ;;
               *) echo "::error file=$b::does not carry the release number $v"; bad=1 ;;
             esac
-          done
+          done < <(find dist -type f | sort)
           exit $bad
       - uses: softprops/action-gh-release@v2
         with:
