@@ -96,8 +96,15 @@ async fn downloads_verifies_and_reports_progress() {
         "no line named x/a.bin: {:?}",
         all.iter().map(|p| &p.current).collect::<Vec<_>>()
     );
-    assert!(p.current.ends_with("b.txt"), "last line named {:?}", p.current);
-    for p in all.iter().filter(|p| p.files_done < p.files_total) {
+    assert!(
+        p.current.ends_with("b.txt"),
+        "last line named {:?}",
+        p.current
+    );
+    // The line that opens the run reports the total before any file is in flight; every line
+    // after that names the file it is on.
+    assert_eq!(all[0].current, "");
+    for p in all.iter().filter(|p| p.files_done > 0) {
         assert!(!p.current.is_empty(), "a line mid-run named no file");
     }
     assert!(!dir.path().join("b.txt.part").exists());
