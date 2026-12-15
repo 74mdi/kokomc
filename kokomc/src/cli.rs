@@ -1091,9 +1091,9 @@ pub(crate) async fn run(cli: Cli) -> R<()> {
                 let n = lock.mods.len();
                 kokomc_core::lockfile::write(&inst, &lock)?;
                 println!(
-                    "pinned {} ({} mods)",
+                    "pinned {} ({})",
                     kokomc_core::lockfile::path(&inst).display(),
-                    n
+                    kokomc_core::util::count(n, "mod", "mods")
                 );
             }
         }
@@ -1117,8 +1117,8 @@ pub(crate) async fn run(cli: Cli) -> R<()> {
                 .ok();
             let (text, n) = kokomc_core::share::redact(&raw, home.as_deref(), user.as_deref());
             println!(
-                "{} lines, {} removed (paths, tokens, e-mails, public IPs).",
-                text.lines().count(),
+                "{}, {} removed (paths, tokens, e-mails, public IPs).",
+                kokomc_core::util::count(text.lines().count(), "line", "lines"),
                 kokomc_core::util::count(n, "private item", "private items")
             );
             if !yes {
@@ -1961,7 +1961,10 @@ pub(crate) async fn run(cli: Cli) -> R<()> {
         }
         Cmd::Playtime => {
             let (secs, n) = kokomc_core::backup::total_play_time(&layout.instances());
-            println!("{secs} s over {n} instances");
+            println!(
+                "{secs} s over {}",
+                kokomc_core::util::count(n, "instance", "instances")
+            );
         }
         Cmd::Restore { instance, backup } => {
             let inst = find(&layout, &instance)?;
@@ -2075,8 +2078,9 @@ pub(crate) async fn run(cli: Cli) -> R<()> {
             if !done.no_url.is_empty() {
                 let no_url = done.no_url;
                 println!(
-                    "{} files have no download URL and were not installed:",
-                    no_url.len()
+                    "{} {} no download URL and were not installed:",
+                    kokomc_core::util::count(no_url.len(), "file", "files"),
+                    if no_url.len() == 1 { "has" } else { "have" }
                 );
                 for p in no_url.iter().take(20) {
                     println!("  {p}");
@@ -2102,8 +2106,9 @@ pub(crate) async fn run(cli: Cli) -> R<()> {
             );
             if !no_url.is_empty() {
                 println!(
-                    "{} files have no download URL and were not installed:",
-                    no_url.len()
+                    "{} {} no download URL and were not installed:",
+                    kokomc_core::util::count(no_url.len(), "file", "files"),
+                    if no_url.len() == 1 { "has" } else { "have" }
                 );
                 for p in no_url.iter().take(20) {
                     println!("  {p}");
@@ -2290,9 +2295,9 @@ pub(crate) async fn run(cli: Cli) -> R<()> {
                 );
                 for f in &found {
                     println!(
-                        "{}: {} instances in {}",
+                        "{}: {} in {}",
                         f.launcher,
-                        f.instances.len(),
+                        kokomc_core::util::count(f.instances.len(), "instance", "instances"),
                         f.dir.display()
                     );
                 }

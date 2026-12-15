@@ -687,11 +687,7 @@ fn filter_instances(rows: Vec<InstanceRow>, q: &str) -> Vec<InstanceRow> {
 }
 
 fn instances_label(n: usize) -> String {
-    if n == 1 {
-        "1 instance".into()
-    } else {
-        format!("{n} instances")
-    }
+    kokomc_core::util::count(n, "instance", "instances")
 }
 
 fn account_rows(layout: &Layout) -> Vec<AccountRow> {
