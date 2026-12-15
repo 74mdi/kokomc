@@ -1,3 +1,18 @@
+## 0.0.99
+
+Six changes since 0.0.98, all of them things you can see or that were quietly wrong.
+
+- The modpacks tab lists Technic's own packs. Technic's Solder publishes one list of them and no search, so the only way in was to know a slug; there is now a "technic" button beside the code box that shows all nine by name, with the slug beside each and an install button. Installing uses the same code path as typing the ref.
+- A mod's `${file.jarVersion}` no longer shows up in its name. Forge fills that token from the jar's own manifest when the game loads a mod, and nothing fills it in a launcher, so it was reaching the mod list as text ("Protect Your Moa ${file.jarVersion}"). The manifest's version goes in its place; with no manifest it comes from the file name, and with neither the token is dropped rather than printed.
+- The mods count is right on old packs. Hexxit is a 1.5.2 pack and its mods are `.zip` files, and the list counted only `.jar`, so a finished 55-mod install read "mods 0", which looks exactly like a failed import.
+- The notes on an instance get their own full-width row. They shared a row with the java path and were cut off mid-sentence; the overview page scrolls now, so a taller page cannot push the last rows off the bottom.
+- The pack sheet's two counts say what they count: "10 results in the search" beside the search, and "(9)" in Technic's header, instead of one number that looked like it belonged to the other list.
+- `import technic:PACK --solder URL` reads a pack from a Solder someone runs themselves, which the code already supported and nothing exposed.
+
+Two of those are checked end to end rather than by a unit test. The branch that reads a Forge version out of a loader jar the pack ships has no public pack to try it against, so `scripts/fixture-solder.py` serves one: two 1.12.2 packs, one shipping `forge-1.12.2-14.23.5.2860-universal.jar` and one shipping no loader at all. Imported through the real command line, the first makes a Forge 14.23.5.2860 instance with no warning and the second falls back to the newest Forge for 1.12.2 and says so, so the two branches are told apart rather than both passing. The Technic row was pressed too: installing Hexxit from it made the Hexxit instance, Forge 7.8.1.738, 55 files on disk.
+
+Checked on Linux: clippy, fmt and the test suite pass on the tagged commit, and the release is published by the pipeline from that tag with the naming check and the checksums written by the build. What I did not run: an ATLauncher pack whose configs entry is client-side rather than server-only (still unit-tested only), and anything on real Windows or macOS hardware.
+
 ## 0.0.98
 
 The same code as 0.0.97 plus the fixes that came after it, and the first release whose checksum file a build wrote correctly.
