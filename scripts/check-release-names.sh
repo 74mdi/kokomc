@@ -5,19 +5,29 @@
 # version was written by hand in the build file. This walks the files that will be attached and
 # refuses the release if one of them cannot say which release it is.
 #
-# Two kinds of file legitimately carry no version: the two plain binaries (they are named for the
-# platform, and their checksums sit beside them) and the checksum files themselves.
+# The files that may carry no version are listed, with a reason each, in
+# scripts/release-names-allowlist.txt beside this script. Adding an artifact means adding a line
+# there, not reading a failure and guessing.
 #
 # Usage: scripts/check-release-names.sh <version> [dist-dir]
 set -u
 v="${1#v}"
 dist="${2:-dist}"
+allow="$(dirname "$0")/release-names-allowlist.txt"
 bad=0
 while IFS= read -r f; do
   b=$(basename "$f")
-  case "$b" in
-    kokomc-linux-x86_64|kokomc-windows-x86_64.zip|SHA256SUMS*) continue ;;
-  esac
+  skip=0
+  if [ -f "$allow" ]; then
+    while IFS=$'\t' read -r pat _why; do
+      case "$pat" in
+        ''|'#'*) continue ;;
+      esac
+      # shellcheck disable=SC2254
+      case "$b" in $pat) skip=1; break ;; esac
+    done < "$allow"
+  fi
+  [ "$skip" = 1 ] && continue
   case "$b" in
     *"$v"*) echo "ok   $b" ;;
     *) echo "::error file=$b::does not carry the release number $v"; bad=1 ;;

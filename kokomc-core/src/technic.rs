@@ -195,6 +195,34 @@ pub struct Imported {
     pub warning: Option<String>,
 }
 
+/// The packs Technic's own Solder serves, as (slug, name) sorted by name. Its index is the only
+/// list it publishes: the pack endpoints are per slug, and the website's search API wants a key.
+pub async fn official_packs(dl: &Downloader, solder: &str) -> Result<Vec<(String, String)>, CoreError> {
+    let base = solder.trim_end_matches('/');
+    let json = dl
+        .get_text(&format!("{base}/modpack"))
+        .await
+        .map_err(|e| CoreError::Invalid(format!("could not reach {base}: {e}")))?;
+    parse_index(&json)
+}
+
+/// Reads Solder's index: `{"modpacks":{"hexxit":"Hexxit", ...}}`.
+pub fn parse_index(json: &str) -> Result<Vec<(String, String)>, CoreError> {
+    #[derive(Deserialize)]
+    struct Index {
+        modpacks: std::collections::BTreeMap<String, String>,
+    }
+    let idx: Index =
+        serde_json::from_str(json).map_err(|e| CoreError::Invalid(format!("unreadable index: {e}")))?;
+    let mut out: Vec<(String, String)> = idx
+        .modpacks
+        .into_iter()
+        .filter(|(slug, _)| !slug.is_empty())
+        .collect();
+    out.sort_by(|a, b| a.1.cmp(&b.1));
+    Ok(out)
+}
+
 /// Installs a Technic pack as its own instance.
 pub async fn import(
     dl: &Downloader,
@@ -312,6 +340,23 @@ pub async fn import(
 
 #[cfg(test)]
 mod tests {
+    use super::parse_index;
+
+    #[test]
+    fn the_index_reads_slugs_and_names() {
+        let json = r#"{"modpacks":{"vanilla":"Vanilla","tekkitmain":"Tekkit","hexxit":"Hexxit","attack-of-the-bteam":"Attack of the B-Team"},"mirror_url":"https://mirror-mods.technicpack.net/"}"#;
+        let packs = parse_index(json).expect("index parses");
+        assert_eq!(
+            packs,
+            vec![
+                ("attack-of-the-bteam".to_string(), "Attack of the B-Team".to_string()),
+                ("hexxit".to_string(), "Hexxit".to_string()),
+                ("tekkitmain".to_string(), "Tekkit".to_string()),
+                ("vanilla".to_string(), "Vanilla".to_string()),
+            ]
+        );
+    }
+
     use super::*;
 
     // Saved from solder.technicpack.net on 2026-12-15, trimmed to what the parser reads.
