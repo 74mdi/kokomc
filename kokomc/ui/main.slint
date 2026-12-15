@@ -566,6 +566,12 @@ export component AppWindow inherits Window {
     // of text, which is what the status line alone used to be.
     in-out property <bool> browse-busy: false;
     in-out property <float> browse-frac: 0;
+    // The file the install is on, on its own line: a file name has no length limit and used to
+    // squeeze the bar to a stub and run into the sheet's edge.
+    in-out property <string> browse-file: "";
+    // Whether anything in the list is ticked, so "install selected" cannot look ready with an
+    // empty selection.
+    in-out property <bool> browse-any: false;
     in-out property <string> detail-title: "";
     in property <[Row]> detail-lines: [];
     callback browse-search(string);
@@ -582,6 +588,7 @@ export component AppWindow inherits Window {
     // it can be read.
     in-out property <bool> mods-busy: false;
     in-out property <float> mods-frac: 0;
+    in-out property <string> mods-file: "";
     // No zenity or kdialog on this machine: the tab asks for a path instead of a picker.
     in-out property <bool> mods-path-open: false;
     in-out property <string> mods-path: "";
@@ -903,13 +910,15 @@ export component AppWindow inherits Window {
                         // The bar sits on its own row so the count, the file and the fill are not
                         // squeezed between three buttons. The words come first because a file name
                         // is long, and the bar keeps a fixed width at the end where it can be read.
-                        if root.mods-busy: HorizontalLayout {
-                            spacing: Tokens.s3;
+                        if root.mods-busy: VerticalLayout {
+                            spacing: 2px;
                             padding-bottom: Tokens.s2;
-                            Label { text: root.mods-status; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
+                            Label { text: root.mods-status; horizontal-stretch: 1; overflow: elide; }
+                            if root.mods-file != "": Label { text: root.mods-file; color: Tokens.ink3; overflow: elide; }
+                            Rectangle { height: Tokens.s3; }
                             Rectangle {
-                                width: 160px;
-                                height: 4px;
+                                height: 2px;
+                                horizontal-stretch: 1;
                                 background: Tokens.surface2;
                                 Rectangle {
                                     height: parent.height;
@@ -1830,25 +1839,24 @@ export component AppWindow inherits Window {
                 // button row, so the number and the thing showing it were a row apart.
                 if root.browse-busy: VerticalLayout {
                     Rectangle { height: Tokens.s2; }
-                    HorizontalLayout {
-                        spacing: Tokens.s3;
+                    Label { text: root.browse-status; horizontal-stretch: 1; overflow: elide; }
+                    if root.browse-file != "": Label { text: root.browse-file; color: Tokens.ink3; overflow: elide; }
+                    Rectangle { height: Tokens.s3; }
+                    Rectangle {
+                        height: 2px;
+                        horizontal-stretch: 1;
+                        background: Tokens.surface2;
                         Rectangle {
-                            height: 2px;
-                            horizontal-stretch: 1;
-                            background: Tokens.surface2;
-                            Rectangle {
-                                height: parent.height;
-                                width: root.browse-frac > 0 ? parent.width * root.browse-frac : parent.width * 0.25;
-                                background: Tokens.accent;
-                            }
+                            height: parent.height;
+                            width: parent.width * root.browse-frac;
+                            background: Tokens.accent;
                         }
-                        Label { text: root.browse-status; vertical-alignment: center; }
                     }
                     Rectangle { height: Tokens.s2; }
                 }
                 HorizontalLayout {
                     spacing: Tokens.s2;
-                    dsel := KButton { text: root.browse-kind == 3 ? "install selected" : "download selected"; primary: true; clicked => { root.browse-download(); } }
+                    dsel := KButton { text: root.browse-kind == 3 ? "install selected" : "download selected"; primary: true; enabled: root.browse-any; clicked => { root.browse-download(); } }
                     // While an install runs the count is up beside the bar, so this row keeps
                     // only buttons and the space between them.
                     if !root.browse-busy: Label { text: root.browse-status; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }

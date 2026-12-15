@@ -1139,11 +1139,13 @@ fn stream_pack(
             if let Some(out) = c.stdout.take() {
                 for line in std::io::BufReader::new(out).lines().map_while(Result::ok) {
                     msg = line.clone();
-                    let shown = format!("{head}: {line}");
+                    let (counts, file) = progress_parts(&line);
+                    let shown = format!("{head}: {counts}");
                     let frac = progress_fraction(&line);
                     let w2 = weak.clone();
                     let _ = w2.upgrade_in_event_loop(move |w| {
                         w.set_browse_status(shown.into());
+                        w.set_browse_file(file.into());
                         if let Some(f) = frac {
                             w.set_browse_frac(f);
                             w.set_browse_busy(true);
@@ -1156,6 +1158,7 @@ fn stream_pack(
             let _ = w3.upgrade_in_event_loop(move |w| {
                 w.set_browse_busy(false);
                 w.set_browse_frac(0.0);
+                w.set_browse_file("".into());
             });
             let ok = c.wait().map(|s| s.success()).unwrap_or(false);
             let e = err_t.join().unwrap_or_default();
@@ -1171,17 +1174,17 @@ fn stream_pack(
 /// How a progress line reads on the mods tab's bar row: how full the bar is, and the words
 /// beside it. "files 12/34 · mods/sodium.jar" becomes (0.35, "12/34 · mods/sodium.jar"); a line
 /// with no count in it keeps its own words and leaves the bar where it is.
-fn bar_line(line: &str) -> (Option<f32>, String) {
-    let frac = progress_fraction(line);
-    let shown = match line.split_once(" · ") {
+/// A progress line split into the count and the file it is on, so each can have its own line and
+/// a long file name cannot push the bar or the count off the sheet.
+fn progress_parts(line: &str) -> (String, String) {
+    match line.split_once(" · ") {
         Some((counts, file)) => {
             let counts = counts.trim();
             let counts = counts.strip_prefix("files ").unwrap_or(counts);
-            format!("{counts} · {}", file.trim())
+            (counts.to_string(), file.trim().to_string())
         }
-        None => line.trim().to_string(),
-    };
-    (frac, shown)
+        None => (line.trim().to_string(), String::new()),
+    }
 }
 
 /// What a path typed into the mods tab's import box is. A jar goes into the open instance's mods
@@ -1232,11 +1235,13 @@ fn stream_mods(
             if let Some(out) = c.stdout.take() {
                 for line in std::io::BufReader::new(out).lines().map_while(Result::ok) {
                     msg = line.clone();
-                    let (frac, shown) = bar_line(&line);
-                    let text = format!("{head}: {shown}");
+                    let (counts, file) = progress_parts(&line);
+                    let text = format!("{head}: {counts}");
+                    let frac = progress_fraction(&line);
                     let w2 = weak.clone();
                     let _ = w2.upgrade_in_event_loop(move |w| {
                         w.set_mods_status(text.into());
+                        w.set_mods_file(file.into());
                         if let Some(f) = frac {
                             w.set_mods_frac(f);
                         }
@@ -1248,6 +1253,7 @@ fn stream_mods(
             let _ = w3.upgrade_in_event_loop(move |w| {
                 w.set_mods_busy(false);
                 w.set_mods_frac(0.0);
+                w.set_mods_file("".into());
             });
             let ok = c.wait().map(|s| s.success()).unwrap_or(false);
             let e = err_t.join().unwrap_or_default();
@@ -3896,6 +3902,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                             .into(),
                         );
                         w.set_browse_results(ModelRc::from(Rc::new(VecModel::from(rows))));
+                        w.set_browse_any(false);
                     }
                     Err(e) => w.set_browse_status(e.into()),
                 });
@@ -3912,6 +3919,8 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                     row.selected = !row.selected;
                     m.set_row_data(i as usize, row);
                 }
+                // "install selected" with nothing selected looked ready and did nothing.
+                w.set_browse_any(m.iter().any(|r| r.selected));
             }
         });
     }
@@ -5243,11 +5252,17 @@ mod files_fraction_tests {
     }
 
     #[test]
-    fn a_mods_tab_line_names_the_file_and_fills_the_bar() {
-        // What an import prints now: the count, then the file the download is on.
-        let (frac, text) = super::bar_line("files 12/34 · mods/sodium.jar");
-        assert_eq!(frac, Some(12.0 / 34.0));
-        assert_eq!(text, "12/34 · mods/sodium.jar");
+    fn a_progress_line_splits_into_its_count_and_its_file() {
+        // What an import prints now: the count, then the file the download is on. Each has its
+        // own line, so a long name cannot push the bar or the count away.
+        assert_eq!(
+            super::progress_parts("files 12/34 · mods/sodium.jar"),
+            ("12/34".to_string(), "mods/sodium.jar".to_string())
+        );
+        assert_eq!(
+            super::progress_fraction("files 12/34 · mods/sodium.jar"),
+            Some(12.0 / 34.0)
+        );
     }
 
     #[test]
@@ -5265,20 +5280,19 @@ mod files_fraction_tests {
 
     #[test]
     fn a_line_without_a_file_keeps_its_own_words() {
-        let (frac, text) = super::bar_line("imported as pack-fo (1.21.1 fabric)");
-        assert_eq!(frac, None);
-        assert_eq!(text, "imported as pack-fo (1.21.1 fabric)");
+        let (counts, file) = super::progress_parts("imported as pack-fo (1.21.1 fabric)");
+        assert_eq!(counts, "imported as pack-fo (1.21.1 fabric)");
+        assert!(file.is_empty());
+        assert_eq!(super::progress_fraction("imported as pack-fo"), None);
     }
 
     #[test]
     fn a_launch_line_still_fills_the_bar_and_keeps_its_megabytes() {
-        let (frac, text) =
-            super::bar_line("downloaded 5/200 files, 50.0 of 200.0 MB · indexes/5.json");
-        assert_eq!(frac, Some(0.25));
-        assert_eq!(
-            text,
-            "downloaded 5/200 files, 50.0 of 200.0 MB · indexes/5.json"
-        );
+        let line = "downloaded 5/200 files, 50.0 of 200.0 MB · indexes/5.json";
+        assert_eq!(super::progress_fraction(line), Some(0.25));
+        let (counts, file) = super::progress_parts(line);
+        assert_eq!(counts, "downloaded 5/200 files, 50.0 of 200.0 MB");
+        assert_eq!(file, "indexes/5.json");
     }
 }
 
