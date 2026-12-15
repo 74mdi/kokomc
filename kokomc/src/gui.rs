@@ -1240,6 +1240,17 @@ fn toast(w: &AppWindow, text: &str) {
     });
 }
 
+/// Whether the file a progress line names is worth showing: a name a person can read, not the
+/// hash a Minecraft install stores most of its files under, and short enough to sit on one row.
+fn names_a_file(file: &str) -> bool {
+    let last = file.rsplit('/').next().unwrap_or(file);
+    if last.is_empty() || last.len() > 30 {
+        return false;
+    }
+    let hex = last.len() >= 16 && last.chars().all(|c| c.is_ascii_hexdigit());
+    !hex
+}
+
 /// Real per-item icons: the jar's own embedded icon or the downloaded
 /// project icon, cached under <root>/cache/icons. An item with no icon gets
 /// an empty image; the UI then shows the plain fallback glyph.
@@ -4249,19 +4260,26 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                                     if let Some(m) =
                                         w.get_activity().as_any().downcast_ref::<VecModel<Row>>()
                                     {
-                                        // The counts stay on the right; the file being fetched
-                                        // takes the column that elides, so a long path shortens
-                                        // instead of running off the row.
+                                        // The middle column says "running" and drives the
+                                        // row's progress bar, so the file goes after the counts
+                                        // and only when it reads as a name: most of a Minecraft
+                                        // install is stored under hashes, and
+                                        // "objects/5b/5b1675279bbc245fc6bbb705de8ea09fb3f32" is
+                                        // not something a person can use.
                                         let (counts, file) = match p.split_once(" | ") {
                                             Some((c, f)) => (c.to_string(), f.to_string()),
                                             None => (p.clone(), String::new()),
+                                        };
+                                        let shown = if names_a_file(&file) {
+                                            format!("{counts} · {file}")
+                                        } else {
+                                            counts
                                         };
                                         let want = format!("launch {id2}");
                                         for i in 0..m.row_count() {
                                             if let Some(mut r) = m.row_data(i) {
                                                 if r.a == want {
-                                                    r.c = counts.into();
-                                                    r.b = file.into();
+                                                    r.c = shown.into();
                                                     m.set_row_data(i, r);
                                                     break;
                                                 }
