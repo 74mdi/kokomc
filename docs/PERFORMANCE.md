@@ -27,6 +27,25 @@ the last change before the UI settles.
 | first-run data dir: first visible / whole UI | 1134 ms / 1212 ms | 235 ms / 313 ms |
 | seeded data dir: first visible / whole UI | 1132 ms / 1418 ms | 228 ms / 312 ms |
 
+### First visible frame, both launchers on the same job
+
+`scripts/measure-first-frame.sh`, same machine and session, five runs each, both launchers
+showing one seeded instance (1.21.1 vanilla, offline profile). The display is recorded at
+240 fps; the numbers are exec to the window, exec to the first frame where the screen changes
+at all, and exec to the last frame before the UI stops changing.
+
+| | Koko Launcher 0.3.2 (old, iced) | kokomc (Slint) |
+|---|---|---|
+| window | 22-28 ms | 43-54 ms |
+| first visible frame | 37-44 ms | 54-63 ms |
+| UI stops changing | about 100 ms | 311-321 ms |
+
+Read plainly: on the same job the rewrite is about 15 ms slower to show anything, and about
+200 ms slower to show the finished screen. The old launcher has no launch animation; this one
+fades a mark off the UI for 300 ms, which 58565d7 shortened from 1760 ms and made carry the
+mark from the first frame. The 200 ms is a deliberate trade, and it is in this table because
+"not worse on any metric" is a claim someone will check, and on this one we are worse.
+
 The second was not start-up work. The app is built and its window shown inside 20 ms, and the
 main thread is idle at 300 ms. It was the launch overlay: it faded over 1760 ms and drew its
 mark in from nothing, so the first third of every launch was an empty dark rectangle. 58565d7
