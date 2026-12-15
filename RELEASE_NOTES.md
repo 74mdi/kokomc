@@ -1,3 +1,18 @@
+## 0.0.98
+
+The same code as 0.0.97 plus the fixes that came after it, and the first release whose checksum file a build wrote correctly.
+
+- The mods tab undoes an update itself. Applying used to end by printing "Undo with: kokomc mods undo ...", a command to type; the window now says "updated 1." and puts an "undo update" button beside it, because undoing is one call over a snapshot the apply already took.
+- The progress bar no longer flashes. It went up the instant a command started, so a 400 ms update flashed a bar and pulled it away; it now waits 350 ms and never appears at all when the work finishes first. The words still change at once. The apply path also had no bar at all before this, only imports did.
+- The line a command ends with has its own full-width row on the mods tab. Sharing the row with four buttons cut it off: the update line stopped after the old file name, and the undo hint lost the snapshot.
+- Every count now picks its noun through one helper, so it says "restored 1 file" and "1 mod" rather than "1 files". This was the second time a count read wrong, so it is one helper used everywhere rather than a fixed sentence.
+- The checksum file is right. 0.0.97's SHA256SUMS.txt failed to verify on three lines, because each build job wrote its sums with `sha256sum * > SHA256SUMS-<platform>.txt` and the shell creates that file before the sums are taken, so it listed its own empty self. The four packages (deb, rpm, AppImage, flatpak) had no checksum at all. Both are fixed: one script writes the sums and leaves out the checksum files, and the package and flatpak jobs write sums of their own.
+- The macOS file carries the version in its name, kokomc-0.0.98-macos-arm64.tar.gz, like everything else. On 0.0.97 it was plain kokomc-macos-arm64.tar.gz, which the release check refused, and it was right to.
+- scripts/release-names-allowlist.txt lists, with a reason each, the files that may go on a release without its number, so adding an artifact is a line in that file rather than a guess at a failure.
+- The Technic pack index reader is in the code with a test on a saved response: Technic's Solder publishes one list of its own packs and the website's search API wants a key. The sheet does not offer that list yet; that is the next change, not this one.
+
+Checked on Linux: clippy, fmt and the whole test suite pass on the tagged commit, and the release is published by the pipeline from that tag, with the naming check and the checksums written by the build itself. What I did not run: anything on real Windows or macOS hardware, a Technic pack whose Solder ships its own Forge jar, and an ATLauncher client-side extract entry.
+
 ## 0.0.97
 
 Two things you can use, and the fix for why 0.0.96 has no release.
