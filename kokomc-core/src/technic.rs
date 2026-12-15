@@ -208,7 +208,7 @@ pub async fn official_packs(dl: &Downloader, solder: &str) -> Result<Vec<(String
 
 /// Reads Solder's index: `{"modpacks":{"hexxit":"Hexxit", ...}}`.
 pub fn parse_index(json: &str) -> Result<Vec<(String, String)>, CoreError> {
-    #[derive(Deserialize)]
+    #[derive(serde::Deserialize)]
     struct Index {
         modpacks: std::collections::BTreeMap<String, String>,
     }
