@@ -2,7 +2,8 @@
 
 The packaged files carry the release's own number.
 
-- 0.0.95 shipped its deb, rpm, AppImage, flatpak and Windows installer named 0.0.94, because the version those file names come from was written by hand in the build file and I did not update it. The build itself was 0.0.95; only the names were wrong, which is the part you see when you download.
+- 0.0.95's files are named 0.0.94: its deb, rpm, AppImage, flatpak and Windows installer all carry the previous release's number, because the version those names come from was written by hand in the build file and I did not update it. The program inside them is 0.0.95; only the names are wrong. That release stays exactly as it was published, and this one is the same code with the right names, so use 0.0.96.
+- I looked for the same mistake everywhere else it could hide: the Windows installer script had a fallback that called a hand-built installer 0.0.1 (it now refuses to build without a version), and the lock file still named the previous version (the build now refuses a stale lock). The About screen, the deb and rpm metadata and the flatpak manifest all take the version from the build, and the site reads releases from GitHub, so nothing else carries a number of its own.
 - The version now comes from `Cargo.toml` in every job that names a file, so it cannot disagree with the binary or with the tag again.
 - The release job checks every packaged file for the release's number and fails before publishing if one does not carry it, so a wrong name is caught by the build rather than by you.
 
