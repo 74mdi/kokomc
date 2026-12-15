@@ -332,6 +332,21 @@ fn pack_name(state: Option<kokomc_core::modpack::PackState>) -> Option<String> {
 
 /// The pack an instance was imported from, as "name version". The version is left out when the
 /// record has none, so a pack without one does not read as "name ".
+/// What the overview's "pack" row says: the recorded pack state when there is one, else the
+/// platform an import came from, else that this instance was not made by a pack. A Technic or
+/// ATLauncher import used to read "not from a pack" even though a pack made it.
+fn pack_row(state: Option<kokomc_core::modpack::PackState>, source: &str) -> String {
+    if let Some(label) = pack_label(state) {
+        return label;
+    }
+    let source = source.trim();
+    if source.is_empty() {
+        "not from a pack".to_string()
+    } else {
+        source.to_string()
+    }
+}
+
 fn pack_label(state: Option<kokomc_core::modpack::PackState>) -> Option<String> {
     let st = state?;
     let name = st.name.trim().to_string();
@@ -1707,8 +1722,7 @@ fn detail(w: &AppWindow, layout: &Layout, id: &str) {
             kv("mods", mod_list.len().to_string()),
             kv(
                 "pack",
-                pack_label(kokomc_core::modpack::load_state(&i))
-                    .unwrap_or_else(|| "not from a pack".to_string()),
+                pack_row(kokomc_core::modpack::load_state(&i), &i.config.pack_source),
             ),
             kv("worlds", n_worlds.to_string()),
             kv("played", played_value(i.config.play_time_secs)),
@@ -5265,6 +5279,27 @@ mod files_fraction_tests {
         assert_eq!(
             super::progress_fraction("downloaded 50/200 files"),
             Some(0.25)
+        );
+    }
+
+    #[test]
+    fn the_pack_row_says_where_an_import_came_from() {
+        // An instance a pack platform made has no recorded pack state, and used to read
+        // "not from a pack" even though a pack made it.
+        assert_eq!(
+            super::pack_row(None, "ATLauncher SkyFactory4 4.2.4"),
+            "ATLauncher SkyFactory4 4.2.4"
+        );
+        assert_eq!(super::pack_row(None, "  "), "not from a pack");
+        // A recorded pack state still wins, and reads as before.
+        let st = kokomc_core::modpack::PackState {
+            name: "Fabulously Optimized".into(),
+            version: "6.0.0".into(),
+            ..Default::default()
+        };
+        assert_eq!(
+            super::pack_row(Some(st), "ATLauncher x 1"),
+            "Fabulously Optimized 6.0.0"
         );
     }
 

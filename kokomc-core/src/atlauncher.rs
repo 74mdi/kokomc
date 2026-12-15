@@ -344,6 +344,7 @@ pub async fn import(
     let c = parse_config(&cfg_json)?;
     let loader = loader_of(&c);
     let mut cfg = InstanceConfig::new(&p.name, &c.minecraft, loader.clone());
+    cfg.pack_source = format!("ATLauncher {} {}", p.safe_name, v.version);
     cfg.notes = format!("ATLauncher {} {}", p.safe_name, v.version);
     let inst = Instance::create(instances_root, cfg)?;
     let game = inst.game_dir();

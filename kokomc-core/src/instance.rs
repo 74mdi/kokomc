@@ -82,6 +82,11 @@ pub struct InstanceConfig {
     pub icon: String,
     #[serde(default)]
     pub notes: String,
+    /// Where the instance came from when a pack platform made it, like "ATLauncher SkyFactory4
+    /// 4.2.4". Empty for an instance made by hand or from a .mrpack, which records a pack state
+    /// instead. Kept apart from `notes`, which is the user's own field.
+    #[serde(default)]
+    pub pack_source: String,
     /// Path to a Java executable. Empty means pick one automatically.
     #[serde(default)]
     pub java_path: String,
@@ -180,6 +185,7 @@ impl InstanceConfig {
             group: String::new(),
             icon: String::new(),
             notes: String::new(),
+            pack_source: String::new(),
             java_path: String::new(),
             min_mem_mb: None,
             max_mem_mb: None,
