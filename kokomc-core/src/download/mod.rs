@@ -98,12 +98,15 @@ pub enum Hash {
     Sha1(String),
     Sha256(String),
     Sha512(String),
+    /// Technic's Solder still publishes md5 and nothing else, and a wrong mod jar is a failure
+    /// that only shows up as a misbehaving game, so it is checked rather than trusted.
+    Md5(String),
 }
 
 impl Hash {
     fn expected(&self) -> &str {
         match self {
-            Hash::Sha1(h) | Hash::Sha256(h) | Hash::Sha512(h) => h,
+            Hash::Sha1(h) | Hash::Sha256(h) | Hash::Sha512(h) | Hash::Md5(h) => h,
         }
     }
 }
@@ -534,9 +537,25 @@ impl Downloader {
                             }
                             return Ok(());
                         }
-                        // Corrupt or truncated: start over, do not resume from bad bytes.
+                        // Corrupt or truncated: start over, do not resume from bad bytes. The
+                        // hashes go into the message, because "mismatch" alone cannot tell a
+                        // swapped file from a broken mirror.
+                        last = match job.hash.as_ref() {
+                            Some(h) => match hash_file(&part, h).await {
+                                Ok(got) => format!(
+                                    "{url}: checksum mismatch (expected {}, got {got})",
+                                    h.expected()
+                                ),
+                                Err(_) => {
+                                    format!("{url}: checksum mismatch (expected {})", h.expected())
+                                }
+                            },
+                            None => format!(
+                                "{url}: size mismatch (expected {} bytes)",
+                                job.size.unwrap_or(0)
+                            ),
+                        };
                         let _ = tokio::fs::remove_file(&part).await;
-                        last = format!("{url}: checksum or size mismatch");
                     }
                     Err(DownloadError::Cancelled) => return Err(DownloadError::Cancelled),
                     Err(e) => {
@@ -562,6 +581,7 @@ impl Downloader {
             Hash::Sha1(x) => ("sha1", x),
             Hash::Sha256(x) => ("sha256", x),
             Hash::Sha512(x) => ("sha512", x),
+            Hash::Md5(x) => ("md5", x),
         };
         let hex = hex.to_ascii_lowercase();
         // The hash comes from a manifest. Never let it climb out of the store.
@@ -764,6 +784,18 @@ async fn hash_file(path: &Path, kind: &Hash) -> Result<String, DownloadError> {
                 h.update(&buf[..n]);
             }
             Ok(hex::encode(h.finalize()))
+        }
+        Hash::Md5(_) => {
+            let mut ctx = crate::md5::Context::new();
+            loop {
+                let n = f.read(&mut buf).await?;
+                if n == 0 {
+                    break;
+                }
+                ctx.consume(&buf[..n]);
+            }
+            let d = ctx.compute();
+            Ok(d.iter().map(|b| format!("{b:02x}")).collect())
         }
     }
 }

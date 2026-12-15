@@ -35,6 +35,7 @@ pub mod localserver;
 pub mod lockfile;
 pub mod log4shell;
 pub mod logs;
+pub mod md5;
 pub mod meta;
 pub mod modpack;
 pub mod modrinth;
