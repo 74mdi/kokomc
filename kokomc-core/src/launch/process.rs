@@ -79,10 +79,16 @@ pub fn spawn(
                 }
             }
         };
-        // A grandchild can keep the pipes open after the game exits, so do not wait for them forever.
-        for r in readers {
-            let _ = tokio::time::timeout(Duration::from_secs(2), r).await;
-        }
+        // A grandchild can keep the pipes open after the game exits, so do not wait for them
+        // forever. One timeout around all of them, not one each: two pipes each waiting two
+        // seconds held the exit back four, and the window sat on "running" after the game was
+        // gone.
+        let _ = tokio::time::timeout(Duration::from_secs(2), async {
+            for r in readers {
+                let _ = r.await;
+            }
+        })
+        .await;
         let _ = events.send(Event::Exited {
             code: status.and_then(|s| s.code()),
         });
@@ -197,6 +203,24 @@ mod tests {
             .await
             .unwrap();
         assert!(matches!(ev.last(), Some(Event::Exited { .. })));
+    }
+
+    #[tokio::test]
+    async fn a_grandchild_holding_the_pipes_does_not_hold_up_the_exit() {
+        // The shell exits at once but leaves a background child holding stdout. The exit has to
+        // arrive anyway, or the window would sit on "running" after the game is gone.
+        let (tx, rx) = mpsc::unbounded_channel();
+        let started = std::time::Instant::now();
+        spawn(&sh("sleep 5 & exit 0"), &HashMap::new(), tx).unwrap();
+        let ev = tokio::time::timeout(Duration::from_secs(10), collect(rx))
+            .await
+            .unwrap();
+        assert_eq!(ev.last(), Some(&Event::Exited { code: Some(0) }));
+        assert!(
+            started.elapsed() < Duration::from_secs(3),
+            "the exit waited for the grandchild: {:?}",
+            started.elapsed()
+        );
     }
 
     #[tokio::test]
