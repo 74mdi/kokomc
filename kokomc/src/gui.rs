@@ -1136,6 +1136,165 @@ fn stream_pack(
     msg
 }
 
+/// How a progress line reads on the mods tab's bar row: how full the bar is, and the words
+/// beside it. "files 12/34 · mods/sodium.jar" becomes (0.35, "12/34 · mods/sodium.jar"); a line
+/// with no count in it keeps its own words and leaves the bar where it is.
+fn bar_line(line: &str) -> (Option<f32>, String) {
+    let frac = progress_fraction(line);
+    let shown = match line.split_once(" · ") {
+        Some((counts, file)) => {
+            let counts = counts.trim();
+            let counts = counts.strip_prefix("files ").unwrap_or(counts);
+            format!("{counts} · {}", file.trim())
+        }
+        None => line.trim().to_string(),
+    };
+    (frac, shown)
+}
+
+/// Runs one mods-tab command and streams its output into the tab's bar, so an import shows the
+/// count, the file it is on and the fill instead of a line that is gone before it can be read.
+/// Returns the last thing the command said, or the failure.
+fn stream_mods(
+    weak: slint::Weak<AppWindow>,
+    head: String,
+    mut cmd: std::process::Command,
+) -> String {
+    use std::io::BufRead;
+    let mut msg = String::from("failed");
+    let child = cmd
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped())
+        .spawn();
+    match child {
+        Err(e) => msg = e.to_string(),
+        Ok(mut c) => {
+            let err = c.stderr.take();
+            let err_t = std::thread::spawn(move || {
+                let mut last = String::new();
+                if let Some(e) = err {
+                    for l in std::io::BufReader::new(e).lines().map_while(Result::ok) {
+                        last = l;
+                    }
+                }
+                last
+            });
+            if let Some(out) = c.stdout.take() {
+                for line in std::io::BufReader::new(out).lines().map_while(Result::ok) {
+                    msg = line.clone();
+                    let (frac, shown) = bar_line(&line);
+                    let text = format!("{head}: {shown}");
+                    let w2 = weak.clone();
+                    let _ = w2.upgrade_in_event_loop(move |w| {
+                        w.set_mods_status(text.into());
+                        if let Some(f) = frac {
+                            w.set_mods_frac(f);
+                        }
+                    });
+                }
+            }
+            // The bar goes away when the command is done, whatever the outcome.
+            let w3 = weak.clone();
+            let _ = w3.upgrade_in_event_loop(move |w| {
+                w.set_mods_busy(false);
+                w.set_mods_frac(0.0);
+            });
+            let ok = c.wait().map(|s| s.success()).unwrap_or(false);
+            let e = err_t.join().unwrap_or_default();
+            if !ok {
+                msg = if e.is_empty() { msg } else { e };
+                msg = format!("failed: {msg}");
+            }
+        }
+    }
+    msg
+}
+
+/// Imports a file chosen on the mods tab: a pack installs as its own instance and streams into
+/// the tab's bar; a jar is copied into the open instance's mods folder.
+fn import_from_mods_tab(
+    weak: slint::Weak<AppWindow>,
+    root: std::path::PathBuf,
+    id: String,
+    path: String,
+) {
+    let head = std::path::Path::new(&path)
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_else(|| path.clone());
+    if !std::path::Path::new(&path).exists() {
+        let _ = weak.upgrade_in_event_loop(move |w| {
+            w.set_mods_busy(false);
+            toast(&w, &format!("{path} is not there"));
+        });
+        return;
+    }
+    let Ok(exe) = std::env::current_exe() else {
+        return;
+    };
+    let before: std::collections::BTreeSet<String> =
+        Instance::list(&Layout::new(&root).instances())
+            .into_iter()
+            .flatten()
+            .map(|i| i.id)
+            .collect();
+    let w0 = weak.clone();
+    let h0 = head.clone();
+    let _ = w0.upgrade_in_event_loop(move |w| {
+        w.set_mods_busy(true);
+        w.set_mods_frac(0.0);
+        w.set_mods_status(format!("importing {h0}...").into());
+    });
+    std::thread::spawn(move || {
+        let is_pack = path.ends_with(".mrpack") || path.ends_with(".zip");
+        if is_pack {
+            let mut cmd = kokomc_core::platform::with_no_window(std::process::Command::new(&exe));
+            cmd.arg("--data-dir").arg(&root).arg("import").arg(&path);
+            let msg = stream_mods(weak.clone(), head.clone(), cmd);
+            let root3 = root.clone();
+            let before3 = before.clone();
+            let _ = weak.upgrade_in_event_loop(move |w| {
+                w.set_mods_status(msg.clone().into());
+                open_new_instance(&w, &root3, &before3);
+            });
+            return;
+        }
+        // A jar: add it straight to the open instance's mods folder.
+        let msg = if id.is_empty() {
+            Err("open an instance first, then import the jar".to_string())
+        } else {
+            let l = Layout::new(&root);
+            Instance::load(&l.instances().join(&id))
+                .and_then(|i| {
+                    let dst = i.mods_dir();
+                    std::fs::create_dir_all(&dst)?;
+                    let name = std::path::Path::new(&path)
+                        .file_name()
+                        .unwrap_or_default()
+                        .to_os_string();
+                    std::fs::copy(&path, dst.join(name))
+                        .map(|_| ())
+                        .map_err(kokomc_core::CoreError::from)
+                })
+                .map(|_| "copied into the mods folder".to_string())
+                .map_err(|e| e.to_string())
+        };
+        let cur = id.clone();
+        let _ = weak.upgrade_in_event_loop(move |w| {
+            w.set_mods_busy(false);
+            w.set_mods_frac(0.0);
+            match msg {
+                Ok(m) => {
+                    toast(&w, &m);
+                    w.set_mods_status(m.into());
+                    detail(&w, &Layout::new(&root), &cur);
+                }
+                Err(e) => toast(&w, &format!("import failed: {e}")),
+            }
+        });
+    });
+}
+
 /// After a pack install: refresh the instance list and open the instance that
 /// was not there before, so the new pack does not leave the user in the sheet.
 fn open_new_instance(
@@ -3947,60 +4106,30 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                 }
             });
             let Some(path) = picked else {
-                toast(
-                    &w,
-                    "no file picker (zenity/kdialog); use: kokomc import PATH",
-                );
+                // No picker on this machine. Asking for a path in the tab beats sending someone
+                // to a terminal, and it is the only way an import starts on a box without zenity.
+                w.set_mods_path_open(true);
+                toast(&w, "no file picker here; type the path in the box");
                 return;
             };
             let id = cur.borrow().clone();
-            let exe = match std::env::current_exe() {
-                Ok(e) => e,
-                Err(_) => return,
-            };
             let root = layout.root().to_path_buf();
-            let weak2 = w.as_weak();
-            std::thread::spawn(move || {
-                let is_pack = path.ends_with(".mrpack") || path.ends_with(".zip");
-                let out = if is_pack {
-                    kokomc_core::platform::with_no_window(std::process::Command::new(&exe))
-                        .arg("--data-dir")
-                        .arg(&root)
-                        .arg("import")
-                        .arg(&path)
-                        .output()
-                } else if !id.is_empty() {
-                    // A jar: add it straight to the open instance's mods folder.
-                    let msg = Ok(kokomc_core::layout::Layout::new(&root))
-                        .and_then(|l| {
-                            kokomc_core::instance::Instance::load(&l.instances().join(&id))
-                        })
-                        .and_then(|i| {
-                            let dst = i.mods_dir();
-                            std::fs::create_dir_all(&dst)?;
-                            let name = std::path::Path::new(&path)
-                                .file_name()
-                                .unwrap_or_default()
-                                .to_os_string();
-                            std::fs::copy(&path, dst.join(name))
-                                .map(|_| ())
-                                .map_err(kokomc_core::CoreError::from)
-                        })
-                        .map(|_| "copied into the mods folder".to_string());
-                    let _ = weak2.upgrade_in_event_loop(move |w| match msg {
-                        Ok(m) => toast(&w, &m),
-                        Err(e) => toast(&w, &format!("import failed: {e}")),
-                    });
-                    return;
-                } else {
-                    return;
-                };
-                let _ = weak2.upgrade_in_event_loop(move |w| match out {
-                    Ok(o) if o.status.success() => toast(&w, "imported"),
-                    Ok(o) => toast(&w, &cli_reason(&String::from_utf8_lossy(&o.stderr))),
-                    Err(e) => toast(&w, &format!("import failed: {e}")),
-                });
-            });
+            import_from_mods_tab(w.as_weak(), root, id, path);
+        });
+    }
+    {
+        let weak = w.as_weak();
+        let layout = layout.clone();
+        let cur = cur_for_save.clone();
+        w.on_import_path(move |path| {
+            let Some(w) = weak.upgrade() else { return };
+            let p = path.trim().to_string();
+            if p.is_empty() {
+                return;
+            }
+            let id = cur.borrow().clone();
+            let root = layout.root().to_path_buf();
+            import_from_mods_tab(w.as_weak(), root, id, p);
         });
     }
     let launch_pid = Rc::new(std::cell::Cell::new(0u32));
@@ -5039,6 +5168,32 @@ mod files_fraction_tests {
         assert_eq!(
             super::progress_fraction("downloaded 50/200 files"),
             Some(0.25)
+        );
+    }
+
+    #[test]
+    fn a_mods_tab_line_names_the_file_and_fills_the_bar() {
+        // What an import prints now: the count, then the file the download is on.
+        let (frac, text) = super::bar_line("files 12/34 · mods/sodium.jar");
+        assert_eq!(frac, Some(12.0 / 34.0));
+        assert_eq!(text, "12/34 · mods/sodium.jar");
+    }
+
+    #[test]
+    fn a_line_without_a_file_keeps_its_own_words() {
+        let (frac, text) = super::bar_line("imported as pack-fo (1.21.1 fabric)");
+        assert_eq!(frac, None);
+        assert_eq!(text, "imported as pack-fo (1.21.1 fabric)");
+    }
+
+    #[test]
+    fn a_launch_line_still_fills_the_bar_and_keeps_its_megabytes() {
+        let (frac, text) =
+            super::bar_line("downloaded 5/200 files, 50.0 of 200.0 MB · indexes/5.json");
+        assert_eq!(frac, Some(0.25));
+        assert_eq!(
+            text,
+            "downloaded 5/200 files, 50.0 of 200.0 MB · indexes/5.json"
         );
     }
 }
