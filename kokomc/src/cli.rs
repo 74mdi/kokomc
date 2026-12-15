@@ -641,6 +641,12 @@ pub(crate) enum Cmd {
         /// and the pack endpoints are the same shape.
         #[arg(long)]
         solder: Option<String>,
+        /// Read an ATLauncher pack's versions from here instead of api.atlauncher.com.
+        #[arg(long)]
+        atl_api: Option<String>,
+        /// Read an ATLauncher pack's manifests and files from here instead of its CDN.
+        #[arg(long)]
+        atl_cdn: Option<String>,
     },
     /// Update a pack instance from a newer .mrpack, or ftb:PACKID[:VERSIONID]: show the diff, keep your changes. Add --apply to do it.
     PackUpdate {
@@ -2015,18 +2021,26 @@ pub(crate) async fn run(cli: Cli) -> R<()> {
             }
         }
         Cmd::Mods { cmd } => mods(&layout, &settings, cmd).await?,
-        Cmd::Import { path, .. }
-            if path
-                .to_str()
-                .is_some_and(|s| s.starts_with("atl:") || s.starts_with("atlauncher:")) =>
+        Cmd::Import {
+            path,
+            atl_api,
+            atl_cdn,
+            ..
+        } if path
+            .to_str()
+            .is_some_and(|s| s.starts_with("atl:") || s.starts_with("atlauncher:")) =>
         {
             let (pack, version) = kokomc_core::atlauncher::parse_ref(path.to_str().unwrap_or(""))
                 .ok_or("use atl:PACK, or atl:PACK:VERSION to pick a version")?;
             let done = kokomc_core::atlauncher::import(
                 &downloader(&settings)?,
                 &layout.instances(),
-                kokomc_core::atlauncher::API,
-                kokomc_core::atlauncher::CDN,
+                atl_api
+                    .as_deref()
+                    .unwrap_or(kokomc_core::atlauncher::API),
+                atl_cdn
+                    .as_deref()
+                    .unwrap_or(kokomc_core::atlauncher::CDN),
                 &pack,
                 version.as_deref(),
                 Some(file_progress()),
@@ -2059,7 +2073,9 @@ pub(crate) async fn run(cli: Cli) -> R<()> {
                 }
             }
         }
-        Cmd::Import { path, solder } if path.to_str().is_some_and(|s| s.starts_with("technic:")) => {
+        Cmd::Import { path, solder, .. }
+            if path.to_str().is_some_and(|s| s.starts_with("technic:")) =>
+        {
             let (slug, build) = kokomc_core::technic::parse_ref(path.to_str().unwrap_or(""))
                 .ok_or("use technic:PACK, or technic:PACK:BUILD to pick a build")?;
             let done = kokomc_core::technic::import(
