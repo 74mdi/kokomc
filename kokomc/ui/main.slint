@@ -577,6 +577,15 @@ export component AppWindow inherits Window {
     callback import-zip();
     in property <[image]> d-shots;
     in property <string> mods-status: "";
+    // An import on the mods tab downloads file after file; the tab shows the count, the file it
+    // is on and a bar, the way the pack sheet does, instead of a line of text that is gone before
+    // it can be read.
+    in-out property <bool> mods-busy: false;
+    in-out property <float> mods-frac: 0;
+    // No zenity or kdialog on this machine: the tab asks for a path instead of a picker.
+    in-out property <bool> mods-path-open: false;
+    in-out property <string> mods-path: "";
+    callback import-path(string);
     in property <[Row]> d-worlds;
     in property <[Row]> javas;
     in property <[string]> palette-items;
@@ -886,7 +895,30 @@ export component AppWindow inherits Window {
                             KButton { text: "get mods"; primary: true; clicked => { root.browse-open = true; root.browse-search(""); q.focus(); } }
                             KButton { text: "check updates"; clicked => { root.mods-update(); } }
                             KButton { text: "import zip"; clicked => { root.import-zip(); } }
+                            if !root.mods-busy: Label { text: root.mods-status; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
+                        }
+                        // The bar sits on its own row so the count, the file and the fill are not
+                        // squeezed between three buttons.
+                        if root.mods-busy: HorizontalLayout {
+                            spacing: Tokens.s3;
+                            padding-bottom: Tokens.s2;
+                            Rectangle {
+                                height: 2px;
+                                horizontal-stretch: 1;
+                                background: Tokens.surface2;
+                                Rectangle {
+                                    height: parent.height;
+                                    width: root.mods-frac > 0 ? parent.width * root.mods-frac : parent.width * 0.25;
+                                    background: Tokens.accent;
+                                }
+                            }
                             Label { text: root.mods-status; vertical-alignment: center; }
+                        }
+                        if root.mods-path-open: HorizontalLayout {
+                            spacing: Tokens.s2;
+                            padding-bottom: Tokens.s2;
+                            mp := KInput { text <=> root.mods-path; placeholder-text: "path to a .jar, .zip or .mrpack"; accepted => { if (mp.text != "") { root.import-path(mp.text); } } }
+                            KButton { text: "import"; primary: true; enabled: root.mods-path != ""; clicked => { root.import-path(root.mods-path); } }
                         }
                         HorizontalLayout {
                             spacing: Tokens.s2;
