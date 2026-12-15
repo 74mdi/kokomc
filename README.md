@@ -51,6 +51,9 @@ On Linux you need the fontconfig and xkbcommon development packages.
 - `qa/measure.sh` measures startup, idle memory and binary size, see [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
 - What testing showed and what is next: [docs/BRAINSTORM.md](docs/BRAINSTORM.md).
 - `scripts/audit-files.sh` fails when a tracked file is not referenced.
+- `scripts/pre-push-check.sh` runs the same gates CI runs, on the tree about to be pushed: the lock is current, fmt, clippy with warnings denied, and the whole test suite. It refuses to start on a full disk with its own verdict, because a full disk had failed five unrelated tests and looked like a code failure.
+- `scripts/test-census.sh` asks the test binaries what they will run and counts per module, so a per-module figure never depends on how an attribute is spelled. Its output is what [docs/AUDIT.md](docs/AUDIT.md) is built from.
+- [docs/AUDIT.md](docs/AUDIT.md) is where this stands against the old app: every feature row with its tests and one of three states, run here with what was seen, unit-tested only, or not run with the reason.
 
 ## Licence
 
