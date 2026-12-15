@@ -1,3 +1,15 @@
+## 0.0.100
+
+The same code as 0.0.99, plus one fix that 0.0.99 never published without.
+
+- 0.0.99's tag has no release behind it. Its test job failed on `cargo fmt --check` in two files I had formatted on the machine I build on but committed from a copy that was not: nothing about the program was wrong, the tree just was not formatted. This release is that tree, formatted, with the same contents.
+- An ATLauncher pack's client-side extract entry now has a test that runs it. An entry of type "extract" is a zip that must be unpacked where the entry says, not dropped in `mods/` as a jar the game would try to load. The pack used for the live test before, SkyFactory4, only has server-only extract entries, so that path had never been run. `scripts/fixture-atlauncher.py` serves a pack with a client-side extract, a mod and a server-only file; imported through the real command line, the zip's files land under `config/fixture/`, the mod lands in `mods/`, the server-only file is reported and not written, and the instance says Forge 14.23.5.2860.
+- `import atl:PACK` takes `--atl-api` and `--atl-cdn`, the same way `import technic:PACK` takes `--solder`, so a pack can be read from somewhere other than the public endpoints. That is also what let the fixture run.
+
+Everything in 0.0.99 is here too: the Technic pack list in the sheet, a jar's `${file.jarVersion}` filled or dropped, `.zip` mods counted, the notes on their own row with a scrolling overview, both counts in the sheet saying what they count, and `--solder`.
+
+Checked on Linux: the whole test suite, clippy and fmt pass on the tagged commit, and the release is published by the pipeline from that tag. What I did not run: anything on real Windows or macOS hardware.
+
 ## 0.0.99
 
 Six changes since 0.0.98, all of them things you can see or that were quietly wrong.

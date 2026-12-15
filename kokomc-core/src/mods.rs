@@ -164,11 +164,7 @@ pub fn read_meta(jar: &Path) -> ModMeta {
 /// mod list and read as part of the name ("Protect Your Moa ${file.jarVersion}"). The manifest's
 /// Implementation-Version goes in its place; with no manifest the token is dropped rather than
 /// printed, along with the separator it left behind.
-fn fill_version_template(
-    version: &str,
-    z: &mut zip::ZipArchive<fs::File>,
-    jar: &Path,
-) -> String {
+fn fill_version_template(version: &str, z: &mut zip::ZipArchive<fs::File>, jar: &Path) -> String {
     if !version.contains("${") {
         return version.to_string();
     }
@@ -181,7 +177,9 @@ fn fill_version_template(
     let from_name = || {
         let stem = jar.file_stem()?.to_string_lossy().to_string();
         let parts: Vec<&str> = stem.split('-').collect();
-        let start = parts.iter().position(|p| p.starts_with(|c: char| c.is_ascii_digit()))?;
+        let start = parts
+            .iter()
+            .position(|p| p.starts_with(|c: char| c.is_ascii_digit()))?;
         Some(parts[start..].join("-"))
     };
     match from_manifest.filter(|v| !v.is_empty()).or_else(from_name) {

@@ -2035,12 +2035,8 @@ pub(crate) async fn run(cli: Cli) -> R<()> {
             let done = kokomc_core::atlauncher::import(
                 &downloader(&settings)?,
                 &layout.instances(),
-                atl_api
-                    .as_deref()
-                    .unwrap_or(kokomc_core::atlauncher::API),
-                atl_cdn
-                    .as_deref()
-                    .unwrap_or(kokomc_core::atlauncher::CDN),
+                atl_api.as_deref().unwrap_or(kokomc_core::atlauncher::API),
+                atl_cdn.as_deref().unwrap_or(kokomc_core::atlauncher::CDN),
                 &pack,
                 version.as_deref(),
                 Some(file_progress()),
