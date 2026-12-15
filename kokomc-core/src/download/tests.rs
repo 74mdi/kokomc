@@ -87,7 +87,7 @@ async fn downloads_verifies_and_reports_progress() {
     ];
     d.run(jobs, Some(cb)).await.unwrap();
     assert_eq!(std::fs::read(dir.path().join("x/a.bin")).unwrap(), a);
-    let p = *last.lock().unwrap();
+    let p = last.lock().unwrap().clone();
     assert_eq!((p.files_done, p.files_total, p.bytes_done), (2, 2, 100_005));
     // Every progress line says which file it is on, named by its folder and file.
     let all = seen.lock().unwrap();
@@ -386,7 +386,10 @@ async fn hash_wins_over_a_wrong_stated_size() {
 #[test]
 fn job_label_names_the_file_and_its_folder() {
     use std::path::Path;
-    assert_eq!(job_label(Path::new("/a/b/indexes/5.json")), "indexes/5.json");
+    assert_eq!(
+        job_label(Path::new("/a/b/indexes/5.json")),
+        "indexes/5.json"
+    );
     assert_eq!(job_label(Path::new("/a/b/5.json")), "b/5.json");
     assert_eq!(job_label(Path::new("5.json")), "5.json");
     // Nothing to name: the whole path is better than an empty label.

@@ -426,10 +426,7 @@ impl Downloader {
                         files_total: total,
                         bytes_done: bytes.load(Ordering::Relaxed),
                         bytes_total,
-                        current: current
-                            .lock()
-                            .map(|c| c.clone())
-                            .unwrap_or_default(),
+                        current: current.lock().map(|c| c.clone()).unwrap_or_default(),
                     });
                 }
             }
