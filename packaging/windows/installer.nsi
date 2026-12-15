@@ -3,7 +3,9 @@
 !include "MUI2.nsh"
 
 !ifndef VERSION
-!define VERSION "0.0.1"
+; No fallback: a hand-built installer used to call itself 0.0.1. The build passes the version
+; it read from Cargo.toml, and a build without one is a mistake worth stopping for.
+!error "pass /DVERSION=<version> (the release build reads it from Cargo.toml)"
 !endif
 
 Name "kokomc"
