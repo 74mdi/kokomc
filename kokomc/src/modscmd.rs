@@ -75,7 +75,11 @@ pub(crate) async fn mods(layout: &Layout, settings: &Settings, cmd: ModsCmd) -> 
                 return Err("no snapshot to restore".into());
             };
             let n = kokomc_core::modupdate::restore(&inst, &snap)?;
-            println!("restored {n} files from {}", snap.display());
+            println!(
+                "restored {} from {}",
+                kokomc_core::util::count(n, "file", "files"),
+                snap.display()
+            );
         }
         ModsCmd::CfSearch { query, mc, loader } => {
             let cf = kokomc_core::curseforge::CurseForge::new(
@@ -131,11 +135,17 @@ pub(crate) async fn mods(layout: &Layout, settings: &Settings, cmd: ModsCmd) -> 
             match cmd {
                 LoadoutCmd::Save { name } => {
                     let n = kokomc_core::loadouts::save(&inst, &name)?;
-                    println!("saved loadout {name} ({n} mods)");
+                    println!(
+                        "saved loadout {name} ({})",
+                        kokomc_core::util::count(n, "mod", "mods")
+                    );
                 }
                 LoadoutCmd::Apply { name } => {
                     let n = kokomc_core::loadouts::apply(&inst, &name)?;
-                    println!("applied loadout {name} ({n} mods changed)");
+                    println!(
+                        "applied loadout {name} ({} changed)",
+                        kokomc_core::util::count(n, "mod", "mods")
+                    );
                 }
                 LoadoutCmd::List => {
                     for name in kokomc_core::loadouts::list(&inst) {

@@ -262,13 +262,13 @@ pub async fn import(
         )),
         (None, _) => Some(match &forge_lookup_failed {
             Some(why) => format!(
-                "this build names no Forge version and the lookup failed ({why}), so the instance is vanilla and its {} mods will not load until you set a loader.",
-                b.mods.len()
+                "this build names no Forge version and the lookup failed ({why}), so the instance is vanilla and its {} will not load until you set a loader.",
+                crate::util::count(b.mods.len(), "mod", "mods")
             ),
             None => format!(
-                "this build names no Forge version and Forge has none for {}, so the instance is vanilla and its {} mods will not load until you set a loader.",
+                "this build names no Forge version and Forge has none for {}, so the instance is vanilla and its {} will not load until you set a loader.",
                 b.minecraft,
-                b.mods.len()
+                crate::util::count(b.mods.len(), "mod", "mods")
             ),
         }),
         _ => None,
