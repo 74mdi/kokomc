@@ -70,8 +70,13 @@ async fn downloads_verifies_and_reports_progress() {
     let dir = tempfile::tempdir().unwrap();
     let d = Downloader::new(4, "koko-test").unwrap();
     let last = Arc::new(Mutex::new(Progress::default()));
+    let seen = Arc::new(Mutex::new(Vec::new()));
     let l2 = last.clone();
-    let cb: OnProgress = Arc::new(move |p| *l2.lock().unwrap() = p);
+    let s2 = seen.clone();
+    let cb: OnProgress = Arc::new(move |p| {
+        s2.lock().unwrap().push(p.clone());
+        *l2.lock().unwrap() = p;
+    });
     let jobs = vec![
         Job::new(format!("{base}/a"), dir.path().join("x/a.bin"))
             .sha1(sha1_hex(&a))
@@ -84,6 +89,17 @@ async fn downloads_verifies_and_reports_progress() {
     assert_eq!(std::fs::read(dir.path().join("x/a.bin")).unwrap(), a);
     let p = *last.lock().unwrap();
     assert_eq!((p.files_done, p.files_total, p.bytes_done), (2, 2, 100_005));
+    // Every progress line says which file it is on, named by its folder and file.
+    let all = seen.lock().unwrap();
+    assert!(
+        all.iter().any(|p| p.current == "x/a.bin"),
+        "no line named x/a.bin: {:?}",
+        all.iter().map(|p| &p.current).collect::<Vec<_>>()
+    );
+    assert_eq!(p.current, "b.txt");
+    for p in all.iter().filter(|p| p.files_done < p.files_total) {
+        assert!(!p.current.is_empty(), "a line mid-run named no file");
+    }
     assert!(!dir.path().join("b.txt.part").exists());
 }
 
@@ -365,4 +381,14 @@ async fn hash_wins_over_a_wrong_stated_size() {
         .await
         .unwrap());
     assert!(verify_file(&p, None, Some(b.len() as u64)).await.unwrap());
+}
+
+#[test]
+fn job_label_names_the_file_and_its_folder() {
+    use std::path::Path;
+    assert_eq!(job_label(Path::new("/a/b/indexes/5.json")), "indexes/5.json");
+    assert_eq!(job_label(Path::new("/a/b/5.json")), "b/5.json");
+    assert_eq!(job_label(Path::new("5.json")), "5.json");
+    // Nothing to name: the whole path is better than an empty label.
+    assert_eq!(job_label(Path::new("/")), "/");
 }
