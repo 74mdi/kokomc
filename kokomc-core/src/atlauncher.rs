@@ -427,21 +427,23 @@ pub async fn import(
             continue;
         };
         let p = game.join(rel);
-        if p.is_file() {
-            if std::fs::remove_file(&p).is_ok() {
-                deleted += 1;
-            }
+        let gone = if p.is_file() {
+            std::fs::remove_file(&p)
         } else if p.is_dir() {
-            if std::fs::remove_dir_all(&p).is_ok() {
-                deleted += 1;
-            }
+            std::fs::remove_dir_all(&p)
+        } else {
+            continue;
+        };
+        if gone.is_ok() {
+            deleted += 1;
         }
     }
 
     let warning = if matches!(loader.kind, LoaderKind::Vanilla) {
-        Some(format!(
+        Some(
             "this version names no loader, so the instance is vanilla and its mods will not load until you set one."
-        ))
+                .to_string(),
+        )
     } else {
         None
     };
