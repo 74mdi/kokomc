@@ -10,6 +10,9 @@ States: **run here** means it was exercised in this app and what was seen is nam
 **implemented, untested** means the code is there and named, and nothing has driven it;
 **not run** means it has never been driven, and the reason says what it would take.
 
+The eleven rows below that no test and no run here can settle are collected one per line in
+`docs/MANUAL-CHECKS.md`, with what a person has to do and what they should see.
+
 | # | Feature | tests now | state |
 |---|---|---|---|
 | 1 | Minecraft version list and per-version JSON (Mojang) | mojang 7 | unit tests only |
