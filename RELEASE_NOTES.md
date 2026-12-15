@@ -1,3 +1,13 @@
+## 0.0.97
+
+Two things you can use, and the fix for why 0.0.96 has no release.
+
+- 0.0.96's tag exists but there is no release behind it. The new check that every packaged file carries the release's number refused to publish it, because the check was reading the folders the build artifacts arrive in rather than the files inside them, and a folder called "kokomc-flatpak" does not carry a version. The check walks files now, and I tested it against a folder tree with one correctly named file and one wrongly named one before pushing it. So 0.0.96 is a tag and nothing else; this release is the same code with that fixed.
+- The mods tab can apply the updates it finds. "check updates" only ever listed them, so the safe update the command line has had all along, with a snapshot and an undo, had no way in from the window. The button appears with the count ("apply 3 updates"), shows the same progress bar while it runs, and refreshes the list when it is done.
+- An instance a Technic or ATLauncher pack made says which pack it was on its overview, instead of "not from a pack". The source is kept in its own field on the instance, apart from your notes, and a .mrpack's recorded pack still wins where there is one.
+
+Checked on Linux: clippy clean, the count parser, the pack row and the import parsers all unit-tested and passing, and the build runs on all three platforms. What I did not run: the apply button has not been photographed yet (no instance on this machine has out-of-date mods, and seeding one is the next step), a Technic pack whose Solder ships its own Forge jar, an ATLauncher client-side extract entry, and anything on real Windows or macOS hardware.
+
 ## 0.0.96
 
 The packaged files carry the release's own number.
