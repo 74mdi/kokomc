@@ -1238,13 +1238,38 @@ fn updates_listed(stdout: &str) -> i32 {
 /// Runs one mods-tab command and streams its output into the tab's bar, so an import shows the
 /// count, the file it is on and the fill instead of a line that is gone before it can be read.
 /// Returns the last thing the command said, or the failure.
+/// How long a command may run before the mods tab puts its bar up. One small mod or a single jar
+/// finishes inside this, and a bar that appears and vanishes in half a second only makes the
+/// list jump; the words still change at once, so the tab never looks asleep.
+const BAR_AFTER: std::time::Duration = std::time::Duration::from_millis(350);
+
 fn stream_mods(
     weak: slint::Weak<AppWindow>,
     head: String,
     mut cmd: std::process::Command,
 ) -> String {
     use std::io::BufRead;
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::Arc;
     let mut msg = String::from("failed");
+    let done = Arc::new(AtomicBool::new(false));
+    {
+        let done_w = done.clone();
+        let weak_w = weak.clone();
+        let head_w = head.clone();
+        std::thread::spawn(move || {
+            std::thread::sleep(BAR_AFTER);
+            let done_c = done_w.clone();
+            let _ = weak_w.upgrade_in_event_loop(move |w| {
+                if done_c.load(Ordering::SeqCst) {
+                    return;
+                }
+                w.set_mods_busy(true);
+                w.set_mods_frac(0.0);
+                w.set_mods_status(format!("{head_w}...").into());
+            });
+        });
+    }
     let child = cmd
         .stdout(std::process::Stdio::piped())
         .stderr(std::process::Stdio::piped())
@@ -1278,7 +1303,9 @@ fn stream_mods(
                     });
                 }
             }
-            // The bar goes away when the command is done, whatever the outcome.
+            // The bar goes away when the command is done, whatever the outcome. The flag is set
+            // first so a bar that was still waiting its 350 ms never comes up at all.
+            done.store(true, Ordering::SeqCst);
             let w3 = weak.clone();
             let _ = w3.upgrade_in_event_loop(move |w| {
                 w.set_mods_busy(false);
@@ -1341,7 +1368,6 @@ fn import_from_mods_tab(
     let w0 = weak.clone();
     let h0 = head.clone();
     let _ = w0.upgrade_in_event_loop(move |w| {
-        w.set_mods_busy(true);
         w.set_mods_frac(0.0);
         w.set_mods_status(format!("importing {h0}...").into());
     });
@@ -3780,8 +3806,52 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                     .arg(&id)
                     .arg("--apply");
                 let msg = stream_mods(weak2.clone(), "updating".to_string(), cmd);
+                // The command line ends an apply with "updated 1. Undo with: kokomc mods undo
+                // ...", which is a command to type. The window can run that itself, so the hint
+                // comes off the line and a button takes its place.
+                let line = match msg.find(" Undo with:") {
+                    Some(i) => msg[..i].to_string(),
+                    None => msg.clone(),
+                };
+                let can_undo = line.starts_with("updated ");
                 let _ = weak2.upgrade_in_event_loop(move |w| {
                     w.set_mods_updates(0);
+                    w.set_mods_undo(can_undo);
+                    w.set_mods_status(line.clone().into());
+                    detail(&w, &Layout::new(&root3), &id);
+                });
+            });
+        });
+    }
+    {
+        // Putting the mods back is one command over the snapshot the apply took, so the tab runs
+        // it instead of telling the user to.
+        let weak = w.as_weak();
+        let layout = layout.clone();
+        let cur = cur_for_save.clone();
+        w.on_mods_undo_run(move || {
+            let Some(w) = weak.upgrade() else { return };
+            let id = cur.borrow().clone();
+            if id.is_empty() {
+                return;
+            }
+            let Ok(exe) = std::env::current_exe() else {
+                return;
+            };
+            let root = layout.root().to_path_buf();
+            let weak2 = w.as_weak();
+            let root3 = root.clone();
+            std::thread::spawn(move || {
+                let mut cmd =
+                    kokomc_core::platform::with_no_window(std::process::Command::new(&exe));
+                cmd.arg("--data-dir")
+                    .arg(&root)
+                    .arg("mods")
+                    .arg("undo")
+                    .arg(&id);
+                let msg = stream_mods(weak2.clone(), "undoing".to_string(), cmd);
+                let _ = weak2.upgrade_in_event_loop(move |w| {
+                    w.set_mods_undo(false);
                     w.set_mods_status(msg.clone().into());
                     detail(&w, &Layout::new(&root3), &id);
                 });
