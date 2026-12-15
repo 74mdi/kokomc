@@ -109,11 +109,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: cargo build --release -p kokomc
+      # The tarball carries the version like every other packaged file. It used to be plain
+      # kokomc-macos-arm64.tar.gz, which the release check refused on 0.0.97: the check is right
+      # to refuse a packaged file that cannot say which release it is.
+      - name: read the version from Cargo.toml
+        run: echo "VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' "$VERSION_FILE" | head -1)" >> "$GITHUB_ENV"
       - name: Package binary and checksum
         shell: bash
         run: |
           mkdir dist
-          tar czf dist/kokomc-macos-arm64.tar.gz -C target/release kokomc
+          tar czf "dist/kokomc-$VERSION-macos-arm64.tar.gz" -C target/release kokomc
           cd dist && (sha256sum * 2>/dev/null || shasum -a 256 *) > SHA256SUMS-macos-arm64.txt
       - uses: actions/upload-artifact@v4
         with:
@@ -216,23 +221,10 @@ jobs:
         run: cat dist/SHA256SUMS-*.txt > dist/SHA256SUMS.txt || true
       # 0.0.95 shipped files named 0.0.94 because the version was hand-edited in this file. This
       # step fails the release instead, before anything is published under a wrong name.
+      # The check lives in scripts/ so it can be run against a folder tree by hand, which is how
+      # it was tried before it gated anything: one tree of right names, one with a wrong one.
       - name: every packaged file carries this release's number
-        run: |
-          v="${GITHUB_REF_NAME#v}"
-          bad=0
-          # The artifacts arrive one folder per job, so the check walks files, not names in dist/:
-          # its first version read the folder names and refused a release over "kokomc-flatpak".
-          while IFS= read -r f; do
-            b=$(basename "$f")
-            case "$b" in
-              kokomc-linux-x86_64|kokomc-windows-x86_64.zip|SHA256SUMS*) continue ;;
-            esac
-            case "$b" in
-              *"$v"*) echo "ok   $b" ;;
-              *) echo "::error file=$b::does not carry the release number $v"; bad=1 ;;
-            esac
-          done < <(find dist -type f | sort)
-          exit $bad
+        run: scripts/check-release-names.sh "${GITHUB_REF_NAME#v}" dist
       - uses: softprops/action-gh-release@v2
         with:
           prerelease: true
@@ -259,5 +251,5 @@ jobs:
         run: |
           gh release upload "$GITHUB_REF_NAME" dist/* --clobber --repo "$GITHUB_REPOSITORY"
           gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --json body -q .body > body.md
-          printf '\nThe macOS arm64 build (kokomc-macos-arm64.tar.gz) joined this release at %s, when GitHub handed out a runner.\n' "$(date -u +'%Y-%m-%d %H:%M UTC')" >> body.md
+          printf '\nThe macOS arm64 build joined this release at %s, when GitHub handed out a runner.\n' "$(date -u +'%Y-%m-%d %H:%M UTC')" >> body.md
           gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --notes-file body.md
