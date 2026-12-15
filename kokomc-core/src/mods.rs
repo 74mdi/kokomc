@@ -150,12 +150,47 @@ pub fn read_meta(jar: &Path) -> ModMeta {
         ("META-INF/mods.toml", "forge"),
     ] {
         if let Some(text) = read_entry(&mut z, entry) {
-            if let Some(m) = toml_mods_meta(&text, loader) {
+            if let Some(mut m) = toml_mods_meta(&text, loader) {
+                m.version = fill_version_template(&m.version, &mut z, jar);
                 return m;
             }
         }
     }
     ModMeta::default()
+}
+
+/// Forge lets a mod write `${file.jarVersion}` where its version goes and fills it from the jar's
+/// own manifest when the game loads it. Nothing fills it in a launcher, so the token reached the
+/// mod list and read as part of the name ("Protect Your Moa ${file.jarVersion}"). The manifest's
+/// Implementation-Version goes in its place; with no manifest the token is dropped rather than
+/// printed, along with the separator it left behind.
+fn fill_version_template(
+    version: &str,
+    z: &mut zip::ZipArchive<fs::File>,
+    jar: &Path,
+) -> String {
+    if !version.contains("${") {
+        return version.to_string();
+    }
+    let from_manifest = read_entry(z, "META-INF/MANIFEST.MF").and_then(|t| {
+        t.lines().find_map(|l| {
+            l.strip_prefix("Implementation-Version:")
+                .map(|v| v.trim().to_string())
+        })
+    });
+    let from_name = || {
+        let stem = jar.file_stem()?.to_string_lossy().to_string();
+        let parts: Vec<&str> = stem.split('-').collect();
+        let start = parts.iter().position(|p| p.starts_with(|c: char| c.is_ascii_digit()))?;
+        Some(parts[start..].join("-"))
+    };
+    match from_manifest.filter(|v| !v.is_empty()).or_else(from_name) {
+        Some(v) => version.replace("${file.jarVersion}", &v),
+        None => version
+            .replace("${file.jarVersion}", "")
+            .trim_end_matches(['-', '+', '_', ' '])
+            .to_string(),
+    }
 }
 
 /// Which zip entry holds the icon, from the first metadata file the jar has:
@@ -229,8 +264,9 @@ pub fn list(mods_dir: &Path) -> Vec<LocalMod> {
             let path = e.path();
             let file_name = e.file_name().to_string_lossy().to_string();
             let lower = file_name.to_lowercase();
-            let enabled = lower.ends_with(".jar");
-            if !enabled && !lower.ends_with(".jar.disabled") {
+            let enabled = lower.ends_with(".jar") || lower.ends_with(".zip");
+            let disabled = lower.ends_with(".jar.disabled") || lower.ends_with(".zip.disabled");
+            if !enabled && !disabled {
                 return None;
             }
             let meta = read_meta(&path);
@@ -428,6 +464,43 @@ mod tests {
             ],
         );
         assert_eq!(read_icon(&d.path().join("e.jar")), Some(b"LOGO".to_vec()));
+    }
+
+    #[test]
+    fn a_forge_version_template_is_filled_or_dropped() {
+        let d = tempfile::tempdir().unwrap();
+        // The manifest has the version Forge would have substituted.
+        jar(
+            &d.path().join("Protect-Your-Moa-1.2.3.jar"),
+            &[
+                (
+                    "META-INF/mods.toml",
+                    "modLoader=\"javafml\"\n[[mods]]\nmodId=\"pym\"\ndisplayName=\"Protect Your Moa\"\nversion=\"${file.jarVersion}\"\n",
+                ),
+                ("META-INF/MANIFEST.MF", "Manifest-Version: 1.0\nImplementation-Version: 1.2.3\n"),
+            ],
+        );
+        let m = read_meta(&d.path().join("Protect-Your-Moa-1.2.3.jar"));
+        assert_eq!(m.version, "1.2.3");
+        // No manifest: the token goes, and so does the separator it leaves behind.
+        jar(
+            &d.path().join("Other-2.0.jar"),
+            &[(
+                "META-INF/mods.toml",
+                "modLoader=\"javafml\"\n[[mods]]\nmodId=\"o\"\nversion=\"build-${file.jarVersion}\"\n",
+            )],
+        );
+        let m = read_meta(&d.path().join("Other-2.0.jar"));
+        assert_eq!(m.version, "build-2.0");
+        jar(
+            &d.path().join("Third.jar"),
+            &[(
+                "META-INF/mods.toml",
+                "modLoader=\"javafml\"\n[[mods]]\nmodId=\"t\"\nversion=\"${file.jarVersion}\"\n",
+            )],
+        );
+        let m = read_meta(&d.path().join("Third.jar"));
+        assert_eq!(m.version, "");
     }
 
     #[test]
