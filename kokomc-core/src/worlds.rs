@@ -285,6 +285,46 @@ pub fn auto_backup(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn screenshots_are_listed_newest_first_and_only_png() {
+        let t = tempfile::tempdir().unwrap();
+        let inst = Instance::create(
+            t.path(),
+            InstanceConfig::new("T", "1.21.1", Loader::default()),
+        )
+        .unwrap();
+        let dir = inst.game_dir().join("screenshots");
+        std::fs::create_dir_all(&dir).unwrap();
+        // Three files with known times: two png, one not a screenshot at all.
+        let old = dir.join("2026-01-01_10.00.00.png");
+        let new = dir.join("2026-12-01_11.00.00.png");
+        let other = dir.join("notes.txt");
+        for (p, body) in [(&old, "old"), (&new, "new"), (&other, "x")] {
+            std::fs::write(p, body).unwrap();
+        }
+        let set = |p: &std::path::Path, secs: u64| {
+            let f = std::fs::File::options().write(true).open(p).unwrap();
+            f.set_modified(
+                std::time::SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(secs),
+            )
+            .unwrap();
+        };
+        set(&old, 1_700_000_000);
+        set(&new, 1_780_000_000);
+        let list = list_screenshots(&inst);
+        let names: Vec<String> = list
+            .iter()
+            .map(|s| s.path.file_name().unwrap().to_string_lossy().to_string())
+            .collect();
+        assert_eq!(
+            names,
+            vec!["2026-12-01_11.00.00.png", "2026-01-01_10.00.00.png"]
+        );
+        // An empty or missing folder is a list, not a panic.
+        std::fs::remove_dir_all(&dir).unwrap();
+        assert!(list_screenshots(&inst).is_empty());
+    }
+
     use super::*;
     use crate::instance::{InstanceConfig, Loader};
 
