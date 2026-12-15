@@ -634,7 +634,7 @@ pub(crate) enum Cmd {
     },
     /// Handle a koko:// link, as registered with the desktop.
     Uri { url: String },
-    /// Import a Prism or MultiMC instance folder, a .mrpack, a CurseForge pack zip, or an FTB pack by id (ftb:96). Find FTB ids with `kokomc mods ftb-search NAME`.
+    /// Import a Prism or MultiMC instance folder, a .mrpack, a CurseForge pack zip, an FTB pack by id (ftb:96) or a Technic pack by name (technic:hexxit). Find FTB ids with `kokomc mods ftb-search NAME`.
     Import { path: PathBuf },
     /// Update a pack instance from a newer .mrpack, or ftb:PACKID[:VERSIONID]: show the diff, keep your changes. Add --apply to do it.
     PackUpdate {
@@ -2006,6 +2006,39 @@ pub(crate) async fn run(cli: Cli) -> R<()> {
             }
         }
         Cmd::Mods { cmd } => mods(&layout, &settings, cmd).await?,
+        Cmd::Import { path } if path.to_str().is_some_and(|s| s.starts_with("technic:")) => {
+            let (slug, build) = kokomc_core::technic::parse_ref(path.to_str().unwrap_or(""))
+                .ok_or("use technic:PACK, or technic:PACK:BUILD to pick a build")?;
+            let done = kokomc_core::technic::import(
+                &downloader(&settings)?,
+                &layout.instances(),
+                kokomc_core::technic::SOLDER,
+                &slug,
+                build.as_deref(),
+                Some(file_progress()),
+            )
+            .await?;
+            let inst = done.inst;
+            println!(
+                "imported as {} ({} {})",
+                inst.id,
+                inst.config.mc_version,
+                inst.config.loader.kind.label()
+            );
+            if let Some(w) = &done.warning {
+                println!("{w}");
+            }
+            if !done.no_url.is_empty() {
+                let no_url = done.no_url;
+                println!(
+                    "{} files have no download URL and were not installed:",
+                    no_url.len()
+                );
+                for p in no_url.iter().take(20) {
+                    println!("  {p}");
+                }
+            }
+        }
         Cmd::Import { path } if path.to_str().is_some_and(|s| s.starts_with("ftb:")) => {
             let (id, ver) = kokomc_core::ftb::parse_ref(path.to_str().unwrap_or(""))
                 .ok_or("use ftb:PACKID or ftb:PACKID:VERSIONID")?;
@@ -2037,7 +2070,7 @@ pub(crate) async fn run(cli: Cli) -> R<()> {
             // Name the path: the bare "io: No such file or directory" did not say which one.
             if !path.exists() {
                 return Err(format!(
-                    "{} does not exist. Give a pack file (.mrpack or a CurseForge .zip), a Prism or MultiMC instance folder, or an FTB id like ftb:96",
+                    "{} does not exist. Give a pack file (.mrpack or a CurseForge .zip), a Prism or MultiMC instance folder, an FTB id like ftb:96, or a Technic pack like technic:hexxit",
                     path.display()
                 )
                 .into());
