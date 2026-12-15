@@ -273,6 +273,7 @@ pub async fn import(
         }),
         _ => None,
     };
+    cfg.pack_source = format!("Technic {slug} {build}");
     cfg.notes = match &warning {
         Some(w) => format!("Technic {slug} {build}: {w}"),
         None => format!("Technic {slug} {build}"),
