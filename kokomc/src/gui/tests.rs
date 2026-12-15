@@ -223,6 +223,9 @@ fn gui_suite() {
     theme_choice_persists();
     counts_read_as_words();
     a_failed_command_says_why();
+    deleting_a_running_instance_is_refused_with_a_reason();
+    restoring_a_backup_that_is_gone_says_so();
+    copying_options_from_the_same_instance_is_refused();
 }
 
 // Play time and download counts are read by people, so they are checked as text, not
@@ -435,7 +438,6 @@ fn a_progress_name_shows_only_when_it_reads_as_a_name() {
 
 // The most expensive click in the app: a delete takes the worlds with it. It must refuse while a
 // game is running, and it must say why rather than doing nothing.
-#[test]
 fn deleting_a_running_instance_is_refused_with_a_reason() {
     let (d, w) = window();
     w.invoke_add_offline("Steve".into());
@@ -463,5 +465,34 @@ fn deleting_a_running_instance_is_refused_with_a_reason() {
     assert!(
         d.path().join("data/instances").join(&id).exists(),
         "the instance folder must still be there"
+    );
+}
+
+// A backup list can be stale: the file may be gone by the time the row is pressed. Restoring has to
+// say so instead of failing silently.
+fn restoring_a_backup_that_is_gone_says_so() {
+    let (_d, w) = window();
+    w.invoke_restore_backup("settings-2026-01-01.zip".into());
+    assert_eq!(
+        w.get_toast_text().as_str(),
+        "that backup is no longer there",
+        "a stale row has to say why nothing happened"
+    );
+    assert!(w.get_toast_shown());
+}
+
+// Copying options from an instance onto itself would rewrite its own options.txt from itself.
+fn copying_options_from_the_same_instance_is_refused() {
+    let (_d, w) = window();
+    w.invoke_add_offline("Steve".into());
+    w.invoke_create_instance("Survival".into(), "1.21.1".into(), "vanilla".into());
+    let id = w.get_instances().row_data(0).unwrap().id.to_string();
+    w.invoke_palette_query("surv".into());
+    w.invoke_palette_run(0);
+    assert_eq!(w.get_page(), 4);
+    w.invoke_options_sync(id.into());
+    assert_eq!(
+        w.get_toast_text().as_str(),
+        "pick a different instance to copy from"
     );
 }
