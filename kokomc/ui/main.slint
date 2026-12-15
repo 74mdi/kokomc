@@ -593,6 +593,10 @@ export component AppWindow inherits Window {
     in-out property <bool> mods-path-open: false;
     in-out property <string> mods-path: "";
     callback import-path(string);
+    // How many mod updates the last check found, so the tab can offer to apply them: the check
+    // only lists them, and applying is a second command with a snapshot behind it.
+    in-out property <int> mods-updates: 0;
+    callback mods-apply();
     in property <[Row]> d-worlds;
     in property <[Row]> javas;
     in property <[string]> palette-items;
@@ -902,6 +906,7 @@ export component AppWindow inherits Window {
                             KButton { text: "get mods"; primary: true; clicked => { root.browse-open = true; root.browse-search(""); q.focus(); } }
                             KButton { text: "check updates"; clicked => { root.mods-update(); } }
                             KButton { text: "import zip"; clicked => { root.import-zip(); } }
+                            if root.mods-updates > 0 && !root.mods-busy: KButton { text: "apply " + root.mods-updates + (root.mods-updates == 1 ? " update" : " updates"); primary: true; clicked => { root.mods-apply(); } }
                             if !root.mods-busy: Label { text: root.mods-status; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
                             // While the bar has its own row the buttons keep their own width instead
                             // of stretching across the page.

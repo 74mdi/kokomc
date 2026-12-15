@@ -1225,6 +1225,16 @@ fn import_kind(path: &str) -> Result<bool, String> {
     Err(format!("{name} is not a .jar, .zip or .mrpack"))
 }
 
+/// How many mod updates a check found: one line per update, each reading "old  ->  new (version)".
+/// The window needs the number because the command line only lists them; applying them is a
+/// second command with a snapshot behind it.
+fn updates_listed(stdout: &str) -> i32 {
+    stdout
+        .lines()
+        .filter(|l| l.contains("  ->  ") || l.contains(" -> "))
+        .count() as i32
+}
+
 /// Runs one mods-tab command and streams its output into the tab's bar, so an import shows the
 /// count, the file it is on and the fill instead of a line that is gone before it can be read.
 /// Returns the last thing the command said, or the failure.
@@ -3715,9 +3725,11 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                     .arg("update")
                     .arg(&id)
                     .output();
+                let mut found = 0;
                 let text = match out {
                     Ok(o) => {
                         let stdout = String::from_utf8_lossy(&o.stdout);
+                        found = updates_listed(&stdout);
                         let stderr = String::from_utf8_lossy(&o.stderr);
                         let first = stdout
                             .lines()
@@ -3735,6 +3747,43 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                 };
                 let _ = weak2.upgrade_in_event_loop(move |w| {
                     w.set_mods_status(text.into());
+                    w.set_mods_updates(found);
+                });
+            });
+        });
+    }
+    {
+        // Applying what the check found is a second command: the command line keeps a snapshot
+        // before it touches a jar, and `kokomc mods undo` reverses it.
+        let weak = w.as_weak();
+        let layout = layout.clone();
+        let cur = cur_for_save.clone();
+        w.on_mods_apply(move || {
+            let Some(w) = weak.upgrade() else { return };
+            let id = cur.borrow().clone();
+            if id.is_empty() {
+                return;
+            }
+            let Ok(exe) = std::env::current_exe() else {
+                return;
+            };
+            let root = layout.root().to_path_buf();
+            let weak2 = w.as_weak();
+            let root3 = root.clone();
+            std::thread::spawn(move || {
+                let mut cmd =
+                    kokomc_core::platform::with_no_window(std::process::Command::new(&exe));
+                cmd.arg("--data-dir")
+                    .arg(&root)
+                    .arg("mods")
+                    .arg("update")
+                    .arg(&id)
+                    .arg("--apply");
+                let msg = stream_mods(weak2.clone(), "updating".to_string(), cmd);
+                let _ = weak2.upgrade_in_event_loop(move |w| {
+                    w.set_mods_updates(0);
+                    w.set_mods_status(msg.clone().into());
+                    detail(&w, &Layout::new(&root3), &id);
                 });
             });
         });
@@ -5280,6 +5329,15 @@ mod files_fraction_tests {
             super::progress_fraction("downloaded 50/200 files"),
             Some(0.25)
         );
+    }
+
+    #[test]
+    fn a_check_lists_updates_and_the_window_counts_them() {
+        let out = "sodium-fabric-0.5.jar  ->  sodium-fabric-0.6.jar (mc1.21.1-0.6.0)\n\
+                   lithium-fabric-0.12.jar  ->  lithium-fabric-0.13.jar (mc1.21.1-0.13)\n\
+                   dry run, nothing changed. Run again with --apply.\n";
+        assert_eq!(super::updates_listed(out), 2);
+        assert_eq!(super::updates_listed("everything is up to date\n"), 0);
     }
 
     #[test]
