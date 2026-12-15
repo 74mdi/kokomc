@@ -151,13 +151,37 @@ impl Job {
     }
 }
 
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Progress {
     pub files_done: usize,
     pub files_total: usize,
     pub bytes_done: u64,
     /// Sum of known sizes. Zero for unknown sizes, so treat it as a lower bound.
     pub bytes_total: u64,
+    /// The file being fetched right now, named by its last folder and file name
+    /// (`indexes/5.json`), so a caller can show what the bar is working on. Empty before the
+    /// first file starts.
+    pub current: String,
+}
+
+/// The tail of a destination to name it on a progress line: its file name and the folder it
+/// sits in. Falls back to the whole path when it has no parent.
+pub fn job_label(dest: &Path) -> String {
+    let mut parts: Vec<String> = dest
+        .components()
+        .rev()
+        .take(2)
+        .filter_map(|c| match c {
+            std::path::Component::Normal(s) => Some(s.to_string_lossy().into_owned()),
+            _ => None,
+        })
+        .collect();
+    parts.reverse();
+    if parts.is_empty() {
+        dest.display().to_string()
+    } else {
+        parts.join("/")
+    }
 }
 
 pub type OnProgress = Arc<dyn Fn(Progress) + Send + Sync>;
@@ -390,9 +414,11 @@ impl Downloader {
         let bytes_total: u64 = jobs.iter().filter_map(|j| j.size).sum();
         let done = Arc::new(AtomicUsize::new(0));
         let bytes = Arc::new(AtomicU64::new(0));
+        let current = Arc::new(std::sync::Mutex::new(String::new()));
         let report = {
             let done = done.clone();
             let bytes = bytes.clone();
+            let current = current.clone();
             move || {
                 if let Some(cb) = &on_progress {
                     cb(Progress {
@@ -400,6 +426,10 @@ impl Downloader {
                         files_total: total,
                         bytes_done: bytes.load(Ordering::Relaxed),
                         bytes_total,
+                        current: current
+                            .lock()
+                            .map(|c| c.clone())
+                            .unwrap_or_default(),
                     });
                 }
             }
@@ -416,7 +446,14 @@ impl Downloader {
                 let me = run_dl.clone();
                 let bytes = bytes.clone();
                 let report = report.clone();
+                let current = current.clone();
                 async move {
+                    // Name this file before its first byte lands, so every progress line says
+                    // which file the bar is on rather than only how many are left.
+                    if let Ok(mut c) = current.lock() {
+                        *c = job_label(&job.dest);
+                    }
+                    report();
                     let r = me.fetch(&job, &bytes, &report).await;
                     (job, r)
                 }
