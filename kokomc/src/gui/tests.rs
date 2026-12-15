@@ -432,3 +432,36 @@ fn a_progress_name_shows_only_when_it_reads_as_a_name() {
         "netty-transport-native-epoll-4.1.97.jar"
     ));
 }
+
+// The most expensive click in the app: a delete takes the worlds with it. It must refuse while a
+// game is running, and it must say why rather than doing nothing.
+#[test]
+fn deleting_a_running_instance_is_refused_with_a_reason() {
+    let (d, w) = window();
+    w.invoke_add_offline("Steve".into());
+    w.invoke_create_instance("Survival".into(), "1.21.1".into(), "vanilla".into());
+    let id = w.get_instances().row_data(0).unwrap().id.to_string();
+    // Opening the instance is what the delete button acts on.
+    w.invoke_palette_query("surv".into());
+    w.invoke_palette_run(0);
+    assert_eq!(w.get_page(), 4);
+    w.set_running_id(id.clone().into());
+    // One press only arms the button; the second, after the wait, is the one that would act.
+    w.invoke_delete_instance();
+    assert_ne!(
+        w.get_toast_text().as_str(),
+        "stop the game before deleting it",
+        "a first press must only arm the button"
+    );
+    std::thread::sleep(std::time::Duration::from_millis(750));
+    w.invoke_delete_instance();
+    assert_eq!(
+        w.get_toast_text().as_str(),
+        "stop the game before deleting it",
+        "the refusal has to say why"
+    );
+    assert!(
+        d.path().join("data/instances").join(&id).exists(),
+        "the instance folder must still be there"
+    );
+}
