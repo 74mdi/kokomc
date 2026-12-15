@@ -414,3 +414,21 @@ fn the_destructive_button_needs_a_deliberate_second_press() {
         "a cleared arm does not come back after the wait"
     );
 }
+
+#[test]
+fn a_progress_name_shows_only_when_it_reads_as_a_name() {
+    assert!(super::names_a_file("6.4.10/oshi-core-6.4.10.jar"));
+    assert!(super::names_a_file("1.21.1.json"));
+    assert!(!super::names_a_file(""));
+    // Most of an install is stored under hashes, and those tell a person nothing.
+    assert!(!super::names_a_file(
+        "5b/5b1675279bbc245fc6bbb705de8ea09fb3f32"
+    ));
+    assert!(!super::names_a_file(
+        "objects/2c/2c8f3d1b0e6a4f5c9d8e7b6a5c4d3e2f1a0b9c8d"
+    ));
+    // Long enough to push the row's counts off the edge.
+    assert!(!super::names_a_file(
+        "netty-transport-native-epoll-4.1.97.jar"
+    ));
+}
