@@ -1152,6 +1152,23 @@ fn bar_line(line: &str) -> (Option<f32>, String) {
     (frac, shown)
 }
 
+/// What a path typed into the mods tab's import box is. A jar goes into the open instance's mods
+/// folder; a .zip or .mrpack is a pack and installs as its own instance; anything else is refused
+/// with the reason, because a box that swallows a wrong path is worse than no box.
+fn import_kind(path: &str) -> Result<bool, String> {
+    let lower = path.to_ascii_lowercase();
+    if lower.ends_with(".jar") {
+        return Ok(false);
+    }
+    if lower.ends_with(".mrpack") || lower.ends_with(".zip") {
+        return Ok(true);
+    }
+    Err(format!(
+        "{} is not a .jar, .zip or .mrpack. A jar goes into the mods folder; a zip or mrpack is a pack",
+        path
+    ))
+}
+
 /// Runs one mods-tab command and streams its output into the tab's bar, so an import shows the
 /// count, the file it is on and the fill instead of a line that is gone before it can be read.
 /// Returns the last thing the command said, or the failure.
@@ -1229,6 +1246,16 @@ fn import_from_mods_tab(
         });
         return;
     }
+    let is_pack = match import_kind(&path) {
+        Ok(p) => p,
+        Err(why) => {
+            let _ = weak.upgrade_in_event_loop(move |w| {
+                w.set_mods_busy(false);
+                toast(&w, &why);
+            });
+            return;
+        }
+    };
     let Ok(exe) = std::env::current_exe() else {
         return;
     };
@@ -1246,7 +1273,6 @@ fn import_from_mods_tab(
         w.set_mods_status(format!("importing {h0}...").into());
     });
     std::thread::spawn(move || {
-        let is_pack = path.ends_with(".mrpack") || path.ends_with(".zip");
         if is_pack {
             let mut cmd = kokomc_core::platform::with_no_window(std::process::Command::new(&exe));
             cmd.arg("--data-dir").arg(&root).arg("import").arg(&path);
@@ -5177,6 +5203,17 @@ mod files_fraction_tests {
         let (frac, text) = super::bar_line("files 12/34 · mods/sodium.jar");
         assert_eq!(frac, Some(12.0 / 34.0));
         assert_eq!(text, "12/34 · mods/sodium.jar");
+    }
+
+    #[test]
+    fn the_import_box_knows_what_it_was_given() {
+        assert_eq!(super::import_kind("/tmp/sodium.jar"), Ok(false));
+        assert_eq!(super::import_kind("/tmp/better-mc.MRPACK"), Ok(true));
+        assert_eq!(super::import_kind("/tmp/pack.zip"), Ok(true));
+        // A right path that is not an archive is refused by name, not copied into the mods folder.
+        let e = super::import_kind("/tmp/notes.txt").unwrap_err();
+        assert!(e.contains("notes.txt"), "{e}");
+        assert!(e.contains("not a .jar, .zip or .mrpack"), "{e}");
     }
 
     #[test]
