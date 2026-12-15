@@ -2,6 +2,7 @@
 //! kokomc core: launcher logic with no UI.
 
 pub mod accounts;
+pub mod atlauncher;
 pub mod auth;
 pub mod backup;
 pub mod bedrock;
