@@ -658,7 +658,7 @@ export component AppWindow inherits Window {
     in-out property <bool> no-splash: false;
     // Short enough to be over before the eye settles: the mark clears off the welcome screen
     // rather than dimming it for the better part of two seconds.
-    animate splash { duration: Tokens.reduce-motion ? 0ms : 300ms; easing: Tokens.e-inout; }
+    animate splash { duration: Tokens.reduce-motion ? 0ms : 120ms; easing: Tokens.e-inout; }
     init => { self.splash = 0; Palette.color-scheme = ColorScheme.dark; }
     changed dark => { Palette.color-scheme = self.dark ? ColorScheme.dark : ColorScheme.light; }
     in-out property <int> page: 0;

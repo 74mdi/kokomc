@@ -36,15 +36,20 @@ at all, and exec to the last frame before the UI stops changing.
 
 | | Koko Launcher 0.3.2 (old, iced) | kokomc (Slint) |
 |---|---|---|
-| window | 22-28 ms | 43-54 ms |
-| first visible frame | 37-44 ms | 54-63 ms |
-| UI stops changing | about 100 ms | 311-321 ms |
+| window | 22-28 ms | 44-53 ms |
+| first visible frame | 37-44 ms | 50-60 ms |
+| UI stops changing | about 100 ms | 150-153 ms |
 
-Read plainly: on the same job the rewrite is about 15 ms slower to show anything, and about
-200 ms slower to show the finished screen. The old launcher has no launch animation; this one
-fades a mark off the UI for 300 ms, which 58565d7 shortened from 1760 ms and made carry the
-mark from the first frame. The 200 ms is a deliberate trade, and it is in this table because
-"not worse on any metric" is a claim someone will check, and on this one we are worse.
+Read plainly: on the same job the rewrite is about 10-15 ms slower to show anything and about
+50 ms slower to show the finished screen. The old launcher has no launch animation at all;
+this one shows the mark on the first frame and fades it off over 120 ms. What is left of the
+difference is that animation by design, not a cost that could not be removed: the fade is
+short enough that the mark clears before it can be read as a wait. It stays in the table
+because "not worse on any metric" is a claim someone will check, and on this one we are worse.
+
+How it got here, so the improvement is legible: the overlay used to fade over 1760 ms, which
+put the first visible frame at 1134 ms and the finished screen at 1212 ms; the first fix cut
+the fade to 300 ms, this one to 120 ms.
 
 The second was not start-up work. The app is built and its window shown inside 20 ms, and the
 main thread is idle at 300 ms. It was the launch overlay: it faded over 1760 ms and drew its
