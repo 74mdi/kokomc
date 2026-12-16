@@ -2869,6 +2869,9 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
         let cur = cur_for_save.clone();
         w.on_loadout_save(move |name| {
             let Some(w) = weak.upgrade() else { return };
+            if name.trim().is_empty() {
+                return toast(&w, "name the loadout first");
+            }
             let id = cur.borrow().clone();
             let Ok(i) = open_instance(&layout, &id) else {
                 return;
@@ -2892,6 +2895,9 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
         let cur = cur_for_save.clone();
         w.on_loadout_apply(move |name| {
             let Some(w) = weak.upgrade() else { return };
+            if name.trim().is_empty() {
+                return toast(&w, "name the loadout first");
+            }
             let id = cur.borrow().clone();
             let Ok(i) = open_instance(&layout, &id) else {
                 return;
