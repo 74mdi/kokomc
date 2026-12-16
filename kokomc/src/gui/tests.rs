@@ -231,6 +231,8 @@ fn gui_suite() {
     importing_something_that_is_not_an_apk_says_so();
     starting_a_server_without_the_eula_says_so();
     the_instance_sheet_says_what_is_missing_instead_of_saving_nothing();
+    the_sheet_says_when_there_is_nothing_to_work_with();
+    a_bedrock_instance_with_no_game_says_where_to_get_one();
 }
 
 // Play time and download counts are read by people, so they are checked as text, not
@@ -478,6 +480,77 @@ fn every_resize_handle_maps_to_its_own_edge_or_corner() {
     // must not resize by accident.
     assert_eq!(super::resize_direction(""), None);
     assert_eq!(super::resize_direction("middle"), None);
+}
+
+// Two more error paths a person only meets after something has gone wrong, and that had no test:
+// asking to enable a Bedrock pack on an instance with no world, and copying options from an
+// instance that has none.
+fn the_sheet_says_when_there_is_nothing_to_work_with() {
+    let (d, w) = window();
+    w.invoke_add_offline("Steve".into());
+    w.invoke_create_instance("Survival".into(), "1.21.1".into(), "vanilla".into());
+    w.invoke_create_instance("Creative".into(), "1.21.1".into(), "vanilla".into());
+    w.invoke_palette_query("surv".into());
+    w.invoke_palette_run(0);
+    assert_eq!(w.get_page(), 4, "the detail page is open");
+
+    // A Java instance has no Bedrock worlds, so there is nothing to enable a pack for.
+    w.invoke_pack_toggle("some-pack-uuid".into());
+    assert_eq!(
+        w.get_toast_text().as_str(),
+        "no world to enable the pack for"
+    );
+
+    // A source that has never been launched has no options.txt. Saying that in words matters:
+    // the raw read error put a filesystem path in the toast where a person expects an answer.
+    w.invoke_options_sync("Creative".into());
+    assert_eq!(
+        w.get_toast_text().as_str(),
+        "Creative has no options.txt yet: launch it once, then copy"
+    );
+
+    // A source that has an options.txt but shares no key with the defaults copies nothing, and
+    // the sheet says that rather than reporting a copy of zero things as success.
+    let src = d
+        .path()
+        .join("data/instances/creative/minecraft/options.txt");
+    std::fs::write(&src, "fancyGraphics:true\n").unwrap();
+    w.invoke_options_sync("Creative".into());
+    assert_eq!(w.get_toast_text().as_str(), "no matching options to copy");
+
+    // A name that is not an instance at all says which name it could not find.
+    w.invoke_options_sync("Ghost".into());
+    assert_eq!(w.get_toast_text().as_str(), "no instance named Ghost");
+
+    // A server that was never set up says so and leaves the status line saying what to do,
+    // instead of a start button that appears to work and does nothing.
+    w.set_srv_name("Fresh".into());
+    w.invoke_srv_start();
+    assert_eq!(w.get_toast_text().as_str(), "no server Fresh yet");
+    assert!(
+        w.get_srv_status().contains("set up"),
+        "the status line has to say what to do instead: {}",
+        w.get_srv_status()
+    );
+}
+
+// A Bedrock instance with no imported game cannot start: pressing play has to send the person to
+// the page that imports one rather than spawning a launch that can only fail.
+fn a_bedrock_instance_with_no_game_says_where_to_get_one() {
+    let (_d, w) = window();
+    w.invoke_add_offline("Steve".into());
+    w.invoke_create_instance("Pocket".into(), "1.21.1".into(), "bedrock".into());
+    let id = w.get_instances().row_data(0).unwrap().id.to_string();
+    w.invoke_play(id.into());
+    assert_eq!(
+        w.get_toast_text().as_str(),
+        "no game files yet: import your Bedrock APK first"
+    );
+    assert_eq!(
+        w.get_page(),
+        6,
+        "the bedrock page is where the import lives"
+    );
 }
 
 #[test]
