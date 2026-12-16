@@ -117,6 +117,22 @@ framebuffer. It is not a leak and it does not grow: it is a bigger program runni
 itself. The release profile is already `opt-level = "z"`, fat LTO, one codegen unit and
 stripped, so there is no cheap size win left; `opt-level = 3` made it 4.6 MB worse.
 
+**The floor.** To know whether the UI is the cost or the framework is, a bare Slint window was
+built beside the app: one 640x420 window, one line of text, same crate, same Slint version and
+features (`kokomc/examples/minwin.rs`). Measured the same way, five runs, twice:
+
+| | exec to a window |
+|---|---|
+| old Koko Launcher 0.3.2, the whole app | 23-31 ms |
+| bare Slint window, one text line | 31-49 ms, median about 34 |
+| kokomc, the whole app | 41-70 ms, median about 50 in the same batch |
+
+An empty Slint window is already slower to appear than the old app's entire window. So the gap
+is the framework's floor, not this UI: our component tree adds roughly 10-15 ms on top of a
+floor that is itself above where the old app lands. Splitting the UI into lazily created parts
+could recover part of that 10-15 ms and could never recover the floor, which is why nothing was
+restructured on the strength of a hope.
+
 **What this means for the rule.** We do not meet "equal or better" on these two. The honest
 statement is the one above: about 15 ms of window time is Slint instantiating this UI, about
 2 MB is the size of the program that does it, and neither is a defect that was overlooked, both
