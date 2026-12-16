@@ -1,3 +1,17 @@
+## 0.1.0
+
+The launch is fixed, and the window looks like a window.
+
+- **The launcher is visible in about 50 ms instead of 1134 ms.** The window was always created in about 40 ms; what sat on top of it was a launch overlay that faded over 1760 ms and drew its mark in from nothing, so the first thing a person saw was an empty dark rectangle for over a second. Now the mark is there on the first frame and the overlay clears in 120 ms. Measured on the same machine and the same instance, five runs each: first visible frame 1134 ms -> 50-60 ms, the screen settled 1212 ms -> 150 ms.
+- **The window controls are a dash, a square and a cross.** They were the words "min", "max" and "close" in the corner of a frameless window, which reads as a placeholder. Drawn from three primitives, no icon set, same hit targets, and the words are still what a screen reader announces.
+- **Reduce-motion skips the launch overlay entirely** rather than shortening it. Before, the setting was read after the animation had already started, so it had no effect on it.
+- **The performance document now has both launchers on the same job**, not one column. On a 1.21.1 vanilla instance: the old launcher opens a window in 22-28 ms, shows its first frame at 37-44 ms and settles at about 100 ms; this one opens in 44-53 ms, shows its first frame at 50-60 ms and settles at 150-153 ms. We are still slower on all three, and the remaining 50 ms is the fade by design rather than a cost we could not remove.
+- **Memory with a game running:** the launcher holds 24.3 MB while a game runs against 22.3 MB for the old one, which is the same gap it already had sitting idle. Holding a running game costs the launcher nothing.
+- **docs/MANUAL-CHECKS.md** lists the eleven things no test here can settle, one per line, with what to do and what you should see.
+
+Checked on Linux: the whole suite, clippy and fmt pass on the tagged commit, and the release is published by the pipeline from that tag. A real 1.21.1 game was launched by both launchers on a machine with no graphics card, through software GL, and the numbers above come from that box.
+
+What I have not run: Microsoft sign-in, CurseForge without an API key, self-update against the real feed, log sharing to mclo.gs, Bedrock with a real APK, and anything on real Windows or macOS hardware. docs/MANUAL-CHECKS.md says what each of those needs.
 ## 0.0.101
 
 The same program with four things it can now prove, and one real fix.
