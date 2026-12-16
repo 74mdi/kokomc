@@ -22,12 +22,9 @@ fn played(secs: u64) -> String {
     if secs == 0 {
         return "never played".to_string();
     }
-    let m = secs / 60;
-    if m < 60 {
-        format!("played {m} min")
-    } else {
-        format!("played {}h {:02}m", m / 60, m % 60)
-    }
+    // The same formatter the activity header uses: a row that said "played 0 min" under a
+    // header saying "total played 51 s" was two answers to one question.
+    format!("played {}", fmt_duration(secs))
 }
 
 /// The same number for a label/value row whose label already says "played".
@@ -877,10 +874,18 @@ fn clock_now() -> String {
 }
 
 fn fmt_duration(secs: u64) -> String {
+    // A zero remainder is left off: "played 1 min" reads better than "played 1 min 00 s", and
+    // the numbers that matter keep their seconds.
     if secs < 60 {
         format!("{secs} s")
     } else if secs < 3600 {
-        format!("{} min {:02} s", secs / 60, secs % 60)
+        if secs % 60 == 0 {
+            format!("{} min", secs / 60)
+        } else {
+            format!("{} min {:02} s", secs / 60, secs % 60)
+        }
+    } else if secs % 3600 < 60 {
+        format!("{} h", secs / 3600)
     } else {
         format!("{} h {:02} min", secs / 3600, (secs % 3600) / 60)
     }
@@ -5337,7 +5342,7 @@ mod files_fraction_tests {
         );
         assert_eq!(
             super::total_played_text(60, 3),
-            "total played 1 min 00 s across 3 instances"
+            "total played 1 min across 3 instances"
         );
     }
 

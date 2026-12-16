@@ -240,13 +240,16 @@ fn gui_suite() {
 #[test]
 fn counts_read_as_words() {
     assert_eq!(played(0), "never played");
-    assert_eq!(played(59), "played 0 min");
+    assert_eq!(played(59), "played 59 s");
     assert_eq!(played(60), "played 1 min");
-    assert_eq!(played(3_599), "played 59 min");
-    assert_eq!(played(3_600), "played 1h 00m");
-    assert_eq!(played(7_380), "played 2h 03m");
+    assert_eq!(played(3_599), "played 59 min 59 s");
+    assert_eq!(played(3_600), "played 1 h");
+    assert_eq!(played(7_380), "played 2 h 03 min");
     assert_eq!(played_value(0), "never");
-    assert_eq!(played_value(3_600), "1h 00m");
+    assert_eq!(played_value(3_600), "1 h");
+    // A row and the activity header read the same number the same way.
+    assert_eq!(played_value(51), "51 s");
+    assert!(super::total_played_text(51, 1).contains("51 s"));
     assert_eq!(fmt_downloads(0), "no downloads");
     assert_eq!(fmt_downloads(1), "1 download");
     assert_eq!(fmt_downloads(999), "999 downloads");
