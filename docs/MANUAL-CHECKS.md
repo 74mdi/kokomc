@@ -1,7 +1,7 @@
 # The checks that need a person
 
 Everything else in `docs/AUDIT.md` has been run on this machine or is covered by tests. These
-eleven rows cannot be settled from here: each one needs a real account, a real service or a
+twelve rows cannot be settled from here: each one needs a real account, a real service or a
 real operating system. One line each: what to do, and what you should see if it works. If a
 line says **needs Windows**, it cannot be checked on Linux at all, and it stays marked never
 tested until someone runs it there.
@@ -67,6 +67,19 @@ tested until someone runs it there.
 11. **Network activity log (#49).** Run `kokomc activity` after using the launcher for a while.
     Every URL the launcher contacted should be there, newest last, with nothing missing for the
     actions you took.
+
+## Needs a real GPU
+
+12. **A modpack with a renderer on Minecraft 26.3.** On a machine with a real graphics
+    card, create an instance of Fabulously Optimized (or Vanilla Perfected) for Minecraft 26.3
+    and launch it. You should see the game reach its main menu. If it instead prints "No
+    supported graphics backend" and closes, that sentence is the game's own, not something
+    kokomc prints, and the cause is the pack's renderer mod asking for a newer OpenGL than the
+    driver reports. Open the instance log and note the OpenGL version line next to it: that
+    pair settles whether the pack needs a newer driver or the pack is broken on that build.
+    Under Xvfb on this machine the box only has a software rasterizer (Mesa 25.0.7 llvmpipe),
+    and plain vanilla 26.3 starts there while both packs fail, so this row is the only way to
+    tell the two apart.
 
 ## What "done" looks like
 
