@@ -7,7 +7,7 @@ Written during development, not an outside audit. Everything here was run on one
 | | Koko Launcher 0.3.2 (old) | kokomc (new) |
 |---|---|---|
 | Counted on | 2026-12-15 | 2026-12-15 |
-| Files in git | 14,267 | 235 |
+| Files in git | 14,267 | 238 |
 | Toolkit | iced | Slint 1.19.1 |
 
 The full performance table, with how each number was taken, is in docs/PERFORMANCE.md.
