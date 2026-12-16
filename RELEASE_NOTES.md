@@ -1,3 +1,19 @@
+## 0.1.2
+
+I walked the app the way a person does, one page at a time, and fixed what the walk turned up. None of this came from the roadmap.
+
+- **Play time reads the same everywhere.** The activity header said "total played 51 s" while the row under it said "played 0 min" for the same instance. One formatter now, and a zero remainder is left off, so it says "played 1 min" rather than "played 1 min 00 s".
+- **The new-instance sheet opens clean.** It used to show "a name is needed before the instance can be created" from the moment it opened, which reads as a scolding for something nobody has done yet. Pressing create without a name still says what is wrong.
+- **An instance card says it opens.** Clicking the card has always opened the instance, but the only visible control on it was play, so the way in was found by guessing. The card carries a chevron now, and it takes the accent colour on hover and focus.
+- **The account and the shortcuts stay on every page.** The footer that names the signed-in account and lists Ctrl+K, Ctrl+N and Ctrl+1..8 lived inside the instances page, so it disappeared on every other page, which is exactly where a person wonders how to get out. It belongs to the window now.
+- **The activity page shows only controls that can act.** Stop game, pause and retry last launch sat greyed on an empty page. Each appears only when it can do its job.
+- **Three buttons that sat greyed now say what they need.** Save loadout and apply loadout answer "name the loadout first", add offline answers "type a name for the offline profile", and install answers "the version is a number, like 21". Each has a test that drives the real callback.
+- **The about page's key list says what the letter does.** "o    open it" named no object; it opens the instance the cursor is on.
+
+Checked on Linux: the whole suite, clippy and fmt pass on the tagged commit, and the release is published by the pipeline from that tag.
+
+What I have not run: anything on Windows, Microsoft sign-in, CurseForge with a real key, self-update against the real feed, log sharing to mclo.gs, Bedrock with a real APK, and the graphics-backend check that needs a real GPU. docs/MANUAL-CHECKS.md lists each with what to do and what you should see. The walk itself was done under a software display at 1024x700, so how any of it looks on a real compositor or another window size is still unverified.
+
 ## 0.1.1
 
 One thing a person can feel, and two tests behind it.
