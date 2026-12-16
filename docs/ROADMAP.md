@@ -28,7 +28,7 @@ Rules that stay: no history rewrite, no tag moves, pre-releases only until every
 
 ## Bugs and polish still open
 - Fabulously Optimized and Vanilla Perfected on Minecraft 26.3 show "No supported graphics backend" under Xvfb. Narrowed: the sentence is the game's, not ours (it is nowhere in the source); the box is Mesa 25.0.7 software rasterizing under Xvfb; both packs ship a renderer mod. What is left to confirm is that the pack's renderer needs a newer OpenGL than llvmpipe advertises, which needs one launch on a real GPU (DESK), not more CI time.
-- Mods tab shows launch progress as a status line, not a per-file bar. S, CI.
+- DONE - the mods tab has a per-file bar, not a status line. The row at kokomc/ui/main.slint:980 shows the counts, the file name when it reads as one, and a bar driven by mods-frac; gui.rs fills all three from the same line it parses (progress_parts), and names_a_file keeps hash-named asset objects out of the row because they tell a person nothing. names_a_file and progress_fraction already had tests; progress_parts got one now. What this does not cover: a launch started from the overview shows its own counts, file and bar on the activity row (gui.rs, the launch timer), and nothing in the mods tab mirrors it, which is the only reading of the original line that is still open.
 - Hover and focus states for the new title bar controls under keyboard (they are mouse only by design). S, WIN.
 - Licence choice for Slint (Royalty-free 2.0 default vs GPLv3) is the owner's decision, see docs/LICENSING.md.
 
