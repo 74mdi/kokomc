@@ -192,15 +192,24 @@ export component Toast inherits Rectangle {
     in property <string> text;
     in property <bool> shown;
     in property <length> container-height;
+    // The window width, so the toast can never be wider than the window it is in. At 360 the
+    // old fixed 620px ran off both edges and the start of the message was cut off screen.
+    in property <length> container-width: 1024px;
+    // How much of the bottom to keep clear. The window has a footer line with the account and
+    // the shortcuts, and a toast that lands on it hides the hints exactly when something has
+    // just happened and a person is looking for them.
+    in property <length> bottom-inset: 0px;
     // Wide enough for the whole message: a cut-off toast hides the one thing it had to say.
-    width: Math.min(620px, txt.preferred-width + 2 * Tokens.s3);
-    height: 40px;
+    // Never wider than the window, and a long message wraps onto a second line instead of
+    // eliding away the end of it.
+    width: Math.min(620px, container-width - 2 * Tokens.s4, txt.preferred-width + 2 * Tokens.s3);
+    height: Math.max(40px, txt.preferred-height + 2 * Tokens.s2);
     background: Tokens.surface2;
     border-width: 1px;
     border-color: Tokens.line;
     border-radius: Tokens.r-md;
     opacity: shown ? 1 : 0;
-    y: shown ? container-height - self.height - Tokens.s4 : container-height;
+    y: shown ? container-height - self.height - Tokens.s4 - self.bottom-inset : container-height;
     animate opacity { duration: Tokens.d-ui; easing: Tokens.e-out; }
     animate y { duration: Tokens.d-ui; easing: Tokens.e-out; }
     txt := Text {
@@ -210,7 +219,8 @@ export component Toast inherits Rectangle {
         font-family: Tokens.font;
         font-size: Tokens.t-base;
         vertical-alignment: center;
-        overflow: elide;
+        wrap: word-wrap;
+        height: parent.height - 2 * Tokens.s2;
         width: parent.width - 2 * Tokens.s3;
     }
 }
