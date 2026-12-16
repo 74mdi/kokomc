@@ -587,6 +587,8 @@ export component AppWindow inherits Window {
     in-out property <string> bd-path: "";
     in-out property <string> bd-label: "";
     in-out property <string> bd-status: "";
+    // What the backend download is, with its size, so the button is not a leap of faith.
+    in-out property <string> bd-note: "the official build";
     // the apk picker: a plain folder walk, so nobody has to type a path by hand
     in-out property <bool> pick-open: false;
     in-out property <string> pick-dir: "";
@@ -1167,12 +1169,12 @@ export component AppWindow inherits Window {
                             spacing: Tokens.s3;
                             alignment: start;
                             Label { text: "backend (mcpelauncher)"; wrap: word-wrap; }
-                            if !root.bd-ready: Label { text: "a separate download from your APK. kokomc fetches the official build, which takes a minute, and a Bedrock instance cannot start without it."; wrap: word-wrap; }
+                            if !root.bd-ready: Label { text: "a separate download from your APK: " + root.bd-note + ". pressing play fetches it for you, one time, and a Bedrock instance cannot start without it."; wrap: word-wrap; }
                             if root.bd-ready: Label { text: "installed. kokomc keeps it up to date from here."; wrap: word-wrap; }
                             HorizontalLayout {
                                 spacing: Tokens.s2;
                                 alignment: start;
-                                if !root.bd-ready: KButton { text: "download backend"; primary: true; clicked => { root.bd-status = "downloading the backend, this can take a minute..."; root.bedrock-backend("update"); } }
+                                if !root.bd-ready: KButton { text: "download it now"; clicked => { root.bd-status = "downloading the backend, this can take a minute..."; root.bedrock-backend("update"); } }
                                 if root.bd-ready: KButton { text: "check for update"; clicked => { root.bd-status = "checking..."; root.bedrock-backend("check"); } }
                                 if root.bd-ready: KButton { text: "update now"; clicked => { root.bd-status = "updating, this can take a minute..."; root.bedrock-backend("update"); } }
                             }

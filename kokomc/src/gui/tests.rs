@@ -319,6 +319,21 @@ fn no_page_draws_over_the_footer() {
     }
 }
 
+// The backend is a 100+ MB download from upstream. The page has to say what it is and how big
+// before anyone presses anything, or the button is a leap of faith.
+fn bedrock_page_names_the_backend_size() {
+    let (_d, w) = window();
+    w.set_first_run(false);
+    advance(1500);
+    let note = w.get_bd_note();
+    assert!(note.starts_with("the official build"), "{note}");
+    assert!(note.contains(" MB"), "{note}");
+    assert_ne!(
+        note, "the official build",
+        "the size never reached the page"
+    );
+}
+
 fn render_sized(wd: u32, ht: u32) -> slint::SharedPixelBuffer<slint::Rgb8Pixel> {
     let win = WIN.with(|w| w.clone());
     let mut buf = slint::SharedPixelBuffer::<slint::Rgb8Pixel>::new(wd, ht);
@@ -346,6 +361,7 @@ fn gui_suite() {
     settings_toggle_persists();
     every_page_renders_and_is_not_blank();
     no_page_draws_over_the_footer();
+    bedrock_page_names_the_backend_size();
     every_button_and_tab_has_a_label();
     nav_click_changes_page();
     unicode_instance_name_creates_cleanly();

@@ -2357,6 +2357,17 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
         };
         w.set_bedrock_info(info.into());
         w.set_bd_ready(kokomc_core::bedrock::detect(&data).is_some());
+        // The backend is a 100+ MB download from upstream, so the page says what it is and how
+        // big before anyone presses anything.
+        w.set_bd_note(
+            match kokomc_core::bedrock::asset() {
+                Some(a) => format!("the official build, {}", kokomc_core::util::mb(a.size)),
+                None => {
+                    "the official build, which upstream does not publish for this CPU".to_string()
+                }
+            }
+            .into(),
+        );
         w.set_builds(ModelRc::from(Rc::new(VecModel::from(build_rows(&data)))));
         // A first server setup needs a real version, and a fixed default goes stale; offer the
         // newest release from the version list the launcher already cached, if there is one.
