@@ -992,7 +992,18 @@ export component AppWindow inherits Window {
                         if !root.d-bedrock: KInput { text <=> root.d-edit-notes; placeholder-text: "notes"; accepted => { root.save-detail(root.d-edit-name, root.d-edit-mem, root.d-edit-java, root.d-edit-notes); } }  if !root.d-bedrock: Label { text: "copy options from another instance"; wrap: word-wrap; } if !root.d-bedrock: HorizontalLayout { spacing: Tokens.s2; KInput { text <=> root.d-sync-from; placeholder-text: "other instance name"; accepted => { root.options-sync(root.d-sync-from); } } KButton { text: "sync options"; enabled: root.d-sync-from != ""; clicked => { root.options-sync(root.d-sync-from); } } }
                     } }
                     Rectangle { height: 1px; background: Tokens.line; }
-                    HorizontalLayout { padding-left: Tokens.s5; padding-right: Tokens.s5; padding-top: Tokens.s3; padding-bottom: Tokens.s3; spacing: Tokens.s2; KButton { text: "duplicate"; clicked => { root.duplicate-instance(); } } KButton { text: "back up instance"; clicked => { root.backup-instance(); } } if !root.d-bedrock: KButton { text: "pin mods"; clicked => { root.lock-pin(); } } if !root.d-bedrock: KButton { text: "check pins"; clicked => { root.lock-check(); } } Rectangle { horizontal-stretch: 1; } KButton { text: root.d-del-confirm ? "sure? worlds too" : "delete instance"; danger: root.d-del-confirm; clicked => { root.delete-instance(); } } }
+                    // Two rows rather than one: at 760 the single row squeezed every button until its own label
+// was elided ("duplicat", "back up instanc"), and a button whose label is cut is a button
+// nobody can read. The destructive action sits on its own row, on the right.
+                    VerticalLayout {
+                        padding-left: Tokens.s5;
+                        padding-right: Tokens.s5;
+                        padding-top: Tokens.s3;
+                        padding-bottom: Tokens.s3;
+                        spacing: Tokens.s2;
+                        HorizontalLayout { spacing: Tokens.s2; KButton { text: "duplicate"; clicked => { root.duplicate-instance(); } } KButton { text: "back up instance"; clicked => { root.backup-instance(); } } if !root.d-bedrock: KButton { text: "pin mods"; clicked => { root.lock-pin(); } } if !root.d-bedrock: KButton { text: "check pins"; clicked => { root.lock-check(); } } Rectangle { horizontal-stretch: 1; } }
+                        HorizontalLayout { spacing: Tokens.s2; Rectangle { horizontal-stretch: 1; } KButton { text: root.d-del-confirm ? "sure? worlds too" : "delete instance"; danger: root.d-del-confirm; clicked => { root.delete-instance(); } } }
+                    }
                 }
                     if root.tab == 1: VerticalLayout {
                         alignment: start;
