@@ -5457,6 +5457,26 @@ mod files_fraction_tests {
     }
 
     #[test]
+    fn progress_parts_splits_the_counts_from_the_file_name() {
+        // The line the mods tab shows above its bar: the counts, then the file when it is worth
+        // showing. The prefix is stripped so the row reads "5/200", not "files 5/200".
+        assert_eq!(
+            super::progress_parts("files 5/200 · oshi-core-6.4.10.jar"),
+            ("5/200".to_string(), "oshi-core-6.4.10.jar".to_string())
+        );
+        assert_eq!(
+            super::progress_parts("files 1/2 ·  path/to/thing.jar "),
+            ("1/2".to_string(), "path/to/thing.jar".to_string())
+        );
+        // No file part: the counts stay whole and nothing is invented.
+        assert_eq!(
+            super::progress_parts("downloaded 5/200 files"),
+            ("downloaded 5/200 files".to_string(), String::new())
+        );
+        assert_eq!(super::progress_parts(""), (String::new(), String::new()));
+    }
+
+    #[test]
     fn a_check_lists_updates_and_the_window_counts_them() {
         let out = "sodium-fabric-0.5.jar  ->  sodium-fabric-0.6.jar (mc1.21.1-0.6.0)\n\
                    lithium-fabric-0.12.jar  ->  lithium-fabric-0.13.jar (mc1.21.1-0.13)\n\
