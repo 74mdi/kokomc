@@ -27,6 +27,22 @@ the last change before the UI settles.
 | first-run data dir: first visible / whole UI | 1134 ms / 1212 ms | 235 ms / 313 ms |
 | seeded data dir: first visible / whole UI | 1132 ms / 1418 ms | 228 ms / 312 ms |
 
+### Memory with a game running
+
+Same box, same instance (1.21.1 vanilla, one seeded offline profile), same Java 21, the game
+started by each launcher's own `launch` command under software GL and left running while the
+launcher's peak RSS was read from `/proc/<pid>/status`:
+
+| | Koko Launcher 0.3.2 (old, iced) | kokomc (Slint) |
+|---|---|---|
+| launcher peak RSS, game running | 22.3 MB | 24.3 MB |
+| game's own peak RSS | 0.97 GB | 1.10 GB |
+
+The launcher's own figure barely moves from idle (24.0 and 24.6 MB), which is the useful
+finding: holding a running game costs the launcher nothing. The game's own peak is not a
+launcher comparison and is not used as one: it grows with how long the game has been up and
+what it has loaded, and the two runs were not the same length.
+
 ### First visible frame, both launchers on the same job
 
 `scripts/measure-first-frame.sh`, same machine and session, five runs each, both launchers
