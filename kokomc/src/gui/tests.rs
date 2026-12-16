@@ -208,6 +208,91 @@ fn cancel_clears_a_pending_sign_in() {
     assert_eq!(w.get_login_status(), "sign-in cancelled");
 }
 
+// The footer row names the account and the shortcuts, and it owns its own space at the bottom of
+// the window. A page that is taller than its area must clip at the footer, not draw over it: at
+// 760x480 settings put "check for kokomc updates" on the account line, both at the top of the
+// page and again once it was scrolled. So every page is checked in both states, at the smallest
+// window the app allows and at the default one, and the assertion names the page that fails.
+fn no_page_draws_over_the_footer() {
+    let (_d, w) = window();
+    w.set_first_run(false);
+    w.invoke_add_offline("Steve".into());
+    w.invoke_create_instance("Survival".into(), "1.21.1".into(), "vanilla".into());
+    let names = [
+        "instances",
+        "accounts",
+        "settings",
+        "about",
+        "instance",
+        "java",
+        "bedrock",
+        "activity",
+        "server",
+    ];
+    for (wd, ht) in [(760u32, 480u32), (1024u32, 700u32)] {
+        w.window().set_size(slint::PhysicalSize::new(wd, ht));
+        advance(1500);
+        w.set_page(3);
+        advance(1500);
+        let clean = footer_band(&render_sized(wd, ht));
+        for page in 0..=8 {
+            w.set_page(page);
+            advance(1500);
+            let top = render_sized(wd, ht);
+            assert_eq!(
+                footer_band(&top),
+                clean,
+                "page {page} ({}) draws over the footer at {wd}x{ht} before scrolling",
+                names[page as usize]
+            );
+            for _ in 0..6 {
+                w.window()
+                    .dispatch_event(slint::platform::WindowEvent::PointerScrolled {
+                        position: slint::LogicalPosition::new(wd as f32 / 2.0, ht as f32 / 2.0),
+                        delta_x: 0.0,
+                        delta_y: -120.0,
+                    });
+                advance(120);
+            }
+            let scrolled = render_sized(wd, ht);
+            // Settings is taller than 760x480, so it must have moved; the pages that fit are
+            // allowed to stay put, and the band check below still runs on them.
+            if page == 2 && wd == 760 {
+                assert_ne!(
+                    top.as_slice(),
+                    scrolled.as_slice(),
+                    "settings did not scroll at {wd}x{ht}, so the scrolled check proves nothing"
+                );
+            }
+            assert_eq!(
+                footer_band(&scrolled),
+                clean,
+                "page {page} ({}) draws over the footer at {wd}x{ht} when scrolled",
+                names[page as usize]
+            );
+        }
+    }
+}
+
+fn render_sized(wd: u32, ht: u32) -> slint::SharedPixelBuffer<slint::Rgb8Pixel> {
+    let win = WIN.with(|w| w.clone());
+    let mut buf = slint::SharedPixelBuffer::<slint::Rgb8Pixel>::new(wd, ht);
+    win.draw_if_needed(|r| {
+        r.render(buf.make_mut_slice(), wd as usize);
+    });
+    buf
+}
+
+// The footer band is the bottom 22px of the window: the footer's own row.
+fn footer_band(b: &slint::SharedPixelBuffer<slint::Rgb8Pixel>) -> Vec<(u8, u8, u8)> {
+    let wd = b.width() as usize;
+    let ht = b.height() as usize;
+    b.as_slice()[(ht - 22) * wd..]
+        .iter()
+        .map(|p| (p.r, p.g, p.b))
+        .collect()
+}
+
 // Slint's platform and components are bound to one thread, so every check runs from this one test.
 #[test]
 fn gui_suite() {
@@ -215,6 +300,7 @@ fn gui_suite() {
     flow_offline_account_then_instance_then_palette();
     settings_toggle_persists();
     every_page_renders_and_is_not_blank();
+    no_page_draws_over_the_footer();
     every_button_and_tab_has_a_label();
     nav_click_changes_page();
     unicode_instance_name_creates_cleanly();

@@ -884,17 +884,13 @@ export component AppWindow inherits Window {
         // showed the bedrock page from the moment it pressed Ctrl+4, which is how it was found.
         page-scope := FocusScope {
         key-pressed(e) => { if (root.handle-key(e.text, e.modifiers.control)) { accept } else { reject } }
+        VerticalLayout {
         // The footer names the account and teaches the shortcuts. It lived on the instances page
-        // only, so it vanished on every page a person was actually using.
-        Label {
-            y: parent.height - 20px;
-            x: Tokens.s5;
-            text: "account: " + root.home-account + "    Ctrl+K palette    Ctrl+N new    Ctrl+1..8 pages";
-            color: Tokens.ink3;
-        }
-        Rectangle {
+        // only, so it vanished on every page a person was actually using. It now takes its own
+        // row at the bottom, so the pages get what is left instead of running underneath it.
+        pages := Rectangle {
             clip: true;
-            height: parent.height - 22px;
+            vertical-stretch: 1;
             // instances
             Rectangle {
                 x: root.page == 0 ? 0px : -Tokens.rise;
@@ -902,7 +898,7 @@ export component AppWindow inherits Window {
                 visible: self.opacity > 0.01;
                 animate x { duration: Tokens.d-ui; easing: Tokens.e-out; }
                 animate opacity { duration: Tokens.d-ui; easing: Tokens.e-out; }
-                VerticalLayout { height: root.height - 22px;
+                VerticalLayout { height: parent.height;
                     padding: Tokens.s5;
                     spacing: Tokens.s4;
                     HorizontalLayout {
@@ -953,7 +949,7 @@ export component AppWindow inherits Window {
             // instance page
             PageSlot {
                 shown: root.page == 4;
-                VerticalLayout { height: root.height - 22px;
+                VerticalLayout { height: parent.height;
                     padding: Tokens.s5;
                     spacing: Tokens.s2;
                     alignment: start;
@@ -1067,7 +1063,7 @@ export component AppWindow inherits Window {
             // java
             PageSlot {
                 shown: root.page == 5;
-                sc5 := PageScroll { height: root.height - 22px; content-height: body5.preferred-height;
+                sc5 := PageScroll { height: parent.height; content-height: body5.preferred-height;
                     body5 := VerticalLayout {
                     padding: Tokens.s5;
                     spacing: Tokens.s3;
@@ -1094,7 +1090,7 @@ export component AppWindow inherits Window {
             // bedrock
             PageSlot {
                 shown: root.page == 6;
-                sc6 := PageScroll { height: root.height - 22px; content-height: body6.preferred-height;
+                sc6 := PageScroll { height: parent.height; content-height: body6.preferred-height;
                     body6 := VerticalLayout {
                     padding: Tokens.s5;
                     spacing: Tokens.s4;
@@ -1168,7 +1164,7 @@ export component AppWindow inherits Window {
             // local server
             PageSlot {
                 shown: root.page == 8;
-                sc8 := PageScroll { height: root.height - 22px; content-height: body8.preferred-height;
+                sc8 := PageScroll { height: parent.height; content-height: body8.preferred-height;
                     body8 := VerticalLayout {
                     padding: Tokens.s5;
                     spacing: Tokens.s3;
@@ -1245,7 +1241,7 @@ export component AppWindow inherits Window {
             // activity
             PageSlot {
                 shown: root.page == 7;
-                sc7 := PageScroll { height: root.height - 22px; content-height: body7.preferred-height;
+                sc7 := PageScroll { height: parent.height; content-height: body7.preferred-height;
                     body7 := VerticalLayout {
                     padding: Tokens.s5;
                     spacing: Tokens.s3;
@@ -1301,7 +1297,7 @@ export component AppWindow inherits Window {
                 visible: self.opacity > 0.01;
                 animate x { duration: Tokens.d-ui; easing: Tokens.e-out; }
                 animate opacity { duration: Tokens.d-ui; easing: Tokens.e-out; }
-                sc1 := PageScroll { height: root.height - 22px; content-height: body1.preferred-height;
+                sc1 := PageScroll { height: parent.height; content-height: body1.preferred-height;
                 body1 := VerticalLayout {
                     padding: Tokens.s5;
                     spacing: Tokens.s3;
@@ -1377,7 +1373,7 @@ export component AppWindow inherits Window {
                 visible: self.opacity > 0.01;
                 animate x { duration: Tokens.d-ui; easing: Tokens.e-out; }
                 animate opacity { duration: Tokens.d-ui; easing: Tokens.e-out; }
-                sc2 := PageScroll { height: root.height - 22px; content-height: body2.preferred-height;
+                sc2 := PageScroll { height: parent.height; content-height: body2.preferred-height;
                 body2 := VerticalLayout {
                     padding: Tokens.s5;
                     spacing: Tokens.s2;
@@ -1469,7 +1465,7 @@ export component AppWindow inherits Window {
                 visible: self.opacity > 0.01;
                 animate x { duration: Tokens.d-ui; easing: Tokens.e-out; }
                 animate opacity { duration: Tokens.d-ui; easing: Tokens.e-out; }
-                VerticalLayout { height: root.height - 22px;
+                VerticalLayout { height: parent.height;
                     padding: Tokens.s5;
                     spacing: Tokens.s3;
                     HorizontalLayout {
@@ -1596,6 +1592,17 @@ export component AppWindow inherits Window {
                 }
             }
         }
+        foot := Rectangle {
+            height: foot-text.preferred-height + 2 * Tokens.s2;
+            foot-text := Label {
+                x: Tokens.s5;
+                y: Tokens.s2;
+                text: "account: " + root.home-account + "    Ctrl+K palette    Ctrl+N new    Ctrl+1..8 pages";
+                color: Tokens.ink3;
+            }
+        }
+        }
+
         }
     }
 
@@ -1675,8 +1682,8 @@ export component AppWindow inherits Window {
         pointer-event(e) => { if (e.kind == PointerEventKind.down && e.button == PointerEventButton.left) { root.win-resize-start("sw"); } } }
     TouchArea { x: parent.width - 12px; y: parent.height - 12px; width: 12px; height: 12px; mouse-cursor: se-resize;
         pointer-event(e) => { if (e.kind == PointerEventKind.down && e.button == PointerEventButton.left) { root.win-resize-start("se"); } } }
-    // 30px clears the footer (22px) and leaves a gap above it.
-    Toast { text: root.toast-text; shown: root.toast-shown; container-height: root.height; container-width: root.width; bottom-inset: 30px; x: (root.width - self.width) / 2; }
+    // The toast sits above the footer by the footer's own height plus one gap.
+    Toast { text: root.toast-text; shown: root.toast-shown; container-height: root.height; container-width: root.width; bottom-inset: foot.height + Tokens.s2; x: (root.width - self.width) / 2; }
 
     // first-run wizard
     Rectangle {
