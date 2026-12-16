@@ -21,7 +21,7 @@ slint::slint! {
     }
 }
 
-fn main() {
-    let w = MinWindow::new().unwrap();
-    w.run().unwrap();
+fn main() -> Result<(), slint::PlatformError> {
+    let w = MinWindow::new()?;
+    w.run()
 }
