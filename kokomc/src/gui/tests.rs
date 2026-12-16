@@ -235,6 +235,7 @@ fn gui_suite() {
     a_bedrock_instance_with_no_game_says_where_to_get_one();
     an_empty_loadout_name_says_what_is_missing();
     an_empty_offline_name_says_what_is_missing();
+    an_empty_java_version_says_what_it_needs();
 }
 
 // Play time and download counts are read by people, so they are checked as text, not
@@ -582,6 +583,17 @@ fn an_empty_offline_name_says_what_is_missing() {
         "type a name for the offline profile"
     );
     assert_eq!(w.get_accounts().row_count(), 0, "nothing was added");
+}
+
+// Install was disabled until a version was typed, on a page that already says the runtime comes
+// by itself on first launch, so the dead button read as a broken feature.
+fn an_empty_java_version_says_what_it_needs() {
+    let (_d, w) = window();
+    w.invoke_java_install("temurin".into(), "  ".into());
+    assert_eq!(
+        w.get_java_status().as_str(),
+        "the version is a number, like 21"
+    );
 }
 
 #[test]

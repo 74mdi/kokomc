@@ -1065,7 +1065,7 @@ export component AppWindow inherits Window {
                         Tab { text: "temurin"; active: root.java-vendor == "temurin"; clicked => { root.java-vendor = "temurin"; } }
                         Tab { text: "zulu"; active: root.java-vendor == "zulu"; clicked => { root.java-vendor = "zulu"; } }
                         KInput { text <=> root.java-major; placeholder-text: "major version, like 21"; width: 200px; accepted => { root.java-status = "installing..."; root.java-install(root.java-vendor, root.java-major); } }
-                        KButton { text: "install"; primary: true; enabled: root.java-major != ""; clicked => { root.java-status = "installing..."; root.java-install(root.java-vendor, root.java-major); } }
+                        KButton { text: "install"; primary: true; clicked => { root.java-status = "installing..."; root.java-install(root.java-vendor, root.java-major); } }
                         Rectangle { horizontal-stretch: 1; }
                     }
                     Label { text: root.java-status; wrap: word-wrap; }
