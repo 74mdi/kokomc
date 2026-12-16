@@ -73,6 +73,57 @@ mark in from nothing, so the first third of every launch was an empty dark recta
 puts the mark on the first frame, clears the overlay in 300 ms and skips it entirely under
 reduce-motion.
 
+### Where the last 20 ms and 2 MB come from
+
+The rule for this rewrite was performance equal or better than the old app. Two numbers did not
+meet it: about 20 ms slower to a window, and about 2 MB heavier at idle. Both were chased down
+on the same machine, and what follows is what they turned out to be.
+
+**The time.** Measured stage by stage, kokomc against the old iced build, five runs each:
+
+| | old 0.3.2 | kokomc |
+|---|---|---|
+| exec to a window | 23-31 ms | 41-48 ms |
+| process start, `--version`, 15 runs | 1 ms | 1-2 ms |
+| minor page faults at 6 s | 2,724 | 2,572 |
+
+So it is not process start (both about a millisecond), not dynamic linking, and not page
+faults, where we are slightly better than the old app. The app's own timing flag puts the whole
+of it in one place: `AppWindow::new` takes 14 ms, `build` 15 ms, `show()` 16 ms. That 14 ms is
+Slint constructing the component tree, and it is not the renderer and not the fonts: forcing the
+software backend gives the same 14 ms, and a fontconfig exposing only DejaVu gives the same
+14 ms again. It is the cost of instantiating the UI itself.
+
+Two things were tried to close it. `opt-level = 3` instead of the size-optimised `z`: the
+component construction went from 14 ms to 13 ms, time to a window did not move (43-50 ms
+against 41-48), and resident memory went from 25.4 MB to 30.0 MB because the binary grew from
+21.6 MB to 31.5 MB. That is a bad trade on both sides, so the profile stayed at `z`. Closing
+the remaining 14 ms would mean building the window before the rest of the UI, which means
+splitting the component into lazily created parts; that is a structural change, and it would
+need to be measured before anyone claims it works.
+
+**The memory.** Both launchers at idle after 6 s, from `/proc/<pid>/smaps`:
+
+| | old 0.3.2 | kokomc |
+|---|---|---|
+| total RSS | 23.7 MB | 25.4 MB |
+| own binary, text pages resident | 8.6 MB | 10.6 MB |
+| own binary, read-only data resident | 2.1 MB | 2.3 MB |
+| heap | 1.1 MB | 2.6 MB |
+| framebuffer (`/dev/shm/softbuffer-*`) | 3.1 MB | 2.5 MB |
+
+So the 1.7 MB is 2 MB more of our own code resident, 1.5 MB more heap, and 0.7 MB less
+framebuffer. It is not a leak and it does not grow: it is a bigger program running more of
+itself. The release profile is already `opt-level = "z"`, fat LTO, one codegen unit and
+stripped, so there is no cheap size win left; `opt-level = 3` made it 4.6 MB worse.
+
+**What this means for the rule.** We do not meet "equal or better" on these two. The honest
+statement is the one above: about 15 ms of window time is Slint instantiating this UI, about
+2 MB is the size of the program that does it, and neither is a defect that was overlooked, both
+are the shape of the toolkit and the size of the app. What would change it is a structural
+change to how the UI is built, which is work for after 0.1.0 rather than something to claim
+now.
+
 ## The numbers before this, kept with their date
 
 Measured with `qa/measure.sh` on one Linux x86_64 machine (4 cores, 8 GB,
