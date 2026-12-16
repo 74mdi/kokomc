@@ -133,6 +133,9 @@ component InstanceCard inherits Rectangle {
             if root.width > 320px: Label { text: data.loader; vertical-alignment: center; overflow: elide; }
             Label { text: data.played; vertical-alignment: center; }
             Rectangle { horizontal-stretch: 1; }
+            // The card opens on a click, and nothing said so: the only control on it was play.
+            // The chevron marks the body as the way into the instance.
+            Text { text: ">"; color: (ta.has-hover || fs.has-focus) ? Tokens.accent : Tokens.ink3; font-family: Tokens.font; font-size: Tokens.t-md; vertical-alignment: center; }
         }
     }
     pb := KButton {
