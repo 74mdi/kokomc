@@ -53,7 +53,29 @@ component WinBtn inherits Rectangle {
         stroke-width: 1.2px;
         commands: "M0 0 L10 10 M10 0 L0 10";
     }
-    ta := TouchArea { clicked => { root.clicked(); } }
+    // Keyboard: these are the only window controls on a frameless window, and they were mouse
+    // only, so a keyboard user could not minimise, maximise or close at all. The FocusScope puts
+    // them in the tab order, Space and Return press them, and focus is drawn so it can be seen.
+    fs := FocusScope {
+        key-pressed(e) => {
+            if (e.text == Key.Space || e.text == Key.Return) {
+                root.clicked();
+                return accept;
+            }
+            return reject;
+        }
+    }
+    if fs.has-focus : Rectangle {
+        border-width: 1px;
+        border-color: Tokens.accent;
+        background: transparent;
+    }
+    ta := TouchArea {
+        clicked => {
+            fs.focus();
+            root.clicked();
+        }
+    }
 }
 
 component InstanceCard inherits Rectangle {
