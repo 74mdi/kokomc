@@ -1543,6 +1543,25 @@ fn check_detail(name: &str, mem: &str, java: &str) -> Result<Option<u32>, &'stat
     Ok(max_mem)
 }
 
+/// What the server page says about its muted buttons. Each line names the gate holding them
+/// right now, so a running server comes before the EULA: ticking the EULA would not light set
+/// up while one runs, and a line that names the wrong gate is worse than no line.
+pub fn srv_hint(running: bool, eula: bool, ready: bool, kind: &str) -> String {
+    if running {
+        "a server is running here, so set up and geyser are muted: press stop in the row above first."
+            .to_string()
+    } else if !eula {
+        "set up checks the Minecraft EULA first: tick accept the Minecraft EULA, then press set up."
+            .to_string()
+    } else if !ready {
+        "geyser and start unlock once a server exists here: press set up.".to_string()
+    } else if kind != "paper" {
+        format!("geyser is for Paper servers; this one is {kind}.")
+    } else {
+        String::new()
+    }
+}
+
 fn toast(w: &AppWindow, text: &str) {
     w.set_toast_text(text.into());
     w.set_toast_shown(true);
@@ -2971,6 +2990,9 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                 w.set_srv_mc(v.into());
             });
         }
+        w.on_srv_hint_for(|running, eula, ready, kind| {
+            srv_hint(running, eula, ready, kind.as_str()).into()
+        });
         w.on_srv_setup(move || {
             let Some(w) = weak.upgrade() else { return };
             let Some(n) = valid(&w) else { return };

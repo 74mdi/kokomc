@@ -383,6 +383,7 @@ fn gui_suite() {
     an_empty_loadout_name_says_what_is_missing();
     an_empty_offline_name_says_what_is_missing();
     an_empty_java_version_says_what_it_needs();
+    the_server_page_names_the_gate_holding_the_buttons();
 }
 
 // Play time and download counts are read by people, so they are checked as text, not
@@ -910,4 +911,44 @@ fn starting_a_server_without_the_eula_says_so() {
         w.get_toast_text().as_str(),
         "accept the Minecraft EULA first"
     );
+}
+
+// The line under the server buttons has to name the gate actually holding them. With a server
+// running, ticking the EULA would not light set up, so the running line has to come first and
+// must not mention the EULA at all. This is the check that would have caught the wrong order.
+#[test]
+fn the_server_page_names_the_gate_holding_the_buttons() {
+    let run = super::srv_hint(true, false, true, "paper");
+    assert!(run.contains("running"), "{run}");
+    assert!(run.contains("stop"), "it must say where to stop it: {run}");
+    assert!(
+        !run.contains("EULA"),
+        "the EULA is not what holds the button while a server runs: {run}"
+    );
+
+    let eula = super::srv_hint(false, false, true, "paper");
+    assert!(eula.contains("EULA") && eula.contains("set up"), "{eula}");
+
+    let ready = super::srv_hint(false, true, false, "paper");
+    assert!(ready.contains("press set up"), "{ready}");
+
+    let kind = super::srv_hint(false, true, true, "vanilla");
+    assert_eq!(kind, "geyser is for Paper servers; this one is vanilla.");
+
+    // The one state with nothing muted says nothing.
+    assert_eq!(super::srv_hint(false, true, true, "paper"), "");
+
+    // Every state that mutes a button has a line: a muted button with no line is the dead end.
+    for &(running, eula, ready, kind) in &[
+        (true, false, false, "paper"),
+        (true, true, true, "paper"),
+        (false, false, false, "paper"),
+        (false, true, false, "paper"),
+        (false, true, true, "vanilla"),
+    ] {
+        assert!(
+            !super::srv_hint(running, eula, ready, kind).is_empty(),
+            "a muted button with no line: {running} {eula} {ready} {kind}"
+        );
+    }
 }
