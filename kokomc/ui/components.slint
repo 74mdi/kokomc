@@ -29,9 +29,10 @@ export component KButton inherits Rectangle {
     min-width: 64px;
     border-radius: Tokens.r-md;
     border-width: 1px;
-    border-color: (primary || fs.has-focus) ? Tokens.accent : danger ? Tokens.danger : Tokens.line;
-    background: ta.pressed ? Tokens.highlight : (ta.has-hover || fs.has-focus) ? Tokens.surface2 : primary ? Tokens.accent : Tokens.surface;
-    opacity: enabled ? 1 : 0.4;
+    // A disabled button drops the accent entirely: at 40% opacity an accent fill still reads as a
+    // live primary button, which is how "import" looked clickable with no path in the field.
+    border-color: !enabled ? Tokens.line : (primary || fs.has-focus) ? Tokens.accent : danger ? Tokens.danger : Tokens.line;
+    background: !enabled ? Tokens.surface : ta.pressed ? Tokens.highlight : (ta.has-hover || fs.has-focus) ? Tokens.surface2 : primary ? Tokens.accent : Tokens.surface;
     animate background { duration: Tokens.d-hover; easing: Tokens.e-out; }
     animate border-color { duration: Tokens.d-hover; easing: Tokens.e-out; }
     HorizontalLayout {
@@ -39,7 +40,7 @@ export component KButton inherits Rectangle {
         padding-right: Tokens.s3;
         Text {
             text: root.text;
-            color: root.danger ? Tokens.danger : root.primary && !(ta.has-hover || ta.pressed) ? Tokens.on-accent : Tokens.ink;
+            color: !root.enabled ? Tokens.ink3 : root.danger ? Tokens.danger : root.primary && !(ta.has-hover || ta.pressed) ? Tokens.on-accent : Tokens.ink;
             font-family: Tokens.font;
             font-size: Tokens.t-base;
             horizontal-alignment: center;
