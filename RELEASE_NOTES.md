@@ -1,3 +1,18 @@
+## 0.1.3
+
+The second batch from my own walk through the app. Nothing here came from the roadmap.
+
+- **A page cannot draw over the footer any more.** The footer that names the account was an overlay, and every page sized itself as the window height minus 22 pixels to keep clear of it. At 760 by 480 the settings page put "check for kokomc updates" on top of the account line, and it did it again once you scrolled. The pages area and the footer are one column now: the pages take what is left and clip at their own edge, the footer takes its own measured height, and no page subtracts a constant. The scroll bar is visible at the right edge and its handle moves with the page.
+- **Every page fills the width it is given.** The instance page sized itself to its widest child, so at 1024 it stopped at 565 pixels and the overview's right column elided every value ("aut...", "not...", "nev...") while 400 pixels of window sat empty.
+- **The version row wraps at the smallest window.** It put the field, five loader tabs and apply version on one line, which pushed the button off the right edge at 760 and cut the sentence above it mid-word. It is two rows now, the field and its button together, the loader tabs below.
+- **The action band wraps instead of eliding its labels.** At 760 the five instance actions squeezed each button until its own label was cut ("duplicat", "back up instanc"). It is two rows now, with delete instance on its own row at the right.
+- **The bedrock page says what the backend download costs.** "download backend" was the page's primary button, named no size, and did the same thing pressing play already does. The page now reads "the official build, 118.1 MB", says that play fetches it one time, and the button is a plain "download it now". The size comes from the pinned asset in the code, so it cannot drift from what is actually downloaded.
+- Behind those, a test holds the layout: every page root has to be exactly as tall as the pages area at 760x480 and 1024x700, and the bottom band of every page has to match, at the top of the page and scrolled to the bottom. It failed on the old tree with "page 2 (settings) is 458 tall in an area of 419", which is the defect this release fixes.
+
+Checked on Linux: the whole suite, clippy and fmt pass on the tagged commit, and the release is published by the pipeline from that tag.
+
+What I have not run: anything on Windows, Microsoft sign-in, CurseForge with a real key, self-update against the real feed, log sharing to mclo.gs, Bedrock with a real APK, and the graphics-backend check that needs a real GPU. docs/MANUAL-CHECKS.md lists each with what to do and what you should see. The walk was done under a software display, so how any of it looks on a real compositor is still unverified.
+
 ## 0.1.2
 
 I walked the app the way a person does, one page at a time, and fixed what the walk turned up. None of this came from the roadmap.
