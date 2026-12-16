@@ -460,6 +460,26 @@ fn the_instance_sheet_says_what_is_missing_instead_of_saving_nothing() {
     assert_eq!(w.get_toast_text().as_str(), "mods match the lockfile");
 }
 
+// The window has no OS frame, so these eight handles are the only way to resize it. The strings
+// come from the Slint side and the mapping is a match with eight arms, which is exactly the shape
+// where a typo turns a corner into an edge and nothing else notices.
+#[test]
+fn every_resize_handle_maps_to_its_own_edge_or_corner() {
+    use slint::winit_030::winit::window::ResizeDirection as D;
+    assert_eq!(super::resize_direction("w"), Some(D::West));
+    assert_eq!(super::resize_direction("e"), Some(D::East));
+    assert_eq!(super::resize_direction("n"), Some(D::North));
+    assert_eq!(super::resize_direction("s"), Some(D::South));
+    assert_eq!(super::resize_direction("nw"), Some(D::NorthWest));
+    assert_eq!(super::resize_direction("ne"), Some(D::NorthEast));
+    assert_eq!(super::resize_direction("sw"), Some(D::SouthWest));
+    assert_eq!(super::resize_direction("se"), Some(D::SouthEast));
+    // Anything else is a handle that was added to the window without being taught here, and it
+    // must not resize by accident.
+    assert_eq!(super::resize_direction(""), None);
+    assert_eq!(super::resize_direction("middle"), None);
+}
+
 #[test]
 fn a_progress_name_shows_only_when_it_reads_as_a_name() {
     assert!(super::names_a_file("6.4.10/oshi-core-6.4.10.jar"));

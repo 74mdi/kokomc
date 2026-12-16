@@ -1239,6 +1239,23 @@ fn updates_listed(stdout: &str) -> i32 {
 /// list jump; the words still change at once, so the tab never looks asleep.
 const BAR_AFTER: std::time::Duration = std::time::Duration::from_millis(350);
 
+/// Which edge or corner a drag starts on. Kept as a function of its own so the mapping can be
+/// tested: a typo here turns a corner drag into the wrong edge, and nothing else would notice.
+fn resize_direction(dir: &str) -> Option<slint::winit_030::winit::window::ResizeDirection> {
+    use slint::winit_030::winit::window::ResizeDirection;
+    Some(match dir {
+        "w" => ResizeDirection::West,
+        "e" => ResizeDirection::East,
+        "n" => ResizeDirection::North,
+        "s" => ResizeDirection::South,
+        "nw" => ResizeDirection::NorthWest,
+        "ne" => ResizeDirection::NorthEast,
+        "sw" => ResizeDirection::SouthWest,
+        "se" => ResizeDirection::SouthEast,
+        _ => return None,
+    })
+}
+
 fn stream_mods(
     weak: slint::Weak<AppWindow>,
     head: String,
@@ -3266,18 +3283,9 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                     return;
                 }
                 // the OS runs the resize, so it is smooth and snaps like a native window
-                use slint::winit_030::winit::window::ResizeDirection;
                 use slint::winit_030::WinitWindowAccessor;
-                let dir = match dir.as_str() {
-                    "w" => ResizeDirection::West,
-                    "e" => ResizeDirection::East,
-                    "n" => ResizeDirection::North,
-                    "s" => ResizeDirection::South,
-                    "nw" => ResizeDirection::NorthWest,
-                    "ne" => ResizeDirection::NorthEast,
-                    "sw" => ResizeDirection::SouthWest,
-                    "se" => ResizeDirection::SouthEast,
-                    _ => return,
+                let Some(dir) = resize_direction(dir.as_str()) else {
+                    return;
                 };
                 let _ = w
                     .window()
