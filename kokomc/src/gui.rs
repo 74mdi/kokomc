@@ -3105,6 +3105,18 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                 toast(&w, "pick a different instance to copy from");
                 return;
             }
+            // A source that has never been launched has no options.txt, and the raw read error
+            // would put a filesystem path in front of the person instead of saying what to do.
+            if !kokomc_core::optsync::path_of(src).is_file() {
+                toast(
+                    &w,
+                    &format!(
+                        "{} has no options.txt yet: launch it once, then copy",
+                        src.config.name
+                    ),
+                );
+                return;
+            }
             let mut keys: Vec<String> = kokomc_core::optsync::DEFAULT_KEYS
                 .iter()
                 .map(|k| k.to_string())
