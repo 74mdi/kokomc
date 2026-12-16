@@ -234,6 +234,7 @@ fn gui_suite() {
     the_sheet_says_when_there_is_nothing_to_work_with();
     a_bedrock_instance_with_no_game_says_where_to_get_one();
     an_empty_loadout_name_says_what_is_missing();
+    an_empty_offline_name_says_what_is_missing();
 }
 
 // Play time and download counts are read by people, so they are checked as text, not
@@ -570,6 +571,17 @@ fn an_empty_loadout_name_says_what_is_missing() {
     assert_eq!(w.get_toast_text().as_str(), "name the loadout first");
     w.invoke_loadout_apply("  ".into());
     assert_eq!(w.get_toast_text().as_str(), "name the loadout first");
+}
+
+// Add offline was disabled until a name was typed, with no reason on the page.
+fn an_empty_offline_name_says_what_is_missing() {
+    let (_d, w) = window();
+    w.invoke_add_offline("   ".into());
+    assert_eq!(
+        w.get_toast_text().as_str(),
+        "type a name for the offline profile"
+    );
+    assert_eq!(w.get_accounts().row_count(), 0, "nothing was added");
 }
 
 #[test]
