@@ -30,12 +30,15 @@ echo "== cargo clippy -D warnings"
 cargo clippy --workspace --all-targets -- -D warnings
 echo "== cargo test"
 cargo test --workspace
-# A debug test build is about 4 GB. On this build machine /data is 20 GB and the tree already
-# takes 6, so leaving it parked means the next run starts with "insufficient disk". Reclaim it
-# when the room is short; the next run rebuilds in about two minutes.
-free_kb=$(df -Pk . | awk 'NR==2 {print $4}')
-if [ -n "${free_kb:-}" ] && [ "$free_kb" -lt $((6 * 1024 * 1024)) ] && [ -d target/debug ]; then
-  rm -rf target/debug
-  echo "== reclaimed target/debug (free space was $((free_kb / 1024)) MB)"
-fi
+# A debug test build is about 3 GB and this check refuses to start below 3 GB free, so leaving it
+# behind after a red run is what made the next run unable to start at all: a failing test cost two
+# runs instead of one. The verdict is already recorded by the time this runs, so the artifacts go
+# on the way out whatever the outcome. The next run rebuilds them in about two minutes.
+cleanup() {
+  if [ -d target/debug ]; then
+    rm -rf target/debug
+    echo "== reclaimed target/debug on exit ($(( $(df -Pk . | awk 'NR==2 {print $4}') / 1024 )) MB free now)"
+  fi
+}
+trap cleanup EXIT
 echo "== all gates green on this tree"
