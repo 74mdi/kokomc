@@ -81,6 +81,8 @@ component WinBtn inherits Rectangle {
 component InstanceCard inherits Rectangle {
     in property <InstanceRow> data;
     in property <bool> running;
+    in property <string> stage: "";
+    callback stop;
     // Grid position, so the arrow keys can hand focus to a neighbour card.
     in property <int> idx: 0;
     in property <int> cols: 1;
@@ -131,7 +133,7 @@ component InstanceCard inherits Rectangle {
             spacing: Tokens.s3;
             Label { text: data.mc; vertical-alignment: center; }
             if root.width > 320px: Label { text: data.loader; vertical-alignment: center; overflow: elide; }
-            Label { text: data.played; vertical-alignment: center; }
+            Label { text: root.stage == "" ? data.played : root.stage; vertical-alignment: center; overflow: elide; }
             Rectangle { horizontal-stretch: 1; }
             // The card opens on a click, and nothing said so: the only control on it was play.
             // The chevron marks the body as the way into the instance.
@@ -144,10 +146,11 @@ component InstanceCard inherits Rectangle {
         width: 64px;
         height: 26px;
         focusable: false;
-        primary: true;
-        text: running ? "running" : "play";
-        enabled: !running;
-        clicked => { root.play(); }
+        // While a launch runs the one useful action is to stop it, so the button says so
+        // instead of going grey under the word "running".
+        text: running ? "cancel" : "play";
+        primary: !running;
+        clicked => { if (root.running) { root.stop(); } else { root.play(); } }
     }
 }
 
@@ -463,6 +466,10 @@ export component AppWindow inherits Window {
     in property <string> toast-text;
     in property <bool> toast-shown;
     in property <string> running-id;
+    // What the launch is doing, in words: "preparing", "downloading files", "starting the game".
+    // Empty when nothing runs. The card shows this instead of the word "running", which used to
+    // sit there unchanged for the whole download.
+    in-out property <string> launch-stage;
     in-out property <string> filter-text: "";
     in property <string> last-launch;
     // How the last launch ended, kept across restarts.
@@ -926,12 +933,14 @@ export component AppWindow inherits Window {
                                 width: grid.w;
                                 data: r;
                                 running: root.running-id == r.id;
+                                stage: root.running-id == r.id ? root.launch-stage : "";
                                 idx: i;
                                 cols: grid.cols;
                                 count: root.instances.length;
                                 want: root.card-want;
                                 move-to(t) => { root.card-want = t; }
                                 play => { root.play(r.id); }
+                                stop => { root.stop-game(); }
                                 open => { root.open-instance(r.id); root.tab = 0; root.page = 4; }
                             }
                         }

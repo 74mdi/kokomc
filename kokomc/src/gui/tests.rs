@@ -596,6 +596,27 @@ fn an_empty_java_version_says_what_it_needs() {
     );
 }
 
+// The card says what the launch is doing, so the word has to follow the process and not sit
+// still: these are the only two lines the launch process names a stage on.
+#[test]
+fn a_launch_line_names_a_stage() {
+    assert_eq!(
+        stage_for_line("downloaded 3/9 files"),
+        Some("downloading files")
+    );
+    assert_eq!(
+        stage_for_line("downloaded 12/40 files, 3.1 of 24.0 MB | client.jar"),
+        Some("downloading files")
+    );
+    assert_eq!(
+        stage_for_line("starting the game"),
+        Some("starting the game")
+    );
+    assert_eq!(stage_for_line("Java 21 at /home/x/java"), None);
+    assert_eq!(stage_for_line("note: using the bundled runtime"), None);
+    assert_eq!(stage_for_line(""), None);
+}
+
 #[test]
 fn a_progress_name_shows_only_when_it_reads_as_a_name() {
     assert!(super::names_a_file("6.4.10/oshi-core-6.4.10.jar"));

@@ -92,6 +92,18 @@ fn only_new(before: &std::collections::BTreeSet<String>, after: &[String]) -> Op
 
 /// Whether a Bedrock instance has the game files it needs: any imported build when it uses the
 /// newest, or its own build when one is picked.
+/// What a line from the launch process says the launch is doing, in the words the card shows.
+/// The CLI names its stages on stderr; anything else is not a stage and leaves the last one up.
+fn stage_for_line(line: &str) -> Option<&'static str> {
+    if line.starts_with("downloaded ") {
+        Some("downloading files")
+    } else if line == "starting the game" {
+        Some("starting the game")
+    } else {
+        None
+    }
+}
+
 fn bedrock_can_play(builds: &[kokomc_core::bedrock::GameBuild], want: &str) -> bool {
     if builds.is_empty() {
         return false;
@@ -4516,7 +4528,14 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             match res {
                 Ok(s) if s.success() => {
                     stopped.set(true);
-                    toast(&w, "stopping the game")
+                    // A launch that is still downloading is not a game to stop: say what is
+                    // happening, and that the files already fetched are kept.
+                    if w.get_dl_active() {
+                        w.set_launch_stage("cancelling".into());
+                        toast(&w, "cancelling the launch; downloaded files are kept")
+                    } else {
+                        toast(&w, "stopping the game")
+                    }
                 }
                 _ => toast(&w, "could not stop the game"),
             }
@@ -4613,6 +4632,9 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                         })
                     });
                     w.set_running_id(id.clone());
+                    // Before the first progress line there is still a download to do, so the card
+                    // says something rather than nothing.
+                    w.set_launch_stage("preparing".into());
                     w.set_last_launch(id.clone());
                     let started_at_note = clock_now();
                     w.set_last_note(format!("running since {started_at_note}").as_str().into());
@@ -4696,6 +4718,9 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                                         w.set_dl_active(false);
                                         w.set_dl_paused(false);
                                     }
+                                    if let Some(stage) = stage_for_line(&p) {
+                                        w.set_launch_stage(stage.into());
+                                    }
                                     if let Some(f) = progress_fraction(&p) {
                                         w.set_launch_frac(f);
                                     }
@@ -4743,6 +4768,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                                 launch_pid2.set(0);
                                 if let Some(w) = weak.upgrade() {
                                     w.set_running_id(SharedString::new());
+                                    w.set_launch_stage(SharedString::new());
                                     w.set_dl_active(false);
                                     w.set_dl_paused(false);
                                     w.set_launch_frac(0.0);
