@@ -437,6 +437,12 @@ component ServerNotes inherits VerticalLayout {
 }
 
 export component AppWindow inherits Window {
+    // The gui test cannot read a child element's laid-out height (a parent may not refer to a
+    // child id), so the pages area and each page root report their own height upwards. Both
+    // change on a resize, which is the invariant: a page fills the area instead of subtracting a
+    // constant from the window.
+    callback pageheight(int, length);
+    callback areaheight(length);
     title: "kokomc";
     icon: @image-url("../../assets/icon-256.png");
     no-frame: true;
@@ -891,9 +897,11 @@ export component AppWindow inherits Window {
         pages := Rectangle {
             clip: true;
             vertical-stretch: 1;
+            changed height => { root.areaheight(self.height); }
             // instances
             Rectangle {
                 x: root.page == 0 ? 0px : -Tokens.rise;
+                changed height => { root.pageheight(0, self.height); }
                 opacity: root.page == 0 ? 1 : 0;
                 visible: self.opacity > 0.01;
                 animate x { duration: Tokens.d-ui; easing: Tokens.e-out; }
@@ -949,6 +957,7 @@ export component AppWindow inherits Window {
             // instance page
             PageSlot {
                 shown: root.page == 4;
+                changed height => { root.pageheight(4, self.height); }
                 VerticalLayout { height: parent.height;
                     padding: Tokens.s5;
                     spacing: Tokens.s2;
@@ -1063,6 +1072,7 @@ export component AppWindow inherits Window {
             // java
             PageSlot {
                 shown: root.page == 5;
+                changed height => { root.pageheight(5, self.height); }
                 sc5 := PageScroll { height: parent.height; content-height: body5.preferred-height;
                     body5 := VerticalLayout {
                     padding: Tokens.s5;
@@ -1090,6 +1100,7 @@ export component AppWindow inherits Window {
             // bedrock
             PageSlot {
                 shown: root.page == 6;
+                changed height => { root.pageheight(6, self.height); }
                 sc6 := PageScroll { height: parent.height; content-height: body6.preferred-height;
                     body6 := VerticalLayout {
                     padding: Tokens.s5;
@@ -1164,6 +1175,7 @@ export component AppWindow inherits Window {
             // local server
             PageSlot {
                 shown: root.page == 8;
+                changed height => { root.pageheight(8, self.height); }
                 sc8 := PageScroll { height: parent.height; content-height: body8.preferred-height;
                     body8 := VerticalLayout {
                     padding: Tokens.s5;
@@ -1241,6 +1253,7 @@ export component AppWindow inherits Window {
             // activity
             PageSlot {
                 shown: root.page == 7;
+                changed height => { root.pageheight(7, self.height); }
                 sc7 := PageScroll { height: parent.height; content-height: body7.preferred-height;
                     body7 := VerticalLayout {
                     padding: Tokens.s5;
@@ -1293,6 +1306,7 @@ export component AppWindow inherits Window {
             // accounts
             Rectangle {
                 x: root.page == 1 ? 0px : -Tokens.rise;
+                changed height => { root.pageheight(1, self.height); }
                 opacity: root.page == 1 ? 1 : 0;
                 visible: self.opacity > 0.01;
                 animate x { duration: Tokens.d-ui; easing: Tokens.e-out; }
@@ -1369,6 +1383,7 @@ export component AppWindow inherits Window {
             // settings
             Rectangle {
                 x: root.page == 2 ? 0px : -Tokens.rise;
+                changed height => { root.pageheight(2, self.height); }
                 opacity: root.page == 2 ? 1 : 0;
                 visible: self.opacity > 0.01;
                 animate x { duration: Tokens.d-ui; easing: Tokens.e-out; }
@@ -1461,6 +1476,7 @@ export component AppWindow inherits Window {
             // about
             Rectangle {
                 x: root.page == 3 ? 0px : -Tokens.rise;
+                changed height => { root.pageheight(3, self.height); }
                 opacity: root.page == 3 ? 1 : 0;
                 visible: self.opacity > 0.01;
                 animate x { duration: Tokens.d-ui; easing: Tokens.e-out; }
