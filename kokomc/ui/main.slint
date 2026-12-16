@@ -877,8 +877,17 @@ export component AppWindow inherits Window {
         // showed the bedrock page from the moment it pressed Ctrl+4, which is how it was found.
         page-scope := FocusScope {
         key-pressed(e) => { if (root.handle-key(e.text, e.modifiers.control)) { accept } else { reject } }
+        // The footer names the account and teaches the shortcuts. It lived on the instances page
+        // only, so it vanished on every page a person was actually using.
+        Label {
+            y: parent.height - 20px;
+            x: Tokens.s5;
+            text: "account: " + root.home-account + "    Ctrl+K palette    Ctrl+N new    Ctrl+1..8 pages";
+            color: Tokens.ink3;
+        }
         Rectangle {
             clip: true;
+            height: parent.height - 22px;
             // instances
             Rectangle {
                 x: root.page == 0 ? 0px : -Tokens.rise;
@@ -930,7 +939,6 @@ export component AppWindow inherits Window {
                         }
                     }
                     Rectangle { vertical-stretch: 1; }
-                    Label { text: "account: " + root.home-account + "    Ctrl+K palette    Ctrl+N new    Ctrl+1..8 pages"; color: Tokens.ink3; }
                 }
             }
             // instance page
