@@ -279,3 +279,31 @@ export component KInput inherits Rectangle {
         }
     }
 }
+
+// The bar that says a page scrolls. It is placed beside the scroll it belongs to and
+// follows it: a page that runs past the window shows a handle instead of hiding its
+// last row under the footer with nothing to say the page went on.
+export component ScrollBar inherits Rectangle {
+    in property <length> seen;      // height of the window the page is seen through
+    in property <length> whole;     // height of the page
+    in property <length> offset;    // how far down it is scrolled
+    width: 6px;
+    height: self.seen;
+    background: Tokens.bg;
+    visible: self.whole > self.seen + 1px;
+    Rectangle {
+        width: 6px;
+        height: Math.max(24px, parent.seen * parent.seen / Math.max(1px, parent.whole));
+        y: (parent.height - self.height) * (parent.offset / Math.max(1px, parent.whole - parent.seen));
+        background: Tokens.ink2;
+        border-radius: 3px;
+    }
+}
+
+// The scroll every page root uses. It keeps Flickable's keyboard focus (the page shortcuts
+// hand focus to the page) and its content as a plain child, so focus() inside the page keeps
+// working. Sized by the page root, not by its content: that was the bug, a page taller than
+// the window drew its last row over the footer.
+export component PageScroll inherits Flickable {
+    content-width: self.width - 12px;
+}

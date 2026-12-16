@@ -3,7 +3,7 @@ import "../../assets/PaperMono-Medium.subset.ttf";
 import { AboutSlint, Palette } from "std-widgets.slint";
 import { Tokens } from "tokens.slint";
 import { KLogo } from "logo.slint";
-import { Keys, KButton, KInput, NavItem, Label, Heading, Body, Toggle, Toast } from "components.slint";
+import { Keys, KButton, KInput, NavItem, Label, Heading, Body, Toggle, Toast, PageScroll, ScrollBar } from "components.slint";
 
 export struct InstanceRow { id: string, name: string, mc: string, loader: string, played: string }
 export struct Row { a: string, b: string, c: string, icon: image }
@@ -902,7 +902,7 @@ export component AppWindow inherits Window {
                 visible: self.opacity > 0.01;
                 animate x { duration: Tokens.d-ui; easing: Tokens.e-out; }
                 animate opacity { duration: Tokens.d-ui; easing: Tokens.e-out; }
-                VerticalLayout {
+                VerticalLayout { height: root.height - 22px;
                     padding: Tokens.s5;
                     spacing: Tokens.s4;
                     HorizontalLayout {
@@ -953,7 +953,7 @@ export component AppWindow inherits Window {
             // instance page
             PageSlot {
                 shown: root.page == 4;
-                VerticalLayout {
+                VerticalLayout { height: root.height - 22px;
                     padding: Tokens.s5;
                     spacing: Tokens.s2;
                     alignment: start;
@@ -1067,7 +1067,8 @@ export component AppWindow inherits Window {
             // java
             PageSlot {
                 shown: root.page == 5;
-                VerticalLayout {
+                sc5 := PageScroll { height: root.height - 22px; content-height: body5.preferred-height;
+                    body5 := VerticalLayout {
                     padding: Tokens.s5;
                     spacing: Tokens.s3;
                     alignment: start;
@@ -1087,11 +1088,14 @@ export component AppWindow inherits Window {
                     }
                     Label { text: root.java-status; wrap: word-wrap; }
                 }
+                }
+                ScrollBar { x: sc5.width - 7px; y: 0px; seen: sc5.height; whole: sc5.content-height; offset: sc5.content-y; }
             }
             // bedrock
             PageSlot {
                 shown: root.page == 6;
-                VerticalLayout {
+                sc6 := PageScroll { height: root.height - 22px; content-height: body6.preferred-height;
+                    body6 := VerticalLayout {
                     padding: Tokens.s5;
                     spacing: Tokens.s4;
                     alignment: start;
@@ -1158,12 +1162,14 @@ export component AppWindow inherits Window {
                         }
                     }
                 }
+                }
+                ScrollBar { x: sc6.width - 7px; y: 0px; seen: sc6.height; whole: sc6.content-height; offset: sc6.content-y; }
             }
             // local server
             PageSlot {
                 shown: root.page == 8;
-                Flickable {
-                    VerticalLayout {
+                sc8 := PageScroll { height: root.height - 22px; content-height: body8.preferred-height;
+                    body8 := VerticalLayout {
                     padding: Tokens.s5;
                     spacing: Tokens.s3;
                     alignment: start;
@@ -1234,12 +1240,13 @@ export component AppWindow inherits Window {
                     }
                 }
                 }
+                ScrollBar { x: sc8.width - 7px; y: 0px; seen: sc8.height; whole: sc8.content-height; offset: sc8.content-y; }
             }
             // activity
             PageSlot {
                 shown: root.page == 7;
-                Flickable {
-                    VerticalLayout {
+                sc7 := PageScroll { height: root.height - 22px; content-height: body7.preferred-height;
+                    body7 := VerticalLayout {
                     padding: Tokens.s5;
                     spacing: Tokens.s3;
                     alignment: start;
@@ -1285,6 +1292,7 @@ export component AppWindow inherits Window {
                     }
                 }
                 }
+                ScrollBar { x: sc7.width - 7px; y: 0px; seen: sc7.height; whole: sc7.content-height; offset: sc7.content-y; }
             }
             // accounts
             Rectangle {
@@ -1293,8 +1301,8 @@ export component AppWindow inherits Window {
                 visible: self.opacity > 0.01;
                 animate x { duration: Tokens.d-ui; easing: Tokens.e-out; }
                 animate opacity { duration: Tokens.d-ui; easing: Tokens.e-out; }
-                Flickable {
-                VerticalLayout {
+                sc1 := PageScroll { height: root.height - 22px; content-height: body1.preferred-height;
+                body1 := VerticalLayout {
                     padding: Tokens.s5;
                     spacing: Tokens.s3;
                     alignment: start;
@@ -1360,6 +1368,7 @@ export component AppWindow inherits Window {
                     if root.login-status != "": Label { text: root.login-status; wrap: word-wrap; }
                 }
             }
+                ScrollBar { x: sc1.width - 7px; y: 0px; seen: sc1.height; whole: sc1.content-height; offset: sc1.content-y; }
             }
             // settings
             Rectangle {
@@ -1368,8 +1377,8 @@ export component AppWindow inherits Window {
                 visible: self.opacity > 0.01;
                 animate x { duration: Tokens.d-ui; easing: Tokens.e-out; }
                 animate opacity { duration: Tokens.d-ui; easing: Tokens.e-out; }
-                Flickable {
-                VerticalLayout {
+                sc2 := PageScroll { height: root.height - 22px; content-height: body2.preferred-height;
+                body2 := VerticalLayout {
                     padding: Tokens.s5;
                     spacing: Tokens.s2;
                     alignment: start;
@@ -1451,6 +1460,7 @@ export component AppWindow inherits Window {
                     }
                 }
                 }
+                ScrollBar { x: sc2.width - 7px; y: 0px; seen: sc2.height; whole: sc2.content-height; offset: sc2.content-y; }
             }
             // about
             Rectangle {
@@ -1459,7 +1469,7 @@ export component AppWindow inherits Window {
                 visible: self.opacity > 0.01;
                 animate x { duration: Tokens.d-ui; easing: Tokens.e-out; }
                 animate opacity { duration: Tokens.d-ui; easing: Tokens.e-out; }
-                VerticalLayout {
+                VerticalLayout { height: root.height - 22px;
                     padding: Tokens.s5;
                     spacing: Tokens.s3;
                     HorizontalLayout {
