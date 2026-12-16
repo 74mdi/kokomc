@@ -208,6 +208,32 @@ fn cancel_clears_a_pending_sign_in() {
     assert_eq!(w.get_login_status(), "sign-in cancelled");
 }
 
+#[derive(Default)]
+struct Probe {
+    area: f32,
+    pages: [f32; 9],
+}
+
+thread_local! {
+    static PROBE: std::rc::Rc<std::cell::RefCell<Probe>> =
+        std::rc::Rc::new(std::cell::RefCell::new(Probe::default()));
+}
+
+// The pages area and each page root report their laid-out height here: a parent element cannot
+// read a child's height, and the point of the check is the height itself, not a screenshot.
+fn probe_of(w: &AppWindow) -> std::rc::Rc<std::cell::RefCell<Probe>> {
+    let probe = PROBE.with(|p| p.clone());
+    let a = probe.clone();
+    w.on_areaheight(move |h| a.borrow_mut().area = h);
+    let p = probe.clone();
+    w.on_pageheight(move |i, h| {
+        if let Some(slot) = p.borrow_mut().pages.get_mut(i as usize) {
+            *slot = h;
+        }
+    });
+    probe
+}
+
 // The footer row names the account and the shortcuts, and it owns its own space at the bottom of
 // the window. A page that is taller than its area must clip at the footer, not draw over it: at
 // 760x480 settings put "check for kokomc updates" on the account line, both at the top of the
@@ -215,6 +241,7 @@ fn cancel_clears_a_pending_sign_in() {
 // window the app allows and at the default one, and the assertion names the page that fails.
 fn no_page_draws_over_the_footer() {
     let (_d, w) = window();
+    let probe = probe_of(&w);
     w.set_first_run(false);
     w.invoke_add_offline("Steve".into());
     w.invoke_create_instance("Survival".into(), "1.21.1".into(), "vanilla".into());
@@ -230,10 +257,28 @@ fn no_page_draws_over_the_footer() {
         "server",
     ];
     for (wd, ht) in [(760u32, 480u32), (1024u32, 700u32)] {
+        // Nudge the height so the geometry handlers fire even when the size is already right.
+        w.window().set_size(slint::PhysicalSize::new(wd, ht - 1));
+        advance(300);
         w.window().set_size(slint::PhysicalSize::new(wd, ht));
         advance(1500);
         w.set_page(3);
         advance(1500);
+        // The invariant the footer row establishes: every page root fills the pages area rather
+        // than sizing itself from the window height. A page that subtracted a constant again
+        // shows up here even when its content never overflowed.
+        let (area, heights) = {
+            let p = probe.borrow();
+            (p.area, p.pages)
+        };
+        assert!(area > 0.0, "the pages area reported no height at {wd}x{ht}");
+        for (i, h) in heights.iter().enumerate() {
+            assert!(
+                (h - area).abs() < 0.5,
+                "page {i} ({}) is {h} tall in an area of {area} at {wd}x{ht}",
+                names[i]
+            );
+        }
         let clean = footer_band(&render_sized(wd, ht));
         for page in 0..=8 {
             w.set_page(page);
