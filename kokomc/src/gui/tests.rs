@@ -233,6 +233,7 @@ fn gui_suite() {
     the_instance_sheet_says_what_is_missing_instead_of_saving_nothing();
     the_sheet_says_when_there_is_nothing_to_work_with();
     a_bedrock_instance_with_no_game_says_where_to_get_one();
+    an_empty_loadout_name_says_what_is_missing();
 }
 
 // Play time and download counts are read by people, so they are checked as text, not
@@ -554,6 +555,21 @@ fn a_bedrock_instance_with_no_game_says_where_to_get_one() {
         6,
         "the bedrock page is where the import lives"
     );
+}
+
+// A loadout button used to sit greyed with nothing saying why. It stays live now and says what
+// it is missing.
+fn an_empty_loadout_name_says_what_is_missing() {
+    let (_d, w) = window();
+    w.invoke_add_offline("Steve".into());
+    w.invoke_create_instance("Survival".into(), "1.21.1".into(), "vanilla".into());
+    w.invoke_palette_query("surv".into());
+    w.invoke_palette_run(0);
+    assert_eq!(w.get_page(), 4, "the detail page is open");
+    w.invoke_loadout_save("".into());
+    assert_eq!(w.get_toast_text().as_str(), "name the loadout first");
+    w.invoke_loadout_apply("  ".into());
+    assert_eq!(w.get_toast_text().as_str(), "name the loadout first");
 }
 
 #[test]

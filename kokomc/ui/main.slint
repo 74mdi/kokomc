@@ -1024,8 +1024,8 @@ export component AppWindow inherits Window {
                             spacing: Tokens.s2;
                             padding-bottom: Tokens.s2;
                             KInput { text <=> root.d-loadout; placeholder-text: "loadout name"; accepted => { root.loadout-apply(root.d-loadout); } }
-                            KButton { text: "save loadout"; enabled: root.d-loadout != ""; clicked => { root.loadout-save(root.d-loadout); } }
-                            KButton { text: "apply loadout"; enabled: root.d-loadout != ""; clicked => { root.loadout-apply(root.d-loadout); } }
+                            KButton { text: "save loadout"; clicked => { root.loadout-save(root.d-loadout); } }
+                            KButton { text: "apply loadout"; clicked => { root.loadout-apply(root.d-loadout); } }
                         }
                         Flickable { vertical-stretch: 1; VerticalLayout { alignment: start; for m in root.d-mods: Rectangle { height: 40px; border-width: 1px; border-color: Tokens.line; background: Tokens.surface; HorizontalLayout { padding-left: Tokens.s3; padding-right: Tokens.s2; padding-top: 4px; padding-bottom: 4px; spacing: Tokens.s2; Rectangle { width: 16px; Image { source: m.icon.width > 0 ? m.icon : @image-url("icons/mod.svg"); x: 0px; y: (parent.height - 16px) / 2; width: 16px; height: 16px; image-fit: contain; } } Text { text: m.a + (m.b == "" ? "" : "  " + m.b); horizontal-stretch: 1; overflow: elide; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-base; vertical-alignment: center; } KButton { text: m.c; clicked => { root.mod-toggled(m.file); } } } } if root.d-mods.length == 0: Label { text: "no mods yet. get mods searches Modrinth; import zip adds a .jar or a pack."; wrap: word-wrap; } } }
                     }
