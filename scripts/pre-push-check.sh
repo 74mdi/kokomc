@@ -17,6 +17,14 @@ echo "== tree: $(pwd) at $(git rev-parse --short HEAD 2>/dev/null || echo 'not a
 need_kb=$((3 * 1024 * 1024))
 for where in . "${TMPDIR:-/tmp}"; do
   free_kb=$(df -Pk "$where" 2>/dev/null | awk 'NR==2 {print $4}')
+  # A debug build left by a manual cargo test is space this check already owns, so reclaim it
+  # before calling the disk short. The verdict stays for a machine where nothing is reclaimable,
+  # which is the case that was being reported as failing tests.
+  if [ -n "${free_kb:-}" ] && [ "$free_kb" -lt "$need_kb" ] && [ -d target/debug ]; then
+    rm -rf target/debug
+    echo "== reclaimed a leftover target/debug before starting ($((free_kb / 1024)) MB free)"
+    free_kb=$(df -Pk "$where" 2>/dev/null | awk 'NR==2 {print $4}')
+  fi
   if [ -n "${free_kb:-}" ] && [ "$free_kb" -lt "$need_kb" ]; then
     echo "insufficient disk: $where has $((free_kb / 1024)) MB free, the build needs about $((need_kb / 1024)) MB"
     exit 2
