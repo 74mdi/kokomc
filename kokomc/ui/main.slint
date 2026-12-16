@@ -1232,9 +1232,11 @@ export component AppWindow inherits Window {
                     HorizontalLayout {
                         spacing: Tokens.s2;
                         alignment: start;
-                        KButton { text: "stop game"; enabled: root.running-id != ""; clicked => { root.stop-game(); } }
-                        KButton { text: root.dl-paused ? "resume" : "pause"; enabled: root.dl-active; clicked => { root.pause-resume(); } }
-                        KButton { text: "retry last launch"; enabled: root.running-id == "" && root.last-launch != ""; clicked => { root.play(root.last-launch); } }
+                        // Only the controls that can do something right now: three greyed buttons on an
+                        // empty page read as a broken app.
+                        if root.running-id != "": KButton { text: "stop game"; clicked => { root.stop-game(); } }
+                        if root.dl-active: KButton { text: root.dl-paused ? "resume" : "pause"; clicked => { root.pause-resume(); } }
+                        if root.running-id == "" && root.last-launch != "": KButton { text: "retry last launch"; clicked => { root.play(root.last-launch); } }
                     }
                     for a in root.activity: Rectangle {
                         height: 34px;
