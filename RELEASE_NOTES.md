@@ -1,3 +1,14 @@
+## 0.1.1
+
+One thing a person can feel, and two tests behind it.
+
+- **The window controls answer the keyboard.** On a frameless window the dash, the square and the cross are the only way to minimise, maximise or close, and they were mouse only: Tab never reached them, so a keyboard user could not close the app at all. Each one now takes focus, shows an accent ring when it has it, and answers Space and Return. Checked under Xvfb by pressing Tab until the ring was on close and then Space, which exited the process.
+- Two error paths in the instance sheet have tests for the words they show: saving a version with the box empty, and asking whether the mods match a lockfile that was never written. Neither behaviour changed; what changed is that the words are now checked rather than read.
+- The function that splits a progress line into the counts and the file name has a test, and the roadmap line about the mods tab showing a status line is marked done: the bar and the file line have been there, at kokomc/ui/main.slint:980, and the roadmap was stale.
+
+Checked on Linux: the whole suite, clippy and fmt pass on the tagged commit, and the release is published by the pipeline from that tag.
+
+What I have not run: anything on Windows, and the same keyboard walk on Windows, where the frame and title bar differ. docs/MANUAL-CHECKS.md lists the rest.
 ## 0.1.0
 
 The launch is fixed, and the window looks like a window.
