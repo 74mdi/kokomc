@@ -423,6 +423,11 @@ component ServerSetup inherits VerticalLayout {
                             KButton { text: "geyser"; enabled: !root.srv-running && root.srv-ready && root.srv-kind == "paper"; clicked => { root.srv-geyser(); } }
                             KButton { text: root.srv-running ? "stop" : "start"; primary: !root.srv-running; enabled: root.srv-running || root.srv-ready; clicked => { if (root.srv-running) { root.srv-stop(); } else { root.srv-start(); } } }
                         }
+                        // A muted button has to say what would light it up, or the page is a dead end
+                        // with better manners: geyser and start need a server, and set up needs the EULA.
+                        if !root.srv-eula: Label { text: "set up checks the Minecraft EULA first: tick accept the Minecraft EULA, then press set up."; wrap: word-wrap; }
+                        if root.srv-eula && !root.srv-ready: Label { text: "geyser and start unlock once a server exists here: press set up."; wrap: word-wrap; }
+                        if root.srv-eula && root.srv-ready && root.srv-kind != "paper": Label { text: "geyser is for Paper servers; this one is " + root.srv-kind + "."; wrap: word-wrap; }
 }
 
 component ServerNotes inherits VerticalLayout {
