@@ -3390,6 +3390,9 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
         let accts = accts.clone();
         w.on_add_offline(move |name| {
             let Some(w) = weak.upgrade() else { return };
+            if name.trim().is_empty() {
+                return toast(&w, "type a name for the offline profile");
+            }
             let path = layout.accounts_file();
             let res = Accounts::load(&path).and_then(|mut a| {
                 a.add_offline(name.as_str())?;
