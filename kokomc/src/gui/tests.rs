@@ -230,6 +230,7 @@ fn gui_suite() {
     geyser_on_a_vanilla_server_says_why_it_cannot();
     importing_something_that_is_not_an_apk_says_so();
     starting_a_server_without_the_eula_says_so();
+    the_instance_sheet_says_what_is_missing_instead_of_saving_nothing();
 }
 
 // Play time and download counts are read by people, so they are checked as text, not
@@ -420,6 +421,43 @@ fn the_destructive_button_needs_a_deliberate_second_press() {
         !a.ready("survival"),
         "a cleared arm does not come back after the wait"
     );
+}
+
+// Two error paths in the instance sheet that a person reaches by pressing the obvious button with
+// the obvious thing missing, and that had no test: saving a version with the box empty, and asking
+// whether the mods match a lockfile that was never written.
+fn the_instance_sheet_says_what_is_missing_instead_of_saving_nothing() {
+    let (_d, w) = window();
+    w.invoke_add_offline("Steve".into());
+    w.invoke_create_instance("Survival".into(), "1.21.1".into(), "vanilla".into());
+    w.invoke_palette_query("surv".into());
+    w.invoke_palette_run(0);
+    assert_eq!(w.get_page(), 4, "the detail page is open");
+
+    w.invoke_save_version("   ".into(), 0);
+    assert_eq!(
+        w.get_toast_text().as_str(),
+        "enter a Minecraft version",
+        "an empty version is refused with the words the sheet shows"
+    );
+
+    // No lockfile has ever been written for this instance, so the check says so rather than
+    // claiming the mods match.
+    w.invoke_lock_check();
+    assert_eq!(
+        w.get_toast_text().as_str(),
+        "lockfile check failed: no lockfile yet, press pin mods first"
+    );
+
+    // Pin, then check again: now the answer is the real one, and an instance with no mods
+    // matches an empty lockfile.
+    w.invoke_lock_pin();
+    assert_eq!(
+        w.get_toast_text().as_str(),
+        "pinned 0 mods in kokomc.lock.json"
+    );
+    w.invoke_lock_check();
+    assert_eq!(w.get_toast_text().as_str(), "mods match the lockfile");
 }
 
 #[test]
