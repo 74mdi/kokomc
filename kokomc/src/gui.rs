@@ -1562,6 +1562,33 @@ pub fn srv_hint(running: bool, eula: bool, ready: bool, kind: &str) -> String {
     }
 }
 
+/// What the server page says about Java for the version in its field. Quiet when the version will
+/// run on the Java installed here; otherwise it names the requirement and where the shortfall is.
+/// `installed` is `None` when the java binary could not be read and `required` is `None` when the
+/// version's requirement cannot be established, and both say so instead of implying it is fine.
+pub fn srv_java_note(version: &str, required: Option<u32>, installed: Option<u32>) -> String {
+    let version = version.trim();
+    if version.is_empty() {
+        return String::new();
+    }
+    match (required, installed) {
+        (Some(need), Some(have)) if need > have => format!(
+            "{version} needs Java {need}; this machine has Java {have}, so a server on it would not start. install Java {need}, or pick a version that runs on {have}."
+        ),
+        (Some(_), Some(_)) => String::new(),
+        (Some(need), None) => format!(
+            "{version} needs Java {need}. could not read the installed Java here, so whether it will run is unknown."
+        ),
+        (None, Some(have)) => format!(
+            "cannot tell which Java {version} needs, so this does not check it against the Java {have} installed here."
+        ),
+        (None, None) => {
+            "cannot tell which Java this version needs, and could not read the installed Java either."
+                .to_string()
+        }
+    }
+}
+
 fn toast(w: &AppWindow, text: &str) {
     w.set_toast_text(text.into());
     w.set_toast_shown(true);
@@ -2308,6 +2335,28 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                 pending.clone(),
             );
         }
+        // The server page needs the installed Java to say whether a version can run here, and it
+        // needs it without holding up the window: the probe runs off the UI thread and lands as a
+        // number, -1 while unknown.
+        {
+            let weak = w.as_weak();
+            let root = root.clone();
+            std::thread::spawn(move || {
+                let rt = match tokio::runtime::Builder::new_current_thread()
+                    .enable_all()
+                    .build()
+                {
+                    Ok(rt) => rt,
+                    Err(_) => return,
+                };
+                let layout = kokomc_core::layout::Layout::new(root);
+                let found = rt.block_on(kokomc_core::java::detect(&layout));
+                let best = found.iter().map(|j| j.major).max().unwrap_or(0);
+                let _ = weak.upgrade_in_event_loop(move |w| {
+                    w.set_java_installed(i32::try_from(best).unwrap_or(-1));
+                });
+            });
+        }
         w.on_version_query(move |q, which| {
             let q = q.to_string();
             let cache = root.join("cache").join("version_manifest.json");
@@ -2990,6 +3039,15 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                 w.set_srv_mc(v.into());
             });
         }
+        w.on_srv_java_note_for(|version, installed| {
+            let have = u32::try_from(installed).ok().filter(|m| *m > 0);
+            srv_java_note(
+                version.as_str(),
+                kokomc_core::java::required_java_for(version.as_str()),
+                have,
+            )
+            .into()
+        });
         w.on_srv_hint_for(|running, eula, ready, kind| {
             srv_hint(running, eula, ready, kind.as_str()).into()
         });
