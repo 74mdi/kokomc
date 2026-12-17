@@ -104,6 +104,12 @@ export component NavItem inherits Rectangle {
     ta := TouchArea { clicked => { fs.focus(); root.clicked(); } mouse-cursor: pointer; }
 }
 
+// One label column for every settings row: a label's right edge and its control's left edge land
+// on the same two x positions on every row, so a label never drifts toward its own control.
+export global Form {
+    out property <length> label-col: 132px;
+}
+
 export component Label inherits Text {
     color: Tokens.ink2;
     font-family: Tokens.font;
