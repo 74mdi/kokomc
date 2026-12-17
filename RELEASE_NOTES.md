@@ -1,10 +1,16 @@
-## 0.1.13
+## 0.1.14
 
 The launch row says what it is fetching, and the gate says when the disk is the reason.
 
 - **A launch row names the kind of file it is on.** Every file a vanilla install fetches is an asset object stored under its hash, and the row hid those names on purpose, because a hash tells a person nothing. That left the row saying only how many files were left for the whole of a download. It puts the kind in the hash's place now, so a vanilla launch reads the counts with "assets" beside them, and a file with a name a person can read is still shown as it is. A name too long for the row is still dropped.
 
 - **The gate says when the disk is the reason it failed.** Twice in two days a full volume produced a failure that read like broken code: once slint's generated file, once the linker dying with a bus error at 28 MB free. The pre-push check now prints the free space when it is under 4 GB, clears a leftover debug build and the throwaway data dirs the window work leaves behind, and looks again right before the tests link, which is where a build that grew past the disk dies. If it is still short it fails with the disk as the stated reason and its own exit code, so a red gate can never again be the machine wearing a code fault's clothes.
+
+0.1.13 was tagged and its whole pipeline built, but the release job refused it: the version in Cargo.toml
+was still 0.1.12, so every file was named 0.1.12 and the naming check would not publish it. The tag stays
+where it is and this release is the one that carries those two fixes, with the version bumped. The gate
+now refuses to run on a tree whose version still matches the newest tag, so the next batch cannot make
+the same mistake quietly.
 
 Checked on Linux: the whole suite, clippy and fmt pass on the tagged commit, and the release is published by the pipeline from that tag.
 
