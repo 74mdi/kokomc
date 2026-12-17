@@ -14,8 +14,21 @@ fn main() {
             .output()
             .map(|o| o.status.success())
             .unwrap_or(false);
+    // A tree with uncommitted work is not the commit it sits on, and a build of it must not print
+    // that commit's release number: a dirty tree at a tagged commit used to print the plain version,
+    // which is how a frame from a local build could pass for a frame from the release. It says
+    // -dirty instead, at a tag and away from one.
+    let dirty = std::process::Command::new("git")
+        .args(["status", "--porcelain"])
+        .output()
+        .map(|o| o.status.success() && !o.stdout.is_empty())
+        .unwrap_or(false);
     let version = if at_tag {
-        base.clone()
+        if dirty {
+            format!("{base}-dirty")
+        } else {
+            base.clone()
+        }
     } else {
         let sha = std::process::Command::new("git")
             .args(["rev-parse", "--short=7", "HEAD"])
@@ -26,12 +39,16 @@ fn main() {
             .unwrap_or_default();
         if sha.is_empty() {
             base.clone()
+        } else if dirty {
+            format!("{base}-dev+{sha}-dirty")
         } else {
             format!("{base}-dev+{sha}")
         }
     };
     println!("cargo:rustc-env=KOKOMC_VERSION={version}");
     println!("cargo:rerun-if-changed=../.git/HEAD");
+    // Staging or unstaging a file changes what a build would call itself.
+    println!("cargo:rerun-if-changed=../.git/index");
     println!("cargo:rerun-if-env-changed=GITHUB_REF_TYPE");
 
     // Debug builds (and so `cargo test`) carry element debug info for the headless GUI tests.
