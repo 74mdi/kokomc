@@ -110,6 +110,16 @@ export global Form {
     out property <length> label-col: 132px;
 }
 
+// A section caption names the rows under it, and is drawn dimmer and smaller than a row label so it
+// cannot be read as the label of the row below it.
+export component Caption inherits Text {
+    color: Tokens.ink3;
+    font-family: Tokens.font;
+    font-size: Tokens.t-xs;
+    letter-spacing: 1px;
+    vertical-alignment: center;
+}
+
 export component Label inherits Text {
     color: Tokens.ink2;
     font-family: Tokens.font;
