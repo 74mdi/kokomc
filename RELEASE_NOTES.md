@@ -1,3 +1,13 @@
+## 0.1.12
+
+The failure toast gets a row of its own, and 0.1.11's macOS files are missing.
+
+- **A toast can no longer land on a control.** The message floated over the page just above the footer, so at 760 wide "could not save: io: Permission denied (os error 13)" was drawn across the delete instance button and the two read as one line. It takes its own row above the footer now: the page above it gives up exactly the message's height, so nothing can sit under the message at any width. While a toast is up a long page scrolls a little further; that is the price of the message never covering a button.
+
+Checked on Linux: the whole suite, clippy and fmt pass on the tagged commit, and the release is published by the pipeline from that tag.
+
+What I have not run: anything on Windows, Microsoft sign-in, CurseForge with a real key, self-update against the real feed, log sharing to mclo.gs, Bedrock with a real APK, and the graphics-backend check that needs a real GPU. docs/MANUAL-CHECKS.md lists each with what to do and what you should see. A Technic pack from somebody's own Solder (the --solder flag), and a Technic build that does name its Forge version, are still untested. The frames for this were taken under a software display from the released Linux binary in a 980-wide and a 760-wide window, so how it looks on a real compositor is still unverified. One line in the progress picture from 0.1.10 is still owed: the sentence names the file that finished, but every file in a pack download is named by its hash, so no frame shows a readable name yet.
+
 ## 0.1.11
 
 The failure paths now have tests, and the window is pictured saying so.
