@@ -167,6 +167,9 @@ pub struct Progress {
     pub bytes_done: u64,
     /// Sum of known sizes. Zero for unknown sizes, so treat it as a lower bound.
     pub bytes_total: u64,
+    /// True only when every job in the batch came with a size, so `bytes_total` is a real total
+    /// rather than a lower bound. A total the bytes then run past is worse than no total.
+    pub bytes_total_known: bool,
     /// The file being fetched right now, named by its last folder and file name
     /// (`indexes/5.json`), so a caller can show what the bar is working on. Empty before the
     /// first file starts.
@@ -421,6 +424,7 @@ impl Downloader {
         let jobs = dedup_jobs(jobs);
         let total = jobs.len();
         let bytes_total: u64 = jobs.iter().filter_map(|j| j.size).sum();
+        let bytes_total_known = jobs.iter().all(|j| j.size.is_some());
         let done = Arc::new(AtomicUsize::new(0));
         let bytes = Arc::new(AtomicU64::new(0));
         let current = Arc::new(std::sync::Mutex::new(String::new()));
@@ -435,6 +439,7 @@ impl Downloader {
                         files_total: total,
                         bytes_done: bytes.load(Ordering::Relaxed),
                         bytes_total,
+                        bytes_total_known,
                         current: current.lock().map(|c| c.clone()).unwrap_or_default(),
                     });
                 }
@@ -466,9 +471,15 @@ impl Downloader {
             })
             .buffer_unordered(self.concurrency);
         let mut outcome = Ok(());
-        while let Some((_job, r)) = results.next().await {
+        while let Some((job, r)) = results.next().await {
             match r {
                 Ok(()) => {
+                    // Name the file that just landed. Several downloads run at once, so the name
+                    // set when a file starts belongs to whichever file started last, and every
+                    // completion in that batch then printed the same name.
+                    if let Ok(mut c) = current.lock() {
+                        *c = job_label(&job.dest);
+                    }
                     done.fetch_add(1, Ordering::Relaxed);
                     report();
                 }

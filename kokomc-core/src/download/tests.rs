@@ -96,11 +96,24 @@ async fn downloads_verifies_and_reports_progress() {
         "no line named x/a.bin: {:?}",
         all.iter().map(|p| &p.current).collect::<Vec<_>>()
     );
+    // Each line names the file that just landed, so the last one names whichever finished last:
+    // the two downloads run together and their order is the network's, not the list's. What has
+    // to hold is that every name is a real file from this batch.
     assert!(
-        p.current.ends_with("b.txt"),
+        p.current.ends_with("b.txt") || p.current == "x/a.bin",
         "last line named {:?}",
         p.current
     );
+    let finished: Vec<&String> = all
+        .iter()
+        .filter(|p| p.files_done > 0)
+        .map(|p| &p.current)
+        .collect();
+    assert!(
+        finished.iter().any(|c| c.ends_with("b.txt")),
+        "{finished:?}"
+    );
+    assert!(finished.iter().any(|c| *c == "x/a.bin"), "{finished:?}");
     // The line that opens the run reports the total before any file is in flight; every line
     // after that names the file it is on.
     assert_eq!(all[0].current, "");

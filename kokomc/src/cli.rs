@@ -2060,12 +2060,19 @@ pub(crate) async fn run(cli: Cli) -> R<()> {
                 );
             }
             if !done.skipped.is_empty() {
-                println!(
-                    "{} cannot be downloaded by a launcher and were not installed:",
-                    kokomc_core::util::count(done.skipped.len(), "file", "files")
-                );
-                for p in done.skipped.iter().take(20) {
-                    println!("  {p}");
+                if done.skipped.len() == 1 {
+                    println!(
+                        "one file cannot be downloaded by a launcher, so it was not installed: {}",
+                        done.skipped[0]
+                    );
+                } else {
+                    println!(
+                        "{} cannot be downloaded by a launcher, so they were not installed:",
+                        kokomc_core::util::count(done.skipped.len(), "file", "files")
+                    );
+                    for p in done.skipped.iter().take(20) {
+                        println!("  {p}");
+                    }
                 }
             }
         }
