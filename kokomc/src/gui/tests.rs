@@ -930,6 +930,21 @@ fn the_mods_tab_shows_a_launch_it_did_not_start() {
         shown.iter().any(|l| l == "files 5/200 · sodium.jar"),
         "the tab has to show the counts and the file: {shown:?}"
     );
+    // Between pressing play and the first progress line the launch has a stage and no counts,
+    // and the tab has to say so instead of showing nothing.
+    w.set_launch_counts("".into());
+    w.set_launch_file("".into());
+    w.set_launch_stage("preparing".into());
+    advance(200);
+    let shown = labels(&w);
+    assert!(
+        shown.iter().any(|l| l == "preparing"),
+        "the tab has to name the stage before any counts arrive: {shown:?}"
+    );
+    w.set_launch_counts("files 5/200".into());
+    w.set_launch_file("sodium.jar".into());
+    w.set_launch_stage("downloading files".into());
+    advance(200);
     // Another instance's launch is not this page's news.
     w.set_running_id(creative.clone().into());
     advance(200);

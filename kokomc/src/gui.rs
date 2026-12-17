@@ -4934,16 +4934,20 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                                             None => (p.clone(), String::new()),
                                         };
                                         // The mods tab reads these for the instance it shows, so
-                                        // a launch started anywhere is not invisible there.
-                                        w.set_launch_counts(counts.clone().into());
-                                        w.set_launch_file(
-                                            if names_a_file(&file) {
-                                                file.clone()
-                                            } else {
-                                                String::new()
-                                            }
-                                            .into(),
-                                        );
+                                        // a launch started anywhere is not invisible there. A line
+                                        // that only names a stage ("starting the game") carries no
+                                        // counts, and writing it here printed the stage twice.
+                                        if progress_fraction(&p).is_some() {
+                                            w.set_launch_counts(counts.clone().into());
+                                            w.set_launch_file(
+                                                if names_a_file(&file) {
+                                                    file.clone()
+                                                } else {
+                                                    String::new()
+                                                }
+                                                .into(),
+                                            );
+                                        }
                                         let shown = if names_a_file(&file) {
                                             format!("{counts} · {file}")
                                         } else {
@@ -5487,9 +5491,16 @@ mod tests;
 /// otherwise the file count.
 fn progress_fraction(line: &str) -> Option<f32> {
     if let Some((_, mb)) = line.split_once("files, ") {
+        // The commands write the unit in two places: "50.0 of 200.0 MB" and
+        // "136.3 MB of 743.1 MB". Reading only the first fell through to the file count, so the
+        // bar showed 160 of 3844 files while the sentence beside it said 136.3 of 743.1 MB.
         let mut it = mb.split_whitespace();
         let done = it.next()?.parse::<f32>().ok()?;
-        if it.next()? == "of" {
+        let mut tok = it.next()?;
+        if tok != "of" {
+            tok = it.next()?;
+        }
+        if tok == "of" {
             let total = it.next()?.parse::<f32>().ok()?;
             if total > 0.0 {
                 return Some((done / total).clamp(0.0, 1.0));
@@ -5717,6 +5728,15 @@ mod files_fraction_tests {
             super::progress_fraction("downloaded 50/200 files"),
             Some(0.25)
         );
+        // The launcher writes the unit before "of": "136.3 MB of 743.1 MB". Reading only the
+        // first form fell through to the file count, so a bar beside "136.3 of 743.1 MB" showed
+        // 160 of 3844 files instead.
+        let bytes = super::progress_fraction("downloaded 160/3844 files, 136.3 MB of 743.1 MB")
+            .expect("the bytes are in the line");
+        assert!((bytes - 0.1834).abs() < 0.01, "{bytes}");
+        // A line that only names a stage has no fraction, which is what keeps it out of the counts.
+        assert_eq!(super::progress_fraction("starting the game"), None);
+        assert_eq!(super::progress_fraction("preparing"), None);
     }
 
     #[test]
