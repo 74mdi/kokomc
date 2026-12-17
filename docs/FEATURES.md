@@ -197,7 +197,10 @@ The overview tab no longer stops at the width of its own table, so on a page wit
 
 ## Bedrock play points at the import (0.0.65)
 
-Pressing play on a Bedrock instance with no imported game opens the bedrock page with a toast saying the game files are missing, instead of launching something that can only fail. Toasts size to their message up to 620px so the text is no longer cut off. Checked on Linux in the window; Windows and macOS await real-machine confirmation.
+Pressing play on a Bedrock instance with no imported game opens the bedrock page with a toast saying the game files are missing, instead of launching something that can only fail. Toasts size to their message up to 620px so the text is no longer cut off. A toast takes its own row above the footer instead of floating over the page: at 760 wide the
+floating one covered the delete instance button, so the message and a control were drawn in the
+same pixels. The row is as tall as the message, so the page above it shrinks and nothing can sit
+under it at any width. Checked on Linux in the window; Windows and macOS await real-machine confirmation.
 
 ## Bedrock APK import
 

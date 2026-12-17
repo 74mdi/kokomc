@@ -1699,6 +1699,23 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } KButton { 
                 }
             }
         }
+        // The toast gets its own row instead of floating over the page. At 760 wide the floating
+        // one landed on the delete instance button, so the window said two things at once in the
+        // same pixels. The row is as tall as the toast, so the pages above it shrink and no
+        // control can sit under the message, whatever the width.
+        toast-row := Rectangle {
+            height: root.toast-shown ? toast-el.height + 2 * Tokens.s2 : 0px;
+            clip: true;
+            toast-el := Toast {
+                in-flow: true;
+                text: root.toast-text;
+                shown: root.toast-shown;
+                container-height: root.height;
+                container-width: root.width;
+                x: (parent.width - self.width) / 2;
+                y: Tokens.s2;
+            }
+        }
         foot := Rectangle {
             height: foot-text.preferred-height + 2 * Tokens.s2;
             foot-text := Label {
@@ -1796,8 +1813,6 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } KButton { 
         pointer-event(e) => { if (e.kind == PointerEventKind.down && e.button == PointerEventButton.left) { root.win-resize-start("sw"); } } }
     TouchArea { x: parent.width - Form.scroll-reserve; y: parent.height - Form.scroll-reserve; width: 12px; height: 12px; mouse-cursor: se-resize;
         pointer-event(e) => { if (e.kind == PointerEventKind.down && e.button == PointerEventButton.left) { root.win-resize-start("se"); } } }
-    // The toast sits above the footer by the footer's own height plus one gap.
-    Toast { text: root.toast-text; shown: root.toast-shown; container-height: root.height; container-width: root.width; bottom-inset: foot.height + Tokens.s2; x: (root.width - self.width) / 2; }
 
     // first-run wizard
     Rectangle {
