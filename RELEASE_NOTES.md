@@ -1,3 +1,15 @@
+## 0.1.16
+
+A correction to what these notes said about pack files, and the instrument that shows the launch row's folder label.
+
+- **Pack files carry real names, and these notes said otherwise.** 0.1.11 and 0.1.12 recorded that every file in a pack download is named by its hash, so no frame could ever show a readable one. That was one pack format's behaviour written down as if it were all of them. A Technic import on the released binary prints "files 53/55 - mods/twilightforest-v1.18.1.zip" and names every jar the same way. What is true is narrower: a vanilla install's asset objects are stored under their hashes, and those rows name the folder instead. The two old pages are left exactly as they were - history is not rewritten here - and this is the correction.
+
+- **scripts/throttle-proxy.py: a download slow enough to photograph.** On this machine a launch fetches the whole asset set in under two seconds, so the row that names what it is fetching had a test and no picture. The proxy accepts an HTTP CONNECT tunnel, forwards it and paces the bytes, so the same fetch takes minutes. With the libraries folder and the launcher's cache deleted first, the row reads "downloaded 9/3948 files, 1.8 MB of 917.7 MB - libraries" at 980 and at 760, and then names each jar as it lands ("6.4.10/oshi-core-6.4.10.jar"). docs/RUNBOOK.md says how to run it, including the cache, because without deleting it the files come back from the cache and the row jumps straight to starting the game.
+
+Checked on Linux: the whole suite, clippy and fmt pass on the tagged commit, and the release is published by the pipeline from that tag.
+
+What I have not run: anything on Windows, Microsoft sign-in, CurseForge with a real key, self-update against the real feed, log sharing to mclo.gs, Bedrock with a real APK, and the graphics-backend check that needs a real GPU. docs/MANUAL-CHECKS.md lists each with what to do and what you should see. A Technic pack from somebody's own Solder (the --solder flag), and a Technic build that does name its Forge version, are still untested. The frames for this were taken under a software display from the released Linux binary in a 980-wide and a 760-wide window, so how it looks on a real compositor is still unverified. The throttled frames were taken on 0.1.15, which carries the same row code as this release.
+
 ## 0.1.15
 
 The launch row names the folder it is fetching, not the word "assets" for everything.
