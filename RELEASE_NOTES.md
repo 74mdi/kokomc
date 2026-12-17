@@ -1,3 +1,15 @@
+## 0.1.6
+
+Four fixes on one page, three of them found by looking at the fourth.
+
+- **The scroll bar's handle follows the page.** Every page that scrolls drew a bar whose handle ran the wrong way: it started near the top, moved up as the page went down, and could leave the scroll area altogether. On the instance page in a 760-wide window the handle sat at y 164 to 453 at the top of the page and at 54 to 360 once the page was scrolled to the bottom, which is above the scroll area's own top edge at 152. The handle was placed from the content offset as it stands, and that offset is negative once a page is scrolled; with the sign taken off it sits at 164 to 453 at the top and 258 to 547 at the bottom, inside the scroll area and at its foot. All seven page bars passed the same expression, so all seven were wrong, and nothing caught it until a page long enough to scroll got a bar of its own.
+- **The instance page draws a scroll bar.** It was the only page that scrolled without saying so, so a page with more below it looked like a page with nothing below it. It uses the same bar as the other pages, in the same place.
+- **The instance page's body reserves the scroll bar**, so its rows end at 943 in a 980-wide window and 723 at 760, the same edge as every other page, instead of 12 pixels past it. The body was also centred inside its scroll area, which meant taking 12 pixels off its width moved each edge by 6; it starts at the left edge now.
+- **The memory field says what its number is.** The unit lived only in the placeholder, so once the box held a value it read "4096" beside the name with nothing saying what of. The unit sits next to the field now, the way the settings page labels its memory field.
+
+Checked on Linux: the whole suite, clippy and fmt pass on the tagged commit, and the release is published by the pipeline from that tag.
+
+What I have not run: anything on Windows, Microsoft sign-in, CurseForge with a real key, self-update against the real feed, log sharing to mclo.gs, Bedrock with a real APK, and the graphics-backend check that needs a real GPU. docs/MANUAL-CHECKS.md lists each with what to do and what you should see. The frames for these were taken under a software display in a 980-wide and a 760-wide window, so how they look on a real compositor is still unverified.
 ## 0.1.5
 
 Two things a narrow window got wrong, and nothing else.
