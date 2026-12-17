@@ -81,7 +81,8 @@ fn flow_offline_account_then_instance_then_palette() {
             "play Survival",
             "open Survival",
             "duplicate Survival",
-            "back up Survival"
+            "back up Survival",
+            "delete Survival"
         ]
     );
     // "open Survival" is the second entry now, and it still lands on the instance.
@@ -398,6 +399,7 @@ fn gui_suite() {
     the_server_page_names_the_java_a_version_needs();
     the_start_line_names_the_java_the_server_runs_on();
     the_palette_follows_the_rail_and_reaches_every_page();
+    the_palette_deletes_on_the_second_press_only();
 }
 
 // Play time and download counts are read by people, so they are checked as text, not
@@ -1051,4 +1053,42 @@ fn the_palette_follows_the_rail_and_reaches_every_page() {
     let typed = super::palette_entries(&layout, "go to s");
     assert_eq!(typed.first().map(String::as_str), Some("go to server"));
     assert!(typed.contains(&"go to settings".to_string()), "{typed:?}");
+}
+
+// Delete from the palette keeps the instance page's rule: the first press only arms it, and the
+// palette asks in its own list rather than opening another page for the confirmation.
+#[test]
+fn the_palette_deletes_on_the_second_press_only() {
+    let (_d, w) = window();
+    w.invoke_add_offline("Steve".into());
+    w.invoke_create_instance("Survival".into(), "1.21.1".into(), "vanilla".into());
+    assert_eq!(w.get_instances().row_count(), 1);
+
+    w.invoke_palette_query("delete surv".into());
+    let first: Vec<String> = w
+        .get_palette_items()
+        .iter()
+        .map(|s| s.to_string())
+        .collect();
+    assert_eq!(first, vec!["delete Survival"]);
+    w.invoke_palette_run(0);
+
+    // One press: the instance is still there and the palette is asking.
+    assert_eq!(
+        w.get_instances().row_count(),
+        1,
+        "one press must not delete"
+    );
+    assert!(w.get_pal_open(), "the palette asks in place");
+    let ask: Vec<String> = w
+        .get_palette_items()
+        .iter()
+        .map(|s| s.to_string())
+        .collect();
+    assert_eq!(ask, vec!["sure: delete Survival"]);
+
+    // The page's rule is that the second press comes at least 700ms later.
+    std::thread::sleep(std::time::Duration::from_millis(750));
+    w.invoke_palette_run(0);
+    assert_eq!(w.get_instances().row_count(), 0, "the second press deletes");
 }
