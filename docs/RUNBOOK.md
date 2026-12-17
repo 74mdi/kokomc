@@ -84,3 +84,18 @@ changed to something else the click landed in the wrong place and fails on the f
 retry is printed with the step and counted in the closing `ci-shots: N steps checked, M click
 retries` line. A step that needs a retry on every run is a focus-handling defect in the app, not a
 flaky runner, and the count is how that gets noticed.
+
+## Catching a frame mid-download
+
+A launch on this machine fetches the whole asset and library set (3948 files, 917.7 MB on 1.21.1)
+in under two seconds, so a screenshot after the click always shows the finished line. To see the
+line while it is still counting, throw the set away first and capture on a short interval:
+
+    D=/data/tmp/w13                       # the data dir of a throwaway instance
+    rm -rf $D/assets $D/versions $D/libraries
+    # press play, then open the instance's mods tab, then:
+    for i in $(seq 1 30); do scrot -o /tmp/u_$i.png; sleep 0.5; done
+
+The frames around the first half-second carry "downloading files" with a partial count. Crop the
+band rather than reading whole frames: the stage line and the counts line sit together under the
+mods tab's buttons, so one 780x100 crop from y=150 shows both.
