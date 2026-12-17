@@ -351,7 +351,7 @@ component SettingsBottom inherits VerticalLayout {
                         // whole bottom section to the width of that one row.
                         HorizontalLayout {
                             spacing: Tokens.s3;
-                            Label { text: "keys"; width: Form.label-col; horizontal-alignment: right; vertical-alignment: top; padding-top: 1px; }
+                            Label { text: "keys"; width: Form.label-col; horizontal-alignment: right; vertical-alignment: top; }
                             Body { text: root.key-hint; color: Tokens.ink2; horizontal-stretch: 1; }
                         }
                         HorizontalLayout {
@@ -1490,6 +1490,10 @@ export component AppWindow inherits Window {
                             setting-str-changed(a, b) => { root.setting-str-changed(a, b); }
                         }
                         SettingsRight {
+                            // The page width, less the scrollbar, the page padding, the left column and the
+                            // gap between the columns. Left to its own preferred width the column is 26px
+                            // wider than the page and the two input rows run under the scrollbar.
+                            width: sc2.width - 12px - 2 * Tokens.s5 - 340px - Tokens.s4;
                             cf-key <=> root.cf-key;
                             cf-key-shown <=> root.cf-key-shown;
                             def-max-mem <=> root.def-max-mem;
@@ -1517,6 +1521,7 @@ export component AppWindow inherits Window {
                             setting-str-changed(a, b) => { root.setting-str-changed(a, b); }
                         }
                         SettingsRight {
+                            width: sc2.width - 12px - 2 * Tokens.s5;
                             cf-key <=> root.cf-key;
                             cf-key-shown <=> root.cf-key-shown;
                             def-max-mem <=> root.def-max-mem;
