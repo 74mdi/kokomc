@@ -111,6 +111,9 @@ export global Form {
     // The left settings column and the column beside it are sized from this one number, so the two
     // cannot drift apart when one of them changes.
     out property <length> left-col: 340px;
+    // What a page keeps clear on the right for its scrollbar, so every page's content box is the
+    // same width and a right edge measured on one page holds on the next.
+    out property <length> scroll-reserve: 12px;
 }
 
 // A section caption names the rows under it, and is drawn dimmer and smaller than a row label so it
@@ -150,6 +153,12 @@ export component Toggle inherits Rectangle {
     // A toggle that only reports a yes or no, on a page that already has a primary action, keeps the
     // accent out of the way: the accent marks the next step, so a state that is already true is drawn
     // in ink rather than accent. Settings leaves this off because there is nothing else to press there.
+    //
+    // The rule, once, because a page with four accent fills has no next step: the accent marks the
+    // next step and only that. On a list where each row has its own action, the row's action carries
+    // it (play on the instances page), and a page-level action that creates another row is ink while
+    // there are rows to act on; it becomes the accent when the list is empty, because then it is the
+    // only thing to press.
     in property <bool> quiet: false;
     callback toggled(bool);
     accessible-role: checkbox;
@@ -329,5 +338,5 @@ export component ScrollBar inherits Rectangle {
 // working. Sized by the page root, not by its content: that was the bug, a page taller than
 // the window drew its last row over the footer.
 export component PageScroll inherits Flickable {
-    content-width: self.width - 12px;
+    content-width: self.width - Form.scroll-reserve;
 }

@@ -972,7 +972,11 @@ export component AppWindow inherits Window {
                     }
                     grid-fl := Flickable {
                         vertical-stretch: 1;
+                        // Same reservation as PageScroll: without it this page's content box is 12px
+                        // wider than every other page's and its rows end 12px further right.
+                        content-width: self.width - Form.scroll-reserve;
                         VerticalLayout {
+                            width: grid-fl.width - Form.scroll-reserve;
                             alignment: start;
                         grid := Rectangle {
                             // One column: the list is rows that span the page, so every instance gets
@@ -1135,7 +1139,7 @@ export component AppWindow inherits Window {
                 changed height => { root.pageheight(5, self.height); }
                 sc5 := PageScroll { height: parent.height; content-height: body5.preferred-height;
                     body5 := VerticalLayout {
-                    width: sc5.width - 12px;
+                    width: sc5.width - Form.scroll-reserve;
                     padding: Tokens.s5;
                     spacing: Tokens.s3;
                     alignment: start;
@@ -1164,7 +1168,7 @@ export component AppWindow inherits Window {
                 changed height => { root.pageheight(6, self.height); }
                 sc6 := PageScroll { height: parent.height; content-height: body6.preferred-height;
                     body6 := VerticalLayout {
-                    width: sc6.width - 12px;
+                    width: sc6.width - Form.scroll-reserve;
                     padding: Tokens.s5;
                     spacing: Tokens.s4;
                     alignment: start;
@@ -1234,7 +1238,7 @@ export component AppWindow inherits Window {
                 changed height => { root.pageheight(8, self.height); }
                 sc8 := PageScroll { height: parent.height; content-height: body8.preferred-height;
                     body8 := VerticalLayout {
-                    width: sc8.width - 12px;
+                    width: sc8.width - Form.scroll-reserve;
                     padding: Tokens.s5;
                     spacing: Tokens.s3;
                     alignment: start;
@@ -1319,7 +1323,7 @@ export component AppWindow inherits Window {
                 changed height => { root.pageheight(7, self.height); }
                 sc7 := PageScroll { height: parent.height; content-height: body7.preferred-height;
                     body7 := VerticalLayout {
-                    width: sc7.width - 12px;
+                    width: sc7.width - Form.scroll-reserve;
                     padding: Tokens.s5;
                     spacing: Tokens.s3;
                     alignment: start;
@@ -1377,7 +1381,7 @@ export component AppWindow inherits Window {
                 animate opacity { duration: Tokens.d-ui; easing: Tokens.e-out; }
                 sc1 := PageScroll { height: parent.height; content-height: body1.preferred-height;
                 body1 := VerticalLayout {
-                    width: sc1.width - 12px;
+                    width: sc1.width - Form.scroll-reserve;
                     padding: Tokens.s5;
                     spacing: Tokens.s3;
                     alignment: start;
@@ -1455,7 +1459,7 @@ export component AppWindow inherits Window {
                 animate opacity { duration: Tokens.d-ui; easing: Tokens.e-out; }
                 sc2 := PageScroll { height: parent.height; content-height: body2.preferred-height;
                 body2 := VerticalLayout {
-                    width: sc2.width - 12px;
+                    width: sc2.width - Form.scroll-reserve;
                     padding: Tokens.s5;
                     spacing: Tokens.s2;
                     alignment: start;
@@ -1759,15 +1763,15 @@ export component AppWindow inherits Window {
         pointer-event(e) => { if (e.kind == PointerEventKind.down && e.button == PointerEventButton.left) { root.win-resize-start("n"); } } }
     TouchArea { x: 0; y: 0; width: 12px; height: 12px; mouse-cursor: nw-resize;
         pointer-event(e) => { if (e.kind == PointerEventKind.down && e.button == PointerEventButton.left) { root.win-resize-start("nw"); } } }
-    TouchArea { x: parent.width - 12px; y: 0; width: 12px; height: 12px; mouse-cursor: ne-resize;
+    TouchArea { x: parent.width - Form.scroll-reserve; y: 0; width: 12px; height: 12px; mouse-cursor: ne-resize;
         pointer-event(e) => { if (e.kind == PointerEventKind.down && e.button == PointerEventButton.left) { root.win-resize-start("ne"); } } }
     TouchArea { x: parent.width - 6px; y: 0; width: 6px; height: parent.height; mouse-cursor: e-resize;
         pointer-event(e) => { if (e.kind == PointerEventKind.down && e.button == PointerEventButton.left) { root.win-resize-start("e"); } } }
     TouchArea { x: 0; y: parent.height - 6px; width: parent.width; height: 6px; mouse-cursor: s-resize;
         pointer-event(e) => { if (e.kind == PointerEventKind.down && e.button == PointerEventButton.left) { root.win-resize-start("s"); } } }
-    TouchArea { x: 0; y: parent.height - 12px; width: 12px; height: 12px; mouse-cursor: sw-resize;
+    TouchArea { x: 0; y: parent.height - Form.scroll-reserve; width: 12px; height: 12px; mouse-cursor: sw-resize;
         pointer-event(e) => { if (e.kind == PointerEventKind.down && e.button == PointerEventButton.left) { root.win-resize-start("sw"); } } }
-    TouchArea { x: parent.width - 12px; y: parent.height - 12px; width: 12px; height: 12px; mouse-cursor: se-resize;
+    TouchArea { x: parent.width - Form.scroll-reserve; y: parent.height - Form.scroll-reserve; width: 12px; height: 12px; mouse-cursor: se-resize;
         pointer-event(e) => { if (e.kind == PointerEventKind.down && e.button == PointerEventButton.left) { root.win-resize-start("se"); } } }
     // The toast sits above the footer by the footer's own height plus one gap.
     Toast { text: root.toast-text; shown: root.toast-shown; container-height: root.height; container-width: root.width; bottom-inset: foot.height + Tokens.s2; x: (root.width - self.width) / 2; }
