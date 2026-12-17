@@ -384,6 +384,7 @@ fn gui_suite() {
     an_empty_offline_name_says_what_is_missing();
     an_empty_java_version_says_what_it_needs();
     the_server_page_names_the_gate_holding_the_buttons();
+    the_server_page_names_the_java_a_version_needs();
 }
 
 // Play time and download counts are read by people, so they are checked as text, not
@@ -951,4 +952,36 @@ fn the_server_page_names_the_gate_holding_the_buttons() {
             "a muted button with no line: {running} {eula} {ready} {kind}"
         );
     }
+}
+
+// A version that needs a newer Java than the machine has is offered as "newest" today, and the
+// only sign of trouble is a status line after it has failed. The page has to say it where the
+// version is chosen, and it has to say when it cannot know rather than implying all is well.
+#[test]
+fn the_server_page_names_the_java_a_version_needs() {
+    let short = super::srv_java_note("26.4", Some(25), Some(21));
+    assert!(short.contains("Java 25"), "{short}");
+    assert!(short.contains("Java 21"), "{short}");
+    assert!(short.contains("would not start"), "{short}");
+
+    // Fine: the page stays quiet.
+    assert_eq!(super::srv_java_note("1.21.8", Some(21), Some(21)), "");
+    assert_eq!(super::srv_java_note("1.16.5", Some(8), Some(21)), "");
+
+    // The installed Java could not be read: say so, do not imply the version will run.
+    let unknown = super::srv_java_note("26.4", Some(25), None);
+    assert!(unknown.contains("could not read"), "{unknown}");
+    assert!(unknown.contains("unknown"), "{unknown}");
+
+    // The requirement could not be established: say that too.
+    let unclear = super::srv_java_note("27.0", None, Some(21));
+    assert!(unclear.contains("cannot tell"), "{unclear}");
+    let both = super::srv_java_note("24w14a", None, None);
+    assert!(
+        both.contains("cannot tell") && both.contains("could not read"),
+        "{both}"
+    );
+
+    // Nothing chosen yet, nothing said.
+    assert_eq!(super::srv_java_note("  ", Some(25), Some(21)), "");
 }

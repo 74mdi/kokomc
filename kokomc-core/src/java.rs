@@ -65,6 +65,35 @@ pub async fn probe(path: &Path, managed: bool) -> Option<JavaInstall> {
     })
 }
 
+/// The Java major a Minecraft version needs, or `None` when that cannot be said: snapshots, and
+/// versions newer than this mapping covers. The boundaries are Mojang's own
+/// `javaVersion.majorVersion` from the per-version JSON, checked against piston-meta on
+/// 2026-12-17: 1.16.5 -> 8, 1.17 -> 16, 1.18 -> 17, 1.20.4 -> 17, 1.20.5 -> 21, 1.21.8 -> 21,
+/// 26.1 -> 25, 26.4 -> 25. A version past the last boundary answers `None` rather than guessing.
+pub fn required_java_for(version: &str) -> Option<u32> {
+    let mut parts = version.split('.');
+    let major: u32 = parts.next()?.parse().ok()?;
+    if major == 26 {
+        return Some(25);
+    }
+    if major != 1 {
+        return None;
+    }
+    let minor: u32 = parts.next()?.parse().ok()?;
+    let patch: u32 = match parts.next() {
+        Some(p) => p.parse().ok()?,
+        None => 0,
+    };
+    Some(match minor {
+        m if m >= 21 => 21,
+        20 if patch >= 5 => 21,
+        20 => 17,
+        18 | 19 => 17,
+        17 => 16,
+        _ => 8,
+    })
+}
+
 /// Places that may hold a `java` binary. Not all exist, and not all are real.
 pub fn candidate_paths(layout: &Layout) -> Vec<PathBuf> {
     let mut out: Vec<PathBuf> = Vec::new();
@@ -432,5 +461,33 @@ mod tests {
         let got = probe(&p, false).await.unwrap();
         assert_eq!(got.major, 17);
         assert!(probe(&d.path().join("nope"), false).await.is_none());
+    }
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used, clippy::expect_used)]
+mod required_java_tests {
+    use super::required_java_for;
+
+    #[test]
+    fn the_boundaries_are_mojangs_own() {
+        // Each pair is a version JSON's javaVersion.majorVersion from piston-meta.
+        assert_eq!(required_java_for("1.16.5"), Some(8));
+        assert_eq!(required_java_for("1.17"), Some(16));
+        assert_eq!(required_java_for("1.17.1"), Some(16));
+        assert_eq!(required_java_for("1.18"), Some(17));
+        assert_eq!(required_java_for("1.20.4"), Some(17));
+        assert_eq!(required_java_for("1.20.5"), Some(21));
+        assert_eq!(required_java_for("1.21.8"), Some(21));
+        assert_eq!(required_java_for("26.1"), Some(25));
+        assert_eq!(required_java_for("26.4"), Some(25));
+    }
+
+    #[test]
+    fn what_cannot_be_said_is_none_not_a_guess() {
+        assert_eq!(required_java_for("24w14a"), None);
+        assert_eq!(required_java_for("27.0"), None);
+        assert_eq!(required_java_for(""), None);
+        assert_eq!(required_java_for("latest"), None);
     }
 }

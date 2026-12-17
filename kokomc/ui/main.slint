@@ -377,6 +377,7 @@ component ServerSetup inherits VerticalLayout {
     in property <bool> srv-running;
     in property <bool> srv-ready;
     in property <string> srv-hint;
+    in property <string> srv-java-note;
     in property <string> srv-newest-ver;
     in-out property <string> srv-kind;
     in property <int> ver-for;
@@ -417,6 +418,9 @@ component ServerSetup inherits VerticalLayout {
                             KButton { text: "kind: " + root.srv-kind; clicked => { root.srv-kind = root.srv-kind == "paper" ? "vanilla" : root.srv-kind == "vanilla" ? "fabric" : "paper"; } }
                         }
                         if root.ver-for == 3: VersionHits { hits: root.ver-hits; sel: root.ver-sel; picked(v) => { root.srv-mc = v; root.ver-hits = []; root.ver-sel = -1; } }
+                        // The Java requirement belongs where the version is chosen, not in a status
+                        // line after the server has failed to start.
+                        if root.srv-java-note != "": Label { text: root.srv-java-note; wrap: word-wrap; }
                         HorizontalLayout {
                             spacing: Tokens.s2;
                             // One accent, on the next step, in the same order the line below uses: tick the
@@ -786,6 +790,12 @@ export component AppWindow inherits Window {
     // names the gate holding the buttons now, so a running server is said before the EULA,
     // because ticking the EULA would not light set up while a server runs.
     pure callback srv-hint-for(bool, bool, bool, string) -> string;
+    // What the server page says about the Java the version in its field needs, given the Java
+    // this machine has (-1 when it could not be read).
+    pure callback srv-java-note-for(string, int) -> string;
+    // The Java major this machine has, -1 until the probe lands or when it could not be read.
+    in-out property <int> java-installed: -1;
+    property <string> srv-java-note: root.srv-java-note-for(root.srv-mc, root.java-installed);
     property <string> srv-hint: root.srv-hint-for(root.srv-running, root.srv-eula, root.srv-ready, root.srv-kind);
     callback check-update-now();
     callback apply-update();
@@ -1219,6 +1229,7 @@ export component AppWindow inherits Window {
                             srv-running: root.srv-running;
                             srv-ready: root.srv-ready;
                             srv-hint: root.srv-hint;
+                            srv-java-note: root.srv-java-note;
                             srv-newest-ver: root.srv-newest-ver;
                             srv-kind <=> root.srv-kind;
                             ver-for: root.ver-for;
@@ -1252,6 +1263,7 @@ export component AppWindow inherits Window {
                             srv-running: root.srv-running;
                             srv-ready: root.srv-ready;
                             srv-hint: root.srv-hint;
+                            srv-java-note: root.srv-java-note;
                             srv-newest-ver: root.srv-newest-ver;
                             srv-kind <=> root.srv-kind;
                             ver-for: root.ver-for;
