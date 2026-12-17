@@ -35,11 +35,31 @@ want_kb=$(( ${KOKOMC_DISK_WANT_MB:-4096} * 1024 ))
 # this machine as fast as a build does. The list is named rather than guessed, and
 # KOKOMC_SCRATCH_DIRS replaces it on a machine laid out differently. An empty value clears none.
 scratch=${KOKOMC_SCRATCH_DIRS-/data/tmp/w*}
+# A data dir that took ten minutes to prepare is not throwaway, and this check cannot tell one from
+# the other by its name. KOKOMC_KEEP_DIRS names the paths or globs it must never clear, and the
+# clearing stops as soon as there is room, so a kept dir is not the only thing that survives.
+keep=${KOKOMC_KEEP_DIRS-}
+kept() {
+  for pat in $keep; do
+    # shellcheck disable=SC2254
+    case "$1" in $pat) return 0 ;; esac
+  done
+  return 1
+}
 reclaim() {
   for d in $scratch; do
     [ -d "$d" ] || continue
+    if kept "$d"; then
+      echo "== kept the data dir $d (KOKOMC_KEEP_DIRS)"
+      continue
+    fi
     rm -rf "$d" 2>/dev/null || true
     echo "== cleared the throwaway data dir $d"
+    free_now=$(df -Pk "${TMPDIR:-/tmp}" 2>/dev/null | awk 'NR==2 {print $4}')
+    if [ -n "${free_now:-}" ] && [ "$free_now" -ge "$want_kb" ]; then
+      echo "== enough room now, the other throwaway data dirs stay"
+      return
+    fi
   done
 }
 for where in . "${TMPDIR:-/tmp}"; do
