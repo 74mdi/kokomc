@@ -1699,8 +1699,15 @@ export component AppWindow inherits Window {
                     Tab { text: "forge"; active: root.new-loader == 3; clicked => { root.new-loader = 3; } }
                     Tab { text: "neoforge"; active: root.new-loader == 4; clicked => { root.new-loader = 4; } }
                     Tab { text: "liteloader"; active: root.new-loader == 5; clicked => { root.new-loader = 5; } }
-                    Tab { text: "bedrock"; active: root.new-loader == 6; clicked => { root.new-loader = 6; } }
-                    Tab { text: "modpack"; active: false; clicked => { root.new-open = false; nm.text = ""; mcv.text = ""; root.new-loader = 0; root.open-modpacks(); } }
+                    Rectangle { horizontal-stretch: 1; }
+                }
+                // Bedrock is an edition, not a loader, and a modpack is something to go and get: both
+                // used to sit in the loader row, where "modpack" was a tab that could never be active.
+                Label { text: "or"; }
+                HorizontalLayout {
+                    spacing: Tokens.s2;
+                    Tab { text: "bedrock edition"; active: root.new-loader == 6; clicked => { root.new-loader = 6; } }
+                    KButton { text: "get a modpack"; clicked => { root.new-open = false; nm.text = ""; mcv.text = ""; root.new-loader = 0; root.open-modpacks(); } }
                     Rectangle { horizontal-stretch: 1; }
                 }
                 HorizontalLayout {
