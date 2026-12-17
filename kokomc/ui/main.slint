@@ -1193,26 +1193,20 @@ export component AppWindow inherits Window {
                                 Rectangle { y: parent.height - 1px; height: 1px; background: Tokens.line; }
                             }
                             if root.builds.length == 0: Label { text: "nothing imported yet. Browse to the .apk, then press import."; wrap: word-wrap; }
-                            // One row needs about 500px. At the 760 floor that pushed the backend
-                            // column past the right edge and cut its text mid-sentence, so the same
-                            // four controls take two rows there.
-                            if root.width > 900px: HorizontalLayout {
+                            // Two rows at every width: the path field takes the row it is in, so the
+                            // placeholder is never sliced, and the column needs about 340px instead of
+                            // the 500 a single row of four controls wanted.
+                            VerticalLayout {
                                 spacing: Tokens.s2;
-                                KInput { text <=> root.bd-path; placeholder-text: "path to your .apk"; accepted => { root.bd-status = "importing..."; root.bedrock-import(root.bd-path, root.bd-label); } }
-                                KButton { text: "browse"; clicked => { root.pick-open-at(root.bd-path); } }
-                                KInput { text <=> root.bd-label; placeholder-text: "label (optional)"; width: 140px; accepted => { if (root.bd-path != "") { root.bd-status = "importing..."; root.bedrock-import(root.bd-path, root.bd-label); } } }
-                                KButton { text: "import"; primary: true; enabled: root.bd-path != ""; clicked => { root.bd-status = "importing..."; root.bedrock-import(root.bd-path, root.bd-label); } }
-                            }
-                            if root.width <= 900px: VerticalLayout {
-                                spacing: Tokens.s2;
+                                alignment: start;
                                 HorizontalLayout {
                                     spacing: Tokens.s2;
-                                    KInput { text <=> root.bd-path; placeholder-text: "path to your .apk"; accepted => { root.bd-status = "importing..."; root.bedrock-import(root.bd-path, root.bd-label); } }
+                                    KInput { text <=> root.bd-path; horizontal-stretch: 1; placeholder-text: "path to your .apk"; accepted => { root.bd-status = "importing..."; root.bedrock-import(root.bd-path, root.bd-label); } }
                                     KButton { text: "browse"; clicked => { root.pick-open-at(root.bd-path); } }
                                 }
                                 HorizontalLayout {
                                     spacing: Tokens.s2;
-                                    KInput { text <=> root.bd-label; placeholder-text: "label (optional)"; accepted => { if (root.bd-path != "") { root.bd-status = "importing..."; root.bedrock-import(root.bd-path, root.bd-label); } } }
+                                    KInput { text <=> root.bd-label; horizontal-stretch: 1; placeholder-text: "label (optional)"; accepted => { if (root.bd-path != "") { root.bd-status = "importing..."; root.bedrock-import(root.bd-path, root.bd-label); } } }
                                     KButton { text: "import"; primary: true; enabled: root.bd-path != ""; clicked => { root.bd-status = "importing..."; root.bedrock-import(root.bd-path, root.bd-label); } }
                                 }
                             }
