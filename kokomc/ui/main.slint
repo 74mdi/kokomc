@@ -440,11 +440,13 @@ component ServerSetup inherits VerticalLayout {
 component ServerNotes inherits VerticalLayout {
     in property <string> srv-newest-ver;
     in property <string> srv-status;
+    in property <string> java-line;
                         spacing: Tokens.s3;
                         alignment: start;
                         Label { text: "notes"; }
                         Label { text: "EULA: https://aka.ms/MinecraftEULA . kokomc never accepts it for you."; wrap: word-wrap; }
                         Label { text: root.srv-newest-ver != "" ? "newest release in your cached version list: " + root.srv-newest-ver + ". press newest to use it." : "no version list cached yet: type a version such as 1.21.8, or launch any instance once and kokomc fetches the list."; wrap: word-wrap; }
+                        if root.java-line != "": Label { text: root.java-line; wrap: word-wrap; }
                         Label { text: root.srv-status; wrap: word-wrap; }
 }
 
@@ -796,6 +798,8 @@ export component AppWindow inherits Window {
     // The Java major this machine has, -1 until the probe lands or when it could not be read.
     in-out property <int> java-installed: -1;
     property <string> srv-java-note: root.srv-java-note-for(root.srv-mc, root.java-installed);
+    // The Java the running server actually started on, taken from the child's own line.
+    in-out property <string> srv-java-used;
     property <string> srv-hint: root.srv-hint-for(root.srv-running, root.srv-eula, root.srv-ready, root.srv-kind);
     callback check-update-now();
     callback apply-update();
@@ -1250,6 +1254,7 @@ export component AppWindow inherits Window {
                             width: 270px;
                             srv-newest-ver: root.srv-newest-ver;
                             srv-status: root.srv-status;
+                            java-line: root.srv-java-used;
                         }
                     }
                     if root.width <= 900px: VerticalLayout {
@@ -1283,6 +1288,7 @@ export component AppWindow inherits Window {
                         ServerNotes {
                             srv-newest-ver: root.srv-newest-ver;
                             srv-status: root.srv-status;
+                            java-line: root.srv-java-used;
                         }
                     }
                 }
