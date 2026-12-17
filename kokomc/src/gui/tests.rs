@@ -810,6 +810,30 @@ fn a_progress_name_shows_only_when_it_reads_as_a_name() {
     ));
 }
 
+#[test]
+fn a_hash_named_file_is_shown_by_its_kind() {
+    // A vanilla install is asset objects all the way through, so the row said only how many were
+    // left. The hash is replaced by what the thing is, and a readable name is still shown as it is.
+    assert_eq!(
+        super::file_label("objects/2c/2c8f3d1b0e6a4f5c9d8e7b6a5c4d3e2f1a0b9c8d").as_deref(),
+        Some("assets")
+    );
+    assert_eq!(
+        super::file_label("5b/5b1675279bbc245fc6bbb705de8ea09fb3f32").as_deref(),
+        Some("assets")
+    );
+    assert_eq!(
+        super::file_label("6.4.10/oshi-core-6.4.10.jar").as_deref(),
+        Some("6.4.10/oshi-core-6.4.10.jar")
+    );
+    assert_eq!(super::file_label(""), None);
+    // A name too long for the row is not a hash, so there is no kind to put in its place.
+    assert_eq!(
+        super::file_label("netty-transport-native-epoll-4.1.97.jar"),
+        None
+    );
+}
+
 // The most expensive click in the app: a delete takes the worlds with it. It must refuse while a
 // game is running, and it must say why rather than doing nothing.
 fn deleting_a_running_instance_is_refused_with_a_reason() {
