@@ -1,3 +1,15 @@
+## 0.1.9
+
+Two fixes on the mods tab and one on the version string.
+
+- **The progress bar fills from its left edge.** 0.1.8's bar drew its fill in the middle of the track: a child narrower than its parent inside a layout is centred, so a launch a fifth of the way through put a fifth of a bar in the centre with empty track on both sides. It starts at the left edge and grows to the right.
+- **The bar and the sentence beside it count the same thing.** The bar followed the file count while the sentence reported bytes, because the line writes the unit in two places: "136.3 MB of 743.1 MB". It reads either form now, so the bar is 34 per cent of the track when the words say 251.1 of 743.1 MB.
+- **A launch says what it is doing from the moment play is pressed.** Between pressing play and the first progress line the mods tab showed nothing, and once the launch reached "starting the game" it printed that line twice, because a line with no counts was written into the counts. The stage and the counts have separate homes now: "preparing", then "downloading files" with the counts and the file, then "starting the game".
+- **A build of a dirty tree says so.** A tree with uncommitted work at a tagged commit called itself the release, which is how a picture of a local build could pass for a picture of one: 0.1.8's own frames were made that way before it was caught. It reads 0.1.9-dirty at a tag and 0.1.9-dev+abc1234-dirty away from one.
+
+Checked on Linux: the whole suite, clippy and fmt pass on the tagged commit, and the release is published by the pipeline from that tag. The bar and the stage have tests: the fraction from "136.3 MB of 743.1 MB" is 0.18 rather than 160 of 3844 files, and the tab names "preparing" before any counts exist, which fails when the condition that required a count is put back.
+
+What I have not run: anything on Windows, Microsoft sign-in, CurseForge with a real key, self-update against the real feed, log sharing to mclo.gs, Bedrock with a real APK, and the graphics-backend check that needs a real GPU. docs/MANUAL-CHECKS.md lists each with what to do and what you should see. The frames for this were taken under a software display from the released Linux binary in a 980-wide and a 760-wide window, so how it looks on a real compositor is still unverified.
 ## 0.1.8
 
 One bug a person hits: a launch fetches the instance's files, and the mods tab said nothing about it.
