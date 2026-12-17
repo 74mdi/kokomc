@@ -1673,6 +1673,27 @@ fn names_a_file(file: &str) -> bool {
     !hex
 }
 
+/// What to put beside the counts for the file a progress line names. A name a person can read is
+/// shown as it is; a file stored under its hash is named by kind instead. Every file in flight
+/// during a vanilla install is an asset object under its hash, so the row showed the counts and
+/// nothing else for the whole download; "assets" at least says what it is fetching.
+fn file_label(file: &str) -> Option<String> {
+    if file.is_empty() {
+        return None;
+    }
+    if names_a_file(file) {
+        return Some(file.to_string());
+    }
+    let last = file.rsplit('/').next().unwrap_or(file);
+    let hash_named = last.len() >= 16 && last.chars().all(|c| c.is_ascii_hexdigit());
+    if hash_named {
+        // An asset object is stored at objects/<2 hex>/<38 hex>, and nothing else in an install
+        // sits under a bare hash.
+        return Some("assets".to_string());
+    }
+    None
+}
+
 /// Real per-item icons: the jar's own embedded icon or the downloaded
 /// project icon, cached under <root>/cache/icons. An item with no icon gets
 /// an empty image; the UI then shows the plain fallback glyph.
@@ -4940,18 +4961,12 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                                         if progress_fraction(&p).is_some() {
                                             w.set_launch_counts(counts.clone().into());
                                             w.set_launch_file(
-                                                if names_a_file(&file) {
-                                                    file.clone()
-                                                } else {
-                                                    String::new()
-                                                }
-                                                .into(),
+                                                file_label(&file).unwrap_or_default().into(),
                                             );
                                         }
-                                        let shown = if names_a_file(&file) {
-                                            format!("{counts} · {file}")
-                                        } else {
-                                            counts
+                                        let shown = match file_label(&file) {
+                                            Some(name) => format!("{counts} · {name}"),
+                                            None => counts,
                                         };
                                         let want = format!("launch {id2}");
                                         for i in 0..m.row_count() {
