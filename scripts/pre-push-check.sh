@@ -14,18 +14,37 @@ echo "== tree: $(pwd) at $(git rev-parse --short HEAD 2>/dev/null || echo 'not a
 # A full disk fails the tests in ways that look like code failures: on 2026-12-15 five unrelated
 # tests failed with "No space left on device" and the same tree passed once space was freed. Say
 # so as its own verdict, with its own exit code, so a red gate can never be the machine again.
-need_kb=$((3 * 1024 * 1024))
+need_kb=$(( ${KOKOMC_DISK_NEED_MB:-3072} * 1024 ))
+# A build grows the target directory by several gigabytes as it runs, so the check looks for room
+# to finish, not room to start. Under this much, the things this check owns are cleared first.
+want_kb=$(( ${KOKOMC_DISK_WANT_MB:-4096} * 1024 ))
+# Throwaway data dirs from window work: an instance's assets are about 800 MB each and they fill
+# this machine as fast as a build does. The list is named rather than guessed, and
+# KOKOMC_SCRATCH_DIRS replaces it on a machine laid out differently. An empty value clears none.
+scratch=${KOKOMC_SCRATCH_DIRS-/data/tmp/w*}
+reclaim() {
+  for d in $scratch; do
+    [ -d "$d" ] || continue
+    rm -rf "$d" 2>/dev/null || true
+    echo "== cleared the throwaway data dir $d"
+  done
+}
 for where in . "${TMPDIR:-/tmp}"; do
   free_kb=$(df -Pk "$where" 2>/dev/null | awk 'NR==2 {print $4}')
-  # A debug build left by a manual cargo test is space this check already owns, so reclaim it
-  # before calling the disk short. The verdict stays for a machine where nothing is reclaimable,
-  # which is the case that was being reported as failing tests.
-  if [ -n "${free_kb:-}" ] && [ "$free_kb" -lt "$need_kb" ] && [ -d target/debug ]; then
-    rm -rf target/debug
-    echo "== reclaimed a leftover target/debug before starting ($((free_kb / 1024)) MB free)"
+  [ -n "${free_kb:-}" ] || continue
+  if [ "$free_kb" -lt "$want_kb" ]; then
+    echo "== disk: $where has $((free_kb / 1024)) MB free, the build wants about $((want_kb / 1024)) MB"
+    # A debug build left by a manual cargo test is space this check already owns, and the frame
+    # data dirs are space the same work left behind. Both go before the disk is called short.
+    if [ -d target/debug ]; then
+      rm -rf target/debug
+      echo "== reclaimed a leftover target/debug"
+    fi
+    reclaim
     free_kb=$(df -Pk "$where" 2>/dev/null | awk 'NR==2 {print $4}')
+    [ -n "${free_kb:-}" ] || continue
   fi
-  if [ -n "${free_kb:-}" ] && [ "$free_kb" -lt "$need_kb" ]; then
+  if [ "$free_kb" -lt "$need_kb" ]; then
     echo "insufficient disk: $where has $((free_kb / 1024)) MB free, the build needs about $((need_kb / 1024)) MB"
     exit 2
   fi
@@ -36,6 +55,16 @@ echo "== cargo fmt --check"
 cargo fmt --all -- --check
 echo "== cargo clippy -D warnings"
 cargo clippy --workspace --all-targets -- -D warnings
+# Linking the test binaries is where a build that grew past the disk fails, and it fails as a
+# linker crash rather than as a sentence. Check the room again right before it.
+for where in . "${TMPDIR:-/tmp}"; do
+  free_kb=$(df -Pk "$where" 2>/dev/null | awk 'NR==2 {print $4}')
+  [ -n "${free_kb:-}" ] || continue
+  if [ "$free_kb" -lt $((2 * 1024 * 1024)) ]; then
+    echo "insufficient disk: $where has $((free_kb / 1024)) MB free before the tests link"
+    exit 2
+  fi
+done
 echo "== cargo test"
 cargo test --workspace
 # A debug test build is about 3 GB and this check refuses to start below 3 GB free, so leaving it
