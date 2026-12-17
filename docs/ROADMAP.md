@@ -31,6 +31,16 @@ instance folder made read-only, assert the words the window shows, and check not
 - Fabulously Optimized and Vanilla Perfected on Minecraft 26.3 show "No supported graphics backend" under Xvfb. Narrowed: the sentence is the game's, not ours (it is nowhere in the source); the box is Mesa 25.0.7 software rasterizing under Xvfb; both packs ship a renderer mod. What is left to confirm is that the pack's renderer needs a newer OpenGL than llvmpipe advertises, which needs one launch on a real GPU (DESK), not more CI time.
 - DONE - the mods tab has a per-file bar, not a status line. The row at kokomc/ui/main.slint:980 shows the counts, the file name when it reads as one, and a bar driven by mods-frac; gui.rs fills all three from the same line it parses (progress_parts), and names_a_file keeps hash-named asset objects out of the row because they tell a person nothing. names_a_file and progress_fraction already had tests; progress_parts got one now. What this does not cover: a launch started from the overview shows its own counts, file and bar on the activity row (gui.rs, the launch timer), and nothing in the mods tab mirrors it, which is the only reading of the original line that is still open.
 - DONE - the title bar controls have hover and keyboard focus states. Hover was already there (background and glyph colour); focus was not, and the three controls could not be reached from the keyboard at all, which de18ad7 fixed with a focus scope, Space and Return, and an accent ring. Photographed under Xvfb in both themes: the ring is visible on minimise and on close, in the dark theme and the light one.
+- The launch line names no file on a vanilla install, and the notes claimed it did. The downloader does
+  set a current file per job (`Downloader::run` in kokomc-core/src/download/mod.rs names each file before
+  its first byte and again when it lands), but a vanilla install's files are asset objects stored as
+  `objects/<2 hex>/<38 hex>`, and `names_a_file` in kokomc/src/gui.rs drops a last segment that is 16 or
+  more hex characters, or longer than 30, so the row hides them on purpose. A frame caught mid-download
+  on 1.21.1 vanilla reads "downloaded 3698/3948 files, 304.4 MB of 917.7 MB" with nothing after it. What
+  is worth doing: when the current file is a hash, name the kind of thing instead ("assets", "library")
+  so the row says what it is fetching and not only how many are left. S, CI (a test over the row text for
+  a hash-named current and a readable one) plus DESK for the frame; the 0.1.12 notes sentence can claim
+  a name again once that lands.
 - Licence choice for Slint (Royalty-free 2.0 default vs GPLv3) is the owner's decision, see docs/LICENSING.md.
 
 ## Not planned
