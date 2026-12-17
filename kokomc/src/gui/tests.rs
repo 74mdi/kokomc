@@ -366,6 +366,11 @@ fn footer_band(b: &slint::SharedPixelBuffer<slint::Rgb8Pixel>) -> Vec<(u8, u8, u
 }
 
 // Slint's platform and components are bound to one thread, so every check runs from this one test.
+//
+// Anything that opens a window belongs here as a plain function called from the list below, never
+// as its own `#[test]`: a window test written separately passes when run alone and dies with
+// "Could not initialize backend" when the test harness runs it beside this one. The gate catches it
+// and a local run of that single test does not, which is the worst way to find out.
 #[test]
 fn gui_suite() {
     first_run_shows_for_empty_data_dir();
