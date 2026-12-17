@@ -409,15 +409,30 @@ component ServerSetup inherits VerticalLayout {
                             Rectangle { y: parent.height - 1px; height: 1px; background: Tokens.line; }
                         }
                         if root.srv-list.length == 0: Label { text: "nothing set up yet. Name one below, pick a version, then press set up."; wrap: word-wrap; }
-                        Label { text: "name, minecraft version, kind (click to switch)"; color: Tokens.ink3; }
+                        // Each field says what it is: one caption over the row made a person work out
+                        // which box was the name and which the version.
                         HorizontalLayout {
-                            spacing: Tokens.s2;
-                            KInput { text <=> root.srv-name; placeholder-text: "server name"; edited(t) => { root.srv-refresh(); } accepted => { if (!root.srv-running) { root.srv-setup(); } } }
-                            KInput { text <=> root.srv-mc; edited(t) => { root.version-query(t, 3); } placeholder-text: "minecraft version"; key-pressed(e) => { root.ver-key(e, 3) } accepted => { if (!root.ver-pick(3)) { if (!root.srv-running) { root.srv-setup(); } } } }
+                            spacing: Tokens.s3;
+                            Text { text: "name"; color: Tokens.ink3; font-family: Tokens.font; font-size: Tokens.t-sm; vertical-alignment: center; width: 120px; }
+                            KInput { text <=> root.srv-name; placeholder-text: "server name"; horizontal-stretch: 1; edited(t) => { root.srv-refresh(); } accepted => { if (!root.srv-running) { root.srv-setup(); } } }
+                        }
+                        HorizontalLayout {
+                            spacing: Tokens.s3;
+                            Text { text: "minecraft version"; color: Tokens.ink3; font-family: Tokens.font; font-size: Tokens.t-sm; vertical-alignment: center; width: 120px; }
+                            KInput { text <=> root.srv-mc; edited(t) => { root.version-query(t, 3); } placeholder-text: "1.21.8, or leave it empty"; horizontal-stretch: 1; key-pressed(e) => { root.ver-key(e, 3) } accepted => { if (!root.ver-pick(3)) { if (!root.srv-running) { root.srv-setup(); } } } }
                             KButton { text: "newest"; enabled: root.srv-newest-ver != ""; clicked => { root.srv-use-newest(); } }
-                            KButton { text: "kind: " + root.srv-kind; clicked => { root.srv-kind = root.srv-kind == "paper" ? "vanilla" : root.srv-kind == "vanilla" ? "fabric" : "paper"; } }
+                        }
+                        HorizontalLayout {
+                            spacing: Tokens.s3;
+                            Text { text: "kind"; color: Tokens.ink3; font-family: Tokens.font; font-size: Tokens.t-sm; vertical-alignment: center; width: 120px; }
+                            KButton { text: root.srv-kind; clicked => { root.srv-kind = root.srv-kind == "paper" ? "vanilla" : root.srv-kind == "vanilla" ? "fabric" : "paper"; } }
+                            Text { text: "click to switch"; color: Tokens.ink3; font-family: Tokens.font; font-size: Tokens.t-sm; vertical-alignment: center; }
+                            Rectangle { horizontal-stretch: 1; }
                         }
                         if root.ver-for == 3: VersionHits { hits: root.ver-hits; sel: root.ver-sel; picked(v) => { root.srv-mc = v; root.ver-hits = []; root.ver-sel = -1; } }
+                        // Accepting a licence is a yes or no, not an action: a button that renames itself
+                        // when pressed reads as something to do rather than something to agree to.
+                        Toggle { width: 340px; text: "I accept the Minecraft EULA"; checked <=> root.srv-eula; toggled(v) => { root.srv-eula = v; } }
                         // The Java requirement belongs where the version is chosen, not in a status
                         // line after the server has failed to start.
                         if root.srv-java-note != "": Label { text: root.srv-java-note; wrap: word-wrap; }
@@ -426,7 +441,6 @@ component ServerSetup inherits VerticalLayout {
                             // One accent, on the next step, in the same order the line below uses: tick the
                             // EULA, set up, start, and stop while it runs. A button that only reports a state
                             // ("EULA accepted") is not the loudest thing on the page.
-                            KButton { text: root.srv-eula ? "EULA accepted" : "accept the Minecraft EULA"; primary: !root.srv-running && !root.srv-eula; clicked => { root.srv-eula = !root.srv-eula; } }
                             KButton { text: "set up"; primary: !root.srv-running && root.srv-eula && !root.srv-ready; enabled: !root.srv-running; clicked => { root.srv-setup(); } }
                             KButton { text: "geyser"; enabled: !root.srv-running && root.srv-ready && root.srv-kind == "paper"; clicked => { root.srv-geyser(); } }
                             KButton { text: root.srv-running ? "stop" : "start"; primary: root.srv-running || (root.srv-eula && root.srv-ready); enabled: root.srv-running || root.srv-ready; clicked => { if (root.srv-running) { root.srv-stop(); } else { root.srv-start(); } } }
