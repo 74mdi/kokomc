@@ -1,3 +1,12 @@
+## 0.1.8
+
+One bug a person hits: a launch fetches the instance's files, and the mods tab said nothing about it.
+
+- **The mods tab shows the launch that is running.** A first launch downloads the game, the libraries and the mods, and the counts, the file and the bar for that lived on the activity row alone. Opening the mods tab during that download showed an empty list and no sign that anything was happening, which reads as a launch that did nothing. The tab draws the launch's own line now: the stage, then the counts with the file when it reads as a name, then the same bar. One component draws it for the tab's own work and for a launch, so the two cannot drift into different shapes. It shows that only for the instance whose page is open: another instance's download is not passed off as this one's, and a test checks both halves.
+
+Checked on Linux: the whole suite, clippy and fmt pass on the tagged commit, and the release is published by the pipeline from that tag.
+
+What I have not run: anything on Windows, Microsoft sign-in, CurseForge with a real key, self-update against the real feed, log sharing to mclo.gs, Bedrock with a real APK, and the graphics-backend check that needs a real GPU. docs/MANUAL-CHECKS.md lists each with what to do and what you should see. The frames for this were taken under a software display from the released Linux binary in a 980-wide and a 760-wide window, so how it looks on a real compositor is still unverified.
 ## 0.1.7
 
 The instance page, after the four fixes in 0.1.6. All four put the page's furniture on the same edge as its rows, measured on the released Linux binary in a 980-wide and a 760-wide window.
