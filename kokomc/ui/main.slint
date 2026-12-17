@@ -93,7 +93,7 @@ component InstanceCard inherits Rectangle {
     callback move-to(int);
     accessible-role: button;
     accessible-label: data.name;
-    height: 58px;
+    height: 44px;
     border-width: 1px;
     border-radius: Tokens.r-lg;
     border-color: (ta.has-hover || fs.has-focus) ? Tokens.accent : Tokens.line;
@@ -119,38 +119,31 @@ component InstanceCard inherits Rectangle {
     }
     changed want => { if (root.idx == root.want) { fs.focus(); } }
     ta := TouchArea { clicked => { fs.focus(); root.open(); } mouse-cursor: pointer; }
-    VerticalLayout {
+    // A list row, not a tile: one instance per row, the facts on the left and the one action on the
+    // right edge, the same shape the account row uses. A grid of cards is on his list of things these
+    // apps do not do.
+    HorizontalLayout {
         padding-left: Tokens.s3;
-        padding-top: Tokens.s3;
-        padding-bottom: Tokens.s3;
-        // Keep the text clear of the play button, which sits over the card's right edge.
-        padding-right: 64px + Tokens.s3 + Tokens.s2;
-        spacing: Tokens.s1;
-        Text { text: data.name; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-md; font-weight: 500; overflow: elide; }
-        // Version, loader, playtime in that order of importance. A narrow card drops the loader
-        // rather than slicing the playtime, which used to read "played...".
-        HorizontalLayout {
-            spacing: Tokens.s3;
-            Label { text: data.mc; vertical-alignment: center; }
-            if root.width > 320px: Label { text: data.loader; vertical-alignment: center; overflow: elide; }
-            Label { text: root.stage == "" ? data.played : root.stage; vertical-alignment: center; overflow: elide; }
-            Rectangle { horizontal-stretch: 1; }
-            // The card opens on a click, and nothing said so: the only control on it was play.
-            // The chevron marks the body as the way into the instance.
-            Text { text: ">"; color: (ta.has-hover || fs.has-focus) ? Tokens.accent : Tokens.ink3; font-family: Tokens.font; font-size: Tokens.t-md; vertical-alignment: center; }
+        padding-right: Tokens.s3;
+        spacing: Tokens.s3;
+        Text { text: data.name; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-base; font-weight: 500; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
+        Label { text: data.mc; width: 88px; vertical-alignment: center; overflow: elide; }
+        // A narrow row drops the loader rather than squeezing the name, which is what a person
+        // scans for first.
+        if root.width > 620px: Label { text: data.loader; width: 88px; vertical-alignment: center; overflow: elide; }
+        Label { text: root.stage == "" ? data.played : root.stage; width: 140px; vertical-alignment: center; overflow: elide; }
+        // The row opens on a click and nothing said so: the chevron marks the body as the way in.
+        Text { text: ">"; color: (ta.has-hover || fs.has-focus) ? Tokens.accent : Tokens.ink3; font-family: Tokens.font; font-size: Tokens.t-md; vertical-alignment: center; }
+        pb := KButton {
+            width: 64px;
+            height: 26px;
+            focusable: false;
+            // While a launch runs the one useful action is to stop it, so the button says so
+            // instead of going grey under the word "running".
+            text: running ? "cancel" : "play";
+            primary: !running;
+            clicked => { if (root.running) { root.stop(); } else { root.play(); } }
         }
-    }
-    pb := KButton {
-        x: parent.width - self.width - Tokens.s3;
-        y: (parent.height - self.height) / 2;
-        width: 64px;
-        height: 26px;
-        focusable: false;
-        // While a launch runs the one useful action is to stop it, so the button says so
-        // instead of going grey under the word "running".
-        text: running ? "cancel" : "play";
-        primary: !running;
-        clicked => { if (root.running) { root.stop(); } else { root.play(); } }
     }
 }
 
@@ -980,13 +973,14 @@ export component AppWindow inherits Window {
                         VerticalLayout {
                             alignment: start;
                         grid := Rectangle {
-                            property <length> cw: 268px;
-                            property <int> cols: max(1, floor((self.width + Tokens.s3) / (cw + Tokens.s3)));
-                            property <length> w: (self.width - (cols - 1) * Tokens.s3) / cols;
-                            property <int> rows: max(1, ceil(root.instances.length / cols));
-                            height: rows * (58px + Tokens.s3) - Tokens.s3;
+                            // One column: the list is rows that span the page, so every instance gets
+                            // the same width and the columns of facts line up down the page.
+                            property <int> cols: 1;
+                            property <length> w: self.width;
+                            property <int> rows: max(1, root.instances.length);
+                            height: rows * (44px + Tokens.s3) - Tokens.s3;
                             for r[i] in root.instances: InstanceCard {
-                                x: mod(i, grid.cols) * (grid.w + Tokens.s3);
+                                x: 0px;
                                 y: floor(i / grid.cols) * (self.height + Tokens.s3);
                                 width: grid.w;
                                 data: r;
