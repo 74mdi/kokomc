@@ -337,9 +337,12 @@ component SettingsBottom inherits VerticalLayout {
                                 spacing: Tokens.s2;
                                 alignment: start;
                                 horizontal-stretch: 1;
+                        // A button sitting where every other row has its label made the row look like it was
+                        // called check now; the row is about updates, so it says so.
                         HorizontalLayout {
                             height: 36px;
                             spacing: Tokens.s3;
+                            Label { text: "updates"; width: Form.label-col; horizontal-alignment: right; vertical-alignment: center; }
                             KButton { width: 96px; text: "check now"; clicked => { root.check-update-now(); } }
                             Label { text: root.update-text; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
                         }
