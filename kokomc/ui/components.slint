@@ -128,6 +128,10 @@ export component Body inherits Text {
 export component Toggle inherits Rectangle {
     in property <string> text;
     in-out property <bool> checked;
+    // A toggle that only reports a yes or no, on a page that already has a primary action, keeps the
+    // accent out of the way: the accent marks the next step, so a state that is already true is drawn
+    // in ink rather than accent. Settings leaves this off because there is nothing else to press there.
+    in property <bool> quiet: false;
     callback toggled(bool);
     accessible-role: checkbox;
     accessible-label: root.text;
@@ -151,8 +155,8 @@ export component Toggle inherits Rectangle {
             y: (parent.height - self.height) / 2;
             border-radius: Tokens.r-sm;
             border-width: 1px;
-            border-color: root.checked ? Tokens.accent : Tokens.ink3;
-            background: root.checked ? Tokens.accent : Tokens.bg;
+            border-color: root.checked ? (root.quiet ? Tokens.ink2 : Tokens.accent) : Tokens.ink3;
+            background: root.checked ? (root.quiet ? Tokens.ink2 : Tokens.accent) : Tokens.bg;
             animate background { duration: Tokens.d-ui; easing: Tokens.e-out; }
             Rectangle {
                 x: root.checked ? parent.width - self.width - 4px : 4px;
@@ -160,7 +164,7 @@ export component Toggle inherits Rectangle {
                 width: 12px;
                 height: 12px;
                 border-radius: Tokens.r-sm;
-                background: root.checked ? Tokens.on-accent : Tokens.ink3;
+                background: root.checked ? (root.quiet ? Tokens.bg : Tokens.on-accent) : Tokens.ink3;
                 animate x { duration: Tokens.d-ui; easing: Tokens.e-out; }
             }
             // One focus signal for the whole window: the accent ring. It sits outside the track
