@@ -1,3 +1,13 @@
+## 0.1.15
+
+The launch row names the folder it is fetching, not the word "assets" for everything.
+
+- **The kind comes from the folder the file lives in.** 0.1.14 put "assets" beside the counts when a file was stored under its hash, which was right for a vanilla install and wrong for everything else: a pack's jars and a game's libraries are stored under hashes too, and the row called all of them assets. The label now comes from the folder the file is in, so a download of asset objects says "assets", one of a pack's jars says "mods", and one of a runtime says "libraries". A file with a name a person can read is still shown as it is, and a name too long for the row now reads as its folder rather than nothing.
+
+Checked on Linux: the whole suite, clippy and fmt pass on the tagged commit, and the release is published by the pipeline from that tag.
+
+What I have not run: anything on Windows, Microsoft sign-in, CurseForge with a real key, self-update against the real feed, log sharing to mclo.gs, Bedrock with a real APK, and the graphics-backend check that needs a real GPU. docs/MANUAL-CHECKS.md lists each with what to do and what you should see. A Technic pack from somebody's own Solder (the --solder flag), and a Technic build that does name its Forge version, are still untested. The frames for this were taken under a software display from the released Linux binary in a 980-wide and a 760-wide window, so how it looks on a real compositor is still unverified. The vanilla case is photographed; the pack case is covered by a test over the label and not by a frame, because there is no pack installed on this machine right now.
+
 ## 0.1.14
 
 The launch row says what it is fetching, and the gate says when the disk is the reason.
