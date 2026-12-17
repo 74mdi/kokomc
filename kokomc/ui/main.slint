@@ -1532,7 +1532,9 @@ export component AppWindow inherits Window {
                         horizontal-stretch: 1;
                         backup-rows <=> root.backup-rows;
                         update-text: root.update-text;
-                        key-hint: "curseforge from console.curseforge.com, microsoft from docs/microsoft-login.md";
+                        // Two lines, one source each: on one line the wrap fell inside "docs/microsoft-login.md"
+                        // and the file read as two words.
+                        key-hint: "curseforge from console.curseforge.com\nmicrosoft from docs/microsoft-login.md";
                         check-update-now() => { root.check-update-now(); }
                         backup-settings() => { root.backup-settings(); }
                         restore-backup(a) => { root.restore-backup(a); }
