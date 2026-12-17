@@ -23,7 +23,7 @@ pub(crate) use tokio::sync::mpsc;
 pub(crate) const CREDITS: &str = "Inspired by Prism Launcher.\nPrism Launcher is a project of the Prism Launcher Contributors (https://prismlauncher.org). Koko Launcher is not affiliated with it.\nMIT licensed.";
 
 #[derive(Parser)]
-#[command(name = "kokomc", version, about = "kokomc, a small and fast Minecraft launcher", long_version = env!("CARGO_PKG_VERSION"))]
+#[command(name = "kokomc", version, about = "kokomc, a small and fast Minecraft launcher", long_version = env!("KOKOMC_VERSION"))]
 pub(crate) struct Cli {
     /// Use this data directory instead of the default.
     #[arg(long, global = true)]
