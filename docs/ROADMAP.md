@@ -29,15 +29,17 @@ instance folder made read-only, assert the words the window shows, and check not
 
 ## Bugs and polish still open
 - Fabulously Optimized and Vanilla Perfected on Minecraft 26.3 show "No supported graphics backend" under Xvfb. Narrowed: the sentence is the game's, not ours (it is nowhere in the source); the box is Mesa 25.0.7 software rasterizing under Xvfb; both packs ship a renderer mod. What is left to confirm is that the pack's renderer needs a newer OpenGL than llvmpipe advertises, which needs one launch on a real GPU (DESK), not more CI time.
-- DONE - the mods tab has a per-file bar, not a status line. The row at kokomc/ui/main.slint:980 shows the counts, the file name when it reads as one, and a bar driven by mods-frac; gui.rs fills all three from the same line it parses (progress_parts), and names_a_file keeps hash-named asset objects out of the row because they tell a person nothing. names_a_file and progress_fraction already had tests; progress_parts got one now. What this does not cover: a launch started from the overview shows its own counts, file and bar on the activity row (gui.rs, the launch timer), and nothing in the mods tab mirrors it, which is the only reading of the original line that is still open.
+- DONE - the mods tab has a per-file bar, not a status line. The row at kokomc/ui/main.slint:980 shows the counts, the file name when it reads as one, and a bar driven by mods-frac; gui.rs fills all three from the same line it parses (progress_parts), and names_a_file keeps hash-named asset objects out of the row because they tell a person nothing. names_a_file and progress_fraction already had tests; progress_parts got one now. A launch started from the instance page shows the same counts, file and bar on the mods tab as one started from the list: checked in the window on 0.1.14, which closes the leftover this item used to carry.
 - DONE - the title bar controls have hover and keyboard focus states. Hover was already there (background and glyph colour); focus was not, and the three controls could not be reached from the keyboard at all, which de18ad7 fixed with a focus scope, Space and Return, and an accent ring. Photographed under Xvfb in both themes: the ring is visible on minimise and on close, in the dark theme and the light one.
 - DONE - the launch line names no file on a vanilla install, and the notes had claimed it did. The downloader
   did name a current file per job all along; `names_a_file` in kokomc/src/gui.rs dropped it, because a vanilla
   install's files are asset objects stored under their hashes and a hash tells a person nothing. `file_label`
   puts the kind in the hash's place now, so the row reads "downloaded 3843/3948 files, 827.2 MB of 917.7 MB ·
   assets", and a name a person can read is still shown as it is. Shipped in 0.1.14, photographed from the
-  released binary at 980 and 760 wide. Still open in the same place: a pack's own files are hash-named too, so a
-  pack download also says "assets" rather than naming the jar.
+  released binary at 980 and 760 wide. The leftover this item used to carry - that nothing in the mods tab
+  mirrors a launch started from the instance page - is not there: the released 0.1.14 binary shows the same counts
+  and "assets" there, photographed. What was still wrong after 0.1.14 is fixed in 0.1.15: the kind comes from
+  the folder, so a pack says "mods" and not "assets".
 - Licence choice for Slint (Royalty-free 2.0 default vs GPLv3) is the owner's decision, see docs/LICENSING.md.
 
 ## Not planned
