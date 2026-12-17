@@ -1050,7 +1050,7 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } KButton { 
                         if !root.d-bedrock: KInput { text <=> root.d-edit-notes; placeholder-text: "notes"; accepted => { root.save-detail(root.d-edit-name, root.d-edit-mem, root.d-edit-java, root.d-edit-notes); } }  if !root.d-bedrock: Label { text: "copy options from another instance"; wrap: word-wrap; } if !root.d-bedrock: HorizontalLayout { spacing: Tokens.s2; KInput { text <=> root.d-sync-from; placeholder-text: "other instance name"; accepted => { root.options-sync(root.d-sync-from); } } KButton { text: "sync options"; enabled: root.d-sync-from != ""; clicked => { root.options-sync(root.d-sync-from); } } }
                     } }
                     // The same bar every other page draws, so a page that scrolls says so.
-                    ScrollBar { x: parent.width - 7px; y: 0px; seen: flk.height; whole: flk.content-height; offset: flk.content-y; }
+                    ScrollBar { x: parent.width - 7px; y: 0px; seen: flk.height; whole: flk.content-height; offset: -flk.content-y; }
                     }
                     Rectangle { height: 1px; background: Tokens.line; }
                     // Two rows rather than one: at 760 the single row squeezed every button until its own label
@@ -1167,7 +1167,7 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } KButton { 
                     Label { text: root.java-status; wrap: word-wrap; }
                 }
                 }
-                ScrollBar { x: sc5.width - 7px; y: 0px; seen: sc5.height; whole: sc5.content-height; offset: sc5.content-y; }
+                ScrollBar { x: sc5.width - 7px; y: 0px; seen: sc5.height; whole: sc5.content-height; offset: -sc5.content-y; }
             }
             // bedrock
             PageSlot {
@@ -1237,7 +1237,7 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } KButton { 
                     }
                 }
                 }
-                ScrollBar { x: sc6.width - 7px; y: 0px; seen: sc6.height; whole: sc6.content-height; offset: sc6.content-y; }
+                ScrollBar { x: sc6.width - 7px; y: 0px; seen: sc6.height; whole: sc6.content-height; offset: -sc6.content-y; }
             }
             // local server
             PageSlot {
@@ -1322,7 +1322,7 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } KButton { 
                     }
                 }
                 }
-                ScrollBar { x: sc8.width - 7px; y: 0px; seen: sc8.height; whole: sc8.content-height; offset: sc8.content-y; }
+                ScrollBar { x: sc8.width - 7px; y: 0px; seen: sc8.height; whole: sc8.content-height; offset: -sc8.content-y; }
             }
             // activity
             PageSlot {
@@ -1376,7 +1376,7 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } KButton { 
                     }
                 }
                 }
-                ScrollBar { x: sc7.width - 7px; y: 0px; seen: sc7.height; whole: sc7.content-height; offset: sc7.content-y; }
+                ScrollBar { x: sc7.width - 7px; y: 0px; seen: sc7.height; whole: sc7.content-height; offset: -sc7.content-y; }
             }
             // accounts
             Rectangle {
@@ -1454,7 +1454,7 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } KButton { 
                     if root.login-status != "": Label { text: root.login-status; wrap: word-wrap; }
                 }
             }
-                ScrollBar { x: sc1.width - 7px; y: 0px; seen: sc1.height; whole: sc1.content-height; offset: sc1.content-y; }
+                ScrollBar { x: sc1.width - 7px; y: 0px; seen: sc1.height; whole: sc1.content-height; offset: -sc1.content-y; }
             }
             // settings
             Rectangle {
@@ -1548,7 +1548,7 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } KButton { 
                     }
                 }
                 }
-                ScrollBar { x: sc2.width - 7px; y: 0px; seen: sc2.height; whole: sc2.content-height; offset: sc2.content-y; }
+                ScrollBar { x: sc2.width - 7px; y: 0px; seen: sc2.height; whole: sc2.content-height; offset: -sc2.content-y; }
             }
             // about
             Rectangle {
