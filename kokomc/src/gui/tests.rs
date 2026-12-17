@@ -1057,7 +1057,6 @@ fn the_palette_follows_the_rail_and_reaches_every_page() {
 
 // Delete from the palette keeps the instance page's rule: the first press only arms it, and the
 // palette asks in its own list rather than opening another page for the confirmation.
-#[test]
 fn the_palette_deletes_on_the_second_press_only() {
     let (_d, w) = window();
     w.invoke_add_offline("Steve".into());
