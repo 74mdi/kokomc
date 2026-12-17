@@ -758,18 +758,32 @@ pub(crate) async fn local_server(
             let mc = ls::read_mc(&dir);
             let need = ls::server_java_major(mc.trim());
             let installs = kokomc_core::java::detect(layout).await;
-            let java = match kokomc_core::java::pick(&installs, need) {
-                Some(j) => j.clone(),
-                None => {
-                    println!("no Java {need} found, downloading one (one time)");
-                    kokomc_core::java::install_managed(
-                        layout,
-                        &downloader(settings)?,
-                        kokomc_core::java::ADOPTIUM_API,
-                        need,
+            let java = match need {
+                Some(need) => match kokomc_core::java::pick(&installs, need) {
+                    Some(j) => j.clone(),
+                    None => {
+                        // Name the download and its address before it starts, so it is never a
+                        // surprise and the file can be found again.
+                        println!(
+                            "no Java {need} on this machine, fetching Adoptium Temurin {need} once, into {}",
+                            layout.java().display()
+                        );
+                        kokomc_core::java::install_managed(
+                            layout,
+                            &downloader(settings)?,
+                            kokomc_core::java::ADOPTIUM_API,
+                            need,
+                        )
+                        .await?
+                    }
+                },
+                // A snapshot, or a version past the mapping: run it on the newest Java here rather
+                // than guessing a number, and let the server's own message be the judge.
+                None => installs.last().cloned().ok_or_else(|| {
+                    format!(
+                        "cannot tell which Java Minecraft {mc} needs, and there is no Java on this machine to try"
                     )
-                    .await?
-                }
+                })?,
             };
             println!(
                 "starting with Java {} ({})",
