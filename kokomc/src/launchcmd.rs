@@ -153,26 +153,7 @@ pub(crate) async fn launch(
             // The first line lands before any file is in flight, so name one only when there
             // is one. The name sits behind " | " so a reader (the GUI row) can put the counts
             // and the file in different columns instead of running one long line off the edge.
-            let name = if p.current.is_empty() {
-                String::new()
-            } else {
-                format!(" | {}", p.current)
-            };
-            if p.bytes_total > 0 {
-                eprintln!(
-                    "downloaded {}/{} files, {} of {}{}",
-                    p.files_done,
-                    p.files_total,
-                    kokomc_core::util::mb(p.bytes_done),
-                    kokomc_core::util::mb(p.bytes_total),
-                    name
-                );
-            } else {
-                eprintln!(
-                    "downloaded {}/{} files{}",
-                    p.files_done, p.files_total, name
-                );
-            }
+            eprintln!("{}", download_line(&p));
         }
     });
     // Ctrl+C (the GUI's stop button) must also end the download phase, not
@@ -234,6 +215,9 @@ pub(crate) async fn launch(
         return Ok(());
     }
     let started = kokomc_core::instance::now();
+    // Before the game runs a second: a launcher closed or killed while the game runs must still
+    // leave the instance saying it was played.
+    let _ = inst.record_started(started);
     let (tx, mut rx) = mpsc::unbounded_channel();
     let proc = kokomc_core::launch::spawn(&ready.command, &ready.env, tx)?;
     let mut log = String::new();
@@ -247,6 +231,9 @@ pub(crate) async fn launch(
                 None => break,
             },
             _ = tokio::signal::ctrl_c() => { eprintln!("stopping the game"); stopping = true; proc.stop(std::time::Duration::from_secs(10)).await; }
+            // A plain `kill`, and the timeout a script uses, send SIGTERM: that has to end the
+            // game and record the time it ran, not leave the instance saying it was never played.
+            _ = term_signal() => { eprintln!("stopping the game"); stopping = true; proc.stop(std::time::Duration::from_secs(10)).await; }
         }
     }
     inst.record_played(started, kokomc_core::instance::now())?;
@@ -266,5 +253,93 @@ pub(crate) async fn launch(
         None => Err(
             kokomc_core::CoreError::Invalid("the game was killed by a signal".to_string()).into(),
         ),
+    }
+}
+
+/// The line a download prints: how many files, how many bytes, and the file that just landed.
+///
+/// The total is only shown when every file in the batch came with a size. A pack that leaves a
+/// size out makes the sum a lower bound, and a line reading "53 MB of 51.7 MB" is the sort of
+/// number that makes a person stop trusting the rest of the row.
+fn download_line(p: &kokomc_core::download::Progress) -> String {
+    let name = if p.current.is_empty() {
+        String::new()
+    } else {
+        format!(" | {}", p.current)
+    };
+    if p.bytes_total > 0 && p.bytes_total_known {
+        format!(
+            "downloaded {}/{} files, {} of {}{}",
+            p.files_done,
+            p.files_total,
+            kokomc_core::util::mb(p.bytes_done),
+            kokomc_core::util::mb(p.bytes_total),
+            name
+        )
+    } else if p.bytes_done > 0 {
+        format!(
+            "downloaded {}/{} files, {} so far{}",
+            p.files_done,
+            p.files_total,
+            kokomc_core::util::mb(p.bytes_done),
+            name
+        )
+    } else {
+        format!(
+            "downloaded {}/{} files{}",
+            p.files_done, p.files_total, name
+        )
+    }
+}
+
+/// Resolves when the process is asked to stop with SIGTERM. Never on Windows, which has no such
+/// signal; the arm that waits on it there simply never fires.
+async fn term_signal() {
+    #[cfg(unix)]
+    {
+        if let Ok(mut s) = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())
+        {
+            s.recv().await;
+            return;
+        }
+    }
+    std::future::pending::<()>().await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::download_line;
+    use kokomc_core::download::Progress;
+
+    fn p(done: usize, total: usize, bytes: u64, sum: u64, known: bool) -> Progress {
+        Progress {
+            files_done: done,
+            files_total: total,
+            bytes_done: bytes,
+            bytes_total: sum,
+            bytes_total_known: known,
+            current: "mods/sodium.jar".into(),
+        }
+    }
+
+    // A total the bytes then run past is what "53 MB of 51.7 MB" was: the pack left one file's
+    // size out, so the sum was a lower bound. The line says the bytes so far instead.
+    #[test]
+    fn a_total_is_only_shown_when_every_size_is_known() {
+        let line = download_line(&p(476, 484, 53_000_000, 51_700_000, true));
+        assert!(line.contains(" of "), "{line}");
+        let line = download_line(&p(476, 484, 53_000_000, 51_700_000, false));
+        assert!(!line.contains(" of "), "{line}");
+        assert!(line.contains("so far"), "{line}");
+        assert!(line.ends_with("| mods/sodium.jar"), "{line}");
+        let line = download_line(&Progress {
+            files_done: 0,
+            files_total: 484,
+            bytes_done: 0,
+            bytes_total: 0,
+            bytes_total_known: true,
+            current: String::new(),
+        });
+        assert_eq!(line, "downloaded 0/484 files");
     }
 }

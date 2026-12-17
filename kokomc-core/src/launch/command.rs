@@ -68,6 +68,23 @@ impl LaunchCommand {
     }
 }
 
+/// One entry per path, keeping the first place each appears.
+///
+/// A modded version's libraries repeat what the vanilla version already lists: on Forge 1.5.2 the
+/// classpath carried launchwrapper, jopt-simple, jinput, jutils and both lwjgl jars twice, because
+/// the Forge json and the 1.5.2 json each name them. Java reads the first copy, so it worked, but a
+/// classpath twice the size it needs to be is a bug waiting to be blamed for something else.
+pub fn dedupe_classpath(paths: &[std::path::PathBuf]) -> Vec<std::path::PathBuf> {
+    let mut seen = std::collections::HashSet::new();
+    let mut out = Vec::with_capacity(paths.len());
+    for p in paths {
+        if seen.insert(p.clone()) {
+            out.push(p.clone());
+        }
+    }
+    out
+}
+
 pub fn classpath_separator() -> &'static str {
     if cfg!(windows) {
         ";"
@@ -135,8 +152,7 @@ pub fn build(spec: &LaunchSpec, host: &Env) -> Result<LaunchCommand, LaunchError
         .with_feature("is_quick_play_multiplayer", quick)
         .with_feature("is_quick_play_singleplayer", quick_sp);
 
-    let cp = spec
-        .classpath
+    let cp = dedupe_classpath(&spec.classpath)
         .iter()
         .map(|p| path_str(p))
         .collect::<Vec<_>>()
@@ -284,6 +300,32 @@ pub fn build(spec: &LaunchSpec, host: &Env) -> Result<LaunchCommand, LaunchError
 
 #[cfg(test)]
 mod tests {
+    // Forge 1.5.2's json names launchwrapper, jopt-simple, jinput, jutils and both lwjgl jars, and
+    // so does the 1.5.2 json it builds on: the classpath carried each of them twice.
+    #[test]
+    fn the_classpath_keeps_one_entry_per_path() {
+        let lib = |n: &str| std::path::PathBuf::from(format!("/libraries/{n}"));
+        let paths = vec![
+            lib("launchwrapper-1.5.jar"),
+            lib("jopt-simple-4.5.jar"),
+            lib("launchwrapper-1.5.jar"),
+            lib("lwjgl-2.9.0.jar"),
+            lib("jopt-simple-4.5.jar"),
+            lib("1.5.2.jar"),
+        ];
+        let out = super::dedupe_classpath(&paths);
+        assert_eq!(
+            out,
+            vec![
+                lib("launchwrapper-1.5.jar"),
+                lib("jopt-simple-4.5.jar"),
+                lib("lwjgl-2.9.0.jar"),
+                lib("1.5.2.jar"),
+            ]
+        );
+        assert_eq!(out.last().unwrap(), &lib("1.5.2.jar"));
+    }
+
     /// The classpath separator of the machine the tests run on.
     const CP_SEP: char = if cfg!(windows) { ';' } else { ':' };
     use super::*;

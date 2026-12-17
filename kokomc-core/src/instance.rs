@@ -387,6 +387,14 @@ impl Instance {
         Ok(())
     }
 
+    /// Note that a launch started, before the game has run a second. A launcher that is closed,
+    /// killed or crashes while the game runs never reaches `record_played`, so the list kept
+    /// saying "never played" for an instance somebody had just played.
+    pub fn record_started(&mut self, started: u64) -> Result<(), CoreError> {
+        self.config.last_played = started;
+        self.save()
+    }
+
     pub fn record_played(&mut self, started: u64, ended: u64) -> Result<(), CoreError> {
         self.config.last_played = started;
         self.config.play_time_secs += ended.saturating_sub(started);
@@ -507,6 +515,12 @@ mod tests {
         let mut a = Instance::create(d.path(), cfg("Pack")).unwrap();
         fs::create_dir_all(a.mods_dir()).unwrap();
         fs::write(a.mods_dir().join("m.jar"), b"x").unwrap();
+        // A launch that is still running, or a launcher killed while the game runs, records that
+        // it started: the list must not say "never played" for an instance somebody just played.
+        let mut c = a.clone();
+        c.record_started(200).unwrap();
+        assert_eq!(c.config.last_played, 200);
+        assert_eq!(c.config.play_time_secs, 0);
         a.record_played(100, 160).unwrap();
         let b = a.duplicate(d.path(), "Pack copy").unwrap();
         assert_eq!(fs::read(b.mods_dir().join("m.jar")).unwrap(), b"x");
