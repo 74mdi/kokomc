@@ -372,21 +372,33 @@ fn pack_label(state: Option<kokomc_core::modpack::PackState>) -> Option<String> 
 
 /// One row for a single instance card or list line.
 fn instance_row(i: &Instance) -> InstanceRow {
+    let loader: slint::SharedString = if i.is_bedrock() {
+        "Bedrock".into()
+    } else {
+        // A pack brings its own loader, so the card says the pack where a plain
+        // instance says the loader. The overview row on the instance page adds the
+        // version.
+        match pack_name(kokomc_core::modpack::load_state(i)) {
+            Some(p) => p.into(),
+            None => i.config.loader.kind.label().into(),
+        }
+    };
+    let mc = i.config.mc_version.clone();
+    // The list's version cell carries the loader when it is not vanilla: a modded instance must
+    // never read as a vanilla one, and a vanilla row stays as short as it was.
+    let version_cell = if loader == "Vanilla" {
+        mc.clone()
+    } else if mc.is_empty() {
+        loader.to_string()
+    } else {
+        format!("{mc} \u{00b7} {loader}")
+    };
     InstanceRow {
         id: i.id.clone().into(),
         name: i.config.name.clone().into(),
-        mc: i.config.mc_version.clone().into(),
-        loader: if i.is_bedrock() {
-            "Bedrock".into()
-        } else {
-            // A pack brings its own loader, so the card says the pack where a plain
-            // instance says the loader. The overview row on the instance page adds the
-            // version.
-            match pack_name(kokomc_core::modpack::load_state(i)) {
-                Some(p) => p.into(),
-                None => i.config.loader.kind.label().into(),
-            }
-        },
+        mc: mc.into(),
+        loader,
+        version_cell: version_cell.into(),
         played: played(i.config.play_time_secs).into(),
     }
 }
