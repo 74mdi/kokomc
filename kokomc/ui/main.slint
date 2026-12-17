@@ -3,7 +3,7 @@ import "../../assets/PaperMono-Medium.subset.ttf";
 import { AboutSlint, Palette } from "std-widgets.slint";
 import { Tokens } from "tokens.slint";
 import { KLogo } from "logo.slint";
-import { Keys, KButton, KInput, NavItem, Label, Heading, Body, Form, Toggle, Toast, PageScroll, ScrollBar } from "components.slint";
+import { Keys, KButton, KInput, NavItem, Label, Heading, Body, Caption, Form, Toggle, Toast, PageScroll, ScrollBar } from "components.slint";
 
 export struct InstanceRow { id: string, name: string, mc: string, loader: string, played: string }
 export struct Row { a: string, b: string, c: string, icon: image }
@@ -264,11 +264,11 @@ component SettingsRight inherits VerticalLayout {
                                 spacing: Tokens.s2;
                                 alignment: start;
                                 horizontal-stretch: 1;
-                        Label { text: "new instances"; height: 36px; vertical-alignment: center; }
+                        Caption { text: "new instances"; height: 24px; }
                         HorizontalLayout {
                             height: 36px;
                             spacing: Tokens.s3;
-                            Label { text: "memory MB"; vertical-alignment: center; width: 132px; }
+                            Label { text: "memory MB"; vertical-alignment: center; width: Form.label-col; horizontal-alignment: right; }
                             min-edit := KInput { width: 64px; text <=> root.def-min-mem; input-type: number; accepted => { root.setting-num-changed("default_min_mem_mb", root.def-min-mem.to-float()); } }
                             Label { text: "to"; vertical-alignment: center; }
                             max-edit := KInput { width: 72px; text <=> root.def-max-mem; input-type: number; accepted => { root.setting-num-changed("default_max_mem_mb", root.def-max-mem.to-float()); } }
@@ -278,7 +278,7 @@ component SettingsRight inherits VerticalLayout {
                         HorizontalLayout {
                             height: 36px;
                             spacing: Tokens.s2;
-                            Label { text: "jvm preset"; vertical-alignment: center; width: 132px; }
+                            Label { text: "jvm preset"; vertical-alignment: center; width: Form.label-col; horizontal-alignment: right; }
                             Tab { text: "vanilla"; active: root.jvm-preset == 0; clicked => { root.jvm-preset = 0; root.setting-str-changed("jvm_preset", "vanilla"); } }
                             Tab { text: "performance"; active: root.jvm-preset == 1; clicked => { root.jvm-preset = 1; root.setting-str-changed("jvm_preset", "performance"); } }
                             Tab { text: "modded"; active: root.jvm-preset == 2; clicked => { root.jvm-preset = 2; root.setting-str-changed("jvm_preset", "modded"); } }
@@ -286,7 +286,7 @@ component SettingsRight inherits VerticalLayout {
                         HorizontalLayout {
                             height: 36px;
                             spacing: Tokens.s2;
-                            Label { text: "on game launch"; vertical-alignment: center; width: 132px; }
+                            Label { text: "on game launch"; vertical-alignment: center; width: Form.label-col; horizontal-alignment: right; }
                             Tab { text: "keep open"; active: root.launch-behavior == 0; clicked => { root.launch-behavior = 0; root.setting-str-changed("on_game_launch", "keep"); } }
                             Tab { text: "minimize"; active: root.launch-behavior == 1; clicked => { root.launch-behavior = 1; root.setting-str-changed("on_game_launch", "minimize"); } }
                             Tab { text: "close"; active: root.launch-behavior == 2; clicked => { root.launch-behavior = 2; root.setting-str-changed("on_game_launch", "close"); } }
@@ -294,7 +294,7 @@ component SettingsRight inherits VerticalLayout {
                         HorizontalLayout {
                             height: 36px;
                             spacing: Tokens.s3;
-                            Label { text: "downloads at once"; vertical-alignment: center; width: 132px; }
+                            Label { text: "downloads at once"; vertical-alignment: center; width: Form.label-col; horizontal-alignment: right; }
                             KInput { width: 56px; text <=> root.dl-concurrency; input-type: number; accepted => { root.setting-num-changed("download_concurrency", root.dl-concurrency.to-float()); } }
                             KButton { width: 72px; text: "save"; clicked => { root.setting-num-changed("download_concurrency", root.dl-concurrency.to-float()); } }
                             Rectangle { horizontal-stretch: 1; }
@@ -302,7 +302,7 @@ component SettingsRight inherits VerticalLayout {
                         HorizontalLayout {
                             height: 36px;
                             spacing: Tokens.s3;
-                            Label { text: "curseforge key"; vertical-alignment: center; width: 132px; }
+                            Label { text: "curseforge key"; vertical-alignment: center; width: Form.label-col; horizontal-alignment: right; }
                             KInput { horizontal-stretch: 1; placeholder-text: "key"; text <=> root.cf-key; input-type: root.cf-key-shown ? InputType.text : InputType.password; accepted => { root.setting-str-changed("curseforge_api_key", root.cf-key); } }
                             KButton { width: 56px; text: root.cf-key-shown ? "hide" : "show"; clicked => { root.cf-key-shown = !root.cf-key-shown; } }
                             KButton { width: 64px; text: "save"; clicked => { root.setting-str-changed("curseforge_api_key", root.cf-key); } }
@@ -310,7 +310,7 @@ component SettingsRight inherits VerticalLayout {
                         HorizontalLayout {
                             height: 36px;
                             spacing: Tokens.s3;
-                            Label { text: "microsoft id"; vertical-alignment: center; width: 132px; }
+                            Label { text: "microsoft id"; vertical-alignment: center; width: Form.label-col; horizontal-alignment: right; }
                             KInput { horizontal-stretch: 1; placeholder-text: "optional"; text <=> root.ms-id; accepted => { root.setting-str-changed("ms_client_id", root.ms-id); } }
                             KButton { width: 64px; text: "save"; clicked => { root.setting-str-changed("ms_client_id", root.ms-id); } }
                         }
