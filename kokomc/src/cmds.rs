@@ -790,11 +790,49 @@ pub(crate) async fn local_server(
                 java.major,
                 java.path.display()
             );
-            let status =
+            let mut child =
                 kokomc_core::platform::with_no_window(std::process::Command::new(&java.path))
                     .args(ls::run_args(memory))
                     .current_dir(&dir)
-                    .status()?;
+                    .stdout(std::process::Stdio::piped())
+                    .stderr(std::process::Stdio::piped())
+                    .spawn()?;
+            // The server's own words matter more than its exit code: a jar that refuses to run says
+            // why on one of these two pipes, and "exit status: 1" on its own hides it.
+            let errs = child.stderr.take().map(|e| {
+                std::thread::spawn(move || {
+                    use std::io::BufRead;
+                    let mut tail = String::new();
+                    for line in std::io::BufReader::new(e).lines().map_while(Result::ok) {
+                        println!("{line}");
+                        if !line.trim().is_empty() {
+                            tail = line;
+                        }
+                    }
+                    tail
+                })
+            });
+            let mut last = String::new();
+            if let Some(out) = child.stdout.take() {
+                use std::io::BufRead;
+                for line in std::io::BufReader::new(out).lines().map_while(Result::ok) {
+                    println!("{line}");
+                    if !line.trim().is_empty() {
+                        last = line;
+                    }
+                }
+            }
+            let status = child.wait()?;
+            if let Some(handle) = errs {
+                if let Ok(tail) = handle.join() {
+                    if !tail.trim().is_empty() {
+                        last = tail;
+                    }
+                }
+            }
+            if let Some(msg) = ls::exit_message(status.success(), &status.to_string(), &last) {
+                return Err(msg.into());
+            }
             println!("server stopped ({status})");
         }
         LocalServerCmd::List => {
