@@ -226,6 +226,21 @@ pub fn list(root: &Path) -> Vec<Entry> {
     out
 }
 
+/// What to say when a server stops. A clean stop says so and nothing more; a failure has to carry
+/// the server's own last line, because "exit status: 1" tells a person nothing about a jar that
+/// refused to run: a Java too old, a corrupt download, a port already taken.
+pub fn exit_message(ok: bool, status: &str, last: &str) -> Option<String> {
+    if ok {
+        return None;
+    }
+    let last = last.trim();
+    Some(if last.is_empty() {
+        format!("the server stopped without saying why ({status})")
+    } else {
+        format!("{last} ({status})")
+    })
+}
+
 /// Arguments after the java binary.
 pub fn run_args(max_mem_mb: u32) -> Vec<String> {
     vec![
@@ -249,6 +264,32 @@ mod tests {
         accept_eula(t.path()).unwrap();
         assert!(eula_accepted(t.path()));
         assert_eq!(run_args(2048)[0], "-Xmx2048M");
+    }
+
+    #[test]
+    fn a_failed_start_keeps_the_servers_own_line() {
+        // The case that started this: a jar that needs a newer Java than the one it got.
+        let msg = exit_message(
+            false,
+            "exit status: 1",
+            "Minecraft 26.1 and newer requires running the server with Java 25 or above.",
+        )
+        .expect("a failure has a message");
+        assert!(
+            msg.contains("requires running the server with Java 25"),
+            "{msg}"
+        );
+        assert!(
+            msg.contains("exit status: 1"),
+            "the code stays, after the reason: {msg}"
+        );
+
+        // Silence still says something, rather than pretending the exit code is a reason.
+        let quiet = exit_message(false, "exit status: 1", "   ").expect("a message");
+        assert!(quiet.contains("without saying why"), "{quiet}");
+
+        // A clean stop is not a failure and needs no reason.
+        assert!(exit_message(true, "exit status: 0", "closing server").is_none());
     }
 
     #[test]
