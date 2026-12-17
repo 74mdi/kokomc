@@ -718,6 +718,18 @@ fn account_rows(layout: &Layout) -> Vec<AccountRow> {
         .collect()
 }
 
+/// The Java major and path from the child's "starting with Java 25 (/path)" line.
+fn java_from_start_line(line: &str) -> Option<(i32, String)> {
+    let rest = line.trim().strip_prefix("starting with Java ")?;
+    let digits: String = rest.chars().take_while(char::is_ascii_digit).collect();
+    let major: i32 = digits.parse().ok()?;
+    let path = rest
+        .split_once('(')
+        .map(|(_, p)| p.trim_end().trim_end_matches(')').to_string())
+        .unwrap_or_default();
+    Some((major, path))
+}
+
 /// Read the Java this machine has, off the UI thread, and land it on the page as a major number
 /// (-1 while unknown). Run again after a server start: starting one can install a managed Java,
 /// which changes the answer the page gives.
@@ -796,6 +808,19 @@ fn srv_spawn(
             for line in std::io::BufReader::new(out).lines() {
                 let Ok(line) = line else { break };
                 last = line.clone();
+                // "starting with Java 25 (/path)" is the Java this server is actually running on,
+                // which can be a managed build fetched a moment ago. The page has to answer from
+                // that, not from whatever the startup probe saw, or it keeps saying it is about to
+                // fetch a Java that is already running the server.
+                if let Some((major, path)) = java_from_start_line(&line) {
+                    let weak2 = weak.clone();
+                    let _ = weak2.upgrade_in_event_loop(move |w| {
+                        if major > w.get_java_installed() {
+                            w.set_java_installed(major);
+                        }
+                        w.set_srv_java_used(format!("running on Java {major} from {path}").into());
+                    });
+                }
                 let _ = weak.upgrade_in_event_loop(move |w| w.set_srv_status(line.into()));
             }
         }
@@ -812,6 +837,7 @@ fn srv_spawn(
             format!("failed: {}", if e.is_empty() { last } else { e })
         };
         let _ = weak.upgrade_in_event_loop(move |w| {
+            w.set_srv_java_used(slint::SharedString::new());
             w.set_srv_status(msg.into());
             w.set_srv_running(false);
             srv_refresh(&w, &root);

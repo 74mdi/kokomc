@@ -385,6 +385,7 @@ fn gui_suite() {
     an_empty_java_version_says_what_it_needs();
     the_server_page_names_the_gate_holding_the_buttons();
     the_server_page_names_the_java_a_version_needs();
+    the_start_line_names_the_java_the_server_runs_on();
 }
 
 // Play time and download counts are read by people, so they are checked as text, not
@@ -985,4 +986,22 @@ fn the_server_page_names_the_java_a_version_needs() {
 
     // Nothing chosen yet, nothing said.
     assert_eq!(super::srv_java_note("  ", Some(25), Some(21)), "");
+}
+
+// The child says which Java it started on. The page used that to keep showing "starting it fetches
+// Adoptium Temurin 25 once" while the server was already running on that fetched Java.
+#[test]
+fn the_start_line_names_the_java_the_server_runs_on() {
+    let (major, path) = super::java_from_start_line(
+        "starting with Java 25 (/data/tmp/w5/java/temurin-25/bin/java)",
+    )
+    .expect("a start line");
+    assert_eq!(major, 25);
+    assert!(path.ends_with("temurin-25/bin/java"), "{path}");
+    assert_eq!(
+        super::java_from_start_line("no Java 25 on this machine, fetching"),
+        None
+    );
+    assert_eq!(super::java_from_start_line("starting with Java"), None);
+    assert_eq!(super::java_from_start_line(""), None);
 }
