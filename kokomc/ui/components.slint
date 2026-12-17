@@ -146,6 +146,30 @@ export component Body inherits Text {
     wrap: word-wrap;
 }
 
+// One line of progress: what is happening, what it is doing it to, and how far along it is. The
+// mods tab draws this for its own work and for a launch it did not start, so the two cannot end up
+// as two shapes that drift apart.
+export component Progress inherits VerticalLayout {
+    in property <string> title;
+    in property <string> detail;
+    in property <float> frac: 0;
+    spacing: 2px;
+    padding-bottom: Tokens.s2;
+    Label { text: root.title; horizontal-stretch: 1; overflow: elide; }
+    if root.detail != "": Label { text: root.detail; color: Tokens.ink3; overflow: elide; }
+    Rectangle { height: Tokens.s3; }
+    Rectangle {
+        height: 2px;
+        horizontal-stretch: 1;
+        background: Tokens.surface2;
+        Rectangle {
+            height: parent.height;
+            width: parent.width * root.frac;
+            background: Tokens.accent;
+        }
+    }
+}
+
 // Switch row: label on the left, a sharp toggle on the right.
 export component Toggle inherits Rectangle {
     in property <string> text;

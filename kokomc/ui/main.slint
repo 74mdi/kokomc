@@ -3,7 +3,7 @@ import "../../assets/PaperMono-Medium.subset.ttf";
 import { AboutSlint, Palette } from "std-widgets.slint";
 import { Tokens } from "tokens.slint";
 import { KLogo } from "logo.slint";
-import { Keys, KButton, KInput, NavItem, Label, Heading, Body, Caption, Form, Toggle, Toast, PageScroll, ScrollBar } from "components.slint";
+import { Keys, KButton, KInput, NavItem, Label, Heading, Body, Caption, Form, Toggle, Toast, PageScroll, ScrollBar, Progress } from "components.slint";
 
 export struct InstanceRow { id: string, name: string, mc: string, loader: string, version-cell: string, played: string }
 export struct Row { a: string, b: string, c: string, icon: image }
@@ -513,12 +513,19 @@ export component AppWindow inherits Window {
     // How the last launch ended, kept across restarts.
     in property <string> last-note: "";
     in property <float> launch-frac: 0;
+    // The launch's own last progress line, split the way the activity row splits it: the
+    // counts, and the file when it reads as a name rather than a hash.
+    in property <string> launch-counts;
+    in property <string> launch-file;
     callback stop-game();
     callback pause-resume();
     // Set while files are downloading (Linux and macOS only: Windows has no pause).
     in-out property <bool> dl-active: false;
     in-out property <bool> dl-paused: false;
     in property <string> d-name;
+    // Which instance this page is showing. A launch belongs to one instance, and the page
+    // reads that launch's progress only when the two agree.
+    in property <string> d-id;
     in property <string> d-info;
     in property <string> d-log;
     in property <[Row]> d-overview;
@@ -1090,22 +1097,20 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } KButton { 
                         // The bar sits on its own row so the count, the file and the fill are not
                         // squeezed between three buttons. The words come first because a file name
                         // is long, and the bar keeps a fixed width at the end where it can be read.
-                        if root.mods-busy: VerticalLayout {
-                            spacing: 2px;
-                            padding-bottom: Tokens.s2;
-                            Label { text: root.mods-status; horizontal-stretch: 1; overflow: elide; }
-                            if root.mods-file != "": Label { text: root.mods-file; color: Tokens.ink3; overflow: elide; }
-                            Rectangle { height: Tokens.s3; }
-                            Rectangle {
-                                height: 2px;
-                                horizontal-stretch: 1;
-                                background: Tokens.surface2;
-                                Rectangle {
-                                    height: parent.height;
-                                    width: parent.width * root.mods-frac;
-                                    background: Tokens.accent;
-                                }
-                            }
+                        if root.mods-busy: Progress {
+                            title: root.mods-status;
+                            detail: root.mods-file;
+                            frac: root.mods-frac;
+                        }
+                        // A launch started from the overview or the list downloads this instance's
+                        // assets and mods, and this tab showed nothing for it: the counts, the file
+                        // and the bar lived on the activity row alone. It reads the same three
+                        // values here, and only for the instance whose page is open, so another
+                        // instance's download is not passed off as this one's.
+                        if !root.mods-busy && root.running-id != "" && root.running-id == root.d-id && root.launch-counts != "": Progress {
+                            title: root.launch-stage != "" ? root.launch-stage : "launching";
+                            detail: root.launch-counts + (root.launch-file == "" ? "" : " · " + root.launch-file);
+                            frac: root.launch-frac;
                         }
                         // What the last command said gets the whole width. Sharing the row with four
                         // buttons cut it off: the check's update line and the snapshot name in the

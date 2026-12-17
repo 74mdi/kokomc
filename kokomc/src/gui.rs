@@ -1801,6 +1801,7 @@ fn detail(w: &AppWindow, layout: &Layout, id: &str) {
         return toast(w, "could not open instance");
     };
     w.set_d_del_confirm(false);
+    w.set_d_id(id.into());
     w.set_d_name(i.config.name.clone().into());
     w.set_d_edit_name(i.config.name.clone().into());
     w.set_d_edit_java(i.config.java_path.clone().into());
@@ -4822,6 +4823,8 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                     // Before the first progress line there is still a download to do, so the card
                     // says something rather than nothing.
                     w.set_launch_stage("preparing".into());
+                    w.set_launch_counts(SharedString::new());
+                    w.set_launch_file(SharedString::new());
                     w.set_last_launch(id.clone());
                     let started_at_note = clock_now();
                     w.set_last_note(format!("running since {started_at_note}").as_str().into());
@@ -4930,6 +4933,17 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                                             Some((c, f)) => (c.to_string(), f.to_string()),
                                             None => (p.clone(), String::new()),
                                         };
+                                        // The mods tab reads these for the instance it shows, so
+                                        // a launch started anywhere is not invisible there.
+                                        w.set_launch_counts(counts.clone().into());
+                                        w.set_launch_file(
+                                            if names_a_file(&file) {
+                                                file.clone()
+                                            } else {
+                                                String::new()
+                                            }
+                                            .into(),
+                                        );
                                         let shown = if names_a_file(&file) {
                                             format!("{counts} · {file}")
                                         } else {
@@ -4959,6 +4973,8 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                                     w.set_dl_active(false);
                                     w.set_dl_paused(false);
                                     w.set_launch_frac(0.0);
+                                    w.set_launch_counts(SharedString::new());
+                                    w.set_launch_file(SharedString::new());
                                     let outcome = if was_stopped {
                                         "stopped".to_string()
                                     } else if ok {
