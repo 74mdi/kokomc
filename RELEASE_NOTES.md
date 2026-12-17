@@ -1,3 +1,23 @@
+## 0.1.4
+
+The third batch from walking the app page by page at 1024 and at 760. Two of these are bugs a person would hit: a 26.4 server could not start, and a start that failed lost the reason it failed.
+
+- **A 26.4 server starts on the Java it needs.** The version check only understood 1.x, so "26.4" was read as needing Java 8, the launcher started the jar on the Java 21 that was here, and the jar refused: "Minecraft 26.1 and newer requires running the server with Java 25 or above". The mapping is in one place now, and the server launcher, the game launcher and the server page all ask it. What it cannot answer, a snapshot or a version past the table, is "unknown" rather than 8, and the server then runs on the newest Java on the machine instead of a guessed number. Checked by running it: a Paper 26.4 server on this Java 21 machine fetched Temurin 25 into the data directory and started.
+- **The running page names the Java the server is on.** It said "this machine has Java 21, so starting it fetches Temurin 25 once" while that server was already running on the Temurin 25 it had just fetched. "running on Java 25 from <path>" sits above the status line now, and the sentence about fetching goes quiet.
+- **A start that fails keeps the server's own last line.** The page ended at "server stopped (exit status: 1)" and the jar's reason went past it. It reads "failed: Minecraft 26.1 and newer requires running the server with Java 25 or above. (exit status: 1)" now. A failure with nothing to say still gets a sentence of its own.
+- **The server page says which Java the version needs** before you press start, every field has a label, and the EULA is a toggle rather than a box to type in.
+- **A disabled button says what would light it up**, and it no longer takes the accent, so it does not look like the next step when it cannot be pressed.
+- **The instance list is a list.** It was a grid of cards, which is on the list of things this app does not do. One row per instance, spanning the page: name, version, loader and last played on the left, the chevron and play on the right. Checked with one instance and with three.
+- **The accent marks the next step and only that.** It was on the new-instance button and on three play buttons in one frame, which stops it saying anything. On a list the row's own action carries it and the page's "new" action stays ink while there are rows; on a form the button that moves you on carries it. A checked toggle stays in ink, because it is a state rather than a step. The rule is written in the components file so the next page follows it.
+- **The command palette follows the rail and acts on instances.** With nothing typed it lists the pages in the rail's order, server included. Typing an instance's name offers play, open, duplicate and back up, and delete on a second press under the same 700 ms rule the instance page uses. Entries that start with what was typed come before entries that only contain it.
+- **The new-instance sheet keeps the loaders in their row** instead of letting them wrap under the field.
+- **The settings page reads as one form.** The labels sit on one edge in one column, a section header is not a row label, the columns take the width the page leaves them so no row runs under the scroll bar, and at 760 the bottom section appears once, after the columns, instead of twice. The update row says "updates" rather than naming only its button.
+- **Every page body takes the width it is given and reserves the scroll bar.** Rows end on the same edge whether or not the page scrolls. The instances page was the last one letting its rows run the 12 pixels into the scroll bar.
+- Two tests came with this. The palette's delete lives inside the GUI suite, and the reason it has to is written next to it: Slint's backend binds to one thread, so a window test written on its own passes alone and dies beside the other GUI tests.
+
+Checked on Linux: the whole suite, clippy and fmt pass on the tagged commit, and the release is published by the pipeline from that tag.
+
+What I have not run: anything on Windows, Microsoft sign-in, CurseForge with a real key, self-update against the real feed, log sharing to mclo.gs, Bedrock with a real APK, and the graphics-backend check that needs a real GPU. docs/MANUAL-CHECKS.md lists each with what to do and what you should see. The walk was done under a software display at 1024x700 and 760x480, so how any of it looks on a real compositor is still unverified.
 ## 0.1.3
 
 The second batch from my own walk through the app. Nothing here came from the roadmap.
