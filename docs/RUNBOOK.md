@@ -96,6 +96,15 @@ line while it is still counting, throw the set away first and capture on a short
     # press play, then open the instance's mods tab, then:
     for i in $(seq 1 30); do scrot -o /tmp/u_$i.png; sleep 0.5; done
 
+Each of those data dirs holds about 800 MB of assets once it has launched, and a debug build holds
+several gigabytes, so two or three of them fill this machine's 20 GB volume. A full volume does not
+look like a full volume: slint's generated file and the linker both die with a signal number, and
+the gate reports a code fault. `scripts/pre-push-check.sh` now names the number, clears a leftover
+`target/debug` and the `/data/tmp/w*` data dirs (`KOKOMC_SCRATCH_DIRS` replaces that list), and
+fails with the disk as the stated reason when there is still not enough room; it checks again right
+before the tests link, which is where a build that grew past the disk dies. Clear a data dir yourself
+when you are done with it rather than leaving it for the gate.
+
 The frames around the first half-second carry "downloading files" with a partial count. Crop the
 band rather than reading whole frames: the stage line and the counts line sit together under the
 mods tab's buttons, so one 780x100 crop from y=150 shows both.
