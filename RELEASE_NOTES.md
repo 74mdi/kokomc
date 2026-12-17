@@ -1,13 +1,11 @@
 ## 0.1.7
 
-The instance page, after the four fixes in 0.1.6. Three of these put the page's furniture on the same edge as its rows; the fourth is a known issue, stated at the end.
+The instance page, after the four fixes in 0.1.6. All four put the page's furniture on the same edge as its rows, measured on the released Linux binary in a 980-wide and a 760-wide window.
 
 - **A build from main says which build it is.** Every build took its version from Cargo.toml, which carries the last release's number until the next bump, so a build of main printed the released version and a picture of it could pass for a picture of the release. At a tag the version is the plain number; anywhere else it is that number with -dev and the short commit, in the footer, the about page and --version.
 - **The instance page's header, info line, tabs and rule share the rows' edge.** They sat in the full page width while the rows below sat in a body that reserves the scroll bar, so they ended 12 pixels further right. They take the same width now: 943 in a 980-wide window and 723 at 760, the same edge the rows end on.
 - **The actions band takes that width too**, so delete instance ends inside the same edge instead of 12 pixels past it.
-- **The rename row is two rows under 900 pixels wide**: the name on its own, then memory, MB and save together. At 980 it is one row as before.
-
-Known issue at 760: the name field still ends 11 pixels past the page's edge. Its own preferred width is wider than the body, and width, min-width and max-width set on that field are all ignored by this Slint version, so wrapping the row moves the other three fields without shrinking the name. Everything else on the page ends on the edge at both widths.
+- **The rename row is two rows under 900 pixels wide**: the name on its own, then memory, MB and save together. At 760 the name field takes the body's width and ends on 723, the same edge the rows end on, and the second row ends inside that edge; the page's own bar is at the right edge, and scrolling reaches the memory field, its MB label and save. At 980 the row is one row, ending on 943.
 
 Checked on Linux: the whole suite, clippy and fmt pass on the tagged commit, and the release is published by the pipeline from that tag.
 
