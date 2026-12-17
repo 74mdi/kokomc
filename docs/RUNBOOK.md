@@ -87,6 +87,18 @@ flaky runner, and the count is how that gets noticed.
 
 ## Catching a frame mid-download
 
+A download can also be too fast to see at all. Point the launcher at a proxy that paces the bytes
+and the same fetch takes minutes:
+
+    scripts/throttle-proxy.py 8899 150 &          # 150 KB/s through an HTTP CONNECT tunnel
+    HTTPS_PROXY=http://127.0.0.1:8899 HTTP_PROXY=http://127.0.0.1:8899 \
+      ./kokomc --data-dir /data/tmp/w13
+
+Delete `libraries` and `cache` in that data dir first, or the launcher copies them back from its own
+cache and the row goes straight to "starting the game". At 150 KB/s the row sits on
+"downloaded 9/3948 files, 1.8 MB of 917.7 MB · libraries" long enough to photograph at 980 and 760,
+which is how the folder label was first seen in the window rather than only in a test.
+
 A launch on this machine fetches the whole asset and library set (3948 files, 917.7 MB on 1.21.1)
 in under two seconds, so a screenshot after the click always shows the finished line. To see the
 line while it is still counting, throw the set away first and capture on a short interval:
