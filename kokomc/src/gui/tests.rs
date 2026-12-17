@@ -391,6 +391,7 @@ fn gui_suite() {
     restoring_a_backup_that_is_gone_says_so();
     copying_options_from_the_same_instance_is_refused();
     a_second_launch_is_refused_when_one_runs();
+    the_mods_tab_shows_a_launch_it_did_not_start();
     geyser_on_a_vanilla_server_says_why_it_cannot();
     importing_something_that_is_not_an_apk_says_so();
     starting_a_server_without_the_eula_says_so();
@@ -882,6 +883,71 @@ fn a_second_launch_is_refused_when_one_runs() {
         w.get_toast_text().as_str(),
         "a game is already running; stop it first"
     );
+}
+
+// A launch started from the overview or the list downloads the instance's assets and mods, and the
+// mods tab showed nothing for it: the counts, the file and the bar lived on the activity row alone.
+// The tab reads the launch's own line now, and only for the instance whose page is open.
+fn the_mods_tab_shows_a_launch_it_did_not_start() {
+    let (_d, w) = window();
+    w.set_first_run(false);
+    w.invoke_add_offline("Steve".into());
+    w.invoke_create_instance("Survival".into(), "1.21.1".into(), "vanilla".into());
+    w.invoke_create_instance("Creative".into(), "1.21.1".into(), "vanilla".into());
+    // By name: the list is not in creation order, and the id is what the page and the launch
+    // are matched on.
+    let id_of = |name: &str| -> String {
+        (0..w.get_instances().row_count())
+            .filter_map(|i| w.get_instances().row_data(i))
+            .find(|r| r.name == name)
+            .map(|r| r.id.to_string())
+            .expect("the instance row")
+    };
+    let surv = id_of("Survival");
+    let creative = id_of("Creative");
+    w.invoke_palette_query("open surv".into());
+    w.invoke_palette_run(0);
+    assert_eq!(w.get_page(), 4);
+    w.set_tab(1);
+    advance(200);
+    assert!(
+        !labels(&w).iter().any(|l| l.contains("files 5/200")),
+        "nothing is running yet, so the tab has nothing to say about a launch"
+    );
+    // The launch started from the overview: this instance is running and its progress arrives.
+    w.set_running_id(surv.clone().into());
+    w.set_launch_stage("downloading files".into());
+    w.set_launch_counts("files 5/200".into());
+    w.set_launch_file("sodium.jar".into());
+    w.set_launch_frac(0.4);
+    advance(200);
+    let shown = labels(&w);
+    assert!(
+        shown.iter().any(|l| l == "downloading files"),
+        "the tab has to say what the launch is doing: {shown:?}"
+    );
+    assert!(
+        shown.iter().any(|l| l == "files 5/200 · sodium.jar"),
+        "the tab has to show the counts and the file: {shown:?}"
+    );
+    // Another instance's launch is not this page's news.
+    w.set_running_id(creative.clone().into());
+    advance(200);
+    assert!(
+        !labels(&w).iter().any(|l| l == "files 5/200 · sodium.jar"),
+        "another instance's launch must not show on this instance's mods tab"
+    );
+}
+
+// Every word the window draws, in tree order, so a test can assert what a person would read.
+fn labels(w: &AppWindow) -> Vec<String> {
+    ElementQuery::from_root(w)
+        .match_descendants()
+        .find_all()
+        .iter()
+        .filter_map(|e| e.accessible_label())
+        .map(|s| s.to_string())
+        .collect()
 }
 
 // Geyser is a Paper plugin: pressing it on a vanilla server has to say so instead of starting
