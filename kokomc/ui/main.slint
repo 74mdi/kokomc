@@ -432,7 +432,7 @@ component ServerSetup inherits VerticalLayout {
                         if root.ver-for == 3: VersionHits { hits: root.ver-hits; sel: root.ver-sel; picked(v) => { root.srv-mc = v; root.ver-hits = []; root.ver-sel = -1; } }
                         // Accepting a licence is a yes or no, not an action: a button that renames itself
                         // when pressed reads as something to do rather than something to agree to.
-                        Toggle { width: 340px; text: "I accept the Minecraft EULA"; checked <=> root.srv-eula; toggled(v) => { root.srv-eula = v; } }
+                        Toggle { width: 340px; quiet: true; text: "I accept the Minecraft EULA"; checked <=> root.srv-eula; toggled(v) => { root.srv-eula = v; } }
                         // The Java requirement belongs where the version is chosen, not in a status
                         // line after the server has failed to start.
                         if root.srv-java-note != "": Label { text: root.srv-java-note; wrap: word-wrap; }
