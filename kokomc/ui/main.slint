@@ -1107,7 +1107,7 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } KButton { 
                         // and the bar lived on the activity row alone. It reads the same three
                         // values here, and only for the instance whose page is open, so another
                         // instance's download is not passed off as this one's.
-                        if !root.mods-busy && root.running-id != "" && root.running-id == root.d-id && root.launch-counts != "": Progress {
+                        if !root.mods-busy && root.running-id != "" && root.running-id == root.d-id: Progress {
                             title: root.launch-stage != "" ? root.launch-stage : "launching";
                             detail: root.launch-counts + (root.launch-file == "" ? "" : " · " + root.launch-file);
                             frac: root.launch-frac;

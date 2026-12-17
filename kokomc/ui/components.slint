@@ -163,6 +163,10 @@ export component Progress inherits VerticalLayout {
         horizontal-stretch: 1;
         background: Tokens.surface2;
         Rectangle {
+            // Without this the fill is centred in its track: a child narrower than its parent
+            // inside a layout is centred, so a bar at 20 per cent drew a 20 per cent block in
+            // the middle of the track with empty track on both sides.
+            x: 0px;
             height: parent.height;
             width: parent.width * root.frac;
             background: Tokens.accent;
