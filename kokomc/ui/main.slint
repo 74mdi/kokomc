@@ -1485,14 +1485,6 @@ export component AppWindow inherits Window {
                             setting-str-changed(a, b) => { root.setting-str-changed(a, b); }
                         }
                     }
-                    SettingsBottom {
-                        backup-rows <=> root.backup-rows;
-                        update-text: root.update-text;
-                        key-hint: "curseforge from console.curseforge.com, microsoft from docs/microsoft-login.md";
-                        check-update-now() => { root.check-update-now(); }
-                        backup-settings() => { root.backup-settings(); }
-                        restore-backup(a) => { root.restore-backup(a); }
-                    }
                     if root.width <= 900px: VerticalLayout {
                         spacing: Tokens.s2;
                         alignment: start;
@@ -1519,6 +1511,7 @@ export component AppWindow inherits Window {
                             setting-num-changed(a, b) => { root.setting-num-changed(a, b); }
                             setting-str-changed(a, b) => { root.setting-str-changed(a, b); }
                         }
+                    }
                     SettingsBottom {
                         backup-rows <=> root.backup-rows;
                         update-text: root.update-text;
@@ -1526,7 +1519,6 @@ export component AppWindow inherits Window {
                         check-update-now() => { root.check-update-now(); }
                         backup-settings() => { root.backup-settings(); }
                         restore-backup(a) => { root.restore-backup(a); }
-                    }
                     }
                 }
                 }
