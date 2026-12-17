@@ -260,6 +260,9 @@ component SettingsRight inherits VerticalLayout {
     in-out property <string> ms-id;
     callback setting-num-changed(string, float);
     callback setting-str-changed(string, string);
+    // A column whose width comes from its own widest row is a column that stops short of the page
+    // edge, or pushes past it; the width comes from the page instead.
+    horizontal-stretch: 1;
                             VerticalLayout {
                                 spacing: Tokens.s2;
                                 alignment: start;
@@ -327,6 +330,9 @@ component SettingsBottom inherits VerticalLayout {
     in property <string> key-hint;
     callback restore-backup(string);
     in property <string> update-text;
+    // Same reason as SettingsRight: the bottom rows end on the page edge, not on the edge of the
+    // widest thing in them.
+    horizontal-stretch: 1;
                             VerticalLayout {
                                 spacing: Tokens.s2;
                                 alignment: start;
@@ -337,11 +343,13 @@ component SettingsBottom inherits VerticalLayout {
                             KButton { width: 96px; text: "check now"; clicked => { root.check-update-now(); } }
                             Label { text: root.update-text; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
                         }
+                        // No height and no elide: a hint is page text, so it wraps inside the page width
+                        // and the row grows with it. Eliding it cut the sentence and, worse, sized the
+                        // whole bottom section to the width of that one row.
                         HorizontalLayout {
-                            height: 36px;
                             spacing: Tokens.s3;
-                            Label { text: "keys"; width: Form.label-col; horizontal-alignment: right; vertical-alignment: center; }
-                            Label { text: root.key-hint; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
+                            Label { text: "keys"; width: Form.label-col; horizontal-alignment: right; vertical-alignment: top; padding-top: 1px; }
+                            Body { text: root.key-hint; color: Tokens.ink2; horizontal-stretch: 1; }
                         }
                         HorizontalLayout {
                             height: 36px;
