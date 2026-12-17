@@ -2190,12 +2190,12 @@ fn palette_entries(layout: &Layout, q: &str) -> Vec<String> {
     .iter()
     .map(|s| s.to_string())
     .collect();
-    // What can be done to an instance, which the palette could not do at all before. Delete is not
-    // here on purpose: it needs the second press the instance page gives it, and a palette that
-    // deletes on Enter is a trap.
+    // What can be done to an instance, which the palette could not do at all before. Delete keeps
+    // the instance page's rule: the first press only arms it, and the palette asks in its own list
+    // before the second one goes through.
     let mut acts: Vec<String> = Vec::new();
     for i in Instance::list(&layout.instances()).into_iter().flatten() {
-        for verb in ["play", "open", "duplicate", "back up"] {
+        for verb in ["play", "open", "duplicate", "back up", "delete"] {
             acts.push(format!("{verb} {}", i.config.name));
         }
     }
@@ -3376,6 +3376,19 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                 "go to settings" => w.set_page(2),
                 "go to about" => w.set_page(3),
                 "new instance" => w.set_new_open(true),
+                // The second press of a delete, shown in the palette's own list: the page's rule is
+                // two presses at least 700ms apart, and this is the second one.
+                sure if sure.starts_with("sure: delete ") => {
+                    let name = sure.trim_start_matches("sure: delete ");
+                    let found = Instance::list(&layout.instances())
+                        .into_iter()
+                        .flatten()
+                        .find(|i| i.config.name == name);
+                    if let Some(i) = found {
+                        *cur.borrow_mut() = i.id.clone();
+                        w.invoke_delete_instance();
+                    }
+                }
                 other => {
                     let (verb, name) = other.split_once(' ').unwrap_or(("", ""));
                     let found = Instance::list(&layout.instances())
@@ -3385,6 +3398,16 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                     if let Some(i) = found {
                         if verb == "play" {
                             w.invoke_play(i.id.clone().into());
+                        } else if verb == "delete" {
+                            *cur.borrow_mut() = i.id.clone();
+                            // First press: the instance page's handler arms it. The palette then asks
+                            // in place, rather than sending the person to another page.
+                            w.invoke_delete_instance();
+                            w.set_palette_items(ModelRc::from(Rc::new(VecModel::from(vec![
+                                SharedString::from(format!("sure: delete {}", i.config.name)),
+                            ]))));
+                            w.set_pal_sel(0);
+                            w.set_pal_open(true);
                         } else if verb == "duplicate" || verb == "back up" {
                             // Same path the instance page's buttons take, so the palette cannot
                             // drift from what those buttons do.
