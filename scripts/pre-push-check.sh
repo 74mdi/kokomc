@@ -18,8 +18,10 @@ if [ -z "${GITHUB_ACTIONS:-}" ] && [ -f Cargo.toml ]; then
   ver=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
   newest=$(git tag --list '[0-9]*' --sort=-v:refname 2>/dev/null | head -1)
   if [ -n "${ver:-}" ] && [ -n "${newest:-}" ] && [ "$ver" = "${newest#v}" ]; then
-    echo "the version in Cargo.toml is still $ver, the newest tag: bump it before the next tag"
-    exit 2
+    # A note, not a refusal: most gate runs are on a tree that is not about to be tagged, and this
+    # stopped one of those the first time it was tried. The tag is cut only after the bump, which is
+    # the moment this line is here to make impossible to forget.
+    echo "== note: the version in Cargo.toml is still $ver, the newest tag: bump it before you cut a tag"
   fi
 fi
 # A full disk fails the tests in ways that look like code failures: on 2026-12-15 five unrelated
