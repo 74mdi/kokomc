@@ -392,6 +392,8 @@ fn gui_suite() {
     copying_options_from_the_same_instance_is_refused();
     a_second_launch_is_refused_when_one_runs();
     the_mods_tab_shows_a_launch_it_did_not_start();
+    a_write_that_fails_says_so();
+    a_delete_that_cannot_happen_says_so();
     geyser_on_a_vanilla_server_says_why_it_cannot();
     importing_something_that_is_not_an_apk_says_so();
     starting_a_server_without_the_eula_says_so();
@@ -963,6 +965,61 @@ fn labels(w: &AppWindow) -> Vec<String> {
         .filter_map(|e| e.accessible_label())
         .map(|s| s.to_string())
         .collect()
+}
+
+// A save that cannot happen has to say so. This toast only ever appears when the disk says no, so
+// nothing exercised it until the folder was made read-only on purpose.
+#[cfg(unix)]
+fn a_write_that_fails_says_so() {
+    use std::os::unix::fs::PermissionsExt;
+    let (d, w) = window();
+    w.invoke_add_offline("Steve".into());
+    w.invoke_create_instance("Survival".into(), "1.21.1".into(), "vanilla".into());
+    let id = w.get_instances().row_data(0).unwrap().id.to_string();
+    w.invoke_palette_query("open surv".into());
+    w.invoke_palette_run(0);
+    assert_eq!(w.get_page(), 4);
+    let dir = d.path().join("data/instances").join(&id);
+    let before = std::fs::metadata(&dir).unwrap().permissions();
+    std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o500)).unwrap();
+    w.invoke_save_detail("Renamed".into(), "".into(), "".into(), "".into());
+    let said = w.get_toast_text().to_string();
+    std::fs::set_permissions(&dir, before).unwrap();
+    assert!(
+        said.starts_with("could not save"),
+        "a save that cannot write said {said:?}"
+    );
+    let on_disk = Instance::load(&dir).expect("the instance still loads");
+    assert_eq!(on_disk.config.name, "Survival");
+}
+
+// The same for a delete the disk refuses: the toast has to name the reason instead of the row
+// vanishing and the folder staying.
+#[cfg(unix)]
+fn a_delete_that_cannot_happen_says_so() {
+    use std::os::unix::fs::PermissionsExt;
+    let (d, w) = window();
+    w.invoke_add_offline("Steve".into());
+    w.invoke_create_instance("Survival".into(), "1.21.1".into(), "vanilla".into());
+    let id = w.get_instances().row_data(0).unwrap().id.to_string();
+    w.invoke_palette_query("open surv".into());
+    w.invoke_palette_run(0);
+    let parent = d.path().join("data/instances");
+    let before = std::fs::metadata(&parent).unwrap().permissions();
+    std::fs::set_permissions(&parent, std::fs::Permissions::from_mode(0o500)).unwrap();
+    w.invoke_delete_instance();
+    std::thread::sleep(std::time::Duration::from_millis(750));
+    w.invoke_delete_instance();
+    let said = w.get_toast_text().to_string();
+    std::fs::set_permissions(&parent, before).unwrap();
+    assert!(
+        said.starts_with("could not delete it"),
+        "a delete the disk refused said {said:?}"
+    );
+    assert!(
+        parent.join(&id).exists(),
+        "the instance folder is still there, so the list must still show it"
+    );
 }
 
 // Geyser is a Paper plugin: pressing it on a vanilla server has to say so instead of starting
