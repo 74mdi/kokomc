@@ -564,7 +564,7 @@ fn fetch_manifest(
         concurrency,
         concat!(
             "kokomc/",
-            env!("CARGO_PKG_VERSION"),
+            env!("KOKOMC_VERSION"),
             " (https://github.com/74mdi/kokomc)"
         ),
     )
@@ -2129,7 +2129,7 @@ fn create_instance(layout: &Layout, name: &str, mc: &str, loader: &str) -> Resul
             settings.download_concurrency,
             concat!(
                 "kokomc/",
-                env!("CARGO_PKG_VERSION"),
+                env!("KOKOMC_VERSION"),
                 " (https://github.com/74mdi/kokomc)"
             ),
         )
@@ -2358,7 +2358,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
     if std::env::var_os("KOKOMC_TIMING").is_some() {
         eprintln!("timing: AppWindow::new {} ms", t_new.elapsed().as_millis());
     }
-    w.set_version(env!("CARGO_PKG_VERSION").into());
+    w.set_version(env!("KOKOMC_VERSION").into());
     w.set_data_dir(layout.root.display().to_string().into());
     w.set_check_updates(settings.check_launcher_updates);
     w.set_auto_update(settings.auto_update_koko);
@@ -5377,7 +5377,7 @@ fn apply_text(channel: &str) -> String {
     };
     match rt.block_on(kokomc_core::update::apply(
         &dl,
-        env!("CARGO_PKG_VERSION"),
+        env!("KOKOMC_VERSION"),
         channel,
     )) {
         Ok(m) => m,
@@ -5455,7 +5455,7 @@ fn check_text(channel: &str) -> (String, String, String) {
     };
     match rt.block_on(kokomc_core::update::check(
         &dl,
-        env!("CARGO_PKG_VERSION"),
+        env!("KOKOMC_VERSION"),
         channel,
     )) {
         Ok(r) if r.newer => (format!("new release {} available", r.tag), r.tag, r.url),
