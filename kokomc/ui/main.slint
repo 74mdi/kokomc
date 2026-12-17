@@ -1015,7 +1015,12 @@ export component AppWindow inherits Window {
                 VerticalLayout { height: parent.height;
                     padding: Tokens.s5;
                     spacing: Tokens.s2;
-                    HorizontalLayout {
+                    // The header, the info line, the tabs and the rule sit in the same kind of scroll area the
+                // body below uses, so they share its width and end on the same edge. The content fits, so
+                // nothing here scrolls; the area is there for the width the Flickable gives its child.
+                PageScroll { height: hdrblock.preferred-height; content-height: hdrblock.preferred-height;
+                    hdrblock := VerticalLayout { width: parent.width - Form.scroll-reserve; spacing: Tokens.s2;
+                HorizontalLayout {
                         spacing: Tokens.s3;
                         KButton { text: "back"; clicked => { root.page = 0; } }
                         Heading { text: root.d-name; vertical-alignment: center; }
@@ -1034,6 +1039,8 @@ export component AppWindow inherits Window {
                         Rectangle { horizontal-stretch: 1; }
                     }
                     Rectangle { height: 1px; background: Tokens.line; }
+                    }
+                }
                     if root.tab == 0: VerticalLayout {
                     // The five actions sit on a band at the bottom of the page, above the
                     // window footer, so they are reachable at every window height instead of
