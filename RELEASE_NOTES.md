@@ -1,3 +1,13 @@
+## 0.1.5
+
+Two things a narrow window got wrong, and nothing else.
+
+- **A modded instance says so at any width.** The list kept the loader in its own column, and a narrow window dropped that column to protect the name, so at 760 a Forge instance read "1.20.4" and looked vanilla. The column is gone at both widths now and the version cell carries the loader only when it is not vanilla: "1.21.1" for a vanilla instance, "1.20.4 · Forge" for anything else. The cell is built in one place, so the list and the activity page's recent rows cannot disagree about it, and the name still takes the row's leftover width.
+- **The settings keys hint no longer splits a file name.** "microsoft from docs/microsoft-login.md" wrapped inside the path at 980, so the file it named read as two words. Each source is on its own line now, and both lines start on the same edge as the controls under them.
+
+Checked on Linux: the whole suite, clippy and fmt pass on the tagged commit, and the release is published by the pipeline from that tag.
+
+What I have not run: anything on Windows, Microsoft sign-in, CurseForge with a real key, self-update against the real feed, log sharing to mclo.gs, Bedrock with a real APK, and the graphics-backend check that needs a real GPU. docs/MANUAL-CHECKS.md lists each with what to do and what you should see. The frames for these two were taken under a software display in a 980-wide and a 760-wide window, so how they look on a real compositor is still unverified.
 ## 0.1.4
 
 The third batch from walking the app page by page at 1024 and at 760. Two of these are bugs a person would hit: a 26.4 server could not start, and a start that failed lost the reason it failed.
