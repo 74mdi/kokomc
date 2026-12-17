@@ -1,3 +1,13 @@
+## 0.1.11
+
+The failure paths now have tests, and the window is pictured saying so.
+
+- **A save that cannot write says so, and a delete that cannot happen says so.** Both were reachable only by making a folder read-only by hand, so neither had a test: the suite now makes an instance folder read-only on purpose, presses save and presses delete, and checks the words the window shows and that nothing was half-written. Both were proven able to fail. With the folder writable again the save test reported "saved" for a write that could not land, which is the sentence that had no test until now.
+
+Checked on Linux: the whole suite, clippy and fmt pass on the tagged commit, and the release is published by the pipeline from that tag.
+
+What I have not run: anything on Windows, Microsoft sign-in, CurseForge with a real key, self-update against the real feed, log sharing to mclo.gs, Bedrock with a real APK, and the graphics-backend check that needs a real GPU. docs/MANUAL-CHECKS.md lists each with what to do and what you should see. A Technic pack from somebody's own Solder (the --solder flag), and a Technic build that does name its Forge version, are still untested. The frames for this were taken under a software display from the released Linux binary in a 980-wide and a 760-wide window, so how it looks on a real compositor is still unverified. One line in the progress picture from 0.1.10 is still owed: the sentence names the file that finished, but every file in a pack download is named by its hash, so no frame shows a readable name yet.
+
 ## 0.1.10
 
 Two real packs imported from their public endpoints and launched, and the five things that turned up.
