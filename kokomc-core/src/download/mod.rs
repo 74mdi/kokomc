@@ -178,16 +178,28 @@ pub struct Progress {
 
 /// The tail of a destination to name it on a progress line: its file name and the folder it
 /// sits in. Falls back to the whole path when it has no parent.
+///
+/// A file stored under its hash, or a name too long for the row, is named by the folder it lives
+/// in instead ("assets", "libraries", "mods"): the hash says nothing, and a vanilla install is
+/// nothing but asset objects, so those rows used to show only how many files were left.
 pub fn job_label(dest: &Path) -> String {
-    let mut parts: Vec<String> = dest
+    let all: Vec<String> = dest
         .components()
-        .rev()
-        .take(2)
         .filter_map(|c| match c {
             std::path::Component::Normal(s) => Some(s.to_string_lossy().into_owned()),
             _ => None,
         })
         .collect();
+    let last = all.last().cloned().unwrap_or_default();
+    let hash_named = last.len() >= 16 && last.chars().all(|c| c.is_ascii_hexdigit());
+    if hash_named || last.len() > 30 {
+        for folder in ["assets", "libraries", "mods", "versions", "runtime"] {
+            if all.iter().any(|p| p == folder) {
+                return folder.to_string();
+            }
+        }
+    }
+    let mut parts: Vec<String> = all.iter().rev().take(2).cloned().collect();
     parts.reverse();
     if parts.is_empty() {
         dest.display().to_string()
