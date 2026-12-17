@@ -1,3 +1,15 @@
+## 0.1.13
+
+The launch row says what it is fetching, and the gate says when the disk is the reason.
+
+- **A launch row names the kind of file it is on.** Every file a vanilla install fetches is an asset object stored under its hash, and the row hid those names on purpose, because a hash tells a person nothing. That left the row saying only how many files were left for the whole of a download. It puts the kind in the hash's place now, so a vanilla launch reads the counts with "assets" beside them, and a file with a name a person can read is still shown as it is. A name too long for the row is still dropped.
+
+- **The gate says when the disk is the reason it failed.** Twice in two days a full volume produced a failure that read like broken code: once slint's generated file, once the linker dying with a bus error at 28 MB free. The pre-push check now prints the free space when it is under 4 GB, clears a leftover debug build and the throwaway data dirs the window work leaves behind, and looks again right before the tests link, which is where a build that grew past the disk dies. If it is still short it fails with the disk as the stated reason and its own exit code, so a red gate can never again be the machine wearing a code fault's clothes.
+
+Checked on Linux: the whole suite, clippy and fmt pass on the tagged commit, and the release is published by the pipeline from that tag.
+
+What I have not run: anything on Windows, Microsoft sign-in, CurseForge with a real key, self-update against the real feed, log sharing to mclo.gs, Bedrock with a real APK, and the graphics-backend check that needs a real GPU. docs/MANUAL-CHECKS.md lists each with what to do and what you should see. A Technic pack from somebody's own Solder (the --solder flag), and a Technic build that does name its Forge version, are still untested. The frames for this were taken under a software display from the released Linux binary in a 980-wide and a 760-wide window, so how it looks on a real compositor is still unverified. The launch row names a file when the name reads as one and the kind when it does not; a pack's own files are named by their hash, so a pack download says "assets" too, and no frame shows a pack naming a readable file.
+
 ## 0.1.12
 
 The failure toast gets a row of its own, and 0.1.11's macOS files are missing.
