@@ -1,3 +1,23 @@
+## 0.1.10
+
+Two real packs imported from their public endpoints and launched, and the five things that turned up.
+
+This was run on the imports themselves rather than on a fixture: Technic's Hexxit (Solder build 1.0.11) and ATLauncher's Sky Factory 4 (4.2.4), both with the released 0.1.9 binary into an empty data directory. Neither API needs a key or an account.
+
+- **Technic: `import technic:hexxit`.** 55 files from Solder, an instance on 1.5.2 Forge 7.8.1.738. That build names no Forge version, so the newest for 1.5.2 is picked and the instance notes say so. It fetched Temurin 8 by itself, and the game started and sat on its title screen: Forge loaded and every texture animation registered.
+- **ATLauncher: `import atl:SkyFactory4`.** 203 files, an instance on 1.12.2 Forge, with config, scripts, resources, fontfiles and oresources unpacked and 202 jars in mods. One server-only file was skipped and named. Same Java 8, and the game started: Forge and 200 mods loaded.
+
+What running them turned up:
+
+- **A launch records that it started.** Only a game that exited cleanly was ever recorded, so an instance somebody had just played still read "never played". The launcher notes the start before the game runs a second, and a plain kill (SIGTERM, which is also what a timeout sends) ends the game and records the time the way Ctrl+C already did.
+- **The progress line names the file that just landed.** The name was set when a file started, so with several downloads at once every completion in a batch printed the same name: Hexxit's last twelve lines all said z-hexxit-configs, though every name in that build is unique.
+- **The bytes total is only printed when every file's size is known.** A pack that leaves one out makes the sum a lower bound, which is how "53 MB of 51.7 MB" happened. It says "53 MB so far" instead.
+- **The classpath keeps one entry per path.** Forge 1.5.2's json repeats launchwrapper, jopt-simple, jinput, jutils and both lwjgl jars from the 1.5.2 json it builds on.
+- **The ATLauncher skip line names the file** and has its grammar: "one file cannot be downloaded by a launcher, so it was not installed: SF4 Server Configs 0.0.1 (server only)".
+
+Checked on Linux: the whole suite, clippy and fmt pass on the tagged commit, and the release is published by the pipeline from that tag. Each of the five has a test, and the one that checks the named file caught my own change naming the wrong one.
+
+What I have not run: anything on Windows, Microsoft sign-in, CurseForge with a real key, self-update against the real feed, log sharing to mclo.gs, Bedrock with a real APK, and the graphics-backend check that needs a real GPU. docs/MANUAL-CHECKS.md lists each with what to do and what you should see. A Technic pack from somebody's own Solder (the --solder flag), and a Technic build that does name its Forge version, are still untested. The frames for this were taken under a software display from the released Linux binary in a 980-wide and a 760-wide window, so how it looks on a real compositor is still unverified.
 ## 0.1.9
 
 Two fixes on the mods tab and one on the version string.
