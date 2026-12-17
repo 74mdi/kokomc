@@ -2174,28 +2174,50 @@ fn java_rows(layout: &Layout) -> Vec<Row> {
 }
 
 fn palette_entries(layout: &Layout, q: &str) -> Vec<String> {
-    let mut all: Vec<String> = [
+    // The pages are listed in the order the left rail lists them, server included: the palette
+    // used to skip server entirely and put settings and about before bedrock.
+    let pages: Vec<String> = [
         "go to instances",
         "go to accounts",
         "go to java",
-        "go to settings",
-        "go to about",
         "go to bedrock",
         "go to activity",
+        "go to server",
+        "go to settings",
+        "go to about",
         "new instance",
     ]
     .iter()
     .map(|s| s.to_string())
     .collect();
+    // What can be done to an instance, which the palette could not do at all before. Delete is not
+    // here on purpose: it needs the second press the instance page gives it, and a palette that
+    // deletes on Enter is a trap.
+    let mut acts: Vec<String> = Vec::new();
     for i in Instance::list(&layout.instances()).into_iter().flatten() {
-        all.push(format!("open {}", i.config.name));
-        all.push(format!("play {}", i.config.name));
+        for verb in ["play", "open", "duplicate", "back up"] {
+            acts.push(format!("{verb} {}", i.config.name));
+        }
     }
-    let q = q.to_lowercase();
-    all.into_iter()
-        .filter(|s| s.to_lowercase().contains(&q))
-        .take(8)
-        .collect()
+    let q = q.to_lowercase().trim().to_string();
+    if q.is_empty() {
+        // Nothing typed: the way around the app, in the rail's order.
+        return pages;
+    }
+    // Typed: what starts with it first, then what merely contains it, so "play fr" reaches
+    // "play fresh" before a page that happens to contain those letters.
+    let mut starts: Vec<String> = Vec::new();
+    let mut has: Vec<String> = Vec::new();
+    for s in pages.into_iter().chain(acts) {
+        let low = s.to_lowercase();
+        if low.starts_with(&q) {
+            starts.push(s);
+        } else if low.contains(&q) {
+            has.push(s);
+        }
+    }
+    starts.extend(has);
+    starts.into_iter().take(8).collect()
 }
 
 /// The name of the tab at `i`, mirroring the Tab order in ui/main.slint (overview, mods, worlds,
@@ -3348,10 +3370,11 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                 "go to instances" => w.set_page(0),
                 "go to accounts" => w.set_page(1),
                 "go to java" => w.set_page(5),
-                "go to settings" => w.set_page(2),
-                "go to about" => w.set_page(3),
                 "go to bedrock" => w.set_page(6),
                 "go to activity" => w.set_page(7),
+                "go to server" => w.set_page(8),
+                "go to settings" => w.set_page(2),
+                "go to about" => w.set_page(3),
                 "new instance" => w.set_new_open(true),
                 other => {
                     let (verb, name) = other.split_once(' ').unwrap_or(("", ""));
@@ -3362,6 +3385,15 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                     if let Some(i) = found {
                         if verb == "play" {
                             w.invoke_play(i.id.clone().into());
+                        } else if verb == "duplicate" || verb == "back up" {
+                            // Same path the instance page's buttons take, so the palette cannot
+                            // drift from what those buttons do.
+                            *cur.borrow_mut() = i.id.clone();
+                            if verb == "duplicate" {
+                                w.invoke_duplicate_instance();
+                            } else {
+                                w.invoke_backup_instance();
+                            }
                         } else {
                             *cur.borrow_mut() = i.id.clone();
                             detail(&w, &layout, &i.id);

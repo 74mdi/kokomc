@@ -73,8 +73,19 @@ fn flow_offline_account_then_instance_then_palette() {
         .iter()
         .map(|s| s.to_string())
         .collect();
-    assert_eq!(items, vec!["open Survival", "play Survival"]);
-    w.invoke_palette_run(0);
+    // What can be done to the instance the query names, play first because that is what a launcher
+    // is for, then open it, then the two that change it.
+    assert_eq!(
+        items,
+        vec![
+            "play Survival",
+            "open Survival",
+            "duplicate Survival",
+            "back up Survival"
+        ]
+    );
+    // "open Survival" is the second entry now, and it still lands on the instance.
+    w.invoke_palette_run(1);
     assert_eq!(w.get_page(), 4);
     assert_eq!(w.get_d_name(), "Survival");
 }
@@ -386,6 +397,7 @@ fn gui_suite() {
     the_server_page_names_the_gate_holding_the_buttons();
     the_server_page_names_the_java_a_version_needs();
     the_start_line_names_the_java_the_server_runs_on();
+    the_palette_follows_the_rail_and_reaches_every_page();
 }
 
 // Play time and download counts are read by people, so they are checked as text, not
@@ -588,7 +600,8 @@ fn the_instance_sheet_says_what_is_missing_instead_of_saving_nothing() {
     let (_d, w) = window();
     w.invoke_add_offline("Steve".into());
     w.invoke_create_instance("Survival".into(), "1.21.1".into(), "vanilla".into());
-    w.invoke_palette_query("surv".into());
+    // "open" first so the palette's own ordering cannot decide which action this test takes.
+    w.invoke_palette_query("open surv".into());
     w.invoke_palette_run(0);
     assert_eq!(w.get_page(), 4, "the detail page is open");
 
@@ -646,7 +659,8 @@ fn the_sheet_says_when_there_is_nothing_to_work_with() {
     w.invoke_add_offline("Steve".into());
     w.invoke_create_instance("Survival".into(), "1.21.1".into(), "vanilla".into());
     w.invoke_create_instance("Creative".into(), "1.21.1".into(), "vanilla".into());
-    w.invoke_palette_query("surv".into());
+    // "open" first so the palette's own ordering cannot decide which action this test takes.
+    w.invoke_palette_query("open surv".into());
     w.invoke_palette_run(0);
     assert_eq!(w.get_page(), 4, "the detail page is open");
 
@@ -715,7 +729,8 @@ fn an_empty_loadout_name_says_what_is_missing() {
     let (_d, w) = window();
     w.invoke_add_offline("Steve".into());
     w.invoke_create_instance("Survival".into(), "1.21.1".into(), "vanilla".into());
-    w.invoke_palette_query("surv".into());
+    // "open" first so the palette's own ordering cannot decide which action this test takes.
+    w.invoke_palette_query("open surv".into());
     w.invoke_palette_run(0);
     assert_eq!(w.get_page(), 4, "the detail page is open");
     w.invoke_loadout_save("".into());
@@ -793,7 +808,8 @@ fn deleting_a_running_instance_is_refused_with_a_reason() {
     w.invoke_create_instance("Survival".into(), "1.21.1".into(), "vanilla".into());
     let id = w.get_instances().row_data(0).unwrap().id.to_string();
     // Opening the instance is what the delete button acts on.
-    w.invoke_palette_query("surv".into());
+    // "open" first so the palette's own ordering cannot decide which action this test takes.
+    w.invoke_palette_query("open surv".into());
     w.invoke_palette_run(0);
     assert_eq!(w.get_page(), 4);
     w.set_running_id(id.clone().into());
@@ -836,7 +852,8 @@ fn copying_options_from_the_same_instance_is_refused() {
     w.invoke_add_offline("Steve".into());
     w.invoke_create_instance("Survival".into(), "1.21.1".into(), "vanilla".into());
     let id = w.get_instances().row_data(0).unwrap().id.to_string();
-    w.invoke_palette_query("surv".into());
+    // "open" first so the palette's own ordering cannot decide which action this test takes.
+    w.invoke_palette_query("open surv".into());
     w.invoke_palette_run(0);
     assert_eq!(w.get_page(), 4);
     w.invoke_options_sync(id.into());
@@ -1004,4 +1021,34 @@ fn the_start_line_names_the_java_the_server_runs_on() {
     );
     assert_eq!(super::java_from_start_line("starting with Java"), None);
     assert_eq!(super::java_from_start_line(""), None);
+}
+
+// The palette listed the pages in an order the rail does not use, and never offered the server
+// page at all. With nothing typed it is the way around the app, so it has to be the rail's order,
+// and every rail page has to be in it.
+#[test]
+fn the_palette_follows_the_rail_and_reaches_every_page() {
+    let dir = std::env::temp_dir().join("kokomc-palette-test");
+    let _ = std::fs::create_dir_all(&dir);
+    let layout = kokomc_core::layout::Layout::new(dir);
+    let pages = super::palette_entries(&layout, "");
+    assert_eq!(
+        pages,
+        vec![
+            "go to instances",
+            "go to accounts",
+            "go to java",
+            "go to bedrock",
+            "go to activity",
+            "go to server",
+            "go to settings",
+            "go to about",
+            "new instance",
+        ]
+    );
+
+    // Typed: what starts with the words comes before what merely contains them.
+    let typed = super::palette_entries(&layout, "go to s");
+    assert_eq!(typed.first().map(String::as_str), Some("go to server"));
+    assert!(typed.contains(&"go to settings".to_string()), "{typed:?}");
 }
