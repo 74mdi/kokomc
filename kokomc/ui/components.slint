@@ -108,6 +108,9 @@ export component NavItem inherits Rectangle {
 // on the same two x positions on every row, so a label never drifts toward its own control.
 export global Form {
     out property <length> label-col: 132px;
+    // The left settings column and the column beside it are sized from this one number, so the two
+    // cannot drift apart when one of them changes.
+    out property <length> left-col: 340px;
 }
 
 // A section caption names the rows under it, and is drawn dimmer and smaller than a row label so it

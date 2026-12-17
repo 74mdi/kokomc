@@ -232,7 +232,7 @@ component SettingsLeft inherits VerticalLayout {
                             VerticalLayout {
                                 spacing: Tokens.s2;
                                 alignment: start;
-                                width: 340px;
+                                width: Form.left-col;
                         Toggle { text: "dark theme"; checked <=> root.dark; toggled(v) => { root.setting-str-changed("theme", v ? "dark" : "light"); } }
                         Toggle { text: "reduce motion"; checked <=> root.reduce-motion; toggled(v) => { root.setting-changed("reduce_motion", v); } }
                         Toggle { text: "offline mode (no network at all)"; checked <=> root.offline-mode; toggled(v) => { root.setting-changed("offline_mode", v); } }
@@ -1478,7 +1478,7 @@ export component AppWindow inherits Window {
                         spacing: Tokens.s4;
                         alignment: start;
                         SettingsLeft {
-                            width: 340px;
+                            width: Form.left-col;
                             check-updates <=> root.check-updates;
                             dark <=> root.dark;
                             discord-app-id <=> root.discord-app-id;
@@ -1493,7 +1493,7 @@ export component AppWindow inherits Window {
                             // The page width, less the scrollbar, the page padding, the left column and the
                             // gap between the columns. Left to its own preferred width the column is 26px
                             // wider than the page and the two input rows run under the scrollbar.
-                            width: sc2.width - 12px - 2 * Tokens.s5 - 340px - Tokens.s4;
+                            width: sc2.width - 12px - 2 * Tokens.s5 - Form.left-col - Tokens.s4;
                             cf-key <=> root.cf-key;
                             cf-key-shown <=> root.cf-key-shown;
                             def-max-mem <=> root.def-max-mem;
