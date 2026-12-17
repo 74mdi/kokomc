@@ -5,7 +5,7 @@ import { Tokens } from "tokens.slint";
 import { KLogo } from "logo.slint";
 import { Keys, KButton, KInput, NavItem, Label, Heading, Body, Caption, Form, Toggle, Toast, PageScroll, ScrollBar } from "components.slint";
 
-export struct InstanceRow { id: string, name: string, mc: string, loader: string, played: string }
+export struct InstanceRow { id: string, name: string, mc: string, loader: string, version-cell: string, played: string }
 export struct Row { a: string, b: string, c: string, icon: image }
 export struct ModRow { a: string, b: string, c: string, file: string, icon: image }
 export struct AccountRow { uuid: string, name: string, kind: string, active: bool }
@@ -127,10 +127,10 @@ component InstanceCard inherits Rectangle {
         padding-right: Tokens.s3;
         spacing: Tokens.s3;
         Text { text: data.name; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-base; font-weight: 500; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
-        Label { text: data.mc; width: 88px; vertical-alignment: center; overflow: elide; }
-        // A narrow row drops the loader rather than squeezing the name, which is what a person
-        // scans for first.
-        if root.width > 620px: Label { text: data.loader; width: 88px; vertical-alignment: center; overflow: elide; }
+        // The version cell carries the loader when it is not vanilla, so a modded instance never
+        // reads as a vanilla one at any width and a vanilla row stays short. There is no separate
+        // loader column: one reading of the cell at both widths, rather than two that disagree.
+        Label { text: data.version-cell; width: 120px; vertical-alignment: center; overflow: elide; }
         Label { text: root.stage == "" ? data.played : root.stage; width: 140px; vertical-alignment: center; overflow: elide; }
         // The row opens on a click and nothing said so: the chevron marks the body as the way in.
         Text { text: ">"; color: (ta.has-hover || fs.has-focus) ? Tokens.accent : Tokens.ink3; font-family: Tokens.font; font-size: Tokens.t-md; vertical-alignment: center; }
