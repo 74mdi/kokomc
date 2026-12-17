@@ -1139,6 +1139,7 @@ export component AppWindow inherits Window {
                 changed height => { root.pageheight(5, self.height); }
                 sc5 := PageScroll { height: parent.height; content-height: body5.preferred-height;
                     body5 := VerticalLayout {
+                    width: sc5.width - 12px;
                     padding: Tokens.s5;
                     spacing: Tokens.s3;
                     alignment: start;
@@ -1167,6 +1168,7 @@ export component AppWindow inherits Window {
                 changed height => { root.pageheight(6, self.height); }
                 sc6 := PageScroll { height: parent.height; content-height: body6.preferred-height;
                     body6 := VerticalLayout {
+                    width: sc6.width - 12px;
                     padding: Tokens.s5;
                     spacing: Tokens.s4;
                     alignment: start;
@@ -1242,6 +1244,7 @@ export component AppWindow inherits Window {
                 changed height => { root.pageheight(8, self.height); }
                 sc8 := PageScroll { height: parent.height; content-height: body8.preferred-height;
                     body8 := VerticalLayout {
+                    width: sc8.width - 12px;
                     padding: Tokens.s5;
                     spacing: Tokens.s3;
                     alignment: start;
@@ -1326,6 +1329,7 @@ export component AppWindow inherits Window {
                 changed height => { root.pageheight(7, self.height); }
                 sc7 := PageScroll { height: parent.height; content-height: body7.preferred-height;
                     body7 := VerticalLayout {
+                    width: sc7.width - 12px;
                     padding: Tokens.s5;
                     spacing: Tokens.s3;
                     alignment: start;
@@ -1383,6 +1387,7 @@ export component AppWindow inherits Window {
                 animate opacity { duration: Tokens.d-ui; easing: Tokens.e-out; }
                 sc1 := PageScroll { height: parent.height; content-height: body1.preferred-height;
                 body1 := VerticalLayout {
+                    width: sc1.width - 12px;
                     padding: Tokens.s5;
                     spacing: Tokens.s3;
                     alignment: start;
@@ -1460,6 +1465,7 @@ export component AppWindow inherits Window {
                 animate opacity { duration: Tokens.d-ui; easing: Tokens.e-out; }
                 sc2 := PageScroll { height: parent.height; content-height: body2.preferred-height;
                 body2 := VerticalLayout {
+                    width: sc2.width - 12px;
                     padding: Tokens.s5;
                     spacing: Tokens.s2;
                     alignment: start;
@@ -1524,6 +1530,7 @@ export component AppWindow inherits Window {
                         }
                     }
                     SettingsBottom {
+                        horizontal-stretch: 1;
                         backup-rows <=> root.backup-rows;
                         update-text: root.update-text;
                         key-hint: "curseforge from console.curseforge.com, microsoft from docs/microsoft-login.md";
