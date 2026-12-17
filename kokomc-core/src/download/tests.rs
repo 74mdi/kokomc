@@ -437,3 +437,33 @@ fn job_label_names_the_file_and_its_folder() {
     // Nothing to name: the whole path is better than an empty label.
     assert_eq!(job_label(Path::new("/")), "/");
 }
+
+#[test]
+fn a_hash_named_file_is_labelled_by_its_folder() {
+    use std::path::Path;
+    // A vanilla install is asset objects all the way through, and every one of them is a hash.
+    assert_eq!(
+        job_label(Path::new(
+            "/d/assets/objects/5b/5b1675279bbc245fc6bbb705de8ea09fb3f32"
+        )),
+        "assets"
+    );
+    assert_eq!(
+        job_label(Path::new("/d/mods/9f2c8a7b6d5e4f3a2b1c0d9e8f7a6b5c.jar")),
+        "mods"
+    );
+    // A readable name in the same folders is still shown as a name.
+    assert_eq!(
+        job_label(Path::new(
+            "/d/libraries/org/oshi/oshi-core/6.4.10/oshi-core-6.4.10.jar"
+        )),
+        "6.4.10/oshi-core-6.4.10.jar"
+    );
+    // Too long for the row: the folder says more than a clipped name would.
+    assert_eq!(
+        job_label(Path::new(
+            "/d/libraries/netty/netty-transport-native-epoll-4.1.97.jar"
+        )),
+        "libraries"
+    );
+}
