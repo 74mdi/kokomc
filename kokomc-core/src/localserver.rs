@@ -277,30 +277,28 @@ mod tests {
     }
 }
 
-/// The Java major version a Minecraft server of version `mc` needs (1.20.5+ -> 21, 1.18+ -> 17, 1.17 -> 16, older -> 8).
-pub fn server_java_major(mc: &str) -> u32 {
-    let mut p = mc.split('.').skip(1).map(|x| x.parse::<u32>().unwrap_or(0));
-    let (minor, patch) = (p.next().unwrap_or(0), p.next().unwrap_or(0));
-    if minor > 20 || (minor == 20 && patch >= 5) {
-        21
-    } else if minor >= 18 {
-        17
-    } else if minor == 17 {
-        16
-    } else {
-        8
-    }
+/// The Java major version a Minecraft server of version `mc` needs, or `None` when that cannot be
+/// said. The mapping lives in [`crate::java::required_java_for`] so the server page, the server
+/// launcher and the game launcher cannot drift apart. This used to read the version as 1.x only,
+/// which read 26.4 as "needs Java 8" and started a Java 25 server on whatever was installed.
+pub fn server_java_major(mc: &str) -> Option<u32> {
+    crate::java::required_java_for(mc.trim())
 }
 
 #[cfg(test)]
 mod java_major_tests {
     #[test]
     fn majors() {
-        assert_eq!(super::server_java_major("1.20.6"), 21);
-        assert_eq!(super::server_java_major("1.20.4"), 17);
-        assert_eq!(super::server_java_major("1.18.2"), 17);
-        assert_eq!(super::server_java_major("1.17.1"), 16);
-        assert_eq!(super::server_java_major("1.16.5"), 8);
-        assert_eq!(super::server_java_major("1.12.2"), 8);
+        assert_eq!(super::server_java_major("1.20.6"), Some(21));
+        assert_eq!(super::server_java_major("1.20.4"), Some(17));
+        assert_eq!(super::server_java_major("1.18.2"), Some(17));
+        assert_eq!(super::server_java_major("1.17.1"), Some(16));
+        assert_eq!(super::server_java_major("1.16.5"), Some(8));
+        assert_eq!(super::server_java_major("1.12.2"), Some(8));
+        // The version that started this: 26.x needs Java 25, and reading it as 1.x said 8.
+        assert_eq!(super::server_java_major("26.4"), Some(25));
+        assert_eq!(super::server_java_major("26.1"), Some(25));
+        // And what cannot be said stays unsaid instead of defaulting to 8.
+        assert_eq!(super::server_java_major("24w14a"), None);
     }
 }

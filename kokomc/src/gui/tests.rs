@@ -962,7 +962,7 @@ fn the_server_page_names_the_java_a_version_needs() {
     let short = super::srv_java_note("26.4", Some(25), Some(21));
     assert!(short.contains("Java 25"), "{short}");
     assert!(short.contains("Java 21"), "{short}");
-    assert!(short.contains("would not start"), "{short}");
+    assert!(short.contains("fetches"), "{short}");
 
     // Fine: the page stays quiet.
     assert_eq!(super::srv_java_note("1.21.8", Some(21), Some(21)), "");
@@ -976,6 +976,7 @@ fn the_server_page_names_the_java_a_version_needs() {
     // The requirement could not be established: say that too.
     let unclear = super::srv_java_note("27.0", None, Some(21));
     assert!(unclear.contains("cannot tell"), "{unclear}");
+    assert!(unclear.contains("newest Java here"), "{unclear}");
     let both = super::srv_java_note("24w14a", None, None);
     assert!(
         both.contains("cannot tell") && both.contains("could not read"),

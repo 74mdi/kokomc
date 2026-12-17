@@ -718,6 +718,27 @@ fn account_rows(layout: &Layout) -> Vec<AccountRow> {
         .collect()
 }
 
+/// Read the Java this machine has, off the UI thread, and land it on the page as a major number
+/// (-1 while unknown). Run again after a server start: starting one can install a managed Java,
+/// which changes the answer the page gives.
+fn kick_java_probe(weak: slint::Weak<AppWindow>, root: std::path::PathBuf) {
+    std::thread::spawn(move || {
+        let rt = match tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+        {
+            Ok(rt) => rt,
+            Err(_) => return,
+        };
+        let layout = kokomc_core::layout::Layout::new(root);
+        let found = rt.block_on(kokomc_core::java::detect(&layout));
+        let best = found.iter().map(|j| j.major).max().unwrap_or(0);
+        let _ = weak.upgrade_in_event_loop(move |w| {
+            w.set_java_installed(i32::try_from(best).unwrap_or(-1));
+        });
+    });
+}
+
 /// Run `kokomc local-server ...` as a child and stream its last line into the
 /// server page. `stdin_slot` keeps the child's stdin so "stop" can type `stop`.
 fn srv_spawn(
@@ -734,6 +755,9 @@ fn srv_spawn(
     w.set_srv_status("working...".into());
     if running {
         w.set_srv_running(true);
+        // A start can install a Java this machine did not have, so the page's answer to "will this
+        // version run here" is worth asking again.
+        kick_java_probe(w.as_weak(), root.clone());
     }
     std::thread::spawn(move || {
         let mut cmd = kokomc_core::platform::with_no_window(std::process::Command::new(&exe));
@@ -1573,14 +1597,14 @@ pub fn srv_java_note(version: &str, required: Option<u32>, installed: Option<u32
     }
     match (required, installed) {
         (Some(need), Some(have)) if need > have => format!(
-            "{version} needs Java {need}; this machine has Java {have}, so a server on it would not start. install Java {need}, or pick a version that runs on {have}."
+            "{version} needs Java {need}; this machine has Java {have}, so starting it fetches Adoptium Temurin {need} once."
         ),
         (Some(_), Some(_)) => String::new(),
         (Some(need), None) => format!(
             "{version} needs Java {need}. could not read the installed Java here, so whether it will run is unknown."
         ),
         (None, Some(have)) => format!(
-            "cannot tell which Java {version} needs, so this does not check it against the Java {have} installed here."
+            "cannot tell which Java {version} needs, so it will run on the newest Java here, Java {have}."
         ),
         (None, None) => {
             "cannot tell which Java this version needs, and could not read the installed Java either."
@@ -2335,28 +2359,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                 pending.clone(),
             );
         }
-        // The server page needs the installed Java to say whether a version can run here, and it
-        // needs it without holding up the window: the probe runs off the UI thread and lands as a
-        // number, -1 while unknown.
-        {
-            let weak = w.as_weak();
-            let root = root.clone();
-            std::thread::spawn(move || {
-                let rt = match tokio::runtime::Builder::new_current_thread()
-                    .enable_all()
-                    .build()
-                {
-                    Ok(rt) => rt,
-                    Err(_) => return,
-                };
-                let layout = kokomc_core::layout::Layout::new(root);
-                let found = rt.block_on(kokomc_core::java::detect(&layout));
-                let best = found.iter().map(|j| j.major).max().unwrap_or(0);
-                let _ = weak.upgrade_in_event_loop(move |w| {
-                    w.set_java_installed(i32::try_from(best).unwrap_or(-1));
-                });
-            });
-        }
+        kick_java_probe(w.as_weak(), root.clone());
         w.on_version_query(move |q, which| {
             let q = q.to_string();
             let cache = root.join("cache").join("version_manifest.json");
