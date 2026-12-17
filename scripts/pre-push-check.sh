@@ -11,6 +11,17 @@
 set -eu
 cd "${1:-.}"
 echo "== tree: $(pwd) at $(git rev-parse --short HEAD 2>/dev/null || echo 'not a git tree')"
+# A tag whose Cargo.toml still carries the last release's version builds files named after the last
+# release, and the release job refuses them: 0.1.13 was tagged that way and has no release behind it.
+# Say it here, in one line, before any compiling.
+if [ -z "${GITHUB_ACTIONS:-}" ] && [ -f Cargo.toml ]; then
+  ver=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+  newest=$(git tag --list '[0-9]*' --sort=-v:refname 2>/dev/null | head -1)
+  if [ -n "${ver:-}" ] && [ -n "${newest:-}" ] && [ "$ver" = "${newest#v}" ]; then
+    echo "the version in Cargo.toml is still $ver, the newest tag: bump it before the next tag"
+    exit 2
+  fi
+fi
 # A full disk fails the tests in ways that look like code failures: on 2026-12-15 five unrelated
 # tests failed with "No space left on device" and the same tree passed once space was freed. Say
 # so as its own verdict, with its own exit code, so a red gate can never be the machine again.
