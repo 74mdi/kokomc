@@ -210,7 +210,10 @@ component RowItem inherits Rectangle {
     in property <bool> paused: false;
     // The detail column holds the counts and, behind them, the file. The counts are what a person
     // watches, so they get a width of their own and the file name is what elides at a narrow width.
+    // The ceiling is the other half of that: a detail that takes its whole preferred width leaves
+    // the name nothing, which is how "Alpha Long Instance Name" became "Alpha ...".
     in property <length> detail-min: 70px;
+    in property <length> detail-max: 4000px;
     callback stop-task();
     callback pause-task();
     callback retry-task();
@@ -222,7 +225,7 @@ component RowItem inherits Rectangle {
         padding-left: Tokens.s2; padding-right: Tokens.s2; spacing: Tokens.s3;
         Text { text: data.a; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-base; vertical-alignment: center; overflow: elide; horizontal-stretch: 2; min-width: 60px; }
         Text { text: data.b; color: root.bc; font-family: Tokens.font; font-size: Tokens.t-sm; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; min-width: 60px; }
-        Text { text: data.c; color: Tokens.ink3; font-family: Tokens.font; font-size: Tokens.t-sm; vertical-alignment: center; horizontal-alignment: right; overflow: elide; min-width: root.detail-min; horizontal-stretch: 1; }
+        Text { text: data.c; color: Tokens.ink3; font-family: Tokens.font; font-size: Tokens.t-sm; vertical-alignment: center; horizontal-alignment: right; overflow: elide; width: Math.max(root.detail-min, Math.min(self.preferred-width, root.detail-max)); }
         if root.controls && data.b == "running": KButton { text: "stop"; clicked => { root.stop-task(); } }
         if root.controls && data.b == "running" && root.downloading: KButton { text: root.paused ? "resume" : "pause"; clicked => { root.pause-task(); } }
         if root.controls && data.b == "crashed": KButton { text: "retry"; clicked => { root.retry-task(); } }
@@ -1383,6 +1386,7 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } KButton { 
                         RowItem {
                             data: a; y: 0px; height: 30px;
                             detail-min: 210px;
+                            detail-max: 210px;
                             controls: true;
                             downloading: root.dl-active;
                             paused: root.dl-paused;
