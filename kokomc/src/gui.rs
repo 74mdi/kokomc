@@ -5787,7 +5787,10 @@ mod files_fraction_tests {
         let long = "x".repeat(90);
         let cut = super::failure_note(&long, "1 s");
         assert_eq!(cut.chars().filter(|c| *c == 'x').count(), 72);
-        assert!(cut.contains('\u{2026}'), "a cut reason says it was cut: {cut}");
+        assert!(
+            cut.contains('\u{2026}'),
+            "a cut reason says it was cut: {cut}"
+        );
         assert_eq!(super::failure_note("   ", "0 s"), "did not start after 0 s");
     }
 
