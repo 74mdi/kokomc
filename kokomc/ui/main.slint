@@ -199,6 +199,14 @@ component Tab inherits Rectangle {
 component RowItem inherits Rectangle {
     in property <Row> data;
     in property <color> bc: Tokens.ink2;
+    // A row that is a task carries the control for that task, so the button sits on the thing it
+    // acts on instead of in a header that acts on whatever happens to be running.
+    in property <bool> controls: false;
+    in property <bool> downloading: false;
+    in property <bool> paused: false;
+    callback stop-task();
+    callback pause-task();
+    callback retry-task();
     height: 30px;
     background: ta.has-hover ? Tokens.surface : transparent;
     animate background { duration: Tokens.d-hover; }
@@ -208,6 +216,9 @@ component RowItem inherits Rectangle {
         Text { text: data.a; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-base; vertical-alignment: center; overflow: elide; horizontal-stretch: 2; }
         Text { text: data.b; color: root.bc; font-family: Tokens.font; font-size: Tokens.t-sm; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
         Text { text: data.c; color: Tokens.ink3; font-family: Tokens.font; font-size: Tokens.t-sm; vertical-alignment: center; horizontal-alignment: right; min-width: 70px; }
+        if root.controls && data.b == "running": KButton { text: "stop"; clicked => { root.stop-task(); } }
+        if root.controls && data.b == "running" && root.downloading: KButton { text: root.paused ? "resume" : "pause"; clicked => { root.pause-task(); } }
+        if root.controls && data.b == "crashed": KButton { text: "retry"; clicked => { root.retry-task(); } }
     }
     Rectangle { y: parent.height - 1px; height: 1px; background: Tokens.line; }
 }
@@ -1351,18 +1362,24 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } KButton { 
                     Heading { text: "activity"; }
                     if root.total-played != "": Label { text: root.total-played; }
                     if root.last-launch != "": Label { text: "last launch: " + root.last-launch + ", " + root.last-note; wrap: word-wrap; }
-                    HorizontalLayout {
+                    // Stop, pause and retry are on the row of the task they act on. After a restart
+                    // there is no row for the last launch, so the page keeps one for it.
+                    if root.activity.length == 0 && root.running-id == "" && root.last-launch != "": HorizontalLayout {
                         spacing: Tokens.s2;
                         alignment: start;
-                        // Only the controls that can do something right now: three greyed buttons on an
-                        // empty page read as a broken app.
-                        if root.running-id != "": KButton { text: "stop game"; clicked => { root.stop-game(); } }
-                        if root.dl-active: KButton { text: root.dl-paused ? "resume" : "pause"; clicked => { root.pause-resume(); } }
-                        if root.running-id == "" && root.last-launch != "": KButton { text: "retry last launch"; clicked => { root.play(root.last-launch); } }
+                        KButton { text: "retry last launch"; clicked => { root.play(root.last-launch); } }
                     }
                     for a in root.activity: Rectangle {
                         height: 34px;
-                        RowItem { data: a; y: 0px; height: 30px; }
+                        RowItem {
+                            data: a; y: 0px; height: 30px;
+                            controls: true;
+                            downloading: root.dl-active;
+                            paused: root.dl-paused;
+                            stop-task => { root.stop-game(); }
+                            pause-task => { root.pause-resume(); }
+                            retry-task => { root.play(root.last-launch); }
+                        }
                         Rectangle {
                             y: 30px; height: 2px;
                             visible: a.b == "running";
