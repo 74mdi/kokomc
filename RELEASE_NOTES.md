@@ -1,3 +1,21 @@
+## 0.1.36
+
+The activity page says how long the download has left.
+
+- **A time left, in the line above the rows.** While files are coming it reads "Alpha Long Instance Name, running since 22:54 - about 4 min left". It is a sentence there rather than a column in a row, because a sentence in the header cannot take width from a name, a count or a button: the row is exactly as 0.1.35 left it, at 760 and at 980.
+
+- **Silent when it cannot be honest.** Nothing is said until eight seconds and two megabytes have gone by, because two readings a second apart are not a rate. The rate is the last three seconds rather than the average since the start, so a burst of small files at the beginning cannot keep an optimistic number alive, and if the rate has halved or doubled it keeps the last honest words instead of jumping. Minutes are floored: 3:40 reads "about 3 min", never 4, the same rule as the counts.
+
+- **The line names the launch the way the row does.** It said "last launch: alpha" above a row reading "Alpha Long Instance Name", because 0.1.33 gave the row the instance's own name and left this line on the id. With the words "last launch:" gone it also fits on one line at 760 with the longest name, so the rows below do not move when the estimate appears.
+
+- **A red run now says which job went red.** The workflow ends with a line naming every job that did not succeed, "run summary: build-macos=cancelled" for example, and when something was cancelled it says that a cancelled job never ran, so its artifact was not built. It cannot fail a run. That is what the three red pushes on 2026-12-18 were: a macOS runner that never arrived, while every test passed.
+
+- **Five things the docs called open are closed**, each with the test or file that proves it: an image inside a link in a mod description (image_inside_link_vanishes in kokomc/src/markdown.rs), the get-mods search box taking focus when the sheet opens, both sheets' focus traps, no TODO or FIXME left anywhere in the tree, and the Technic and ATLauncher imports that `kokomc import` already takes by name.
+
+Checked on Linux: the whole suite, clippy and fmt pass on the tagged commit, and the release is published by the pipeline from that tag.
+
+What I have not run: anything on Windows, Microsoft sign-in, CurseForge with a real key, log sharing to mclo.gs, Bedrock with a real APK, and the graphics-backend check that needs a real GPU. docs/MANUAL-CHECKS.md lists each with what to do and what you should see. A Technic pack from somebody's own Solder (--solder), and a Technic build that does name its Forge version, are still untested. Self-update's wrong-checksum refusal and its Windows and macOS paths are unrun. The frames for this release were taken under a software display from the released Linux binary in a 980-wide and a 760-wide window, so how it looks on a real compositor is still unverified.
+
 ## 0.1.35
 
 The name keeps enough room to be told apart.
