@@ -1,3 +1,15 @@
+## 0.1.28
+
+One action, one word, and a row that does not claim a game is playing when nothing is.
+
+- **The card's button follows the launch.** It said "cancel" for a whole launch, including while the game was already up, where the activity row's button for the same launch said "stop". The word now comes from the same stage the row reads: while files are still being fetched it says "cancel", because nothing is lost, and once the game is up it says "stop".
+
+- **"playing now" only while this window is running it.** 0.1.27 asked the last-launch record, which a closed or killed launcher leaves saying "running" - so after closing kokomc mid-game the activity page said "playing now" beside a game that was not running. The row asks the window's own running instance now, and a stale record cannot make it lie.
+
+Checked on Linux: the whole suite, clippy and fmt pass on the tagged commit, and the release is published by the pipeline from that tag.
+
+What I have not run: anything on Windows, Microsoft sign-in, CurseForge with a real key, log sharing to mclo.gs, Bedrock with a real APK, and the graphics-backend check that needs a real GPU. docs/MANUAL-CHECKS.md lists each with what to do and what you should see. A Technic pack from somebody's own Solder (the --solder flag), and a Technic build that does name its Forge version, are still untested. Self-update's wrong-checksum refusal and its Windows and macOS paths are unrun. The frames for this release were taken under a software display from the released Linux binary in a 980-wide and a 760-wide window, so how it looks on a real compositor is still unverified.
+
 ## 0.1.27
 
 A running instance no longer reads as "never played".
