@@ -1786,6 +1786,126 @@ fn progress_detail(line: &str) -> String {
     }
 }
 
+/// How much longer a download has, said only when the readings can support it.
+///
+/// Two readings are not a rate: a run of tiny files and a stall look the same over five seconds.
+/// So the estimate waits for a few seconds of downloading and a couple of megabytes moved before
+/// it says anything, and it stops changing its mind while the rate swings - a number that jumps
+/// between 3 minutes and 40 is worse than no number, because the person stops believing the row.
+/// The minutes are floored, never rounded up, the same rule as the counts: "about 3 min" means at
+/// least three minutes are left.
+pub(crate) struct Eta {
+    start: Option<(std::time::Instant, f64)>,
+    prev: Option<(std::time::Instant, f64)>,
+    last_rate: Option<f64>,
+    text: Option<String>,
+}
+
+const ETA_MIN_SECS: f64 = 8.0;
+const ETA_MIN_MOVED_MB: f64 = 2.0;
+/// The rate may not halve or double between two readings before the estimate is trusted again.
+const ETA_RATE_SWING: f64 = 0.5;
+/// How much time a reading has to cover before it can carry a rate. The window slides: it starts
+/// again at the last reading that produced a number, so a tick arriving half a second after the
+/// last one does not become a rate of its own.
+const ETA_WINDOW_SECS: f64 = 3.0;
+
+impl Eta {
+    fn new() -> Self {
+        Eta {
+            start: None,
+            prev: None,
+            last_rate: None,
+            text: None,
+        }
+    }
+
+    /// Feed one progress line. Some(text) is what to show; None is silence.
+    fn feed(&mut self, line: &str, now: std::time::Instant) -> Option<String> {
+        let (done, total) = mb_pair(line)?;
+        let (t0, done0) = match self.start {
+            Some(v) => v,
+            None => {
+                self.start = Some((now, done));
+                self.prev = Some((now, done));
+                return None;
+            }
+        };
+        // The rate is measured over the last window, not since the start: a burst of small files
+        // at the beginning would otherwise keep an optimistic average alive for the whole fetch.
+        let (tp, donep) = self.prev.unwrap_or((t0, done0));
+        let secs = now.duration_since(t0).as_secs_f64();
+        let moved = done - done0;
+        let win_secs = now.duration_since(tp).as_secs_f64();
+        if total <= done
+            || secs < ETA_MIN_SECS
+            || moved < ETA_MIN_MOVED_MB
+            || win_secs < ETA_WINDOW_SECS
+        {
+            return self.text.clone();
+        }
+        self.prev = Some((now, done));
+        let rate = (done - donep) / win_secs;
+        if let Some(prev) = self.last_rate {
+            if rate < prev * (1.0 - ETA_RATE_SWING) || rate > prev * (1.0 + ETA_RATE_SWING) {
+                // Too uneven to add a new number; the last honest one stays until the rate settles.
+                self.last_rate = Some(rate);
+                return self.text.clone();
+            }
+        }
+        self.last_rate = Some(rate);
+        let left = (total - done) / rate;
+        let text = eta_sentence(left);
+        if text.is_empty() {
+            return self.text.clone();
+        }
+        self.text = Some(text.clone());
+        Some(text)
+    }
+}
+
+/// The words for a number of seconds left. Floored, never rounded up.
+fn eta_sentence(left_secs: f64) -> String {
+    if !left_secs.is_finite() || left_secs <= 0.0 {
+        return String::new();
+    }
+    if left_secs < 60.0 {
+        return "under a minute left".to_string();
+    }
+    let mins = (left_secs / 60.0).floor() as u64;
+    if mins >= 60 {
+        return format!("over {} h left", mins / 60);
+    }
+    format!("about {mins} min left")
+}
+
+/// The megabytes in a progress line, as (done, total).
+///
+/// The line reads "882.7 MB of 917.7 MB", not "882.7 of 917.7 MB": the unit sits before the word
+/// "of", so the number is the token before it, not the one before that. Reading the wrong side of
+/// the unit is what made the first version of the estimate silent in the window while its test,
+/// written against the tidier format, passed.
+fn mb_pair(line: &str) -> Option<(f64, f64)> {
+    let i = line.find(" of ")?;
+    let mut words = line[..i].split_whitespace().rev();
+    let last = words.next()?;
+    let done = if last.eq_ignore_ascii_case("mb") {
+        words.next()?.parse::<f64>().ok()?
+    } else {
+        last.parse::<f64>().ok()?
+    };
+    let total = line[i + 4..]
+        .split_whitespace()
+        .next()?
+        .parse::<f64>()
+        .ok()?;
+    if total > 0.0 && done >= 0.0 {
+        Some((done, total))
+    } else {
+        None
+    }
+}
+
 /// End a process the launcher started, the way the stop button ends a launch: Ctrl+C on unix so
 /// it can finish tidily, the whole tree on Windows.
 fn stop_process(pid: u32) {
@@ -1878,6 +1998,7 @@ fn start_prepare(
     let queue2 = queue.clone();
     let prep2 = preparing.clone();
     let layout2 = layout.clone();
+    let eta = Rc::new(std::cell::RefCell::new(Eta::new()));
     let timer = Rc::new(slint::Timer::default());
     let t2 = timer.clone();
     let id2 = id.clone();
@@ -1896,6 +2017,12 @@ fn start_prepare(
                 if let Some(p) = prep2.borrow_mut().as_mut() {
                     p.detail = progress_detail(&line);
                 }
+                // The estimate goes in the page's header line, not in the row: a sentence there
+                // cannot take width from a row's name, counts or buttons.
+                let said = eta.borrow_mut().feed(&line, std::time::Instant::now());
+                if let Some(text) = said {
+                    w.set_dl_eta(text.as_str().into());
+                }
                 changed = true;
             }
             if changed {
@@ -1904,6 +2031,8 @@ fn start_prepare(
             match drx.try_recv() {
                 Ok(true) => {
                     t2.stop();
+                    // The files are here: nothing is left to estimate.
+                    w.set_dl_eta(SharedString::new());
                     if let Some(p) = prep2.borrow_mut().as_mut() {
                         p.ready = true;
                         p.detail.clear();
@@ -2792,7 +2921,10 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                 "crashed" => format!("crashed {when}"),
                 other => format!("{other} {when}"),
             };
-            w.set_last_launch(last.instance.as_str().into());
+            // The header names the launch the way the row does: 0.1.33 gave the row the
+            // instance's own name and left this line on the id, so the same launch read "alpha"
+            // above a row that said "Alpha Long Instance Name".
+            w.set_last_launch(row_name(&layout, last.instance.as_str()).into());
             w.set_last_note(note.as_str().into());
         }
     }
@@ -5300,7 +5432,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                     w.set_launch_stage("preparing".into());
                     w.set_launch_counts(SharedString::new());
                     w.set_launch_file(SharedString::new());
-                    w.set_last_launch(id.clone());
+                    w.set_last_launch(row_name(&layout, id.as_str()).into());
                     let started_at_note = clock_now();
                     w.set_last_note(format!("running since {started_at_note}").as_str().into());
                     kokomc_core::lastlaunch::LastLaunch::record(
@@ -5368,6 +5500,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                     let t2 = timer.clone();
                     let layout2 = layout.clone();
                     let id2 = id.clone();
+                    let eta2 = Rc::new(std::cell::RefCell::new(Eta::new()));
                     let launch_pid2 = launch_pid.clone();
                     let stopped2 = user_stopped.clone();
                     let game_started2 = game_started.clone();
@@ -5394,6 +5527,15 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                                     }
                                     if let Some(f) = progress_fraction(&p) {
                                         w.set_launch_frac(f);
+                                    }
+                                    // How long the fetch has left, in the page's header line. It
+                                    // is a sentence there rather than a column in the row, so it
+                                    // cannot take width from a row's name, counts or buttons.
+                                    let said = eta2
+                                        .borrow_mut()
+                                        .feed(&p, std::time::Instant::now());
+                                    if let Some(text) = said {
+                                        w.set_dl_eta(text.as_str().into());
                                     }
                                     if let Some(m) =
                                         w.get_activity().as_any().downcast_ref::<VecModel<Row>>()
@@ -5456,6 +5598,8 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                                     w.set_launch_frac(0.0);
                                     w.set_launch_counts(SharedString::new());
                                     w.set_launch_file(SharedString::new());
+                                    // The launch is over, so there is nothing left to estimate.
+                                    w.set_dl_eta(SharedString::new());
                                     let outcome = if was_stopped {
                                         "stopped".to_string()
                                     } else if ok {
@@ -6040,6 +6184,99 @@ fn files_fraction(line: &str) -> Option<f32> {
         }
     }
     None
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used, clippy::expect_used)]
+mod eta_tests {
+    use super::{eta_sentence, mb_pair, Eta};
+    use std::time::{Duration, Instant};
+
+    #[test]
+    fn minutes_are_floored_not_rounded() {
+        assert_eq!(eta_sentence(220.0), "about 3 min left"); // 3:40 is 3, never 4
+        assert_eq!(eta_sentence(179.0), "about 2 min left");
+        assert_eq!(eta_sentence(60.0), "about 1 min left");
+        assert_eq!(eta_sentence(59.9), "under a minute left");
+        assert_eq!(eta_sentence(3661.0), "over 1 h left");
+        assert_eq!(eta_sentence(0.0), "");
+        assert_eq!(eta_sentence(f64::NAN), "");
+    }
+
+    #[test]
+    fn the_number_before_of_may_carry_its_unit() {
+        // The line the launcher really prints, unit in front of "of".
+        assert_eq!(
+            mb_pair("downloaded 3941/3948 files, 882.7 MB of 917.7 MB | mods/a.jar"),
+            Some((882.7, 917.7))
+        );
+        // And without the unit, which the pack commands print.
+        assert_eq!(
+            mb_pair("files 1271/1421, 50.0 of 200.0 MB"),
+            Some((50.0, 200.0))
+        );
+        assert_eq!(mb_pair("downloaded 3941/3948 files"), None);
+        assert_eq!(mb_pair("nothing here"), None);
+        assert_eq!(mb_pair("of 10 MB"), None);
+    }
+
+    #[test]
+    fn nothing_is_said_before_there_is_a_rate() {
+        let t0 = Instant::now();
+        let mut e = Eta::new();
+        assert_eq!(e.feed("downloaded 1/10 files, 1.0 of 500.0 MB", t0), None);
+        // One second and one megabyte later is not a rate yet.
+        let early = t0 + Duration::from_secs(1);
+        assert_eq!(
+            e.feed("downloaded 2/10 files, 2.0 of 500.0 MB", early),
+            None
+        );
+    }
+
+    #[test]
+    fn a_settled_rate_gives_a_floored_estimate() {
+        let t0 = Instant::now();
+        let mut e = Eta::new();
+        e.feed("downloaded 1/10 files, 0.0 of 500.0 MB", t0);
+        // 5 MB in 10 s is 0.5 MB/s, so 495 MB left is 990 s: 16 minutes, floored.
+        let later = t0 + Duration::from_secs(10);
+        assert_eq!(
+            e.feed("downloaded 2/10 files, 5.0 of 500.0 MB", later),
+            Some("about 16 min left".to_string())
+        );
+    }
+
+    #[test]
+    fn a_rate_that_swings_keeps_the_last_honest_number() {
+        let t0 = Instant::now();
+        let mut e = Eta::new();
+        e.feed("downloaded 1/10 files, 0.0 of 500.0 MB", t0);
+        let steady = e.feed(
+            "downloaded 2/10 files, 5.0 of 500.0 MB",
+            t0 + Duration::from_secs(10),
+        );
+        assert!(steady.is_some());
+        // Four times the rate in the next window: too uneven to believe, so the old words stay.
+        let burst = e.feed(
+            "downloaded 3/10 files, 15.0 of 500.0 MB",
+            t0 + Duration::from_secs(20),
+        );
+        assert_eq!(burst, steady);
+    }
+
+    #[test]
+    fn a_finished_download_says_nothing() {
+        let t0 = Instant::now();
+        let mut e = Eta::new();
+        e.feed("downloaded 1/10 files, 0.0 of 500.0 MB", t0);
+        assert_eq!(
+            e.feed(
+                "downloaded 10/10 files, 500.0 of 500.0 MB",
+                t0 + Duration::from_secs(30)
+            ),
+            None
+        );
+    }
 }
 
 #[cfg(test)]
