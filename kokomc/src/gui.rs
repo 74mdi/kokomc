@@ -5800,7 +5800,7 @@ mod files_fraction_tests {
         );
         assert_eq!(
             super::failure_note("could not start: no java at /nonexistent/bin/java", "0 s"),
-            "\u{2026}not start: no java at /nonexistent/bin/java \u{00b7} 0 s"
+            "\u{2026}java at /nonexistent/bin/java \u{00b7} 0 s"
         );
         // The reason is the line the launch ended on, not the note it printed on the way.
         assert_eq!(
