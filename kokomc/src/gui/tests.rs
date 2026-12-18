@@ -413,6 +413,7 @@ fn gui_suite() {
     the_slot_goes_to_the_head_of_the_line();
     a_cancelled_fetch_does_not_read_as_play_time();
     play_on_the_running_game_says_so();
+    the_counts_get_short_before_a_button_does();
 }
 
 // Play time and download counts are read by people, so they are checked as text, not
@@ -1458,4 +1459,33 @@ fn play_on_the_running_game_says_so() {
         "and it says why nothing happened"
     );
     assert_eq!(w.get_running_id().as_str(), id.as_str());
+}
+
+// A row that runs out of width gives up words before numbers, and never a button. The counts go to
+// the shortest form that is still true; "files" and "of" are the words that go.
+fn the_counts_get_short_before_a_button_does() {
+    assert_eq!(
+        super::compact_counts("3938/3948 files, 878.1 MB of 917.7 MB"),
+        "3938/3948 · 878.1/917.7 MB"
+    );
+    assert_eq!(
+        super::compact_counts("13/3948 files, 3.6 MB of 917.7 MB"),
+        "13/3948 · 3.6/917.7 MB"
+    );
+    assert_eq!(
+        super::compact_counts("3948/3948 files, 917.7 MB of 917.7 MB"),
+        "3948/3948 · 917.7/917.7 MB"
+    );
+    // Nothing to shorten keeps what it has, and a form it does not recognise is left alone rather
+    // than mangled into something that is not true.
+    assert_eq!(
+        super::compact_counts("starting the game"),
+        "starting the game"
+    );
+    assert_eq!(super::compact_counts("12 files"), "12");
+    // The widest real case: a total over a gigabyte, with a decimal on both sides.
+    assert_eq!(
+        super::compact_counts("1234/3948 files, 1024.3 MB of 1301.9 MB"),
+        "1234/3948 · 1024.3/1301.9 MB"
+    );
 }
