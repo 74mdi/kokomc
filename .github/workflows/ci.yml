@@ -305,3 +305,27 @@ jobs:
           gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --json body -q .body > body.md
           printf '\nThe macOS arm64 build joined this release at %s, when GitHub handed out a runner.\n' "$(date -u +'%Y-%m-%d %H:%M UTC')" >> body.md
           gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --notes-file body.md
+
+  run-summary:
+    # A red run should say why without an API call and a job record. This prints every job that did
+    # not succeed, by name and result, so "main went red" reads as "build-macos=cancelled" rather
+    # than as a test failure - which is what it was on 2026-12-18, when build-macos could not get a
+    # macOS runner and a cancelled job coloured three runs red while every test passed. It is a
+    # sentence in the log, not a gate: nothing here can fail the run.
+    if: always() && github.event_name == 'push'
+    needs: [audit, test, launch-e2e, build-linux, build-windows, build-macos, linux-packages, flatpak, windows-installer, release, macos-asset]
+    runs-on: ubuntu-latest
+    steps:
+      - name: say which jobs failed or were cancelled
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          bad=$(echo "$NEEDS" | jq -r 'to_entries | map(select(.value.result != "success" and .value.result != "skipped") | "\(.key)=\(.value.result)") | join(", ")')
+          if [ -z "$bad" ]; then
+            echo "run summary: every job succeeded or was skipped"
+          else
+            echo "run summary: $bad"
+            case "$bad" in
+              *cancelled*) echo "run summary: a cancelled job never ran, so its artifact was not built - read its annotation before assuming a test failed" ;;
+            esac
+          fi
