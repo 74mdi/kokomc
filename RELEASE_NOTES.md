@@ -1,3 +1,13 @@
+## 0.1.20
+
+The row for a launch that failed says the reason it stopped, not the note it printed first.
+
+- **0.1.19 took the wrong line.** It put the first line a launch printed onto the activity row, and a launch prints notes as it goes: the row read "offline profile Player: online-mode servers and Realms need an account" for a launch that had actually stopped because "error: /nonexistent/bin/java is not a working Java". The reason a launch gives up is the line it ends on, so the row takes the last line now, cut to 72 characters with an ellipsis when it is longer, and falls back to the timing only when the launch printed nothing at all. The test carries the real three-line output that exposed it.
+
+Checked on Linux: the whole suite, clippy and fmt pass on the tagged commit, and the release is published by the pipeline from that tag.
+
+What I have not run: anything on Windows, Microsoft sign-in, CurseForge with a real key, self-update against the real feed, log sharing to mclo.gs, Bedrock with a real APK, and the graphics-backend check that needs a real GPU. docs/MANUAL-CHECKS.md lists each with what to do and what you should see. A Technic pack from somebody's own Solder (the --solder flag), and a Technic build that does name its Forge version, are still untested. The frames for this release were taken under a software display from the released Linux binary in a 980-wide and a 760-wide window, so how it looks on a real compositor is still unverified.
+
 ## 0.1.19
 
 A launch that fails says why, on the row that stays.
