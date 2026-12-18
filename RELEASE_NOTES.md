@@ -1,3 +1,15 @@
+## 0.1.31
+
+A row gives up words before numbers, and never a button.
+
+- **A control never loses to text.** 0.1.30 gave the detail line a minimum width so the counts would stop being the thing that got cut. At 760 that minimum pushed the pause button half off the running row, and a button half off the edge is worse than a missing file name. The order is fixed now: the buttons keep their room, then the state word, then the counts, then the file name.
+
+- **The counts say the same thing in less room.** They read "3938/3948 · 878.1/917.7 MB" instead of "3938/3948 files, 878.1 MB of 917.7 MB". Every number is whole; the words "files" and "of" are what went. The detail line's minimum is 185px now, which leaves both buttons on the row at 760 with a long instance name, and the file name elides before any number does.
+
+Checked on Linux: the whole suite, clippy and fmt pass on the tagged commit, and the release is published by the pipeline from that tag.
+
+What I have not run: anything on Windows, Microsoft sign-in, CurseForge with a real key, log sharing to mclo.gs, Bedrock with a real APK, and the graphics-backend check that needs a real GPU. docs/MANUAL-CHECKS.md lists each with what to do and what you should see. A Technic pack from somebody's own Solder (--solder), and a Technic build that does name its Forge version, are still untested. Self-update's wrong-checksum refusal and its Windows and macOS paths are unrun. The frames for this release were taken under a software display from the released Linux binary in a 980-wide and a 760-wide window, so how it looks on a real compositor is still unverified.
+
 ## 0.1.30
 
 A row that keeps its numbers when the window is narrow.
