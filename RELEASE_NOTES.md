@@ -1,3 +1,21 @@
+## 0.1.29
+
+A row that says what really happened, and a download that runs beside a game.
+
+- **A cancelled fetch is not play time.** A launch stopped while it was still fetching files said "ran 3 s" on the activity row, which reads as three seconds of play beside a game that never started. It says "stopped after 3 s" now. A launch stopped once the game was up still says "ran ...", because that is time played.
+
+- **The next launch fetches its files while a game is open.** The slot is held by the game, not by the line. Pressing play behind a running game used to leave the request doing nothing until the game ended; the head of the line now starts fetching its files at once, through the same prepare phase a real launch runs, and only the game start waits for the slot. The row says "fetching" with the counts and the file it is on, then "ready" with what it is waiting for. Still one game at a time.
+
+- **Cancel ends the fetch it started.** A request cancelled while it was fetching had a process of its own; it gets the same Ctrl+C a launch gets, so the files it already has are kept, and the row goes.
+
+- **Play on the game that is already running says so.** It used to queue a second launch of the same game, which would have started a second copy after the first stopped. It answers "already running" now.
+
+- **Cancelling a download needs another go.** A download cancelled part way keeps what it fetched, leaves the instance at "never played", and starts no half-launch. Playing it again fetches only what is left and starts. That is what cancelling a download means, not a broken state, and it is written down here so it does not read as one.
+
+Checked on Linux: the whole suite, clippy and fmt pass on the tagged commit, and the release is published by the pipeline from that tag.
+
+What I have not run: anything on Windows, Microsoft sign-in, CurseForge with a real key, log sharing to mclo.gs, Bedrock with a real APK, and the graphics-backend check that needs a real GPU. docs/MANUAL-CHECKS.md lists each with what to do and what you should see. A Technic pack from somebody's own Solder (the --solder flag), and a Technic build that does name its Forge version, are still untested. Self-update's wrong-checksum refusal and its Windows and macOS paths are unrun. The frames for this release were taken under a software display from the released Linux binary in a 980-wide and a 760-wide window, so how it looks on a real compositor is still unverified. The fetch beside a game was photographed on Linux only: that two launches share one libraries folder without a file going wrong mid-copy is what Windows would test.
+
 ## 0.1.28
 
 One action, one word, and a row that does not claim a game is playing when nothing is.
