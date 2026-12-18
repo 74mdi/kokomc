@@ -540,6 +540,10 @@ export component AppWindow inherits Window {
     in property <string> last-launch;
     // How the last launch ended, kept across restarts.
     in property <string> last-note: "";
+    // How long the running fetch has left, in words. Empty when there is nothing honest to say,
+    // and it lives in this line rather than in a row: a sentence here cannot take room from a
+    // row's controls, and the row has had enough width work.
+    in-out property <string> dl-eta: "";
     in property <float> launch-frac: 0;
     // The launch's own last progress line, split the way the activity row splits it: the
     // counts, and the file when it reads as a name rather than a hash.
@@ -1380,7 +1384,12 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } KButton { 
                     alignment: start;
                     Heading { text: "activity"; }
                     if root.total-played != "": Label { text: root.total-played; }
-                    if root.last-launch != "": Label { text: "last launch: " + root.last-launch + ", " + root.last-note; wrap: word-wrap; }
+                    // No "last launch:" in front of it: the line already says which launch, since
+                    // when and how long is left, and the label cost thirteen characters the header
+                    // did not have at 760 - with it, the line wrapped to two lines and every row
+                    // moved down while a download ran. Without it the longest instance name still
+                    // fits on one line at 760.
+                    if root.last-launch != "": Label { text: root.last-launch + ", " + root.last-note + (root.dl-eta == "" ? "" : " \u{00b7} " + root.dl-eta); wrap: word-wrap; }
                     // Stop, pause and retry are on the row of the task they act on. After a restart
                     // there is no row for the last launch, so the page keeps one for it.
                     if root.activity.length == 0 && root.running-id == "" && root.last-launch != "": HorizontalLayout {
