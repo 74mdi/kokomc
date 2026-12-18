@@ -53,10 +53,10 @@ Status column for kokomc: PORT (keep), MERGE (keep, simplified), DROP (see Dropp
 | 44 | koko:// links | `uri` | desktop | uri.rs 2 unit | PORT |
 | 45 | Settings (toml) | n/a | Settings page | settings.rs 3 unit | PORT |
 | 46 | Lockfile (pin and verify) | `lock [--verify]` | overview buttons | lockfile.rs 1 unit | PORT (restored as kokomc.lock.json) |
-| 47 | Sync options.txt between instances | `sync-options` | none | optsync.rs 2 unit | PORT (restored) |
+| 47 | Sync options.txt between instances | `sync-options` | instance overview: copy options from another instance | optsync.rs 2 unit | PORT (restored) |
 | 48 | Disk clean | `clean [--apply]` | none | clean.rs 1 unit | PORT |
 | 49 | Network activity log | `activity` | none | none found | PORT (privacy feature) |
-| 50 | Log share to mclo.gs (opt-in) | `logs-share` | none | share.rs 3 unit | PORT (restored, still strictly opt-in: nothing uploads without --yes) |
+| 50 | Log share to mclo.gs (opt-in) | `logs-share` | logs tab: share log, preview, then upload or cancel | share.rs 3 unit | PORT (restored, still strictly opt-in: nothing uploads without --yes) |
 | 51 | Crash report bundle with redaction | `crash-report` | none | export.rs 1 unit | PORT |
 | 52 | Desktop notifications | `notify-test` | none; the GUI sends one on a crash exit code (compile + clippy only, never seen on a desktop) | notify.rs 2 unit | PORT (restored, notify-send/osascript/powershell, no new dependency) |
 | 53 | Discord rich presence | none | settings toggle + lazy start on launch | presence.rs 1 unit (frame layout); real Discord untested | PORT (restored, hand-written IPC, off by default, needs own app id) |
@@ -75,18 +75,21 @@ Test means automated coverage; "unit" = core unit test, nothing end-to-end.
 | feature | CLI | GUI | test | honest status |
 | --- | --- | --- | --- | --- |
 | LiteLoader | `create --loader liteloader` | new-instance sheet tab | 3 unit (version resolve) | works on CLI; real LiteLoader game launch untested |
-| mod loadouts | `mods loadouts save/apply/list/delete` | none | 1 unit | CLI + GUI (mods tab: name box, save loadout, apply loadout; clicked live) |
+| mod loadouts | `mods loadouts save/apply/list/delete` | mods tab: name box, save loadout, apply loadout | 1 unit | CLI + GUI, clicked live |
 | local server + Geyser | `local-server setup/run/geyser/list` | Server page | localserver 1, geyser 1 unit | CLI + GUI; vanilla 1.21.1 set up, start and stop clicked live. Paper and Geyser untested |
 | Windows official Bedrock | `bedrock-official` | none | 2 unit | UNTESTED: no Windows machine |
 | lockfile | `lock [--verify]` | instance overview: pin mods, check pins | 1 unit + edge test; GUI buttons clicked live under Xvfb (no lockfile, pinned 2 mods, mods match) | CLI and GUI |
-| options sync | `sync-options` | none | 2 unit | CLI only |
-| mclo.gs log share | `logs-share` (opt-in, shows redacted text, --yes uploads) | none | 3 unit | CLI only; real upload untested (we do not upload without asking) |
+| options sync | `sync-options` | instance overview: copy options from another instance | 2 unit | CLI + GUI, clicked live with two test instances (4 options copied, backup written) |
+| mclo.gs log share | `logs-share` (opt-in, shows redacted text, --yes uploads) | logs tab: share log, then upload or cancel | 3 unit | CLI + GUI; the preview was clicked live, the upload step never run (we do not upload without asking) |
 | desktop notifications | `notify-test` | none; GUI sends a notice when the game exits with a non-zero code (signal kills stay quiet) | 2 unit | only the test command works; notify-send presence on a real desktop untested |
 | Discord rich presence | none | settings toggle + app id, lazy start on game launch | 1 unit (IPC frame layout) | hand-written IPC, real Discord handshake untested |
 
-None of these is full GUI or runtime parity; they are restored code paths,
-mostly CLI-only, as the table says. GUI surfaces for loadouts,
-options sync, log share and local server are not built.
+None of these is full runtime parity, and several are CLI-only: the Windows
+Bedrock helper, options sync from a script, notifications, Discord presence and
+the lockfile have no window surface. Loadouts, options sync, log share and the
+local server do (kokomc/ui/main.slint 1133, 1067, 1147 and the server page), so
+an earlier version of this table saying they had none was wrong. What is still
+missing from the owner's brief is the tasks panel, described below.
 
 ## Claimed but not proven
 - Bedrock launch: never tested with a real APK (no APK available). Code and unit tests only.
@@ -105,7 +108,8 @@ All are back, each with its unit tests, marked UNTESTED where no machine here ca
 ## Gaps against the owner's brief (checked in the code 2026-12-06)
 Present: `doctor --bundle` (local zip, secrets removed), portable mode (a `kokomc-portable` file next to the exe), reduce-motion setting, Legacy Fabric and Babric names in the loader code, Bedrock stable/beta channel.
 Man page: `kokomc man` prints roff built from the command tree (1 unit test, the roff text was read, never rendered with man (not installed here)).
-Missing, not started: Technic and ATLauncher pack imports, a tasks panel that pauses, cancels and retries each task on its own, per-screen reference-image diffs and a keyboard-only audit (instance cards and the main controls are reachable now; the rest is untested); window resize from the top edge and top corners is new in 0.0.55; the new instance sheet explains the greyed create button in 0.0.57.
+Present and run against real packs: Technic and ATLauncher imports (`import technic:hexxit`, `import atl:SkyFactory4`). ATLauncher SkyFactory4 4.2.4 imported 202 mods with its configs unpacked and Forge from the manifest (docs/AUDIT.md), and a Technic Hexxit import on 0.1.15 fetched 55 files into an instance on 1.5.2 Forge 7.8.1.738 and named each file in the window.
+Missing, not started: a tasks panel that pauses, cancels and retries each task on its own, and per-screen reference-image diffs. The keyboard-only audit is done for the settings page, the new-instance sheet, the get-mods sheet, the palette and the accounts, java, bedrock, server and activity pages (docs/ROADMAP.md item 7); what remains untested there is the same walk on Windows.
 
 ## Update channel (0.0.6)
 
