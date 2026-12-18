@@ -1,3 +1,15 @@
+## 0.1.21
+
+Self-update and rollback were run against the real feed, and the docs now say so instead of asking someone to try it.
+
+- **What was run, on Linux, on 2026-12-18.** An installed 0.1.18 ran `kokomc update --apply`. It fetched 0.1.20 from the published release, checked its SHA-256, replaced the binary and kept the old one beside it as kokomc.koko-old. `kokomc --version` then printed kokomc 0.1.20. `kokomc update --rollback` put 0.1.18 back, and `--version` printed kokomc 0.1.18 again. Both commands said what they had done, including the way to undo the update.
+
+- **What the docs said before.** docs/MANUAL-CHECKS.md asked for this to be run and said self-update had only ever been tested against a fake feed; docs/ROADMAP.md listed self-update and rollback among the live checks nobody had run. Both now record the run and name what is still unrun: the refusal path against a release with a wrong checksum, self-update on Windows and macOS, and applying an update from the Settings page rather than the command line.
+
+Checked on Linux: the whole suite, clippy and fmt pass on the tagged commit, and the release is published by the pipeline from that tag.
+
+What I have not run: anything on Windows, Microsoft sign-in, CurseForge with a real key, log sharing to mclo.gs, Bedrock with a real APK, and the graphics-backend check that needs a real GPU. docs/MANUAL-CHECKS.md lists each with what to do and what you should see. A Technic pack from somebody's own Solder (the --solder flag), and a Technic build that does name its Forge version, are still untested. Self-update's wrong-checksum refusal and its Windows and macOS paths are unrun, as above. The frames for this release were taken under a software display from the released Linux binary in a 980-wide and a 760-wide window, so how it looks on a real compositor is still unverified.
+
 ## 0.1.20
 
 The row for a launch that failed says the reason it stopped, not the note it printed first.
