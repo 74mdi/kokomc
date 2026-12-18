@@ -94,7 +94,7 @@ with a GUI entry point).
 - Bug found and fixed: Ctrl+K, Ctrl+N, Esc and Ctrl+1..5 did nothing while a button or toggle had focus (Slint does not bubble key events to a parent FocusScope). Controls now forward unhandled keys through a global. Verified for Ctrl+K from a focused button (screenshot). The other shortcuts use the same path and were not re-run one by one.
 - Walk 2 (after 0.0.7, Xvfb): Ctrl+2 opens accounts, Ctrl+4 settings, Ctrl+5 about (checked live). On settings, Tab moves through the toggles and Space flips the focused one (offline mode flipped).
 - Bug found: toggles showed no focus indicator, so the keyboard user could not see where focus was. Fixed: the focused toggle track gets a 2 px light border. Verified live on dark theme (first Tab) and offline mode (third Tab).
-- Still not walked by keyboard: the new-instance wizard, mods browse, server page, bedrock page and the palette's every action.
+- Closed since: the new-instance wizard, mods browse, the server page, the bedrock page and the palette's actions have each been walked (the walks are recorded below and in docs/UI-BATCH.md).
 
 ## Keyboard walk: new-instance sheet
 Bug (0.0.1 to 0.0.8): Ctrl+N or the "new instance" button opened the sheet but left keyboard focus on the page behind it, so typing and Tab did not reach the name field. Fixed after 0.0.8: opening the sheet focuses the name field. Checked in Xvfb: typed text lands in name, Tab moves to the version field. Tab order past the loader row and create button was not walked.
@@ -103,7 +103,7 @@ Bug (0.0.1 to 0.0.8): Ctrl+N or the "new instance" button opened the sheet but l
 Server page: Tab reaches inputs and buttons with a visible focus border (Xvfb). Bedrock page had no controls (only a CLI hint); added an APK path input, label input and import button that run the CLI import. Tested in Xvfb: missing-file error path only. A real APK import was not run (no APK).
 
 ## Keyboard walk: get mods sheet
-Tab moves between sheet controls with a visible focus border (close button reached after 5 Tabs; Xvfb, live Modrinth results). The search box is not focused when the sheet opens, so typing needs a click or Tab first. Space/Enter on result checkboxes and details was not walked.
+Tab moves between sheet controls with a visible focus border (close button reached after 5 Tabs; Xvfb, live Modrinth results). The search box was not focused when the sheet opened; that is fixed - the "get mods" button calls `q.focus()` in the click that opens the sheet (kokomc/ui/main.slint, the get mods button on the instance page), so typing lands in the box. Space/Enter on result checkboxes and details was not walked.
 
 ## Activity page: stop and retry
 Launched old-school (1.8.9) in Xvfb, clicked "stop game": game closed, row shows "stopped", stop disabled, retry enabled. Retry clicked: the game relaunched.
@@ -111,7 +111,7 @@ Launched old-school (1.8.9) in Xvfb, clicked "stop game": game closed, row shows
 ## Keyboard walk: get mods sheet, Space/Enter
 Space and Enter on a focused "details" button open the detail pane (works). The result checkboxes are not in the Tab order, so a mod cannot be selected for "download selected" by keyboard (gap, open). The detail pane text shows leftover markup from Modrinth descriptions ("&nbsp;", "Banner", "Divider" lines) (bug, open).
 
-Follow-up (after 0.0.10): result checkboxes in get mods now take focus (visible border) and toggle with Space or Enter; verified live in Xvfb (a row got selected by keyboard). Detail pane: image alt text and "&nbsp;" and other entities are gone (unit-tested, seen live). Still open: images nested inside links (`[![x](a)](b)`) leave "!x(a" text, and tables show as raw pipes.
+Follow-up (after 0.0.10): result checkboxes in get mods now take focus (visible border) and toggle with Space or Enter; verified live in Xvfb (a row got selected by keyboard). Detail pane: image alt text and "&nbsp;" and other entities are gone (unit-tested, seen live). Closed since: an image nested inside a link no longer leaves its markup behind - `image_inside_link_vanishes` in kokomc/src/markdown.rs asserts that "[![Essential](https://x/y.png)](https://z) Host with us" renders as "Host with us". Still open: tables show as raw pipes, which is the documented limit of the one-line row layout, not a bug.
 
 ## Keyboard walk: new-instance sheet, loader row (after 0.0.11)
 Found: the loader tabs (vanilla, fabric, quilt, forge, neoforge) were not in the Tab order, so a loader could not be picked by keyboard; this also applied to every other tab row (instance tabs, get mods tabs). Fixed: tabs take focus with a visible border and Space/Enter selects (checked live: fabric focused and selected on the sheet). Still open: Tab continues past "create" into the page behind the sheet (focus is not trapped in sheets); the create button shows a focus border while disabled.
@@ -131,7 +131,7 @@ Follow-up (after 0.0.12 prep): the new-instance sheet now traps focus (Tab past 
 - 0.0.14 prep: pause/resume for downloads (activity page). Pause is SIGSTOP on the launch process, resume is SIGCONT, offered only while files download (the running game is never paused). Linux only is tested: counters froze at 276/2639 files, 136.2 MB for 3 s, then resume continued to 1295 files, 168.0 MB. macOS shares the code path but was not run. Windows has no safe equivalent, so the button is never enabled there. Stop while paused sends SIGCONT after the interrupt (not tested separately). A very long pause may let server connections time out; stop and "retry last launch" resumes from the kept files.
 
 - 0.0.14 prep: get-mods sheet reverse focus trap (zero-height FocusScope wraps Shift+Tab to "download selected"). Tested in Xvfb: 21 Shift+Tab presses from the search box moved through the tabs and result rows and never left the sheet. The exact wrap landing on "download selected" was not captured on screen (the result list scrolls).
-- Technic and ATLauncher: deferred, open choice (my default). The Technic API needs a build parameter (401 without it) and many packs use Solder, so it is a known issue for v0.1.0, not dropped.
+- Technic and ATLauncher: the by-name path exists now (`kokomc import atl:NAME`, `kokomc import technic:NAME`; an ATLauncher SkyFactory4 import has been run). Still open: a pack from somebody's own Solder, and a Technic build that names its Forge version - both need a real pack, so they are WIN/DESK items.
 
 - UI polish, instances page: cards are 58 px (were 84) with name and "version loader played" on two lines and the play button centered; the header subtitle no longer clips ("2 instances"), the active account moved to the footer hint, and the stale "Ctrl+1..5 pages" hint was dropped. Seen live on Xvfb, before and after compared.
 - Measured on Xvfb (4 cores, software renderer, release build 19.6 MB): window appears in about 46 ms (budget 20 ms, NOT met on this box; Xvfb poll granularity included), idle RSS about 23 MB (budget 22 MB, slightly over; 17 MB of it is file-backed shared pages).
