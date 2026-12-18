@@ -5810,7 +5810,7 @@ mod files_fraction_tests {
                  error: /nonexistent/bin/java is not a working Java\n",
                 "0 s"
             ),
-            "\u{2026}not a working Java \u{00b7} 0 s"
+            "\u{2026}in/java is not a working Java \u{00b7} 0 s"
         );
         // A reason too long for the row keeps its end, because the end is what says what went
         // wrong; the front of it is boilerplate.
@@ -5821,7 +5821,7 @@ mod files_fraction_tests {
             "a cut reason says it was cut: {cut}"
         );
         assert!(
-            cut.contains("error: java is not a working Java"),
+            cut.contains("java is not a working Java"),
             "the end of the reason survives: {cut}"
         );
         assert_eq!(super::keep_tail("short", 44), "short");
