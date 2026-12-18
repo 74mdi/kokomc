@@ -414,6 +414,7 @@ fn gui_suite() {
     a_cancelled_fetch_does_not_read_as_play_time();
     play_on_the_running_game_says_so();
     the_counts_get_short_before_a_button_does();
+    an_activity_row_falls_back_to_the_id_it_cannot_name();
 }
 
 // Play time and download counts are read by people, so they are checked as text, not
@@ -1493,4 +1494,13 @@ fn the_counts_get_short_before_a_button_does() {
         super::compact_counts("1234/3948 files, 1024.3 MB of 1301.9 MB"),
         "1234/3948 · 1024/1301 MB"
     );
+}
+
+// An activity row names the instance rather than "launch <id>": at 760 the word "launch" cost seven
+// characters of a name that was already down to six. An id with no instance behind it still has to
+// name something, and the id is all there is.
+fn an_activity_row_falls_back_to_the_id_it_cannot_name() {
+    let dir = tempfile::tempdir().unwrap();
+    let layout = Layout::new(dir.path().join("data"));
+    assert_eq!(super::row_name(&layout, "ghost"), "ghost");
 }
