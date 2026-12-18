@@ -1,3 +1,15 @@
+## 0.1.34
+
+The detail column stops eating the instance name.
+
+- **A ceiling as well as a floor.** 0.1.32 and 0.1.33 gave the counts a minimum width so the numbers would stop being cut. A detail line that takes its whole preferred width still leaves the name nothing, and at 760 the running row read "Alpha ..." with its counts and both buttons on it. The column is clamped now - 210px on a task row - so the counts stay whole, the buttons stay on the row, and the name gets what is left. At 980 the file name still fits behind the counts; at 760 it is the first thing to go, as it should be.
+
+- **What the order is.** A control never loses to text. When the row runs out of width: buttons keep their room, then the state word, then the counts, then the name, then the file. This release is that order actually enforced rather than merely intended.
+
+Checked on Linux: the whole suite, clippy and fmt pass on the tagged commit, and the release is published by the pipeline from that tag.
+
+What I have not run: anything on Windows, Microsoft sign-in, CurseForge with a real key, log sharing to mclo.gs, Bedrock with a real APK, and the graphics-backend check that needs a real GPU. docs/MANUAL-CHECKS.md lists each with what to do and what you should see. A Technic pack from somebody's own Solder (--solder), and a Technic build that does name its Forge version, are still untested. Self-update's wrong-checksum refusal and its Windows and macOS paths are unrun. The frames for this release were taken under a software display from the released Linux binary in a 980-wide and a 760-wide window, so how it looks on a real compositor is still unverified.
+
 ## 0.1.33
 
 An activity row names the instance, not the verb.
