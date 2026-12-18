@@ -1,3 +1,17 @@
+## 0.1.22
+
+A release page now carries its own notes, which is also what unbreaks the macOS job.
+
+- **What went wrong on 0.1.21.** Its macOS job failed after it had already uploaded the tarball: the step that appends a line to the release body was refused with "body is too long (maximum is 125000 characters)". The page was being given all of RELEASE_NOTES.md, which grows by a section every release, so every page since the beginning has carried the whole history and the file had just passed the limit. The files on 0.1.21 are all there and correct; only that one job is red.
+
+- **What changed.** The release step now cuts the newest section out of RELEASE_NOTES.md and publishes that as the page, so a page describes its own release and the file keeps the history. It fails before publishing if the cut comes out empty, if its first line does not name the tag being released, or if it is anywhere near the limit the append needs.
+
+- **What this means for older pages.** They are untouched, as always - 0.1.21 and everything before it still show the full history. This release is the first whose page carries only its own notes.
+
+Checked on Linux: the whole suite, clippy and fmt pass on the tagged commit, and the release is published by the pipeline from that tag.
+
+What I have not run: anything on Windows, Microsoft sign-in, CurseForge with a real key, log sharing to mclo.gs, Bedrock with a real APK, and the graphics-backend check that needs a real GPU. docs/MANUAL-CHECKS.md lists each with what to do and what you should see. A Technic pack from somebody's own Solder (the --solder flag), and a Technic build that does name its Forge version, are still untested. Self-update's wrong-checksum refusal and its Windows and macOS paths are unrun. The frames for this release were taken under a software display from the released Linux binary in a 980-wide and a 760-wide window, so how it looks on a real compositor is still unverified.
+
 ## 0.1.21
 
 Self-update and rollback were run against the real feed, and the docs now say so instead of asking someone to try it.
