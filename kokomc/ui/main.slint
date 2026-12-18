@@ -208,6 +208,9 @@ component RowItem inherits Rectangle {
     in property <bool> controls: false;
     in property <bool> downloading: false;
     in property <bool> paused: false;
+    // The detail column holds the counts and, behind them, the file. The counts are what a person
+    // watches, so they get a width of their own and the file name is what elides at a narrow width.
+    in property <length> detail-min: 70px;
     callback stop-task();
     callback pause-task();
     callback retry-task();
@@ -219,7 +222,7 @@ component RowItem inherits Rectangle {
         padding-left: Tokens.s2; padding-right: Tokens.s2; spacing: Tokens.s3;
         Text { text: data.a; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-base; vertical-alignment: center; overflow: elide; horizontal-stretch: 2; min-width: 120px; }
         Text { text: data.b; color: root.bc; font-family: Tokens.font; font-size: Tokens.t-sm; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; min-width: 60px; }
-        Text { text: data.c; color: Tokens.ink3; font-family: Tokens.font; font-size: Tokens.t-sm; vertical-alignment: center; horizontal-alignment: right; overflow: elide; min-width: 70px; }
+        Text { text: data.c; color: Tokens.ink3; font-family: Tokens.font; font-size: Tokens.t-sm; vertical-alignment: center; horizontal-alignment: right; overflow: elide; min-width: root.detail-min; horizontal-stretch: 1; }
         if root.controls && data.b == "running": KButton { text: "stop"; clicked => { root.stop-task(); } }
         if root.controls && data.b == "running" && root.downloading: KButton { text: root.paused ? "resume" : "pause"; clicked => { root.pause-task(); } }
         if root.controls && data.b == "crashed": KButton { text: "retry"; clicked => { root.retry-task(); } }
@@ -1379,6 +1382,7 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } KButton { 
                         height: 34px;
                         RowItem {
                             data: a; y: 0px; height: 30px;
+                            detail-min: 240px;
                             controls: true;
                             downloading: root.dl-active;
                             paused: root.dl-paused;
@@ -1402,9 +1406,9 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } KButton { 
                     for wq in root.queue-rows: HorizontalLayout {
                         height: 30px;
                         spacing: Tokens.s3;
-                        Text { text: wq.name; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-base; vertical-alignment: center; overflow: elide; horizontal-stretch: 2; min-width: 120px; }
+                        Text { text: wq.name; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-base; vertical-alignment: center; overflow: elide; horizontal-stretch: 2; min-width: 80px; }
                         Text { text: wq.state; color: Tokens.ink2; font-family: Tokens.font; font-size: Tokens.t-sm; vertical-alignment: center; width: 76px; }
-                        Text { text: wq.detail; color: Tokens.ink3; font-family: Tokens.font; font-size: Tokens.t-sm; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
+                        Text { text: wq.detail; color: Tokens.ink3; font-family: Tokens.font; font-size: Tokens.t-sm; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; min-width: 240px; }
                         KButton { text: "cancel"; clicked => { root.cancel-queued(wq.id); } }
                     }
                     if root.activity.length == 0 && root.queue-rows.length == 0: Label { text: "nothing running. Launches and downloads show up here."; }
