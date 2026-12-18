@@ -141,9 +141,10 @@ component InstanceCard inherits Rectangle {
             width: 64px;
             height: 26px;
             focusable: false;
-            // While a launch runs the one useful action is to stop it, so the button says so
-            // instead of going grey under the word "running".
-            text: running ? "cancel" : "play";
+            // The word follows what is actually happening, from the same stage the row reads: a
+            // launch still fetching files can be cancelled and nothing is lost, and once the game
+            // is up the action is to stop it. One action never carries two words.
+            text: !running ? "play" : (root.stage == "starting the game" ? "stop" : "cancel");
             primary: !running;
             clicked => { if (root.running) { root.stop(); } else { root.play(); } }
         }

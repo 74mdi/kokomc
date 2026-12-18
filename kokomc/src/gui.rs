@@ -403,16 +403,22 @@ fn instance_row(i: &Instance) -> InstanceRow {
     }
 }
 
+thread_local! {
+    /// The instance this window is running right now. The last-launch record is not enough: it
+    /// still says "running" after the launcher is closed or killed while a game ran, and a row
+    /// then claimed a game was playing when nothing was.
+    static RUNNING_NOW: std::cell::RefCell<String> = const { std::cell::RefCell::new(String::new()) };
+}
+
 /// A row must not say "never played" about the game in front of you. Play time is written when a
-/// game exits, so a running instance reads as never played for the whole session. The last-launch
-/// record already knows what is running, so the cell asks it instead of the stored count.
-fn mark_running(rows: &mut [InstanceRow], root: &std::path::Path) {
-    let last = kokomc_core::lastlaunch::LastLaunch::load(root);
-    if last.outcome != "running" {
+/// game exits, so a running instance reads as never played for the whole session.
+fn mark_running(rows: &mut [InstanceRow], _root: &std::path::Path) {
+    let running = RUNNING_NOW.with(|c| c.borrow().clone());
+    if running.is_empty() {
         return;
     }
     for r in rows.iter_mut() {
-        if r.id.as_str() == last.instance {
+        if r.id.as_str() == running {
             r.played = "playing now".into();
         }
     }
@@ -4964,6 +4970,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                         })
                     });
                     w.set_running_id(id.clone());
+                    RUNNING_NOW.with(|c| *c.borrow_mut() = id.to_string());
                     // Before the first progress line there is still a download to do, so the card
                     // says something rather than nothing.
                     w.set_launch_stage("preparing".into());
@@ -5113,6 +5120,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                                 launch_pid2.set(0);
                                 if let Some(w) = weak.upgrade() {
                                     w.set_running_id(SharedString::new());
+                                    RUNNING_NOW.with(|c| c.borrow_mut().clear());
                                     w.set_launch_stage(SharedString::new());
                                     w.set_dl_active(false);
                                     w.set_dl_paused(false);
