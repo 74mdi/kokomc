@@ -1702,10 +1702,16 @@ fn failure_note(note: &str, took: &str) -> String {
     if line.is_empty() {
         return format!("did not start after {took}");
     }
-    // 30 characters is what the reason column holds at 760 wide. A longer string is cut again by
-    // the row itself, and the row cuts at the right - so a cap larger than the column would put the
-    // identifying end back outside the frame, which is exactly what 0.1.23 did.
-    format!("{} \u{00b7} {took}", keep_tail(line, 30))
+    // 26 characters is what the reason column holds at 760 wide, measured from frames rather than
+    // guessed: 44, then 30, then 26 with the timing on the end each came back cut in a frame. So the
+    // whole string is measured, and when it will not fit the time is dropped instead of the end of
+    // the reason: the row says what went wrong, and the time is in the dialog and the log.
+    let whole = format!("{line} \u{00b7} {took}");
+    if whole.chars().count() <= 26 {
+        whole
+    } else {
+        keep_tail(line, 26)
+    }
 }
 
 /// What to put beside the counts for the file a progress line names. A name a person can read is
@@ -5791,45 +5797,35 @@ mod files_fraction_tests {
     #[test]
     fn a_failed_launch_row_carries_the_reason_it_gave() {
         // The dialog that shows a failed launch is gone once it is dismissed; the row stays. So the
-        // row says why, cut to what a row can hold, and falls back to the timing when the launch
-        // said nothing at all.
-        // A reason that fits is shown whole; one that does not keeps its end.
+        // row says why: the line the launch ended on, cut to what the row holds at 760 wide, and
+        // with the timing dropped rather than the end of the reason when both will not fit.
+        // A reason short enough for the row keeps the time beside it.
         assert_eq!(
-            super::failure_note("could not start: no java at /x", "0 s"),
-            "could not start: no java at /x \u{00b7} 0 s"
+            super::failure_note("no java at /x", "0 s"),
+            "no java at /x \u{00b7} 0 s"
         );
-        assert_eq!(
-            super::failure_note("could not start: no java at /nonexistent/bin/java", "0 s"),
-            "\u{2026}java at /nonexistent/bin/java \u{00b7} 0 s"
+        // A longer one keeps its end, says it was cut, and gives up the time first.
+        let long = super::failure_note("error: no java at /nonexistent/bin/java", "0 s");
+        assert!(long.starts_with('\u{2026}'), "{long}");
+        assert!(long.ends_with("nonexistent/bin/java"), "{long}");
+        assert!(!long.contains("0 s"), "the time gave way: {long}");
+        // The reason is the line the launch ended on, not the note it printed on the way there.
+        let ended_on = super::failure_note(
+            "offline profile Player: online-mode servers and Realms need an account\n\
+             downloaded 3948/3948 files | assets\n\
+             error: /nonexistent/bin/java is not a working Java\n",
+            "0 s",
         );
-        // The reason is the line the launch ended on, not the note it printed on the way.
-        assert_eq!(
-            super::failure_note(
-                "offline profile Player: online-mode servers and Realms need an account\n\
-                 downloaded 3948/3948 files | assets\n\
-                 error: /nonexistent/bin/java is not a working Java\n",
-                "0 s"
-            ),
-            "\u{2026}in/java is not a working Java \u{00b7} 0 s"
-        );
-        // A reason too long for the row keeps its end, because the end is what says what went
-        // wrong; the front of it is boilerplate.
-        let long = format!("{} error: java is not a working Java", "x".repeat(90));
-        let cut = super::failure_note(&long, "1 s");
-        assert!(
-            cut.starts_with('\u{2026}'),
-            "a cut reason says it was cut: {cut}"
-        );
-        assert!(
-            cut.contains("java is not a working Java"),
-            "the end of the reason survives: {cut}"
-        );
-        assert_eq!(super::keep_tail("short", 44), "short");
-        assert_eq!(
-            super::keep_tail("4.4.16/httpcore-4.4.16.jar", 34),
-            "4.4.16/httpcore-4.4.16.jar"
-        );
+        assert!(ended_on.ends_with("working Java"), "{ended_on}");
+        assert!(!ended_on.contains("online-mode"), "{ended_on}");
+        // A launch that said nothing at all falls back to the timing.
         assert_eq!(super::failure_note("   ", "0 s"), "did not start after 0 s");
+        // keep_tail leaves a string that already fits alone, and cuts the front when it does not.
+        assert_eq!(super::keep_tail("short", 26), "short");
+        assert_eq!(
+            super::keep_tail("abcdefghijklmnopqrstuvwxyz", 10),
+            "\u{2026}rstuvwxyz"
+        );
     }
 
     #[test]
