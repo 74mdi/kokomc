@@ -1382,7 +1382,7 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } KButton { 
                         height: 34px;
                         RowItem {
                             data: a; y: 0px; height: 30px;
-                            detail-min: 215px;
+                            detail-min: 210px;
                             controls: true;
                             downloading: root.dl-active;
                             paused: root.dl-paused;
@@ -1408,7 +1408,7 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } KButton { 
                         spacing: Tokens.s3;
                         Text { text: wq.name; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-base; vertical-alignment: center; overflow: elide; horizontal-stretch: 2; min-width: 60px; }
                         Text { text: wq.state; color: Tokens.ink2; font-family: Tokens.font; font-size: Tokens.t-sm; vertical-alignment: center; width: 76px; }
-                        Text { text: wq.detail; color: Tokens.ink3; font-family: Tokens.font; font-size: Tokens.t-sm; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; min-width: 215px; }
+                        Text { text: wq.detail; color: Tokens.ink3; font-family: Tokens.font; font-size: Tokens.t-sm; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; min-width: 210px; }
                         KButton { text: "cancel"; clicked => { root.cancel-queued(wq.id); } }
                     }
                     if root.activity.length == 0 && root.queue-rows.length == 0: Label { text: "nothing running. Launches and downloads show up here."; }

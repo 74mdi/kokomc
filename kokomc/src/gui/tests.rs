@@ -1466,15 +1466,15 @@ fn play_on_the_running_game_says_so() {
 fn the_counts_get_short_before_a_button_does() {
     assert_eq!(
         super::compact_counts("3938/3948 files, 878.1 MB of 917.7 MB"),
-        "3938/3948 · 878.1/917.7 MB"
+        "3938/3948 · 878/917 MB"
     );
     assert_eq!(
         super::compact_counts("13/3948 files, 3.6 MB of 917.7 MB"),
-        "13/3948 · 3.6/917.7 MB"
+        "13/3948 · 3/917 MB"
     );
     assert_eq!(
         super::compact_counts("3948/3948 files, 917.7 MB of 917.7 MB"),
-        "3948/3948 · 917.7/917.7 MB"
+        "3948/3948 · 917/917 MB"
     );
     // Nothing to shorten keeps what it has, and a form it does not recognise is left alone rather
     // than mangled into something that is not true.
@@ -1483,9 +1483,14 @@ fn the_counts_get_short_before_a_button_does() {
         "starting the game"
     );
     assert_eq!(super::compact_counts("12 files"), "12");
+    // A launch line says "downloaded" in front of the counts, and a row has no room for the word.
+    assert_eq!(
+        super::compact_counts("downloaded 3941/3948 files, 882.6 MB of 917.7 MB"),
+        "3941/3948 · 882/917 MB"
+    );
     // The widest real case: a total over a gigabyte, with a decimal on both sides.
     assert_eq!(
         super::compact_counts("1234/3948 files, 1024.3 MB of 1301.9 MB"),
-        "1234/3948 · 1024.3/1301.9 MB"
+        "1234/3948 · 1024/1301 MB"
     );
 }

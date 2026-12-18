@@ -1743,16 +1743,29 @@ fn end_note(ok: bool, stopped: bool, game_started: bool, cli_note: &str, took: &
     format!("ran {took}")
 }
 
+/// A megabyte count with the decimal dropped, truncated rather than rounded so the reading never
+/// says more than was moved. A value it cannot read is left as it came.
+fn whole_mb(v: &str) -> String {
+    let t = v.trim().trim_end_matches(" MB").trim();
+    match t.parse::<f64>() {
+        Ok(n) if n.is_finite() && n >= 0.0 => format!("{}", n as u64),
+        _ => t.to_string(),
+    }
+}
+
 /// The counts in the shortest form that is still true: "3938/3948 · 878.1/917.7 MB". A row also
 /// has to hold the state, the name and two buttons, and at 760 the long form left no room for the
 /// pause button. Every number survives this; only the words "files" and "of" go.
 fn compact_counts(counts: &str) -> String {
+    // A launch line carries the word "downloaded" in front of the counts; a row has no room for it.
+    let counts = counts.trim_start_matches("downloaded ");
     let mut parts = counts.split(", ");
     let files = parts.next().unwrap_or(counts).trim_end_matches(" files");
     match parts.next() {
         Some(mb) => match mb.split_once(" of ") {
-            // The total keeps its unit; the part done gives its own up to the slash.
-            Some((done, total)) => format!("{files} · {}/{}", done.trim_end_matches(" MB"), total),
+            // Whole megabytes: a row at 760 is about 9px a character, and the decimal on both
+            // sides costs a character and a half each. Truncated, so the reading never overstates.
+            Some((done, total)) => format!("{files} · {}/{} MB", whole_mb(done), whole_mb(total)),
             None => format!("{files} · {mb}"),
         },
         None => files.to_string(),
