@@ -1,3 +1,17 @@
+## 0.1.26
+
+A second launch waits its turn instead of being refused, and the activity page is the panel.
+
+- **The queue.** Pressing play while a game runs used to answer "a game is already running; stop it first" and do nothing. Now the request joins a queue, the activity page shows it as a queued row, and it starts on its own when the running game stops. A double click on the same instance still waits once, not twice.
+
+- **The queued row.** One line: the instance, "queued", where it stands in the line ("next", "2 in line"), and one cancel button. A queued task has not started, so it can be cancelled and not paused. Cancelling takes it out of the line and it does not start.
+
+- **What did not ship.** docs/TASKS-PANEL.md also describes a pack import that keeps going while a game runs, and a per-row time left computed from the bytes already moved. Neither is in this release. The panel, the queue and the states are.
+
+Checked on Linux: the whole suite, clippy and fmt pass on the tagged commit, and the release is published by the pipeline from that tag.
+
+What I have not run: anything on Windows, Microsoft sign-in, CurseForge with a real key, log sharing to mclo.gs, Bedrock with a real APK, and the graphics-backend check that needs a real GPU. docs/MANUAL-CHECKS.md lists each with what to do and what you should see. A Technic pack from somebody's own Solder (the --solder flag), and a Technic build that does name its Forge version, are still untested. Self-update's wrong-checksum refusal and its Windows and macOS paths are unrun. The frames for this release were taken under a software display from the released Linux binary in a 980-wide and a 760-wide window, so how it looks on a real compositor is still unverified.
+
 ## 0.1.25
 
 The failed row gives up the time before it gives up the reason.
