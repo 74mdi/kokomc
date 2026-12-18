@@ -1,3 +1,13 @@
+## 0.1.18
+
+The activity row keeps the name and the state of a task readable beside the task's own buttons.
+
+- **0.1.17's row was cramped, and the frame showed it.** Moving stop, pause and retry onto the row was right; what 0.1.17 got wrong is that the buttons took their room from the two columns that say what the task is, so at 980 wide the row read "launch vani…" and "runn…". The label keeps 120px now and the state 60px, and the progress text is the column that gives way - what a task is doing can be shortened, what it is cannot. Photographed at 980 and at 760 on the released binary.
+
+Checked on Linux: the whole suite, clippy and fmt pass on the tagged commit, and the release is published by the pipeline from that tag.
+
+What I have not run: anything on Windows, Microsoft sign-in, CurseForge with a real key, self-update against the real feed, log sharing to mclo.gs, Bedrock with a real APK, and the graphics-backend check that needs a real GPU. docs/MANUAL-CHECKS.md lists each with what to do and what you should see. A Technic pack from somebody's own Solder (the --solder flag), and a Technic build that does name its Forge version, are still untested. The frames for this release were taken under a software display from the released Linux binary in a 980-wide and a 760-wide window, so how it looks on a real compositor is still unverified. The retry button on a row that ended badly is driven by the same callback the header button used and was not photographed on a real failure; the stop and pause buttons on a running row were.
+
 ## 0.1.17
 
 The activity page puts each control on the task it acts on.
