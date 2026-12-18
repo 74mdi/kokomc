@@ -109,7 +109,7 @@ All are back, each with its unit tests, marked UNTESTED where no machine here ca
 Present: `doctor --bundle` (local zip, secrets removed), portable mode (a `kokomc-portable` file next to the exe), reduce-motion setting, Legacy Fabric and Babric names in the loader code, Bedrock stable/beta channel.
 Man page: `kokomc man` prints roff built from the command tree (1 unit test, the roff text was read, never rendered with man (not installed here)).
 Present and run against real packs: Technic and ATLauncher imports (`import technic:hexxit`, `import atl:SkyFactory4`). ATLauncher SkyFactory4 4.2.4 imported 202 mods with its configs unpacked and Forge from the manifest (docs/AUDIT.md), and a Technic Hexxit import on 0.1.15 fetched 55 files into an instance on 1.5.2 Forge 7.8.1.738 and named each file in the window.
-Missing, not started: a tasks panel that pauses, cancels and retries each task on its own, and per-screen reference-image diffs. The keyboard-only audit is done for the settings page, the new-instance sheet, the get-mods sheet, the palette and the accounts, java, bedrock, server and activity pages (docs/ROADMAP.md item 7); what remains untested there is the same walk on Windows.
+Decided, not yet built: the tasks panel - a queue of tasks with per-row pause, cancel and retry, in docs/TASKS-PANEL.md. Also missing: per-screen reference-image diffs. The keyboard-only audit is done for the settings page, the new-instance sheet, the get-mods sheet, the palette and the accounts, java, bedrock, server and activity pages (docs/ROADMAP.md item 7); what remains untested there is the same walk on Windows.
 
 ## Update channel (0.0.6)
 
