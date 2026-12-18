@@ -1,3 +1,15 @@
+## 0.1.19
+
+A launch that fails says why, on the row that stays.
+
+- **The reason moved from the dialog to the row.** A launch that does not start opens a dialog with the reason, and once that dialog is dismissed the activity row only said "did not start after 0 s" or "after 3 s, see logs tab". The row now carries the reason the launch gave, cut to 72 characters with an ellipsis when it is longer, and falls back to the timing only when the launch said nothing. The row is what is left on the page after the dialog is gone, so the reason belongs there.
+
+- **A correction to 0.1.18's notes.** They said the retry button on a failed row was not photographed. It has been since, on 0.1.18's released binary: a copy of the vanilla instance with its java path pointed at a file that is not there, launched from the window, gives two rows reading "launch broken   crashed   did not start after 0 s" with a retry button on each. The button was there and worked; the note was written before the picture was taken.
+
+Checked on Linux: the whole suite, clippy and fmt pass on the tagged commit, and the release is published by the pipeline from that tag.
+
+What I have not run: anything on Windows, Microsoft sign-in, CurseForge with a real key, self-update against the real feed, log sharing to mclo.gs, Bedrock with a real APK, and the graphics-backend check that needs a real GPU. docs/MANUAL-CHECKS.md lists each with what to do and what you should see. A Technic pack from somebody's own Solder (the --solder flag), and a Technic build that does name its Forge version, are still untested. The frames for this release were taken under a software display from the released Linux binary in a 980-wide and a 760-wide window, so how it looks on a real compositor is still unverified.
+
 ## 0.1.18
 
 The activity row keeps the name and the state of a task readable beside the task's own buttons.
