@@ -1,3 +1,15 @@
+## 0.1.33
+
+An activity row names the instance, not the verb.
+
+- **"launch survival" is "Survival".** The running row said "launch <name>" while the queued rows under it said just the name, and at 760 the word "launch" cost seven characters of a name that was already down to six: the row read "launch forge..." beside a queue row that could say the whole thing. The row uses the instance's own name now, and its state column still says what it is doing.
+
+- **A row with no instance behind it still names something.** If the folder is gone, the row falls back to the id, which is all there is.
+
+Checked on Linux: the whole suite, clippy and fmt pass on the tagged commit, and the release is published by the pipeline from that tag.
+
+What I have not run: anything on Windows, Microsoft sign-in, CurseForge with a real key, log sharing to mclo.gs, Bedrock with a real APK, and the graphics-backend check that needs a real GPU. docs/MANUAL-CHECKS.md lists each with what to do and what you should see. A Technic pack from somebody's own Solder (--solder), and a Technic build that does name its Forge version, are still untested. Self-update's wrong-checksum refusal and its Windows and macOS paths are unrun. The frames for this release were taken under a software display from the released Linux binary in a 980-wide and a 760-wide window, so how it looks on a real compositor is still unverified.
+
 ## 0.1.32
 
 The counts fit a narrow row, and a control still never loses to text.
