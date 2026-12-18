@@ -409,6 +409,9 @@ fn gui_suite() {
     the_start_line_names_the_java_the_server_runs_on();
     the_palette_follows_the_rail_and_reaches_every_page();
     the_palette_deletes_on_the_second_press_only();
+    a_waiting_row_says_whether_it_is_fetching_or_waiting();
+    the_slot_goes_to_the_head_of_the_line();
+    a_cancelled_fetch_does_not_read_as_play_time();
 }
 
 // Play time and download counts are read by people, so they are checked as text, not
@@ -1318,4 +1321,118 @@ fn the_palette_deletes_on_the_second_press_only() {
     std::thread::sleep(std::time::Duration::from_millis(750));
     w.invoke_palette_run(0);
     assert_eq!(w.get_instances().row_count(), 0, "the second press deletes");
+}
+
+// A request waiting behind a game is not doing nothing: its files are being fetched beside the
+// game, and the row has to say which of the two it is. "queued" beside a fetch in flight would
+// be the same lie as "ran 3 s" beside a game that never started.
+fn a_waiting_row_says_whether_it_is_fetching_or_waiting() {
+    let idle = super::queue_row_words(0, None);
+    assert_eq!(idle.0, "queued");
+    assert_eq!(idle.1, "next");
+    let third = super::queue_row_words(2, None);
+    assert_eq!(third.0, "queued");
+    assert_eq!(
+        third.1, "3 in line",
+        "where it stands in the line, counted from one"
+    );
+    let fetching = super::Preparing {
+        id: "a".into(),
+        pid: 1,
+        ready: false,
+        detail: "3843/3948 files, 827.2 MB of 917.7 MB · assets".into(),
+    };
+    let row = super::queue_row_words(0, Some(&fetching));
+    assert_eq!(
+        row.0, "fetching",
+        "a fetch in flight is not a row that is only queued"
+    );
+    assert_eq!(row.1, "3843/3948 files, 827.2 MB of 917.7 MB · assets");
+    let bare = super::Preparing {
+        id: "a".into(),
+        pid: 1,
+        ready: false,
+        detail: String::new(),
+    };
+    assert_eq!(
+        super::queue_row_words(0, Some(&bare)).1,
+        "getting its files ready",
+        "before the first line there is still something to say"
+    );
+    let ready = super::Preparing {
+        id: "a".into(),
+        pid: 1,
+        ready: true,
+        detail: "stale line".into(),
+    };
+    let row = super::queue_row_words(0, Some(&ready));
+    assert_eq!(row.0, "ready");
+    assert_eq!(
+        row.1, "starts when the game stops",
+        "a fetched row says what it is waiting for, not what it finished doing"
+    );
+}
+
+// When a game ends the slot goes to the head of the line: at once if its files are fetched,
+// after its own fetch if that is still running, and never to something that is not the head.
+fn the_slot_goes_to_the_head_of_the_line() {
+    let q = vec!["a".to_string(), "b".to_string()];
+    assert_eq!(
+        super::after_game_ends(&q, None),
+        super::Next::Start("a".to_string()),
+        "nothing fetching: the head starts now"
+    );
+    let fetching = super::Preparing {
+        id: "a".into(),
+        pid: 1,
+        ready: false,
+        detail: String::new(),
+    };
+    assert_eq!(
+        super::after_game_ends(&q, Some(&fetching)),
+        super::Next::WaitForFiles("a".to_string()),
+        "a head still fetching starts when its fetch is done, not before"
+    );
+    let ready = super::Preparing {
+        id: "a".into(),
+        pid: 1,
+        ready: true,
+        detail: String::new(),
+    };
+    assert_eq!(
+        super::after_game_ends(&q, Some(&ready)),
+        super::Next::Start("a".to_string())
+    );
+    let other = super::Preparing {
+        id: "b".into(),
+        pid: 1,
+        ready: true,
+        detail: String::new(),
+    };
+    assert_eq!(
+        super::after_game_ends(&q, Some(&other)),
+        super::Next::Start("a".to_string()),
+        "a fetch for something else does not take the slot from the head"
+    );
+    assert_eq!(super::after_game_ends(&[], None), super::Next::Nothing);
+}
+
+// A launch cancelled while it was still fetching said "ran 3 s" beside a game that never started.
+fn a_cancelled_fetch_does_not_read_as_play_time() {
+    assert_eq!(
+        super::end_note(true, true, false, "", "3 s"),
+        "stopped after 3 s"
+    );
+    assert_eq!(
+        super::end_note(true, true, true, "", "42 s"),
+        "ran 42 s",
+        "stopped after the game was up is time played"
+    );
+    assert_eq!(
+        super::end_note(true, false, true, "", "1 min 16 s"),
+        "ran 1 min 16 s",
+        "a game that ended by itself keeps the plain word"
+    );
+    let crashed = super::end_note(false, false, false, "note: one\nerror: no java here", "2 s");
+    assert!(crashed.contains("no java here"), "{crashed}");
 }
