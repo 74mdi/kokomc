@@ -403,12 +403,29 @@ fn instance_row(i: &Instance) -> InstanceRow {
     }
 }
 
+/// A row must not say "never played" about the game in front of you. Play time is written when a
+/// game exits, so a running instance reads as never played for the whole session. The last-launch
+/// record already knows what is running, so the cell asks it instead of the stored count.
+fn mark_running(rows: &mut [InstanceRow], root: &std::path::Path) {
+    let last = kokomc_core::lastlaunch::LastLaunch::load(root);
+    if last.outcome != "running" {
+        return;
+    }
+    for r in rows.iter_mut() {
+        if r.id.as_str() == last.instance {
+            r.played = "playing now".into();
+        }
+    }
+}
+
 fn instance_rows(layout: &Layout) -> Vec<InstanceRow> {
-    Instance::list(&layout.instances())
+    let mut rows: Vec<InstanceRow> = Instance::list(&layout.instances())
         .into_iter()
         .flatten()
         .map(|i| instance_row(&i))
-        .collect()
+        .collect();
+    mark_running(&mut rows, layout.root());
+    rows
 }
 
 /// Instances that have been launched, most recent first, capped so the activity page
@@ -421,7 +438,9 @@ fn recent_rows(layout: &Layout) -> Vec<InstanceRow> {
         .map(|i| (i.config.last_played, instance_row(&i)))
         .collect();
     rows.sort_by_key(|(t, _)| std::cmp::Reverse(*t));
-    rows.into_iter().take(8).map(|(_, r)| r).collect()
+    let mut out: Vec<InstanceRow> = rows.into_iter().take(8).map(|(_, r)| r).collect();
+    mark_running(&mut out, layout.root());
+    out
 }
 
 thread_local! {

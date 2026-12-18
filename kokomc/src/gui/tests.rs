@@ -390,6 +390,7 @@ fn gui_suite() {
     deleting_a_running_instance_is_refused_with_a_reason();
     restoring_a_backup_that_is_gone_says_so();
     copying_options_from_the_same_instance_is_refused();
+    a_running_instance_does_not_read_as_never_played();
     a_second_launch_waits_its_turn_instead_of_starting();
     the_mods_tab_shows_a_launch_it_did_not_start();
     a_write_that_fails_says_so();
@@ -895,6 +896,35 @@ fn copying_options_from_the_same_instance_is_refused() {
         w.get_toast_text().as_str(),
         "pick a different instance to copy from"
     );
+}
+
+// A row must not say "never played" about the game in front of you. Play time is written when a
+// game exits, so the recent list said "never played" about the instance that was running.
+fn a_running_instance_does_not_read_as_never_played() {
+    let d = tempfile::tempdir().unwrap();
+    let root = d.path();
+    let row = |id: &str| InstanceRow {
+        id: id.into(),
+        name: id.into(),
+        mc: "1.21.1".into(),
+        loader: "Vanilla".into(),
+        version_cell: "1.21.1".into(),
+        played: "never played".into(),
+    };
+    kokomc_core::lastlaunch::LastLaunch::record(root, "survival", "running", "13:10");
+    let mut rows = vec![row("survival"), row("vanilla")];
+    super::mark_running(&mut rows, root);
+    assert_eq!(rows[0].played.as_str(), "playing now");
+    assert_eq!(
+        rows[1].played.as_str(),
+        "never played",
+        "only the running one"
+    );
+    // Once it exits the row goes back to the stored count, which is still zero here.
+    kokomc_core::lastlaunch::LastLaunch::record(root, "survival", "finished", "13:40");
+    let mut after = vec![row("survival")];
+    super::mark_running(&mut after, root);
+    assert_eq!(after[0].played.as_str(), "never played");
 }
 
 // A double click on play, or a second card, must not spawn a second game - and it is not refused
