@@ -214,6 +214,13 @@ component RowItem inherits Rectangle {
     // the name nothing, which is how "Alpha Long Instance Name" became "Alpha ...".
     in property <length> detail-min: 70px;
     in property <length> detail-max: 4000px;
+    // A floor for the name too: a detail that keeps its width and a name with a 60px floor still
+    // left "Alpha ..." at 760, because the floor is what the layout gives a name it has no room for.
+    // What this buys is readable, not whole: about twelve characters, which is enough to tell two
+    // instances apart ("Alpha Long I..." against "Alpha Two..."). Do not "fix" a long name that
+    // still elides by taking width back from the counts - the numbers are the reading, the name is
+    // the label, and the order above is the rule.
+    in property <length> name-min: 60px;
     callback stop-task();
     callback pause-task();
     callback retry-task();
@@ -223,7 +230,7 @@ component RowItem inherits Rectangle {
     ta := TouchArea { }
     HorizontalLayout {
         padding-left: Tokens.s2; padding-right: Tokens.s2; spacing: Tokens.s3;
-        Text { text: data.a; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-base; vertical-alignment: center; overflow: elide; horizontal-stretch: 2; min-width: 60px; }
+        Text { text: data.a; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-base; vertical-alignment: center; overflow: elide; horizontal-stretch: 2; min-width: root.name-min; }
         Text { text: data.b; color: root.bc; font-family: Tokens.font; font-size: Tokens.t-sm; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; min-width: 60px; }
         Text { text: data.c; color: Tokens.ink3; font-family: Tokens.font; font-size: Tokens.t-sm; vertical-alignment: center; horizontal-alignment: right; overflow: elide; width: Math.max(root.detail-min, Math.min(self.preferred-width, root.detail-max)); }
         if root.controls && data.b == "running": KButton { text: "stop"; clicked => { root.stop-task(); } }
@@ -1385,8 +1392,9 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } KButton { 
                         height: 34px;
                         RowItem {
                             data: a; y: 0px; height: 30px;
-                            detail-min: 210px;
-                            detail-max: 210px;
+                            detail-min: 180px;
+                            detail-max: 180px;
+                            name-min: 100px;
                             controls: true;
                             downloading: root.dl-active;
                             paused: root.dl-paused;
@@ -1410,9 +1418,9 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } KButton { 
                     for wq in root.queue-rows: HorizontalLayout {
                         height: 30px;
                         spacing: Tokens.s3;
-                        Text { text: wq.name; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-base; vertical-alignment: center; overflow: elide; horizontal-stretch: 2; min-width: 60px; }
+                        Text { text: wq.name; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-base; vertical-alignment: center; overflow: elide; horizontal-stretch: 2; min-width: 100px; }
                         Text { text: wq.state; color: Tokens.ink2; font-family: Tokens.font; font-size: Tokens.t-sm; vertical-alignment: center; width: 76px; }
-                        Text { text: wq.detail; color: Tokens.ink3; font-family: Tokens.font; font-size: Tokens.t-sm; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; min-width: 210px; }
+                        Text { text: wq.detail; color: Tokens.ink3; font-family: Tokens.font; font-size: Tokens.t-sm; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; min-width: 180px; }
                         KButton { text: "cancel"; clicked => { root.cancel-queued(wq.id); } }
                     }
                     if root.activity.length == 0 && root.queue-rows.length == 0: Label { text: "nothing running. Launches and downloads show up here."; }
