@@ -1676,6 +1676,19 @@ fn names_a_file(file: &str) -> bool {
 /// The row's note for a launch that did not finish. The reason the launch gave goes on the row,
 /// cut to something a row can hold: the dialog that carried it is gone once it is dismissed, and
 /// the row is what stays on the page afterwards.
+/// Keep the end of a string, not the start. A reason or a file name is identified by its tail -
+/// "is not a working Java", "commons-lang3-3.14.0.jar" - while the front of it is boilerplate. A
+/// count or a state is the other way round, so those are left alone and elide from the right.
+fn keep_tail(text: &str, max: usize) -> String {
+    let count = text.chars().count();
+    if count <= max {
+        return text.to_string();
+    }
+    let mut out = String::from("\u{2026}");
+    out.extend(text.chars().skip(count - (max - 1)));
+    out
+}
+
 fn failure_note(note: &str, took: &str) -> String {
     // The last line, not the first: a launch prints its notes as it goes and the reason it gave up
     // is the line it ends on. Taking the first one put "offline profile Player: online-mode servers
@@ -1689,11 +1702,7 @@ fn failure_note(note: &str, took: &str) -> String {
     if line.is_empty() {
         return format!("did not start after {took}");
     }
-    let mut short: String = line.chars().take(72).collect();
-    if line.chars().count() > 72 {
-        short.push('\u{2026}');
-    }
-    format!("{short} \u{00b7} {took}")
+    format!("{} \u{00b7} {took}", keep_tail(line, 44))
 }
 
 /// What to put beside the counts for the file a progress line names. A name a person can read is
@@ -1705,7 +1714,8 @@ fn file_label(file: &str) -> Option<String> {
         return None;
     }
     if names_a_file(file) {
-        return Some(file.to_string());
+        // The row shows the end of the path, because the file's own name is what identifies it.
+        return Some(keep_tail(file, 34));
     }
     let last = file.rsplit('/').next().unwrap_or(file);
     let hash_named = last.len() >= 16 && last.chars().all(|c| c.is_ascii_hexdigit());
@@ -5780,9 +5790,14 @@ mod files_fraction_tests {
         // The dialog that shows a failed launch is gone once it is dismissed; the row stays. So the
         // row says why, cut to what a row can hold, and falls back to the timing when the launch
         // said nothing at all.
+        // A reason that fits is shown whole; one that does not keeps its end.
+        assert_eq!(
+            super::failure_note("could not start: no java at /x", "0 s"),
+            "could not start: no java at /x \u{00b7} 0 s"
+        );
         assert_eq!(
             super::failure_note("could not start: no java at /nonexistent/bin/java", "0 s"),
-            "could not start: no java at /nonexistent/bin/java \u{00b7} 0 s"
+            "\u{2026}not start: no java at /nonexistent/bin/java \u{00b7} 0 s"
         );
         // The reason is the line the launch ended on, not the note it printed on the way.
         assert_eq!(
@@ -5792,14 +5807,24 @@ mod files_fraction_tests {
                  error: /nonexistent/bin/java is not a working Java\n",
                 "0 s"
             ),
-            "error: /nonexistent/bin/java is not a working Java \u{00b7} 0 s"
+            "\u{2026}/nonexistent/bin/java is not a working Java \u{00b7} 0 s"
         );
-        let long = "x".repeat(90);
+        // A reason too long for the row keeps its end, because the end is what says what went
+        // wrong; the front of it is boilerplate.
+        let long = format!("{} error: java is not a working Java", "x".repeat(90));
         let cut = super::failure_note(&long, "1 s");
-        assert_eq!(cut.chars().filter(|c| *c == 'x').count(), 72);
         assert!(
-            cut.contains('\u{2026}'),
+            cut.starts_with('\u{2026}'),
             "a cut reason says it was cut: {cut}"
+        );
+        assert!(
+            cut.contains("error: java is not a working Java"),
+            "the end of the reason survives: {cut}"
+        );
+        assert_eq!(super::keep_tail("short", 44), "short");
+        assert_eq!(
+            super::keep_tail("4.4.16/httpcore-4.4.16.jar", 34),
+            "4.4.16/httpcore-4.4.16.jar"
         );
         assert_eq!(super::failure_note("   ", "0 s"), "did not start after 0 s");
     }
