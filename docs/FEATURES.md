@@ -49,7 +49,7 @@ Status column for kokomc: PORT (keep), MERGE (keep, simplified), DROP (see Dropp
 | 40 | JVM presets | `jvm-preset` | Options tab | none found | MERGE with tune |
 | 41 | Heap size suggestion | internal | Options tab | tune.rs 4 unit | PORT |
 | 42 | Doctor (data folder, instances, Java, network) | `doctor` | none | doctor.rs 11 unit | PORT |
-| 43 | Self-update with SHA-256 check and rollback | `update [--apply]` | Settings (check, auto) | update.rs 3 unit; qa p5-update-* (fake feed) | PORT |
+| 43 | Self-update with SHA-256 check and rollback | `update [--apply]` | Settings (check, auto) | update.rs 3 unit; qa p5-update-* (fake feed); real feed on Linux 2026-12-18: apply 0.1.18 to 0.1.20 and rollback | PORT |
 | 44 | koko:// links | `uri` | desktop | uri.rs 2 unit | PORT |
 | 45 | Settings (toml) | n/a | Settings page | settings.rs 3 unit | PORT |
 | 46 | Lockfile (pin and verify) | `lock [--verify]` | overview buttons | lockfile.rs 1 unit | PORT (restored as kokomc.lock.json) |

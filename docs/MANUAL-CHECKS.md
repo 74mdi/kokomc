@@ -40,11 +40,11 @@ tested until someone runs it there.
 
 ## Needs a real network service
 
-6. **Self-update (#43).** With an older build installed, run `kokomc update --apply`. It should
-   download the newer release, check its SHA-256, replace the binary and keep the old one. To
-   test the failure path, point it at a release with a wrong checksum: it should refuse and
-   leave the working binary in place. Until this is run, self-update has only been tested
-   against a fake feed.
+6. **Self-update (#43).** RUN on Linux against the real feed on 2026-12-18: an installed 0.1.18
+   ran `kokomc update --apply`, fetched 0.1.20, checked its SHA-256, replaced the binary and kept
+   the old one as kokomc.koko-old; `kokomc --version` then printed 0.1.20, and `kokomc update
+   --rollback` put 0.1.18 back. Still unrun: the failure path against a release with a wrong
+   checksum, self-update on Windows and macOS, and applying an update from the Settings page.
 
 7. **Log share to mclo.gs (#50).** Run `kokomc logs-share` on an instance with a log. It shows
    the redacted text first and only uploads with `--yes`. You should get a link that opens and
