@@ -40,11 +40,12 @@ instance folder made read-only, assert the words the window shows, and check not
   mirrors a launch started from the instance page - is not there: the released 0.1.14 binary shows the same counts
   and "assets" there, photographed. What was still wrong after 0.1.14 is fixed in 0.1.15: the kind comes from
   the folder, so a pack says "mods" and not "assets".
-- The 0.1.11 notes say every file in a pack download is named by its hash, and that no frame can show a readable
-  name. That is wrong: a Technic import on 0.1.15 prints "files 53/55 · mods/twilightforest-v1.18.1.zip", so a
-  Solder pack's files carry real names. What is still unverified is what a pack launch row shows, because the
-  pack instance on this box has no account and cannot be started. Worth doing: an offline account on a pack
-  instance, one launch, and a frame of the mods tab naming a jar; then the two old notes get corrected. S, DESK.
+- DONE - a pack's files carry real names, and the launch row names them. The 0.1.11 and 0.1.12 notes said every
+  file in a pack download is named by its hash and that no frame could show a readable one; that was one pack
+  format's behaviour written down as if it were all of them. A Technic import on 0.1.15 prints "files 53/55 ·
+  mods/twilightforest-v1.18.1.zip", and with an offline account on that Hexxit instance the mods tab listed the
+  real jars, the instance sitting on 1.5.2 Forge 7.8.1.738. The correction shipped in 0.1.16's notes, and the two
+  old pages were left as they were.
 - Licence choice for Slint (Royalty-free 2.0 default vs GPLv3) is the owner's decision, see docs/LICENSING.md.
 
 ## Not planned
