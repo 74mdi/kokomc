@@ -1,3 +1,17 @@
+## 0.1.35
+
+The name keeps enough room to be told apart.
+
+- **The ceiling was only half of it.** 0.1.34 capped the detail column so the counts would stop eating the row, and the frame showed what that left: the name went to its 60px floor and read "Alpha ..." while the row had a hundred pixels going spare. A floor is what a name gets when the row has no room, not what it gets when it has.
+
+- **The name has a floor of its own now**, 100px on a task row, and the detail's ceiling comes down to 180px, which still holds the widest real counts. What that buys is a name you can tell apart from another one - "Alpha Long I..." against "Alpha Two..." - not a long name that fits. The rule is written into the row: the buttons keep their room, then the state, then the counts, then the name, then the file.
+
+- **The checksum list covers every file in the release.** SHA256SUMS.txt has one line per payload on the page, the macOS build included, and the list is checked against the page before the release is called done.
+
+Checked on Linux: the whole suite, clippy and fmt pass on the tagged commit, and the release is published by the pipeline from that tag.
+
+What I have not run: anything on Windows, Microsoft sign-in, CurseForge with a real key, log sharing to mclo.gs, Bedrock with a real APK, and the graphics-backend check that needs a real GPU. docs/MANUAL-CHECKS.md lists each with what to do and what you should see. A Technic pack from somebody's own Solder (--solder), and a Technic build that does name its Forge version, are still untested. Self-update's wrong-checksum refusal and its Windows and macOS paths are unrun. The frames for this release were taken under a software display from the released Linux binary in a 980-wide and a 760-wide window, so how it looks on a real compositor is still unverified.
+
 ## 0.1.34
 
 The detail column stops eating the instance name.
