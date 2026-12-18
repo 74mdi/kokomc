@@ -1743,6 +1743,22 @@ fn end_note(ok: bool, stopped: bool, game_started: bool, cli_note: &str, took: &
     format!("ran {took}")
 }
 
+/// The counts in the shortest form that is still true: "3938/3948 · 878.1/917.7 MB". A row also
+/// has to hold the state, the name and two buttons, and at 760 the long form left no room for the
+/// pause button. Every number survives this; only the words "files" and "of" go.
+fn compact_counts(counts: &str) -> String {
+    let mut parts = counts.split(", ");
+    let files = parts.next().unwrap_or(counts).trim_end_matches(" files");
+    match parts.next() {
+        Some(mb) => match mb.split_once(" of ") {
+            // The total keeps its unit; the part done gives its own up to the slash.
+            Some((done, total)) => format!("{files} · {}/{}", done.trim_end_matches(" MB"), total),
+            None => format!("{files} · {mb}"),
+        },
+        None => files.to_string(),
+    }
+}
+
 /// The counts and the file a download line carries, in one line for a row that has no bar.
 fn progress_detail(line: &str) -> String {
     let body = line.trim_start_matches("downloaded ");
@@ -1750,6 +1766,7 @@ fn progress_detail(line: &str) -> String {
         Some((c, f)) => (c.to_string(), f.to_string()),
         None => (body.to_string(), String::new()),
     };
+    let counts = compact_counts(&counts);
     match file_label(&file) {
         Some(name) => format!("{counts} · {name}"),
         None => counts,
@@ -5385,6 +5402,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                                                 file_label(&file).unwrap_or_default().into(),
                                             );
                                         }
+                                        let counts = compact_counts(&counts);
                                         let shown = match file_label(&file) {
                                             Some(name) => format!("{counts} · {name}"),
                                             None => counts,
