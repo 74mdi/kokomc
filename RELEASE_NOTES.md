@@ -1,3 +1,15 @@
+## 0.1.25
+
+The failed row gives up the time before it gives up the reason.
+
+- **What 0.1.24 still got wrong.** It cut the reason to 26 characters so it would fit, and then put " · 0 s" on the end, which pushed the last two words back outside the column: the frame at 760 read "...ava is not a working Java · ..." with the timing dangling off the edge. A cap on one half of a string says nothing about the whole of it.
+
+- **What it does now.** The whole line is measured against what the row holds at 760 wide. If it fits, it is shown with the time. If it does not, the time is dropped and the reason is cut to fit on its own, so the row reads "...ava is not a working Java" at both widths. The time is still in the dialog and the log, and the row's job is to say what went wrong.
+
+Checked on Linux: the whole suite, clippy and fmt pass on the tagged commit, and the release is published by the pipeline from that tag.
+
+What I have not run: anything on Windows, Microsoft sign-in, CurseForge with a real key, log sharing to mclo.gs, Bedrock with a real APK, and the graphics-backend check that needs a real GPU. docs/MANUAL-CHECKS.md lists each with what to do and what you should see. A Technic pack from somebody's own Solder (the --solder flag), and a Technic build that does name its Forge version, are still untested. Self-update's wrong-checksum refusal and its Windows and macOS paths are unrun. The frames for this release were taken under a software display from the released Linux binary in a 980-wide and a 760-wide window, so how it looks on a real compositor is still unverified.
+
 ## 0.1.24
 
 The reason on a failed row fits the narrowest window, so it says the same thing at any width.
