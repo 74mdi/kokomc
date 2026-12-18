@@ -1673,6 +1673,25 @@ fn names_a_file(file: &str) -> bool {
     !hex
 }
 
+/// The row's note for a launch that did not finish. The reason the launch gave goes on the row,
+/// cut to something a row can hold: the dialog that carried it is gone once it is dismissed, and
+/// the row is what stays on the page afterwards.
+fn failure_note(note: &str, took: &str) -> String {
+    let line = note
+        .lines()
+        .map(str::trim)
+        .find(|l| !l.is_empty())
+        .unwrap_or("");
+    if line.is_empty() {
+        return format!("did not start after {took}");
+    }
+    let mut short: String = line.chars().take(72).collect();
+    if line.chars().count() > 72 {
+        short.push('\u{2026}');
+    }
+    format!("{short} \u{00b7} {took}")
+}
+
 /// What to put beside the counts for the file a progress line names. A name a person can read is
 /// shown as it is; a file stored under its hash is named by kind instead. Every file in flight
 /// during a vanilla install is an asset object under its hash, so the row showed the counts and
@@ -5029,10 +5048,8 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                                             let took = fmt_duration(started_at.elapsed().as_secs());
                                             r.c = if ok {
                                                 format!("ran {took}").into()
-                                            } else if started_at.elapsed().as_secs() < 2 {
-                                                format!("did not start after {took}").into()
                                             } else {
-                                                format!("after {took}, see logs tab").into()
+                                                failure_note(&cli_note, &took).into()
                                             };
                                             m.set_row_data(0, r);
                                         }
@@ -5752,6 +5769,26 @@ mod files_fraction_tests {
         // A line that only names a stage has no fraction, which is what keeps it out of the counts.
         assert_eq!(super::progress_fraction("starting the game"), None);
         assert_eq!(super::progress_fraction("preparing"), None);
+    }
+
+    #[test]
+    fn a_failed_launch_row_carries_the_reason_it_gave() {
+        // The dialog that shows a failed launch is gone once it is dismissed; the row stays. So the
+        // row says why, cut to what a row can hold, and falls back to the timing when the launch
+        // said nothing at all.
+        assert_eq!(
+            super::failure_note("could not start: no java at /nonexistent/bin/java", "0 s"),
+            "could not start: no java at /nonexistent/bin/java \u{00b7} 0 s"
+        );
+        assert_eq!(
+            super::failure_note("\n  a blank line first  \nsecond line", "3 s"),
+            "a blank line first \u{00b7} 3 s"
+        );
+        let long = "x".repeat(90);
+        let cut = super::failure_note(&long, "1 s");
+        assert_eq!(cut.chars().filter(|c| *c == 'x').count(), 72);
+        assert!(cut.contains('\u{2026}'), "a cut reason says it was cut: {cut}");
+        assert_eq!(super::failure_note("   ", "0 s"), "did not start after 0 s");
     }
 
     #[test]
