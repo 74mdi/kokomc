@@ -228,11 +228,24 @@ jobs:
       # it was tried before it gated anything: one tree of right names, one with a wrong one.
       - name: every packaged file carries this release's number
         run: scripts/check-release-names.sh "${GITHUB_REF_NAME#v}" dist
+      # 0.1.21's macOS job failed with "body is too long (maximum is 125000 characters)": the page
+      # was being given all of RELEASE_NOTES.md, which grows by a section every release, and the
+      # append that job makes pushed it over. A page describes its own release; the file keeps the
+      # history. This cuts the first section and fails here, before anything is published, if the
+      # cut came out empty or still too long to append to.
+      - name: the page carries this release's notes only
+        run: |
+          awk 'NR==1{print;next} /^## /{exit} {print}' RELEASE_NOTES.md > release-body.md
+          test -s release-body.md
+          head -1 release-body.md | grep -qF "${GITHUB_REF_NAME#v}"
+          size=$(wc -c < release-body.md)
+          echo "release body: $size bytes"
+          test "$size" -lt 100000
       - uses: softprops/action-gh-release@v2
         with:
           prerelease: true
           files: dist/*
-          body_path: RELEASE_NOTES.md
+          body_path: release-body.md
 
   macos-asset:
     # The macOS build is off the release's critical path. When its runner is available it lands
