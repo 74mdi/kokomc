@@ -898,8 +898,9 @@ fn copying_options_from_the_same_instance_is_refused() {
     );
 }
 
-// A row must not say "never played" about the game in front of you. Play time is written when a
-// game exits, so the recent list said "never played" about the instance that was running.
+// A row must not say "never played" about the game in front of you, and must not claim a game is
+// playing when nothing is: the window own running id decides, not the record on disk, which a
+// close or a kill leaves saying "running".
 fn a_running_instance_does_not_read_as_never_played() {
     let d = tempfile::tempdir().unwrap();
     let root = d.path();
@@ -911,7 +912,17 @@ fn a_running_instance_does_not_read_as_never_played() {
         version_cell: "1.21.1".into(),
         played: "never played".into(),
     };
+    // A record left behind by a launcher that closed while a game ran, with nothing running here.
     kokomc_core::lastlaunch::LastLaunch::record(root, "survival", "running", "13:10");
+    let mut idle = vec![row("survival")];
+    super::mark_running(&mut idle, root);
+    assert_eq!(
+        idle[0].played.as_str(),
+        "never played",
+        "a closed launcher is not a running game"
+    );
+    // Now this window is running it.
+    super::RUNNING_NOW.with(|c| *c.borrow_mut() = "survival".to_string());
     let mut rows = vec![row("survival"), row("vanilla")];
     super::mark_running(&mut rows, root);
     assert_eq!(rows[0].played.as_str(), "playing now");
@@ -920,11 +931,7 @@ fn a_running_instance_does_not_read_as_never_played() {
         "never played",
         "only the running one"
     );
-    // Once it exits the row goes back to the stored count, which is still zero here.
-    kokomc_core::lastlaunch::LastLaunch::record(root, "survival", "finished", "13:40");
-    let mut after = vec![row("survival")];
-    super::mark_running(&mut after, root);
-    assert_eq!(after[0].played.as_str(), "never played");
+    super::RUNNING_NOW.with(|c| c.borrow_mut().clear());
 }
 
 // A double click on play, or a second card, must not spawn a second game - and it is not refused
