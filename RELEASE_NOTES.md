@@ -1,3 +1,15 @@
+## 0.1.27
+
+A running instance no longer reads as "never played".
+
+- **What was wrong.** Play time is written when a game exits, so for the whole session the instance in front of you still had a stored count of zero, and the list and the recently played rows said "never played" about the game that was playing. The screen knew something and said the opposite.
+
+- **What it says now.** A row asks the launcher's own last-launch record what is running: that instance reads "playing now", and every other row keeps its stored count. When the game exits, the row goes back to what was played, which now includes the session.
+
+Checked on Linux: the whole suite, clippy and fmt pass on the tagged commit, and the release is published by the pipeline from that tag.
+
+What I have not run: anything on Windows, Microsoft sign-in, CurseForge with a real key, log sharing to mclo.gs, Bedrock with a real APK, and the graphics-backend check that needs a real GPU. docs/MANUAL-CHECKS.md lists each with what to do and what you should see. A Technic pack from somebody's own Solder (the --solder flag), and a Technic build that does name its Forge version, are still untested. Self-update's wrong-checksum refusal and its Windows and macOS paths are unrun. The frames for this release were taken under a software display from the released Linux binary in a 980-wide and a 760-wide window, so how it looks on a real compositor is still unverified.
+
 ## 0.1.26
 
 A second launch waits its turn instead of being refused, and the activity page is the panel.
