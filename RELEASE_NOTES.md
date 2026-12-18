@@ -1,3 +1,15 @@
+## 0.1.23
+
+A reason and a file name keep their end when a row is too narrow; a count and a state keep their start.
+
+- **What was wrong.** At 760 wide the failed-launch row read "error: /nonexistent/bin/java ..." and the part that says what is wrong - "is not a working Java" - was the part cut off. A long file name in a download row lost its name the same way, keeping the folder in front of it.
+
+- **The rule now, per kind of text.** A reason or a file name is identified by its tail, so a row shortens those from the front and keeps the end, with a leading ellipsis: the failed row now reads ".../nonexistent/bin/java is not a working Java". A count, a state or a progress line is identified by its start - "downloaded 29/3948 files" says nothing useful backwards - so those are left alone and elide from the right as before. One helper decides which way a string is cut, and the tests cover both directions plus the case where nothing needs cutting.
+
+Checked on Linux: the whole suite, clippy and fmt pass on the tagged commit, and the release is published by the pipeline from that tag.
+
+What I have not run: anything on Windows, Microsoft sign-in, CurseForge with a real key, log sharing to mclo.gs, Bedrock with a real APK, and the graphics-backend check that needs a real GPU. docs/MANUAL-CHECKS.md lists each with what to do and what you should see. A Technic pack from somebody's own Solder (the --solder flag), and a Technic build that does name its Forge version, are still untested. Self-update's wrong-checksum refusal and its Windows and macOS paths are unrun. The frames for this release were taken under a software display from the released Linux binary in a 980-wide and a 760-wide window, so how it looks on a real compositor is still unverified.
+
 ## 0.1.22
 
 A release page now carries its own notes, which is also what unbreaks the macOS job.
