@@ -1676,10 +1676,256 @@ pub fn srv_java_note(version: &str, required: Option<u32>, installed: Option<u32
     }
 }
 
+/// A launch whose files are being fetched while a game is open. The game slot stays one at a
+/// time; fetching is what a person can do beside a game, so the next request in line starts
+/// fetching at once and only the game start itself waits for the slot.
+#[derive(Clone, Debug)]
+struct Preparing {
+    id: String,
+    pid: u32,
+    ready: bool,
+    detail: String,
+}
+
+/// What a waiting row says. A request whose files are being fetched beside a game says so and
+/// carries the line its fetch last printed; one that has its files says what it is waiting for.
+fn queue_row_words(i: usize, prep: Option<&Preparing>) -> (String, String) {
+    match prep {
+        Some(p) if p.ready => (
+            "ready".to_string(),
+            "starts when the game stops".to_string(),
+        ),
+        Some(p) if !p.detail.is_empty() => ("fetching".to_string(), p.detail.clone()),
+        Some(_) => (
+            "fetching".to_string(),
+            "getting its files ready".to_string(),
+        ),
+        None => (
+            "queued".to_string(),
+            if i == 0 {
+                "next".to_string()
+            } else {
+                format!("{} in line", i + 1)
+            },
+        ),
+    }
+}
+
+/// Who gets the slot when a game ends.
+#[derive(Debug, PartialEq, Eq)]
+enum Next {
+    Start(String),
+    WaitForFiles(String),
+    Nothing,
+}
+
+/// The slot goes to the head of the line. A head whose files are still being fetched waits for
+/// its own fetch to finish, because that fetch is what starts it; anything else starts now.
+fn after_game_ends(queue: &[String], prep: Option<&Preparing>) -> Next {
+    let Some(head) = queue.first() else {
+        return Next::Nothing;
+    };
+    match prep {
+        Some(p) if &p.id == head && !p.ready => Next::WaitForFiles(head.clone()),
+        _ => Next::Start(head.clone()),
+    }
+}
+
+/// What a launch row says when it ends. A launch stopped before the game ever started spent its
+/// time fetching files, so "ran 3 s" would read as play time beside a game that never ran.
+fn end_note(ok: bool, stopped: bool, game_started: bool, cli_note: &str, took: &str) -> String {
+    if !ok && !stopped {
+        return failure_note(cli_note, took);
+    }
+    if stopped && !game_started {
+        return format!("stopped after {took}");
+    }
+    format!("ran {took}")
+}
+
+/// The counts and the file a download line carries, in one line for a row that has no bar.
+fn progress_detail(line: &str) -> String {
+    let body = line.trim_start_matches("downloaded ");
+    let (counts, file) = match body.split_once(" | ") {
+        Some((c, f)) => (c.to_string(), f.to_string()),
+        None => (body.to_string(), String::new()),
+    };
+    match file_label(&file) {
+        Some(name) => format!("{counts} · {name}"),
+        None => counts,
+    }
+}
+
+/// End a process the launcher started, the way the stop button ends a launch: Ctrl+C on unix so
+/// it can finish tidily, the whole tree on Windows.
+fn stop_process(pid: u32) {
+    #[cfg(unix)]
+    {
+        let _ = std::process::Command::new("kill")
+            .arg("-INT")
+            .arg(pid.to_string())
+            .status();
+        let _ = std::process::Command::new("kill")
+            .arg("-CONT")
+            .arg(pid.to_string())
+            .status();
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = kokomc_core::platform::with_no_window(std::process::Command::new("taskkill"))
+            .args(["/PID", &pid.to_string(), "/T", "/F"])
+            .status();
+    }
+}
+
+/// Start fetching the files the next request in line needs, beside the game that holds the slot.
+/// `--print-command` is the prepare phase a real launch runs - it resolves the version, fetches
+/// the assets, picks a Java and builds the command line - and stops before starting the game,
+/// so this is the launch path and not a second way of launching.
+fn start_prepare(
+    w: &AppWindow,
+    layout: &Layout,
+    queue: &Rc<std::cell::RefCell<Vec<String>>>,
+    preparing: &Rc<std::cell::RefCell<Option<Preparing>>>,
+    launch_pid: u32,
+) {
+    // Only beside a launch this window is running: the slot is a game, and a window with no
+    // launch of its own has no game holding one.
+    if launch_pid == 0 || preparing.borrow().is_some() || w.get_running_id().is_empty() {
+        return;
+    }
+    let Some(id) = queue.borrow().first().cloned() else {
+        return;
+    };
+    let Ok(exe) = std::env::current_exe() else {
+        return;
+    };
+    let child = kokomc_core::platform::with_no_window(std::process::Command::new(exe))
+        .arg("--data-dir")
+        .arg(layout.root())
+        .arg("launch")
+        .arg(&id)
+        .arg("--print-command")
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::piped())
+        .spawn();
+    let Ok(mut c) = child else {
+        toast(w, &format!("could not fetch the files for {id}"));
+        return;
+    };
+    let pid = c.id();
+    *preparing.borrow_mut() = Some(Preparing {
+        id: id.clone(),
+        pid,
+        ready: false,
+        detail: String::new(),
+    });
+    refresh_queue(w, layout, queue, preparing);
+    let (tx, rx) = std::sync::mpsc::channel::<String>();
+    let last_line = std::sync::Arc::new(std::sync::Mutex::new(String::new()));
+    if let Some(err) = c.stderr.take() {
+        let tail = last_line.clone();
+        std::thread::spawn(move || {
+            use std::io::BufRead;
+            for line in std::io::BufReader::new(err).lines() {
+                let Ok(line) = line else { break };
+                if line.starts_with("downloaded ") {
+                    let _ = tx.send(line);
+                } else if !line.trim().is_empty() {
+                    if let Ok(mut t) = tail.lock() {
+                        *t = line.trim().to_string();
+                    }
+                }
+            }
+        });
+    }
+    let (dtx, drx) = std::sync::mpsc::channel::<bool>();
+    std::thread::spawn(move || {
+        let ok = c.wait().map(|s| s.success()).unwrap_or(false);
+        let _ = dtx.send(ok);
+    });
+    let weak = w.as_weak();
+    let queue2 = queue.clone();
+    let prep2 = preparing.clone();
+    let layout2 = layout.clone();
+    let timer = Rc::new(slint::Timer::default());
+    let t2 = timer.clone();
+    let id2 = id.clone();
+    timer.start(
+        slint::TimerMode::Repeated,
+        std::time::Duration::from_millis(400),
+        move || {
+            let Some(w) = weak.upgrade() else { return };
+            // Cancelled, or replaced: nothing to do for a fetch this window no longer holds.
+            if prep2.borrow().as_ref().map(|p| p.id.clone()) != Some(id2.clone()) {
+                t2.stop();
+                return;
+            }
+            let mut changed = false;
+            while let Ok(line) = rx.try_recv() {
+                if let Some(p) = prep2.borrow_mut().as_mut() {
+                    p.detail = progress_detail(&line);
+                }
+                changed = true;
+            }
+            if changed {
+                refresh_queue(&w, &layout2, &queue2, &prep2);
+            }
+            match drx.try_recv() {
+                Ok(true) => {
+                    t2.stop();
+                    if let Some(p) = prep2.borrow_mut().as_mut() {
+                        p.ready = true;
+                        p.detail.clear();
+                    }
+                    refresh_queue(&w, &layout2, &queue2, &prep2);
+                    // The slot may be free already: the files are fetched, so nothing waits.
+                    if w.get_running_id().is_empty() {
+                        let done = prep2.borrow_mut().take();
+                        if let Some(p) = done {
+                            queue2.borrow_mut().retain(|x| x != &p.id);
+                            refresh_queue(&w, &layout2, &queue2, &prep2);
+                            w.invoke_play(p.id.into());
+                        }
+                    }
+                }
+                Ok(false) => {
+                    t2.stop();
+                    let why = last_line.lock().map(|t| t.clone()).unwrap_or_default();
+                    let gone = prep2.borrow_mut().take();
+                    if let Some(p) = gone {
+                        queue2.borrow_mut().retain(|x| x != &p.id);
+                    }
+                    refresh_queue(&w, &layout2, &queue2, &prep2);
+                    toast(
+                        &w,
+                        &format!(
+                            "could not fetch the files for {id2}{}",
+                            if why.is_empty() {
+                                String::new()
+                            } else {
+                                format!(": {why}")
+                            }
+                        ),
+                    );
+                }
+                Err(_) => {}
+            }
+        },
+    );
+    std::mem::forget(timer);
+}
+
 /// Fill the panel's queued rows from the queue. A row is named by the instance it will start, not
 /// by its id, and says where it stands in the line so the panel answers "how many are waiting"
 /// without a count in the title.
-fn refresh_queue(w: &AppWindow, layout: &Layout, queue: &std::cell::RefCell<Vec<String>>) {
+fn refresh_queue(
+    w: &AppWindow,
+    layout: &Layout,
+    queue: &std::cell::RefCell<Vec<String>>,
+    preparing: &std::cell::RefCell<Option<Preparing>>,
+) {
+    let prep = preparing.borrow().clone();
     let rows: Vec<TaskRow> = queue
         .borrow()
         .iter()
@@ -1688,15 +1934,13 @@ fn refresh_queue(w: &AppWindow, layout: &Layout, queue: &std::cell::RefCell<Vec<
             let name = Instance::load(&layout.instances().join(id))
                 .map(|x| x.config.name.clone())
                 .unwrap_or_else(|_| id.clone());
+            let mine = prep.as_ref().filter(|p| &p.id == id);
+            let (state, detail) = queue_row_words(i, mine);
             TaskRow {
                 id: id.clone().into(),
                 name: name.into(),
-                state: "queued".into(),
-                detail: if i == 0 {
-                    "next".into()
-                } else {
-                    format!("{} in line", i + 1).into()
-                },
+                state: state.into(),
+                detail: detail.into(),
             }
         })
         .collect();
@@ -3451,6 +3695,9 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
     // A launch asked for while a game runs is not refused: it joins this queue and starts when
     // the slot frees. The activity page draws these as its queued rows.
     let queue: Rc<std::cell::RefCell<Vec<String>>> = Rc::new(std::cell::RefCell::new(Vec::new()));
+    // The head of that line may fetch its files while a game holds the slot; this is that fetch.
+    let preparing: Rc<std::cell::RefCell<Option<Preparing>>> =
+        Rc::new(std::cell::RefCell::new(None));
     let cur = cur_for_save.clone();
     {
         let weak = w.as_weak();
@@ -4765,6 +5012,9 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
     }
     let launch_pid = Rc::new(std::cell::Cell::new(0u32));
     let user_stopped = Rc::new(std::cell::Cell::new(false));
+    // Whether the launch ever got as far as starting the game: a launch stopped while it was
+    // still fetching files has no play time to report.
+    let game_started = Rc::new(std::cell::Cell::new(false));
     {
         let pid = launch_pid.clone();
         let weak = w.as_weak();
@@ -4772,15 +5022,29 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             let weak = w.as_weak();
             let layout = layout.clone();
             let queue = queue.clone();
+            let preparing = preparing.clone();
+            let pid = launch_pid.clone();
             w.on_cancel_queued(move |id| {
                 let Some(w) = weak.upgrade() else { return };
+                let id_s = id.to_string();
+                // A request that is already fetching has a process of its own to end; leaving it
+                // running would fetch files for a launch that is never going to start.
+                let fetching = preparing.borrow().as_ref().is_some_and(|p| p.id == id_s);
+                if fetching {
+                    let stopped = preparing.borrow_mut().take();
+                    if let Some(p) = stopped {
+                        stop_process(p.pid);
+                    }
+                }
                 let before = queue.borrow().len();
-                queue.borrow_mut().retain(|x| x.as_str() != id.as_str());
+                queue.borrow_mut().retain(|x| x.as_str() != id_s);
                 let gone = before > queue.borrow().len();
-                refresh_queue(&w, &layout, &queue);
+                refresh_queue(&w, &layout, &queue, &preparing);
                 if gone {
                     toast(&w, &format!("cancelled {id}"));
                 }
+                // The next one in line can start fetching now.
+                start_prepare(&w, &layout, &queue, &preparing, pid.get());
             });
         }
         w.on_pause_resume(move || {
@@ -4869,11 +5133,17 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
         let launch_pid = launch_pid.clone();
         let user_stopped = user_stopped.clone();
         let queue = queue.clone();
+        let preparing = preparing.clone();
+        let game_started = game_started.clone();
         w.on_play(move |id| {
             let Some(w) = weak.upgrade() else { return };
             // One game at a time: a double click or a second card must not spawn a second copy.
             // A second request is not refused, it waits its turn: the panel shows it, and it
             // starts on its own when the slot frees.
+            // The game that is already running is not a request to start it a second time.
+            if !w.get_running_id().is_empty() && id.as_str() == w.get_running_id().as_str() {
+                return toast(&w, &format!("{id} is already running"));
+            }
             if !w.get_running_id().is_empty() {
                 let id_s = id.to_string();
                 {
@@ -4884,8 +5154,21 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                     }
                     q.push(id_s);
                 }
+                refresh_queue(&w, &layout, &queue, &preparing);
+                // The files the next launch needs do not need the game slot, so the head of the
+                // line starts fetching them now, beside the game that is open.
+                start_prepare(&w, &layout, &queue, &preparing, launch_pid.get());
+                let fetching = preparing
+                    .borrow()
+                    .as_ref()
+                    .is_some_and(|p| p.id == id.as_str());
+                if fetching {
+                    return toast(
+                        &w,
+                        &format!("queued {id}: fetching its files beside the game; it starts when the game stops"),
+                    );
+                }
                 let waiting = queue.borrow().len();
-                refresh_queue(&w, &layout, &queue);
                 return toast(
                     &w,
                     &format!("queued {id}: it starts when the current game stops, {waiting} waiting"),
@@ -4971,6 +5254,8 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                     });
                     w.set_running_id(id.clone());
                     RUNNING_NOW.with(|c| *c.borrow_mut() = id.to_string());
+                    // With a game up, the next request in line can fetch its files beside it.
+                    start_prepare(&w, &layout, &queue, &preparing, launch_pid.get());
                     // Before the first progress line there is still a download to do, so the card
                     // says something rather than nothing.
                     w.set_launch_stage("preparing".into());
@@ -4987,6 +5272,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                     );
                     launch_pid.set(c.id());
                     user_stopped.set(false);
+                    game_started.set(false);
                     let model = w.get_activity();
                     if let Some(m) = model.as_any().downcast_ref::<VecModel<Row>>() {
                         m.insert(
@@ -5004,6 +5290,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                     let (tx, rx) = std::sync::mpsc::channel();
                     let note_name = id.to_string();
                     let queue2 = queue.clone();
+                    let preparing2 = preparing.clone();
                     let layout3 = layout.clone();
                     std::thread::spawn(move || {
                         let status = c.wait().ok();
@@ -5044,6 +5331,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                     let id2 = id.clone();
                     let launch_pid2 = launch_pid.clone();
                     let stopped2 = user_stopped.clone();
+                    let game_started2 = game_started.clone();
                     let started_at = std::time::Instant::now();
                     timer.start(
                         slint::TimerMode::Repeated,
@@ -5058,6 +5346,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                                     if p.starts_with("downloaded ") {
                                         w.set_dl_active(true);
                                     } else if p == "starting the game" {
+                                        game_started2.set(true);
                                         w.set_dl_active(false);
                                         w.set_dl_paused(false);
                                     }
@@ -5166,11 +5455,14 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                                                 "crashed".into()
                                             };
                                             let took = fmt_duration(started_at.elapsed().as_secs());
-                                            r.c = if ok {
-                                                format!("ran {took}").into()
-                                            } else {
-                                                failure_note(&cli_note, &took).into()
-                                            };
+                                            r.c = end_note(
+                                                ok,
+                                                was_stopped,
+                                                game_started2.get(),
+                                                &cli_note,
+                                                &took,
+                                            )
+                                            .into();
                                             m.set_row_data(0, r);
                                         }
                                     }
@@ -5179,10 +5471,26 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                                 // The slot is free. The next request in line starts now, through
                                 // the same path a press takes, so a queued launch is not a
                                 // second implementation of launching.
-                                if let Some(next) = queue2.borrow().first().cloned() {
-                                    queue2.borrow_mut().remove(0);
-                                    refresh_queue(&w, &layout3, &queue2);
-                                    w.invoke_play(next.into());
+                                match after_game_ends(&queue2.borrow(), preparing2.borrow().as_ref()) {
+                                    Next::Start(next) => {
+                                        if preparing2
+                                            .borrow()
+                                            .as_ref()
+                                            .is_some_and(|p| p.id == next)
+                                        {
+                                            preparing2.borrow_mut().take();
+                                        }
+                                        queue2.borrow_mut().retain(|x| x != &next);
+                                        refresh_queue(&w, &layout3, &queue2, &preparing2);
+                                        w.invoke_play(next.into());
+                                    }
+                                    Next::WaitForFiles(_) => {
+                                        // Its own fetch is what starts it, once the files are in.
+                                        refresh_queue(&w, &layout3, &queue2, &preparing2);
+                                    }
+                                    Next::Nothing => {
+                                        refresh_queue(&w, &layout3, &queue2, &preparing2);
+                                    }
                                 }
                             }
                         },
