@@ -1,3 +1,17 @@
+## 0.1.17
+
+The activity page puts each control on the task it acts on.
+
+- **Stop, pause and retry moved onto the row.** They sat in a header above the list and acted on whatever was running, while the list below is the tasks themselves. A row that is a launch now carries its own stop button, its own pause and resume while files are downloading, and a retry when it ended badly; a row that finished carries nothing, because there is nothing to do to it. After a restart there is no row yet, so the page keeps one retry button for the last launch.
+
+- **What this is not.** The launcher runs one task at a time, and a second play press answers "a game is already running; stop it first". So this is the controls sitting where they belong, not a panel of parallel tasks that can be paused and resumed on their own. A panel like that needs the launcher to run several at once, which it does not do.
+
+- **Two documentation corrections.** docs/FEATURES.md said the window has no surface for mod loadouts, options sync or log sharing, which was wrong - all three have been in the window since 0.0.7 to 0.0.9 - and it still called the Technic and ATLauncher imports "not started", though an ATLauncher SkyFactory4 import has run here. docs/ROADMAP.md's pack-name entry is closed with the frames that closed it.
+
+Checked on Linux: the whole suite, clippy and fmt pass on the tagged commit, and the release is published by the pipeline from that tag.
+
+What I have not run: anything on Windows, Microsoft sign-in, CurseForge with a real key, self-update against the real feed, log sharing to mclo.gs, Bedrock with a real APK, and the graphics-backend check that needs a real GPU. docs/MANUAL-CHECKS.md lists each with what to do and what you should see. A Technic pack from somebody's own Solder (the --solder flag), and a Technic build that does name its Forge version, are still untested. The frames for this release were taken under a software display from the released Linux binary in a 980-wide and a 760-wide window, so how it looks on a real compositor is still unverified.
+
 ## 0.1.16
 
 A correction to what these notes said about pack files, and the instrument that shows the launch row's folder label.
