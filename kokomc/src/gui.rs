@@ -1702,7 +1702,10 @@ fn failure_note(note: &str, took: &str) -> String {
     if line.is_empty() {
         return format!("did not start after {took}");
     }
-    format!("{} \u{00b7} {took}", keep_tail(line, 44))
+    // 30 characters is what the reason column holds at 760 wide. A longer string is cut again by
+    // the row itself, and the row cuts at the right - so a cap larger than the column would put the
+    // identifying end back outside the frame, which is exactly what 0.1.23 did.
+    format!("{} \u{00b7} {took}", keep_tail(line, 30))
 }
 
 /// What to put beside the counts for the file a progress line names. A name a person can read is
@@ -5807,7 +5810,7 @@ mod files_fraction_tests {
                  error: /nonexistent/bin/java is not a working Java\n",
                 "0 s"
             ),
-            "\u{2026}/nonexistent/bin/java is not a working Java \u{00b7} 0 s"
+            "\u{2026}not a working Java \u{00b7} 0 s"
         );
         // A reason too long for the row keeps its end, because the end is what says what went
         // wrong; the front of it is boilerplate.
