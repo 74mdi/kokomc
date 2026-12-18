@@ -1651,6 +1651,33 @@ pub fn srv_java_note(version: &str, required: Option<u32>, installed: Option<u32
     }
 }
 
+/// Fill the panel's queued rows from the queue. A row is named by the instance it will start, not
+/// by its id, and says where it stands in the line so the panel answers "how many are waiting"
+/// without a count in the title.
+fn refresh_queue(w: &AppWindow, layout: &Layout, queue: &std::cell::RefCell<Vec<String>>) {
+    let rows: Vec<TaskRow> = queue
+        .borrow()
+        .iter()
+        .enumerate()
+        .map(|(i, id)| {
+            let name = Instance::load(&layout.instances().join(id))
+                .map(|x| x.config.name.clone())
+                .unwrap_or_else(|_| id.clone());
+            TaskRow {
+                id: id.clone().into(),
+                name: name.into(),
+                state: "queued".into(),
+                detail: if i == 0 {
+                    "next".into()
+                } else {
+                    format!("{} in line", i + 1).into()
+                },
+            }
+        })
+        .collect();
+    w.set_queue_rows(ModelRc::from(Rc::new(VecModel::from(rows))));
+}
+
 fn toast(w: &AppWindow, text: &str) {
     w.set_toast_text(text.into());
     w.set_toast_shown(true);
@@ -3396,6 +3423,9 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
     }
     let activity: Rc<VecModel<Row>> = Rc::new(VecModel::default());
     w.set_activity(ModelRc::from(activity.clone()));
+    // A launch asked for while a game runs is not refused: it joins this queue and starts when
+    // the slot frees. The activity page draws these as its queued rows.
+    let queue: Rc<std::cell::RefCell<Vec<String>>> = Rc::new(std::cell::RefCell::new(Vec::new()));
     let cur = cur_for_save.clone();
     {
         let weak = w.as_weak();
@@ -4713,6 +4743,21 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
     {
         let pid = launch_pid.clone();
         let weak = w.as_weak();
+        {
+            let weak = w.as_weak();
+            let layout = layout.clone();
+            let queue = queue.clone();
+            w.on_cancel_queued(move |id| {
+                let Some(w) = weak.upgrade() else { return };
+                let before = queue.borrow().len();
+                queue.borrow_mut().retain(|x| x.as_str() != id.as_str());
+                let gone = before > queue.borrow().len();
+                refresh_queue(&w, &layout, &queue);
+                if gone {
+                    toast(&w, &format!("cancelled {id}"));
+                }
+            });
+        }
         w.on_pause_resume(move || {
             let n = pid.get();
             let Some(w) = weak.upgrade() else { return };
@@ -4798,11 +4843,28 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
         let presence = presence.clone();
         let launch_pid = launch_pid.clone();
         let user_stopped = user_stopped.clone();
+        let queue = queue.clone();
         w.on_play(move |id| {
             let Some(w) = weak.upgrade() else { return };
             // One game at a time: a double click or a second card must not spawn a second copy.
+            // A second request is not refused, it waits its turn: the panel shows it, and it
+            // starts on its own when the slot frees.
             if !w.get_running_id().is_empty() {
-                return toast(&w, "a game is already running; stop it first");
+                let id_s = id.to_string();
+                {
+                    let mut q = queue.borrow_mut();
+                    if q.iter().any(|x| x == &id_s) {
+                        drop(q);
+                        return toast(&w, &format!("{id} is already waiting"));
+                    }
+                    q.push(id_s);
+                }
+                let waiting = queue.borrow().len();
+                refresh_queue(&w, &layout, &queue);
+                return toast(
+                    &w,
+                    &format!("queued {id}: it starts when the current game stops, {waiting} waiting"),
+                );
             }
             {
                 let s = Settings::load(&layout.settings_file()).unwrap_or_default();
@@ -4915,6 +4977,8 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                     let presence_tx = presence.borrow().clone();
                     let (tx, rx) = std::sync::mpsc::channel();
                     let note_name = id.to_string();
+                    let queue2 = queue.clone();
+                    let layout3 = layout.clone();
                     std::thread::spawn(move || {
                         let status = c.wait().ok();
                         // The CLI can exit before its last stderr line is read. Wait for the reader
@@ -5079,6 +5143,14 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                                     }
                                 }
                                 t2.stop();
+                                // The slot is free. The next request in line starts now, through
+                                // the same path a press takes, so a queued launch is not a
+                                // second implementation of launching.
+                                if let Some(next) = queue2.borrow().first().cloned() {
+                                    queue2.borrow_mut().remove(0);
+                                    refresh_queue(&w, &layout3, &queue2);
+                                    w.invoke_play(next.into());
+                                }
                             }
                         },
                     );

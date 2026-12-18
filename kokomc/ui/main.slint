@@ -8,6 +8,9 @@ import { Keys, KButton, KInput, NavItem, Label, Heading, Body, Caption, Form, To
 export struct InstanceRow { id: string, name: string, mc: string, loader: string, version-cell: string, played: string }
 export struct Row { a: string, b: string, c: string, icon: image }
 export struct ModRow { a: string, b: string, c: string, file: string, icon: image }
+// A task waiting for the slot: what it is, which instance, its state, and how far down
+// the line it is. The panel's queued rows are these.
+export struct TaskRow { id: string, name: string, state: string, detail: string }
 export struct AccountRow { uuid: string, name: string, kind: string, active: bool }
 export struct BrowseRow { slug: string, title: string, desc: string, downloads: string, selected: bool, icon: image }
 export struct PickRow { name: string, path: string, dir: bool }
@@ -726,6 +729,7 @@ export component AppWindow inherits Window {
     in property <bool> bd-ready: false;
     in property <[Row]> builds;
     in property <[Row]> activity;
+    in property <[TaskRow]> queue-rows: [];
     in-out property <bool> update-open: false;
     in-out property <bool> crash-open: false;
     in property <string> crash-title: "the game stopped";
@@ -772,6 +776,7 @@ export component AppWindow inherits Window {
     in-out property <int> new-loader: 0;
 
     callback play(string);
+    callback cancel-queued(string);
     callback play-world(string);
     callback mod-toggled(string);
     callback mods-update();
@@ -1391,7 +1396,17 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } KButton { 
                             }
                         }
                     }
-                    if root.activity.length == 0: Label { text: "nothing running. Launches and downloads show up here."; }
+                    // One line per waiting task, with the one control it can use. A queued task
+                    // has not started, so it can be cancelled and not paused.
+                    for wq in root.queue-rows: HorizontalLayout {
+                        height: 30px;
+                        spacing: Tokens.s3;
+                        Text { text: wq.name; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-base; vertical-alignment: center; overflow: elide; horizontal-stretch: 2; min-width: 120px; }
+                        Text { text: wq.state; color: Tokens.ink2; font-family: Tokens.font; font-size: Tokens.t-sm; vertical-alignment: center; width: 60px; }
+                        Text { text: wq.detail; color: Tokens.ink3; font-family: Tokens.font; font-size: Tokens.t-sm; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
+                        KButton { text: "cancel"; clicked => { root.cancel-queued(wq.id); } }
+                    }
+                    if root.activity.length == 0 && root.queue-rows.length == 0: Label { text: "nothing running. Launches and downloads show up here."; }
                     if root.activity.length == 0 && root.recent.length > 0: Label { text: "recently played"; }
                     for r in root.recent: Rectangle {
                         height: 30px;

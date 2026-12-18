@@ -390,7 +390,7 @@ fn gui_suite() {
     deleting_a_running_instance_is_refused_with_a_reason();
     restoring_a_backup_that_is_gone_says_so();
     copying_options_from_the_same_instance_is_refused();
-    a_second_launch_is_refused_when_one_runs();
+    a_second_launch_waits_its_turn_instead_of_starting();
     the_mods_tab_shows_a_launch_it_did_not_start();
     a_write_that_fails_says_so();
     a_delete_that_cannot_happen_says_so();
@@ -897,18 +897,42 @@ fn copying_options_from_the_same_instance_is_refused() {
     );
 }
 
-// A double click on play, or a second card, must not spawn a second game.
-fn a_second_launch_is_refused_when_one_runs() {
+// A double click on play, or a second card, must not spawn a second game - and it is not refused
+// either: the request waits in the queue, shows as a queued row, and starts when the slot frees.
+fn a_second_launch_waits_its_turn_instead_of_starting() {
     let (_d, w) = window();
     w.invoke_add_offline("Steve".into());
     w.invoke_create_instance("Survival".into(), "1.21.1".into(), "vanilla".into());
-    let id = w.get_instances().row_data(0).unwrap().id.to_string();
-    w.set_running_id(id.clone().into());
-    w.invoke_play(id.into());
-    assert_eq!(
-        w.get_toast_text().as_str(),
-        "a game is already running; stop it first"
-    );
+    w.invoke_create_instance("Creative".into(), "1.21.1".into(), "vanilla".into());
+    // By name: the list is not in creation order.
+    let id_of = |name: &str| -> String {
+        w.get_instances()
+            .iter()
+            .find(|r| r.name == name)
+            .unwrap()
+            .id
+            .to_string()
+    };
+    let running = id_of("Survival");
+    let waiting = id_of("Creative");
+    w.set_running_id(running.clone().into());
+    w.invoke_play(waiting.clone().into());
+    // Nothing started: the running id is still the one that was already running.
+    assert_eq!(w.get_running_id().as_str(), running.as_str());
+    let rows = w.get_queue_rows();
+    assert_eq!(rows.row_count(), 1, "the second request waits as one row");
+    let row = rows.row_data(0).unwrap();
+    assert_eq!(row.id.as_str(), waiting.as_str());
+    assert_eq!(row.name.as_str(), "Creative");
+    assert_eq!(row.state.as_str(), "queued");
+    assert_eq!(row.detail.as_str(), "next");
+    // The same request twice is one row, not two: a double click waits once.
+    w.invoke_play(waiting.clone().into());
+    assert_eq!(w.get_queue_rows().row_count(), 1);
+    // Cancelling takes it out of the line, and it does not start.
+    w.invoke_cancel_queued(waiting.into());
+    assert_eq!(w.get_queue_rows().row_count(), 0);
+    assert_eq!(w.get_running_id().as_str(), running.as_str());
 }
 
 // A launch started from the overview or the list downloads the instance's assets and mods, and the
