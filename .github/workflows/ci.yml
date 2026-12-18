@@ -220,8 +220,22 @@ jobs:
         with:
           path: dist
           merge-multiple: true
+      # The list is built from the platforms this job waits for, named one by one. It used to cat
+      # every SHA256SUMS-*.txt in dist, and download-artifact pulls every artifact in the run: so
+      # whether the macOS line was in the file depended on whether build-macos happened to finish
+      # before this step. 0.1.30 to 0.1.32 shipped eight lines and 0.1.29, 0.1.33 and 0.1.34 shipped
+      # seven, with nothing in between them changed to explain it. The macOS line belongs to
+      # macos-asset, which is the job that uploads the macOS asset, and it adds it there.
       - name: Merge checksums
-        run: cat dist/SHA256SUMS-*.txt > dist/SHA256SUMS.txt || true
+        run: |
+          rm -f dist/*macos*
+          cat dist/SHA256SUMS-linux-x86_64.txt \
+              dist/SHA256SUMS-linux-packages.txt \
+              dist/SHA256SUMS-flatpak.txt \
+              dist/SHA256SUMS-windows-x86_64.txt \
+              dist/SHA256SUMS-windows-installer.txt > dist/SHA256SUMS.txt
+          test -s dist/SHA256SUMS.txt
+          wc -l dist/SHA256SUMS.txt
       # 0.0.95 shipped files named 0.0.94 because the version was hand-edited in this file. This
       # step fails the release instead, before anything is published under a wrong name.
       # The check lives in scripts/ so it can be run against a folder tree by hand, which is how
@@ -266,6 +280,28 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release upload "$GITHUB_REF_NAME" dist/* --clobber --repo "$GITHUB_REPOSITORY"
+          # The aggregate has to list every payload on the page, and this is the job that brings the
+          # last one. It reads the published list, adds the macOS line if it is not already there,
+          # and puts it back, so the file is complete whether this job runs on the first attempt or
+          # as a rerun much later. Nothing here is done by hand and no tag moves.
+          mkdir -p sums
+          gh release download "$GITHUB_REF_NAME" --pattern SHA256SUMS.txt --dir sums --clobber --repo "$GITHUB_REPOSITORY"
+          macos=$(cat dist/SHA256SUMS-macos-arm64.txt)
+          if grep -qxF "$macos" sums/SHA256SUMS.txt; then
+            echo "SHA256SUMS.txt already carries the macOS line, nothing to add"
+          else
+            printf '%s\n' "$macos" >> sums/SHA256SUMS.txt
+            echo "appended to SHA256SUMS.txt: $macos"
+          fi
+          gh release upload "$GITHUB_REF_NAME" sums/SHA256SUMS.txt --clobber --repo "$GITHUB_REPOSITORY"
+          # One line per payload, or the job fails. A short list is the defect this replaces, and a
+          # release is not verified until the count matches. This reads the release after the
+          # upload above, so it must stay after it: the pair is already on the page by the time this
+          # runs, and a list that does not mention it is exactly what this check is for.
+          payloads=$(gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --json assets --jq '[.assets[].name | select(startswith("SHA256SUMS") | not)] | length')
+          lines=$(wc -l < sums/SHA256SUMS.txt)
+          echo "SHA256SUMS.txt: $lines lines for $payloads payloads"
+          test "$lines" -eq "$payloads"
           gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --json body -q .body > body.md
           printf '\nThe macOS arm64 build joined this release at %s, when GitHub handed out a runner.\n' "$(date -u +'%Y-%m-%d %H:%M UTC')" >> body.md
           gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --notes-file body.md
