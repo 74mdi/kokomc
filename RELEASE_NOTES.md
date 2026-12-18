@@ -1,3 +1,17 @@
+## 0.1.32
+
+The counts fit a narrow row, and a control still never loses to text.
+
+- **Whole megabytes, and never rounded up.** The row reads "3941/3948 · 882/917 MB" now instead of "3941/3948 files, 882.7 MB of 917.7 MB", and it no longer says "downloaded" in front of them, because the row already says running. Truncated, not rounded: a progress reading that rounds up claims more has moved than has, and on a long download that is the one number a person is watching.
+
+- **The column keeps 210px, the name keeps the rest.** The widest real reading (a total over a gigabyte, "1234/3948 · 1024/1301 MB") needs about 207px at the size the row uses, so the counts stay whole at 760 and both of the running row's buttons stay on it with a long instance name. What gives way is the file name, then the instance name.
+
+- **This supersedes the row layout of 0.1.30 and 0.1.31.** 0.1.30 gave the detail line a 240px minimum and pushed the pause button off the row at 760; 0.1.31 shortened the counts but left the word "downloaded" in them, which squeezed the instance name to six characters. Both are replaced by what is described above.
+
+Checked on Linux: the whole suite, clippy and fmt pass on the tagged commit, and the release is published by the pipeline from that tag.
+
+What I have not run: anything on Windows, Microsoft sign-in, CurseForge with a real key, log sharing to mclo.gs, Bedrock with a real APK, and the graphics-backend check that needs a real GPU. docs/MANUAL-CHECKS.md lists each with what to do and what you should see. A Technic pack from somebody's own Solder (--solder), and a Technic build that does name its Forge version, are still untested. Self-update's wrong-checksum refusal and its Windows and macOS paths are unrun. The frames for this release were taken under a software display from the released Linux binary in a 980-wide and a 760-wide window, so how it looks on a real compositor is still unverified.
+
 ## 0.1.31
 
 A row gives up words before numbers, and never a button.
