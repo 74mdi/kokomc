@@ -1,3 +1,17 @@
+## 0.1.24
+
+The reason on a failed row fits the narrowest window, so it says the same thing at any width.
+
+- **What 0.1.23 got half right.** It started cutting a reason from the front so that its end survived, but it handed the row 44 characters and the reason column at 760 holds about 30. The row then cut the end off again: the frame at 760 read ".../nonexistent/bin/java is not..." while the same row at 980 read "...is not a working Java". Keeping the end of a string only helps when the string fits.
+
+- **What it does now.** The reason is cut to 30 characters, which fits at both widths, so a failed row reads "not a working Java · 0 s" at 980 and at 760 and does not change meaning with the window. The path and the full sentence stay in the dialog and the logs, where there is room for them; the row's job is to say what went wrong.
+
+- **Also in this release.** docs/TASKS-PANEL.md records the decision for the tasks panel - a queue of tasks with per-row pause, cancel and retry - and docs/FEATURES.md points at it. Nothing of that panel is built yet; it is the next batch.
+
+Checked on Linux: the whole suite, clippy and fmt pass on the tagged commit, and the release is published by the pipeline from that tag.
+
+What I have not run: anything on Windows, Microsoft sign-in, CurseForge with a real key, log sharing to mclo.gs, Bedrock with a real APK, and the graphics-backend check that needs a real GPU. docs/MANUAL-CHECKS.md lists each with what to do and what you should see. A Technic pack from somebody's own Solder (the --solder flag), and a Technic build that does name its Forge version, are still untested. Self-update's wrong-checksum refusal and its Windows and macOS paths are unrun. The frames for this release were taken under a software display from the released Linux binary in a 980-wide and a 760-wide window, so how it looks on a real compositor is still unverified.
+
 ## 0.1.23
 
 A reason and a file name keep their end when a row is too narrow; a count and a state keep their start.
