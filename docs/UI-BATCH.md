@@ -72,3 +72,7 @@ Note: the activity page already has stop game (cancels a download or a run), pau
 60. Backups of an instance and of settings, CLI and buttons. Unit-tested; buttons not clicked.
 61. Settings page scrolls, so the new rows fit the small window. Seen.
 62. Author credit moved to the bottom of Settings only. Seen.
+
+## Round 17 (in 0.1.36)
+
+63. The activity page says how long a download has left ("about 4 min left"). It is a sentence in the page's header line, not a column in a row, and that placement is the decision: a sentence in the header cannot take width from a name, a count or a button, so the row stays exactly as 0.1.35 left it at 760 - name at ten characters, counts whole, both buttons on it - and no responsive rule is needed. The words "last launch:" came off the front of that line for the same reason: with them, "Alpha Long Instance Name, running since 22:54 - about 4 min left" wrapped to two lines at 760 and every row moved down while a download ran; without them it fits on one line with the longest name in the test data. Silence is part of the feature: nothing until 8 s and 2 MB have gone by, the rate is the last 3 s rather than the average since the start, a halved or doubled rate keeps the last honest words, and minutes are floored so 3:40 reads "about 3 min". The parser reads the number before the unit because the real line is "882.7 MB of 917.7 MB": the first version read the token before "of" and stayed silent in the window while its test, written against a tidier string, passed.
