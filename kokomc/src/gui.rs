@@ -5136,6 +5136,12 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                                         &outcome,
                                         &ended_at_note,
                                     );
+                                    // The launch wrote its play time as it ended, so the page has
+                                    // to be rebuilt from the files now: without this the row kept
+                                    // saying "playing now" and the header kept the count it had
+                                    // before the session.
+                                    w.invoke_refresh_total();
+                                    set_instance_list(&w, &layout2);
                                     if !ok {
                                         crash_report(&w, &layout2, &id2, &cli_note);
                                     }
