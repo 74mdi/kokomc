@@ -412,6 +412,7 @@ fn gui_suite() {
     a_waiting_row_says_whether_it_is_fetching_or_waiting();
     the_slot_goes_to_the_head_of_the_line();
     a_cancelled_fetch_does_not_read_as_play_time();
+    play_on_the_running_game_says_so();
 }
 
 // Play time and download counts are read by people, so they are checked as text, not
@@ -1435,4 +1436,26 @@ fn a_cancelled_fetch_does_not_read_as_play_time() {
     );
     let crashed = super::end_note(false, false, false, "note: one\nerror: no java here", "2 s");
     assert!(crashed.contains("no java here"), "{crashed}");
+}
+
+// Play on the game that is already running must not queue a second copy of it. The old path put
+// it in the line, and a second copy of the same game would have started when the first stopped.
+fn play_on_the_running_game_says_so() {
+    let (_d, w) = window();
+    w.invoke_add_offline("Steve".into());
+    w.invoke_create_instance("Survival".into(), "1.21.1".into(), "vanilla".into());
+    let id = w.get_instances().row_data(0).unwrap().id.to_string();
+    w.set_running_id(id.clone().into());
+    w.invoke_play(id.clone().into());
+    assert_eq!(
+        w.get_queue_rows().row_count(),
+        0,
+        "the running game is not a request to start a second copy of itself"
+    );
+    assert_eq!(
+        w.get_toast_text().as_str(),
+        format!("{id} is already running"),
+        "and it says why nothing happened"
+    );
+    assert_eq!(w.get_running_id().as_str(), id.as_str());
 }
