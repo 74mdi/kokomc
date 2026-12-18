@@ -1677,9 +1677,13 @@ fn names_a_file(file: &str) -> bool {
 /// cut to something a row can hold: the dialog that carried it is gone once it is dismissed, and
 /// the row is what stays on the page afterwards.
 fn failure_note(note: &str, took: &str) -> String {
+    // The last line, not the first: a launch prints its notes as it goes and the reason it gave up
+    // is the line it ends on. Taking the first one put "offline profile Player: online-mode servers
+    // and Realms need..." on the row for a launch that actually failed because its java was missing.
     let line = note
         .lines()
         .map(str::trim)
+        .rev()
         .find(|l| !l.is_empty())
         .unwrap_or("");
     if line.is_empty() {
@@ -5780,9 +5784,15 @@ mod files_fraction_tests {
             super::failure_note("could not start: no java at /nonexistent/bin/java", "0 s"),
             "could not start: no java at /nonexistent/bin/java \u{00b7} 0 s"
         );
+        // The reason is the line the launch ended on, not the note it printed on the way.
         assert_eq!(
-            super::failure_note("\n  a blank line first  \nsecond line", "3 s"),
-            "a blank line first \u{00b7} 3 s"
+            super::failure_note(
+                "offline profile Player: online-mode servers and Realms need an account\n\
+                 downloaded 3948/3948 files | assets\n\
+                 error: /nonexistent/bin/java is not a working Java\n",
+                "0 s"
+            ),
+            "error: /nonexistent/bin/java is not a working Java \u{00b7} 0 s"
         );
         let long = "x".repeat(90);
         let cut = super::failure_note(&long, "1 s");
