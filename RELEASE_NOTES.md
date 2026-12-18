@@ -1,3 +1,15 @@
+## 0.1.30
+
+A row that keeps its numbers when the window is narrow.
+
+- **The counts stop being the part that gets cut.** At 760 an activity row read "12.3 MB of 52..." and "3941/394..." - the progress, which is what a person is watching, was what elided, while the file name behind it survived. The counts hold a width of their own now and the file name is what elides when there is not room for both. A queued row that is fetching reads the same way.
+
+- **Pause sits on the row while files move, at both widths.** That was already true; 0.1.29's frames made it look otherwise because the two widths were photographed at different stages. Pause belongs to a launch that is still fetching, and a launch whose game is up offers stop only, because the game itself is never paused. Both widths are photographed in the same stage now.
+
+Checked on Linux: the whole suite, clippy and fmt pass on the tagged commit, and the release is published by the pipeline from that tag.
+
+What I have not run: anything on Windows, Microsoft sign-in, CurseForge with a real key, log sharing to mclo.gs, Bedrock with a real APK, and the graphics-backend check that needs a real GPU. docs/MANUAL-CHECKS.md lists each with what to do and what you should see. A Technic pack from somebody's own Solder (--solder), and a Technic build that does name its Forge version, are still untested. Self-update's wrong-checksum refusal and its Windows and macOS paths are unrun. The frames for this release were taken under a software display from the released Linux binary in a 980-wide and a 760-wide window, so how it looks on a real compositor is still unverified.
+
 ## 0.1.29
 
 A row that says what really happened, and a download that runs beside a game.
