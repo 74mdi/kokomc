@@ -1977,6 +1977,15 @@ fn refresh_queue(
     w.set_queue_rows(ModelRc::from(Rc::new(VecModel::from(rows))));
 }
 
+/// What an activity row calls the task: the instance's own name, the way a queued row names it,
+/// not "launch <id>". At 760 the word "launch" cost seven characters of a name that was already
+/// down to six, and the row's state already says what the task is doing.
+fn row_name(layout: &Layout, id: &str) -> String {
+    Instance::load(&layout.instances().join(id))
+        .map(|x| x.config.name.clone())
+        .unwrap_or_else(|_| id.to_string())
+}
+
 fn toast(w: &AppWindow, text: &str) {
     w.set_toast_text(text.into());
     w.set_toast_shown(true);
@@ -5308,7 +5317,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                         m.insert(
                             0,
                             Row {
-                                a: format!("launch {id}").into(),
+                                a: row_name(&layout, id.as_str()).into(),
                                 b: "running".into(),
                                 c: SharedString::new(),
                                 icon: slint::Image::default(),
@@ -5420,7 +5429,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                                             Some(name) => format!("{counts} · {name}"),
                                             None => counts,
                                         };
-                                        let want = format!("launch {id2}");
+                                        let want = row_name(&layout2, id2.as_str());
                                         for i in 0..m.row_count() {
                                             if let Some(mut r) = m.row_data(i) {
                                                 if r.a == want {
