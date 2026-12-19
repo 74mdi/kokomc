@@ -322,3 +322,13 @@ Typing a name an instance already has shows "an instance called X already exists
 ## An install you can see and stop (0.1.38)
 
 Every pack install and every mod download now goes up on the activity page as a row: the instance it touches, what it is fetching, and a cancel button. Closing the sheet no longer hides work that is still running. Cancel stops the child first (INT, then TERM, then KILL, waiting between them) and only then decides what to remove. A pack install's partial instance goes, but only when the importer itself named that path at the start. An import into an instance that already exists, and every mod download, leaves the instance alone and says what landed. When ownership is not known for certain nothing is deleted and the line says so. Checked in the window on Linux with the 0.1.38 build: a pack install cancelled while a second instance was created during it removed only the importer's own partial and left the second instance and every existing one; a mod download cancelled into an existing instance left the instance and its mods. Windows and macOS await real-machine confirmation.
+
+## What the window showed (0.1.39)
+
+Using the app as a person rather than working down a list found three defects in one pass.
+
+Check pins on an instance with nothing pinned said "lockfile check failed: no lockfile yet, press pin mods first". Nothing had failed, and "check failed" is what a person reads as the app being broken. It says "nothing is pinned yet; press pin mods to pin this instance's files" now, and the failure wording stays for a check that really did fail.
+
+The version field, apply version and the five loader tabs were the last thing in the instance body. The message row takes its height off that body, so with a message up on a 980x640 window the fold cut the field through the glyphs, the tabs were gone, and the action row sat right under the cut. The block now comes first, above the facts grid, so a short window cuts numbers instead of controls. Seen at 980x640 and 760x640 with a message up.
+
+The About page cut its own attribution: a long version string widened the left column past its share, pushed the "this install" panel past the right edge, cut its values mid-glyph, and took the Slint logo, its version and the slint.dev link off the window with it. The left column now takes exactly what the panel leaves, the title elides, the panel tail-elides its version so the number stays readable at 760, and the logo is 64px below 820 wide. The attribution is whole at 760 and at 980. Checked on Linux at both widths; Windows and macOS await a real machine.
