@@ -1635,8 +1635,16 @@ fn check_detail(name: &str, mem: &str, java: &str) -> Result<Option<u32>, &'stat
 /// up while one runs, and a line that names the wrong gate is worse than no line.
 pub fn srv_hint(running: bool, eula: bool, ready: bool, kind: &str) -> String {
     if running {
-        "a server is running here, so set up and geyser are muted: press stop in the row above first."
-            .to_string()
+        // geyser only writes plugins/, which the server reads when it starts, so it stays live while
+        // the server runs and this line says when it takes effect. set up replaces the jar under a
+        // running server, so that one waits for stop.
+        let mut line =
+            "a server is running here, so set up is muted: press stop in the row above first."
+                .to_string();
+        if ready && kind == "paper" {
+            line.push_str(" geyser can be added now; it applies on the next start.");
+        }
+        line
     } else if !eula {
         "set up checks the Minecraft EULA first: tick accept the Minecraft EULA, then press set up."
             .to_string()
