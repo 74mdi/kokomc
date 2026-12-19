@@ -751,6 +751,12 @@ export component AppWindow inherits Window {
     in property <[Row]> builds;
     in property <[Row]> activity;
     in property <[TaskRow]> queue-rows: [];
+    // A pack install or import running in its own process. It gets a row of its own above the
+    // queue: an install that lives only in the sheet that started it is gone the moment that
+    // sheet closes, and a big pack takes minutes.
+    in-out property <bool> imp-open: false;
+    in property <string> imp-name;
+    in property <string> imp-detail;
     in-out property <bool> update-open: false;
     in-out property <bool> crash-open: false;
     in property <string> crash-title: "the game stopped";
@@ -798,6 +804,7 @@ export component AppWindow inherits Window {
 
     callback play(string);
     callback cancel-queued(string);
+    callback cancel-import();
     callback play-world(string);
     callback mod-toggled(string);
     callback mods-update();
@@ -1425,6 +1432,16 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } KButton { 
                             }
                         }
                     }
+                    // The install in flight, in the same shape as a queued row: the pack name,
+                    // what it is doing, the last line it printed, and the one control it can use.
+                    if root.imp-open: HorizontalLayout {
+                        height: 30px;
+                        spacing: Tokens.s3;
+                        Text { text: root.imp-name; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-base; vertical-alignment: center; overflow: elide; horizontal-stretch: 2; min-width: 100px; }
+                        Text { text: "installing"; color: Tokens.ink2; font-family: Tokens.font; font-size: Tokens.t-sm; vertical-alignment: center; width: 76px; }
+                        Text { text: root.imp-detail; color: Tokens.ink3; font-family: Tokens.font; font-size: Tokens.t-sm; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; min-width: 180px; }
+                        KButton { text: "cancel"; clicked => { root.cancel-import(); } }
+                    }
                     // One line per waiting task, with the one control it can use. A queued task
                     // has not started, so it can be cancelled and not paused.
                     for wq in root.queue-rows: HorizontalLayout {
@@ -1435,7 +1452,7 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } KButton { 
                         Text { text: wq.detail; color: Tokens.ink3; font-family: Tokens.font; font-size: Tokens.t-sm; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; min-width: 180px; }
                         KButton { text: "cancel"; clicked => { root.cancel-queued(wq.id); } }
                     }
-                    if root.activity.length == 0 && root.queue-rows.length == 0: Label { text: "nothing running. Launches and downloads show up here."; }
+                    if root.activity.length == 0 && root.queue-rows.length == 0 && !root.imp-open: Label { text: "nothing running. Launches and downloads show up here."; }
                     if root.activity.length == 0 && root.recent.length > 0: Label { text: "recently played"; }
                     for r in root.recent: Rectangle {
                         height: 30px;

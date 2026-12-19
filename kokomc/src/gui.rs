@@ -1242,6 +1242,8 @@ fn stream_pack(
     weak: slint::Weak<AppWindow>,
     head: String,
     mut cmd: std::process::Command,
+    slot: InstallSlot,
+    layout: Layout,
 ) -> String {
     use std::io::BufRead;
     let mut msg = String::from("failed");
@@ -1250,8 +1252,15 @@ fn stream_pack(
         .stderr(std::process::Stdio::piped())
         .spawn();
     match child {
-        Err(e) => msg = e.to_string(),
+        Err(e) => {
+            msg = e.to_string();
+            let w0 = weak.clone();
+            let l0 = layout.clone();
+            let s0 = slot.clone();
+            let _ = w0.upgrade_in_event_loop(move |w| imp_end(&w, &s0, &l0));
+        }
         Ok(mut c) => {
+            imp_pid(&slot, c.id());
             let err = c.stderr.take();
             let err_t = std::thread::spawn(move || {
                 let mut last = String::new();
@@ -1269,9 +1278,18 @@ fn stream_pack(
                     let shown = format!("{head}: {counts}");
                     let frac = progress_fraction(&line);
                     let w2 = weak.clone();
+                    let s2 = slot.clone();
+                    let d2 = line.clone();
+                    let o2 = line
+                        .strip_prefix("installing as ")
+                        .map(|s| s.trim().to_string());
                     let _ = w2.upgrade_in_event_loop(move |w| {
                         w.set_browse_status(shown.into());
                         w.set_browse_file(file.into());
+                        imp_detail(&w, &s2, &d2);
+                        if let Some(id) = o2.as_deref() {
+                            imp_owned(&s2, id);
+                        }
                         if let Some(f) = frac {
                             w.set_browse_frac(f);
                             w.set_browse_busy(true);
@@ -1292,6 +1310,10 @@ fn stream_pack(
                 msg = if e.is_empty() { msg } else { e };
                 msg = format!("failed: {msg}");
             }
+            let w3 = weak.clone();
+            let l3 = layout.clone();
+            let s3 = slot.clone();
+            let _ = w3.upgrade_in_event_loop(move |w| imp_end(&w, &s3, &l3));
         }
     }
     msg
@@ -1370,6 +1392,8 @@ fn stream_mods(
     weak: slint::Weak<AppWindow>,
     head: String,
     mut cmd: std::process::Command,
+    slot: InstallSlot,
+    layout: Layout,
 ) -> String {
     use std::io::BufRead;
     use std::sync::atomic::{AtomicBool, Ordering};
@@ -1398,8 +1422,15 @@ fn stream_mods(
         .stderr(std::process::Stdio::piped())
         .spawn();
     match child {
-        Err(e) => msg = e.to_string(),
+        Err(e) => {
+            msg = e.to_string();
+            let w0 = weak.clone();
+            let l0 = layout.clone();
+            let s0 = slot.clone();
+            let _ = w0.upgrade_in_event_loop(move |w| imp_end(&w, &s0, &l0));
+        }
         Ok(mut c) => {
+            imp_pid(&slot, c.id());
             let err = c.stderr.take();
             let err_t = std::thread::spawn(move || {
                 let mut last = String::new();
@@ -1417,9 +1448,12 @@ fn stream_mods(
                     let text = format!("{head}: {counts}");
                     let frac = progress_fraction(&line);
                     let w2 = weak.clone();
+                    let s2 = slot.clone();
+                    let d2 = line.clone();
                     let _ = w2.upgrade_in_event_loop(move |w| {
                         w.set_mods_status(text.into());
                         w.set_mods_file(file.into());
+                        imp_detail(&w, &s2, &d2);
                         if let Some(f) = frac {
                             w.set_mods_frac(f);
                         }
@@ -1441,6 +1475,10 @@ fn stream_mods(
                 msg = if e.is_empty() { msg } else { e };
                 msg = format!("failed: {msg}");
             }
+            let w3 = weak.clone();
+            let l3 = layout.clone();
+            let s3 = slot.clone();
+            let _ = w3.upgrade_in_event_loop(move |w| imp_end(&w, &s3, &l3));
         }
     }
     msg
@@ -1453,7 +1491,9 @@ fn import_from_mods_tab(
     root: std::path::PathBuf,
     id: String,
     path: String,
+    slot: InstallSlot,
 ) {
+    let lay = Layout::new(&root);
     let head = std::path::Path::new(&path)
         .file_name()
         .map(|n| n.to_string_lossy().into_owned())
@@ -1490,15 +1530,32 @@ fn import_from_mods_tab(
             .collect();
     let w0 = weak.clone();
     let h0 = head.clone();
+    let hp = head.clone();
+    let slot0 = slot.clone();
+    let before0 = before.clone();
     let _ = w0.upgrade_in_event_loop(move |w| {
         w.set_mods_frac(0.0);
         w.set_mods_status(format!("importing {h0}...").into());
+        if is_pack {
+            *lock_install(&slot0) = Some(Install {
+                name: hp.clone(),
+                pid: 0,
+                started: std::time::Instant::now(),
+                before: before0,
+                creates_instance: true,
+                owned: None,
+                detail: String::new(),
+            });
+            w.set_imp_name(hp.into());
+            w.set_imp_detail("".into());
+            w.set_imp_open(true);
+        }
     });
     std::thread::spawn(move || {
         if is_pack {
             let mut cmd = kokomc_core::platform::with_no_window(std::process::Command::new(&exe));
             cmd.arg("--data-dir").arg(&root).arg("import").arg(&path);
-            let msg = stream_mods(weak.clone(), head.clone(), cmd);
+            let msg = stream_mods(weak.clone(), head.clone(), cmd, slot.clone(), lay.clone());
             let root3 = root.clone();
             let before3 = before.clone();
             let _ = weak.upgrade_in_event_loop(move |w| {
@@ -1922,6 +1979,110 @@ fn mb_pair(line: &str) -> Option<(f64, f64)> {
 
 /// End a process the launcher started, the way the stop button ends a launch: Ctrl+C on unix so
 /// it can finish tidily, the whole tree on Windows.
+/// A pack install or import running in its own process. The activity page shows it as a row with
+/// a cancel, because an install whose only sign is the sheet that started it disappears the moment
+/// that sheet closes, and a pack takes minutes.
+#[derive(Clone, Debug)]
+struct Install {
+    name: String,
+    pid: u32,
+    started: std::time::Instant,
+    /// The instances that existed when this started. Cancelling may remove only what appeared
+    /// after this set, never an instance the person made before the install began.
+    before: std::collections::BTreeSet<String>,
+    /// True when the install creates a new instance (a pack): cancelling may remove the
+    /// half-built folder. An import into an instance that already exists is the person's and is
+    /// left alone.
+    creates_instance: bool,
+    /// The instance id the importer itself printed when it created the folder. Cleanup uses this
+    /// and only this: a difference between two directory listings would take an instance somebody
+    /// else made while this install ran.
+    owned: Option<String>,
+    /// The last line the install printed, which the row shows and the cancel note quotes.
+    detail: String,
+}
+
+/// The install in flight, if any. One at a time is what the page can show, and one at a time is
+/// what a person can follow.
+type InstallSlot = std::sync::Arc<std::sync::Mutex<Option<Install>>>;
+
+/// The install slot, locked. A poisoned lock means another thread panicked while holding it,
+/// which cannot leave this record in a state worth refusing to read: take what is there.
+fn lock_install(slot: &InstallSlot) -> std::sync::MutexGuard<'_, Option<Install>> {
+    match slot.lock() {
+        Ok(g) => g,
+        Err(e) => e.into_inner(),
+    }
+}
+
+/// The importer says which instance it is building; that is the only path cancel may remove.
+fn imp_owned(slot: &InstallSlot, id: &str) {
+    if let Some(i) = lock_install(slot).as_mut() {
+        i.owned = Some(id.to_string());
+    }
+}
+
+fn imp_pid(slot: &InstallSlot, pid: u32) {
+    if let Some(i) = lock_install(slot).as_mut() {
+        i.pid = pid;
+    }
+}
+
+fn imp_detail(w: &AppWindow, slot: &InstallSlot, line: &str) {
+    if let Some(i) = lock_install(slot).as_mut() {
+        i.detail = line.to_string();
+    }
+    w.set_imp_detail(line.into());
+}
+
+/// The row goes away and the page catches up: the instance list and the header were both read
+/// before this install existed, and a pack that has just landed is an instance now.
+fn imp_end(w: &AppWindow, slot: &InstallSlot, layout: &Layout) {
+    if lock_install(slot).is_none() {
+        return;
+    }
+    *lock_install(slot) = None;
+    w.set_imp_open(false);
+    w.set_imp_detail("".into());
+    set_instance_list(w, layout);
+    w.invoke_refresh_total();
+}
+
+/// What a cancelled install says. A pack that was being installed is removed, and only the
+/// instances that appeared after it started can be touched; an import into an instance that
+/// already existed keeps the instance and whatever landed in it.
+fn cancel_import_note(i: &Install, layout: &Layout, took: &str) -> String {
+    let at = if i.detail.is_empty() {
+        String::new()
+    } else {
+        format!(", at {}", i.detail)
+    };
+    if !i.creates_instance {
+        return format!(
+            "stopped {took}{at}; {} is still there and whatever landed stays",
+            i.name
+        );
+    }
+    // Only the instance the importer itself named may be removed. Without that name the folder
+    // is left alone: an unfinished instance a person can delete is survivable, deleting one they
+    // made while the install ran is not.
+    let Some(id) = i.owned.as_deref() else {
+        return format!(
+            "stopped {took}{at}; the instance is unfinished. Delete it if you do not want it"
+        );
+    };
+    let dir = layout.instances().join(id);
+    if !dir.exists() {
+        return format!("stopped {took}{at}; nothing had been written yet");
+    }
+    match std::fs::remove_dir_all(&dir) {
+        Ok(_) => format!("stopped {took}{at}; the half-built instance was removed"),
+        Err(_) => format!(
+            "stopped {took}{at}; the half-built instance could not be removed and is still in the list"
+        ),
+    }
+}
+
 fn stop_process(pid: u32) {
     #[cfg(unix)]
     {
@@ -3431,12 +3592,27 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             }
         });
     }
+    // The install in flight, shared by the paths that start one, the activity row that shows it
+    // and the header, which must not count a pack that is still being written as an instance.
+    let install_slot: InstallSlot = std::sync::Arc::new(std::sync::Mutex::new(None));
     {
         let weak = w.as_weak();
         let layout = layout.clone();
+        let inst = install_slot.clone();
         let set = move || {
             if let Some(w) = weak.upgrade() {
-                let (secs, n) = kokomc_core::backup::total_play_time(&layout.instances());
+                let (secs, mut n) = kokomc_core::backup::total_play_time(&layout.instances());
+                // A pack that is still installing has a folder but is not an instance yet:
+                // counting it makes the header say nine while the list shows eight.
+                if let Some(i) = lock_install(&inst).as_ref().filter(|i| i.creates_instance) {
+                    let now: std::collections::BTreeSet<String> =
+                        Instance::list(&layout.instances())
+                            .into_iter()
+                            .flatten()
+                            .map(|x| x.id)
+                            .collect();
+                    n = n.saturating_sub(now.difference(&i.before).count());
+                }
                 w.set_total_played(total_played_text(secs, n).into());
                 w.set_recent(ModelRc::new(VecModel::from(recent_rows(&layout))));
             }
@@ -4588,7 +4764,13 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                     .arg("update")
                     .arg(&id)
                     .arg("--apply");
-                let msg = stream_mods(weak2.clone(), "updating".to_string(), cmd);
+                let msg = stream_mods(
+                    weak2.clone(),
+                    "updating".to_string(),
+                    cmd,
+                    std::sync::Arc::new(std::sync::Mutex::new(None)),
+                    Layout::new(&root),
+                );
                 // The command line ends an apply with "updated 1. Undo with: kokomc mods undo
                 // ...", which is a command to type. The window can run that itself, so the hint
                 // comes off the line and a button takes its place.
@@ -4682,7 +4864,13 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                     .arg("mods")
                     .arg("undo")
                     .arg(&id);
-                let msg = stream_mods(weak2.clone(), "undoing".to_string(), cmd);
+                let msg = stream_mods(
+                    weak2.clone(),
+                    "undoing".to_string(),
+                    cmd,
+                    std::sync::Arc::new(std::sync::Mutex::new(None)),
+                    Layout::new(&root),
+                );
                 let _ = weak2.upgrade_in_event_loop(move |w| {
                     w.set_mods_undo(false);
                     w.set_mods_status(msg.clone().into());
@@ -4747,6 +4935,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
         // the same way the selected rows do, as its own instance.
         let weak = w.as_weak();
         let layout = layout.clone();
+        let islot = install_slot.clone();
         w.on_pack_from_code(move |text| {
             let Some(w) = weak.upgrade() else { return };
             let Some(target) = pack_target(text.as_str()) else {
@@ -4774,6 +4963,20 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                 PackTarget::Atl(pack, None) => format!("atl:{pack}"),
             };
             w.set_browse_status(format!("installing {head}...").into());
+            *lock_install(&islot) = Some(Install {
+                name: head.clone(),
+                pid: 0,
+                started: std::time::Instant::now(),
+                before: before.clone(),
+                creates_instance: true,
+                owned: None,
+                detail: String::new(),
+            });
+            w.set_imp_name(head.clone().into());
+            w.set_imp_detail("".into());
+            w.set_imp_open(true);
+            let slot = islot.clone();
+            let lay = (*layout).clone();
             let weak2 = w.as_weak();
             std::thread::spawn(move || {
                 let mut cmd =
@@ -4803,7 +5006,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                         cmd.arg("import").arg(r);
                     }
                 }
-                let msg = stream_pack(weak2.clone(), head.clone(), cmd);
+                let msg = stream_pack(weak2.clone(), head.clone(), cmd, slot.clone(), lay.clone());
                 let shown = format!("{head}: {msg}");
                 let root3 = root.clone();
                 let before3 = before.clone();
@@ -4997,6 +5200,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
         let weak = w.as_weak();
         let layout = layout.clone();
         let cur = cur_for_save.clone();
+        let islot = install_slot.clone();
         w.on_browse_download(move || {
             let Some(w) = weak.upgrade() else { return };
             let kind_i = w.get_browse_kind();
@@ -5025,6 +5229,31 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                     )
                     .into(),
                 );
+                // The row on the activity page goes up before the work starts, so closing this
+                // sheet leaves the install where a person can see it and stop it.
+                let row_name = if slugs.len() == 1 {
+                    slugs[0].clone()
+                } else {
+                    format!("{} packs", slugs.len())
+                };
+                let already: std::collections::BTreeSet<String> =
+                    Instance::list(&layout.instances())
+                        .into_iter()
+                        .flatten()
+                        .map(|i| i.id)
+                        .collect();
+                *lock_install(&islot) = Some(Install {
+                    name: row_name.clone(),
+                    pid: 0,
+                    started: std::time::Instant::now(),
+                    before: already,
+                    creates_instance: true,
+                    owned: None,
+                    detail: String::new(),
+                });
+                w.set_imp_name(row_name.into());
+                w.set_imp_detail("".into());
+                w.set_imp_open(true);
                 // A pack install creates an instance; remember what exists so the new one can be
                 // opened when it lands, instead of leaving the user in the sheet.
                 let before: std::collections::BTreeSet<String> =
@@ -5033,6 +5262,8 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                         .flatten()
                         .map(|i| i.id)
                         .collect();
+                let slot = islot.clone();
+                let lay = (*layout).clone();
                 std::thread::spawn(move || {
                     let total = slugs.len();
                     for (n, slug) in slugs.iter().enumerate() {
@@ -5049,7 +5280,13 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                         } else {
                             cmd.arg("mods").arg("pack-install").arg(slug);
                         }
-                        let msg = stream_pack(weak2.clone(), head.clone(), cmd);
+                        let msg = stream_pack(
+                            weak2.clone(),
+                            head.clone(),
+                            cmd,
+                            slot.clone(),
+                            lay.clone(),
+                        );
                         let root3 = root.clone();
                         let before3 = before.clone();
                         let shown = format!("{head}: {msg}");
@@ -5145,6 +5382,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
         let weak = w.as_weak();
         let layout = layout.clone();
         let cur = cur_for_save.clone();
+        let islot = install_slot.clone();
         w.on_import_zip(move || {
             let Some(w) = weak.upgrade() else { return };
             // Native picker without a new dependency: zenity or kdialog when present.
@@ -5177,13 +5415,14 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             };
             let id = cur.borrow().clone();
             let root = layout.root().to_path_buf();
-            import_from_mods_tab(w.as_weak(), root, id, path);
+            import_from_mods_tab(w.as_weak(), root, id, path, islot.clone());
         });
     }
     {
         let weak = w.as_weak();
         let layout = layout.clone();
         let cur = cur_for_save.clone();
+        let islot = install_slot.clone();
         w.on_import_path(move |path| {
             let Some(w) = weak.upgrade() else { return };
             let p = path.trim().to_string();
@@ -5192,7 +5431,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             }
             let id = cur.borrow().clone();
             let root = layout.root().to_path_buf();
-            import_from_mods_tab(w.as_weak(), root, id, p);
+            import_from_mods_tab(w.as_weak(), root, id, p, islot.clone());
         });
     }
     let launch_pid = Rc::new(std::cell::Cell::new(0u32));
@@ -5232,6 +5471,29 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                 start_prepare(&w, &layout, &queue, &preparing, pid.get());
             });
         }
+        let weak_i = w.as_weak();
+        let layout_i = layout.clone();
+        let slot = install_slot.clone();
+        w.on_cancel_import(move || {
+            let Some(w) = weak_i.upgrade() else { return };
+            let Some(i) = lock_install(&slot).clone() else {
+                return;
+            };
+            if i.pid != 0 {
+                stop_process(i.pid);
+            }
+            // The child has to be gone before the folder is measured or removed, or the removal
+            // races writes it is still making.
+            std::thread::sleep(std::time::Duration::from_millis(700));
+            let took = fmt_duration(i.started.elapsed().as_secs());
+            let note = cancel_import_note(&i, &layout_i, &took);
+            *lock_install(&slot) = None;
+            w.set_imp_open(false);
+            w.set_imp_detail("".into());
+            set_instance_list(&w, &layout_i);
+            w.invoke_refresh_total();
+            toast(&w, &note);
+        });
         w.on_pause_resume(move || {
             let n = pid.get();
             let Some(w) = weak.upgrade() else { return };
