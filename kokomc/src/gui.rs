@@ -2067,8 +2067,26 @@ fn cancel_import_note(i: &Install, layout: &Layout, took: &str) -> String {
     // is left alone: an unfinished instance a person can delete is survivable, deleting one they
     // made while the install ran is not.
     let Some(id) = i.owned.as_deref() else {
+        // Nothing is deleted without a name. Whether anything was left is still worth saying:
+        // a cancel in the first seconds often leaves no folder at all, and sending someone to
+        // delete a folder that is not there is its own kind of wrong. This reads the directory
+        // itself, not the instance list, because a half-built folder is not a valid instance yet
+        // and is exactly what this sentence is about.
+        let mut now: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
+        if let Ok(rd) = std::fs::read_dir(layout.instances()) {
+            for e in rd.flatten() {
+                if e.path().is_dir() {
+                    if let Some(n) = e.file_name().to_str() {
+                        now.insert(n.to_string());
+                    }
+                }
+            }
+        }
+        if now.difference(&i.before).next().is_none() {
+            return format!("stopped {took}{at}; nothing was left behind");
+        }
         return format!(
-            "stopped {took}{at}; the instance is unfinished. Delete it if you do not want it"
+            "stopped {took}{at}; something may be unfinished. Check the instance list before you play"
         );
     };
     let dir = layout.instances().join(id);
@@ -5006,6 +5024,9 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                 PackTarget::Atl(pack, None) => format!("atl:{pack}"),
             };
             w.set_browse_status(format!("installing {head}...").into());
+            // The row says what is being fetched from the first moment, so it does not sit
+            // blank until the importer prints its first progress line.
+            let seed = format!("downloading {head}");
             *lock_install(&islot) = Some(Install {
                 name: head.clone(),
                 pid: 0,
@@ -5013,10 +5034,10 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                 before: before.clone(),
                 creates_instance: true,
                 owned: None,
-                detail: String::new(),
+                detail: seed.clone(),
             });
             w.set_imp_name(head.clone().into());
-            w.set_imp_detail("".into());
+            w.set_imp_detail(seed.into());
             w.set_imp_open(true);
             let slot = islot.clone();
             let lay = (*layout).clone();
@@ -5285,6 +5306,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                         .flatten()
                         .map(|i| i.id)
                         .collect();
+                let seed = format!("downloading {row_name}");
                 *lock_install(&islot) = Some(Install {
                     name: row_name.clone(),
                     pid: 0,
@@ -5292,10 +5314,10 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                     before: already,
                     creates_instance: true,
                     owned: None,
-                    detail: String::new(),
+                    detail: seed.clone(),
                 });
                 w.set_imp_name(row_name.into());
-                w.set_imp_detail("".into());
+                w.set_imp_detail(seed.into());
                 w.set_imp_open(true);
                 // A pack install creates an instance; remember what exists so the new one can be
                 // opened when it lands, instead of leaving the user in the sheet.
@@ -5352,9 +5374,35 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             let root = layout.root().to_path_buf();
             let kind = kind_name(kind_i).to_string();
             let n = slugs.len();
+            let head = if n == 1 {
+                slugs[0].clone()
+            } else {
+                format!("{n} {kind}s")
+            };
             let weak2 = w.as_weak();
             w.set_browse_status(format!("downloading {n}...").into());
+            // A mod download lands in an instance that already exists, so it gets the same row and
+            // the same cancel as a pack install. The row names the instance, and cancel keeps it.
+            // The row names the instance and what is going into it; the cancel note names the
+            // instance alone, because that is the thing that stays.
+            let row = format!("{id} · {head}");
+            let start = format!("downloading {head}");
+            *lock_install(&islot) = Some(Install {
+                name: id.clone(),
+                pid: 0,
+                started: std::time::Instant::now(),
+                before: std::collections::BTreeSet::new(),
+                creates_instance: false,
+                owned: None,
+                detail: start.clone(),
+            });
+            w.set_imp_name(row.into());
+            w.set_imp_detail(start.into());
+            w.set_imp_open(true);
+            let slot = islot.clone();
+            let lay = (*layout).clone();
             std::thread::spawn(move || {
+                let weak3 = weak2.clone();
                 let mut cmd =
                     kokomc_core::platform::with_no_window(std::process::Command::new(&exe));
                 cmd.arg("--data-dir")
@@ -5364,63 +5412,20 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                     .arg(&id)
                     .arg("--kind")
                     .arg(&kind)
-                    .args(&slugs)
-                    .stdout(std::process::Stdio::piped())
-                    .stderr(std::process::Stdio::piped());
-                let mut child = match cmd.spawn() {
-                    Ok(c) => c,
-                    Err(e) => {
-                        let _ = weak2.upgrade_in_event_loop(move |w| {
-                            w.set_browse_status(e.to_string().into())
-                        });
-                        return;
-                    }
+                    .args(&slugs);
+                let msg = stream_mods(weak2, head, cmd, slot, lay);
+                let shown = if msg.starts_with("failed") {
+                    msg
+                } else {
+                    format!("done: {msg}")
                 };
-                // Stream stdout lines into the status line as they arrive, and read stderr in
-                // its own thread: it carries the reason a download failed, and a piped stderr
-                // nobody reads can also fill up and block the child.
-                use std::io::BufRead;
-                let mut last = String::new();
-                let mut done = 0usize;
-                let err = child.stderr.take();
-                let err_t = std::thread::spawn(move || {
-                    let mut text = String::new();
-                    if let Some(e) = err {
-                        for l in std::io::BufReader::new(e).lines().map_while(Result::ok) {
-                            text.push_str(&l);
-                            text.push('\n');
-                        }
-                    }
-                    text
-                });
-                if let Some(out) = child.stdout.take() {
-                    for line in std::io::BufReader::new(out).lines() {
-                        let Ok(line) = line else { break };
-                        if line.starts_with("installed ") {
-                            done += 1;
-                        }
-                        last = line;
-                        let msg = format!("{last}  ({done} installed)");
-                        let _ = weak2.upgrade_in_event_loop(move |w| {
-                            w.set_browse_status(msg.clone().into())
-                        });
-                    }
-                }
-                let status = child.wait().map(|s| s.success()).unwrap_or(false);
-                let why = err_t.join().unwrap_or_default();
-                let _ = weak2.upgrade_in_event_loop(move |w| {
-                    w.set_browse_status(
-                        if status {
-                            format!("done: {last}")
-                        } else {
-                            format!("failed: {}", cli_reason(&why))
-                        }
-                        .into(),
-                    );
+                let _ = weak3.upgrade_in_event_loop(move |w| {
+                    w.set_browse_status(shown.into());
                 });
             });
         });
     }
+
     {
         let weak = w.as_weak();
         let layout = layout.clone();

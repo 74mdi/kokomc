@@ -1243,13 +1243,30 @@ fn cancelling_an_install_says_what_it_did_to_the_instance() {
         detail: "12 of 40 files".into(),
     };
 
-    // The importer never named a folder: nothing is removed, and the line says the instance is
-    // unfinished rather than claiming a cleanup that did not happen.
+    // The importer never named a folder and nothing appeared in the list: nothing is removed, and
+    // the line says nothing was left rather than sending someone to delete a folder that is not
+    // there.
     let no_owner = super::cancel_import_note(&i, &layout, "8 s");
     assert!(
-        no_owner.contains("unfinished") && no_owner.contains("12 of 40 files"),
-        "it has to say where it stopped and that the folder is still there: {no_owner}"
+        no_owner.contains("nothing was left behind") && no_owner.contains("12 of 40 files"),
+        "it has to say where it stopped and that nothing was left: {no_owner}"
     );
+
+    // Something did appear while the import ran and the importer never named it: it is not the
+    // app's to delete, so it stays, and the line points at the list instead of at a folder the app
+    // cannot prove it owns.
+    let mine = layout.instances().join("made-while-it-ran");
+    std::fs::create_dir_all(&mine).unwrap();
+    let unknown = super::cancel_import_note(&i, &layout, "8 s");
+    assert!(
+        unknown.contains("may be unfinished") && unknown.contains("instance list"),
+        "an unnamed folder is left alone and named as a maybe: {unknown}"
+    );
+    assert!(
+        mine.exists(),
+        "a folder the app cannot name is never removed, whoever made it"
+    );
+    std::fs::remove_dir_all(&mine).unwrap();
 
     // A named instance that had not been written yet: say so, do not claim a removal.
     i.owned = Some("cobblemon-official".into());
