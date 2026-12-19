@@ -225,6 +225,9 @@ pub async fn import(
     let f = fetch(dl, id, version).await?;
     let cfg = InstanceConfig::new(&f.spec.name, &f.spec.mc, f.spec.loader.clone());
     let inst = Instance::create(instances_root, cfg)?;
+    // Named the moment the folder exists, so a caller can stop and clean up exactly this
+    // instance and never something that appeared beside it.
+    println!("installing as {}", inst.id);
     let game = inst.game_dir();
     let jobs: Vec<Job> = f
         .spec

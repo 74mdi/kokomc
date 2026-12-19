@@ -310,6 +310,9 @@ pub async fn import(
         None => format!("Technic {slug} {build}"),
     };
     let inst = Instance::create(instances_root, cfg)?;
+    // Named the moment the folder exists, so a caller can stop and clean up exactly this
+    // instance and never something that appeared beside it.
+    println!("installing as {}", inst.id);
     let mods_dir = inst.mods_dir();
     std::fs::create_dir_all(&mods_dir)?;
     let mut jobs = Vec::new();

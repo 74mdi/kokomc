@@ -181,6 +181,9 @@ pub async fn import(
     let mut cfg = InstanceConfig::new(&idx.name, &mc, idx.loader());
     cfg.notes = idx.summary.clone().unwrap_or_default();
     let inst = Instance::create(instances_root, cfg)?;
+    // Named the moment the folder exists, so a caller can stop and clean up exactly this
+    // instance and never something that appeared beside it.
+    println!("installing as {}", inst.id);
     let game = inst.game_dir();
     extract_overrides(pack, &game)?;
     let mut jobs = Vec::new();

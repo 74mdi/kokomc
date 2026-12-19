@@ -160,6 +160,9 @@ pub fn import(
         }
     }
     let inst = Instance::create(instances_root, cfg)?;
+    // Named the moment the folder exists, so a caller can stop and clean up exactly this
+    // instance and never something that appeared beside it.
+    println!("installing as {}", inst.id);
     for game in ["minecraft", ".minecraft"] {
         let src = dir.join(game);
         if src.is_dir() {
