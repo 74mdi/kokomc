@@ -862,6 +862,10 @@ fn srv_spawn(
             }
         }
         let ok = child.wait().map(|s| s.success()).unwrap_or(false);
+        // Only the child that was the server changes whether the server is running. geyser and set up
+        // are one-off jobs: when they exit, a server they were not running is still up, and flipping
+        // the page back to "start" would hide stop and let the next press collide on the port.
+        let was_run = running;
         if let Ok(mut g) = stdin_slot.lock() {
             *g = None;
         }
@@ -874,9 +878,11 @@ fn srv_spawn(
             format!("failed: {}", if e.is_empty() { last } else { e })
         };
         let _ = weak.upgrade_in_event_loop(move |w| {
-            w.set_srv_java_used(slint::SharedString::new());
+            if was_run {
+                w.set_srv_java_used(slint::SharedString::new());
+                w.set_srv_running(false);
+            }
             w.set_srv_status(msg.into());
-            w.set_srv_running(false);
             srv_refresh(&w, &root);
         });
     });
