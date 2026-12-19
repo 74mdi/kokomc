@@ -3,6 +3,10 @@
 How to run the things around the app: the screenshot tours, the pixel guard, and the checks CI
 runs on every push.
 
+## Cutting a release
+
+Tags are annotated from 0.1.37 on and lightweight before it, and that is written here so no script has to guess: `git cat-file -t 0.1.36` says commit, `git cat-file -t 0.1.37` says tag. Nothing in the pipeline reads the tag object, and a script that needs the commit behind a tag should use `git rev-list -n 1 <tag>`, which answers for either shape. The switch is because an annotated tag carries its date, tagger and message in the object, which is what a later audit of who cut a release and when would want. Older tags keep their shape: a published tag is never moved to change it.
+
 ## Reading a red run
 
 Before hunting a regression in a run marked "failure", look at the job list rather than the run
