@@ -1224,6 +1224,66 @@ fn the_server_page_names_the_gate_holding_the_buttons() {
     }
 }
 
+// Cancelling an install has to say what happened to what it was building, and it must never
+// decide that from a difference between two directory listings: an instance somebody made while
+// the install ran would be in that difference. Only the id the importer itself printed may be
+// removed, and without it nothing is.
+#[test]
+fn cancelling_an_install_says_what_it_did_to_the_instance() {
+    let d = tempfile::tempdir().unwrap();
+    let layout = Layout::new(d.path().join("data"));
+    let started = std::time::Instant::now();
+    let mut i = super::Install {
+        name: "cobblemon".into(),
+        pid: 1,
+        started,
+        before: Default::default(),
+        creates_instance: true,
+        owned: None,
+        detail: "12 of 40 files".into(),
+    };
+
+    // The importer never named a folder: nothing is removed, and the line says the instance is
+    // unfinished rather than claiming a cleanup that did not happen.
+    let no_owner = super::cancel_import_note(&i, &layout, "8 s");
+    assert!(
+        no_owner.contains("unfinished") && no_owner.contains("12 of 40 files"),
+        "it has to say where it stopped and that the folder is still there: {no_owner}"
+    );
+
+    // A named instance that had not been written yet: say so, do not claim a removal.
+    i.owned = Some("cobblemon-official".into());
+    let nothing = super::cancel_import_note(&i, &layout, "8 s");
+    assert!(
+        nothing.contains("nothing had been written"),
+        "an empty folder is not a removed instance: {nothing}"
+    );
+
+    // A named instance that is there is the one that gets removed, and the line says it.
+    let dir = layout.instances().join("cobblemon-official");
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("server.jar"), b"half").unwrap();
+    let removed = super::cancel_import_note(&i, &layout, "8 s");
+    assert!(
+        removed.contains("was removed"),
+        "the instance the importer named has to go: {removed}"
+    );
+    assert!(
+        !dir.exists(),
+        "the folder is still there after the note said it went"
+    );
+
+    // An import into an instance that already existed keeps it, whatever it wrote.
+    let mut keep = i.clone();
+    keep.creates_instance = false;
+    keep.name = "Survival".into();
+    let kept = super::cancel_import_note(&keep, &layout, "8 s");
+    assert!(
+        kept.contains("Survival") && kept.contains("still there"),
+        "an existing instance is never the app's to delete: {kept}"
+    );
+}
+
 // A version that needs a newer Java than the machine has is offered as "newest" today, and the
 // only sign of trouble is a status line after it has failed. The page has to say it where the
 // version is chosen, and it has to say when it cannot know rather than implying all is well.
