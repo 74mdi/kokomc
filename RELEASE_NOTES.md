@@ -1,3 +1,19 @@
+## 0.1.37
+
+A finished download no longer reports a live server as stopped.
+
+- **The page could offer start while a server was answering.** Every job the page started was treated as the server, so when the geyser download finished the buttons went back to "start" with the server still up: stop was gone, and taking start collided on port 25565. Only the child that is the server changes that state now. It was found in the window, in the frame taken right after pressing geyser, and it is the kind of thing that makes an app look broken.
+
+- **Geyser can be added while the server runs.** The line under the buttons used to read "a server is running here, so set up and geyser are muted: press stop in the row above first", so adding Bedrock meant stopping a server people were playing on. geyser only writes `plugins/`, which the server reads when it starts, so the button stays live and the line says what happens: "geyser can be added now; it applies on the next start." set up still waits for stop, because it replaces the jar underneath a running server.
+
+- **Checked in the window against a real Paper server.** A 1.21.1 Paper server was set up and started, and with it running geyser was pressed: Geyser-Spigot.jar and floodgate-spigot.jar were written to plugins/ while the server stayed up and loaded neither, the page said it applies on the next start, and after stop and start Paper loaded Geyser-Spigot 2.12.2-SNAPSHOT and floodgate 2.2.5-SNAPSHOT. The Geyser notes now say to restart the server if it is already running, not only to start it once.
+
+- **The new line has a test that fails without it.** It asserts the running line says geyser can be added and when it takes effect, that a vanilla server never gets that sentence, and that the running line still does not mention the EULA. Run against the old wording, it fails with the old sentence in the message.
+
+Checked on Linux: the whole suite, clippy and fmt pass on the tagged commit, and the release is published by the pipeline from that tag.
+
+What I have not run: anything on Windows, Microsoft sign-in, CurseForge with a real key, log sharing to mclo.gs, Bedrock with a real APK, and the graphics-backend check that needs a real GPU. docs/MANUAL-CHECKS.md lists each with what to do and what you should see. A Technic pack from somebody's own Solder (--solder), and a Technic build that does name its Forge version, are still untested. Self-update's wrong-checksum refusal and its Windows and macOS paths are unrun. A Bedrock player joining through Geyser is unverified: the plugins loaded on a Paper server here, but no Bedrock client has connected. The frames for this release were taken under a software display from the released Linux binary in a 980-wide window, so how it looks on a real compositor is still unverified.
+
 ## 0.1.36
 
 The activity page says how long the download has left.

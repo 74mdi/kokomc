@@ -76,7 +76,7 @@ Test means automated coverage; "unit" = core unit test, nothing end-to-end.
 | --- | --- | --- | --- | --- |
 | LiteLoader | `create --loader liteloader` | new-instance sheet tab | 3 unit (version resolve) | works on CLI; real LiteLoader game launch untested |
 | mod loadouts | `mods loadouts save/apply/list/delete` | mods tab: name box, save loadout, apply loadout | 1 unit | CLI + GUI, clicked live |
-| local server + Geyser | `local-server setup/run/geyser/list` | Server page | localserver 1, geyser 1 unit | CLI + GUI; vanilla 1.21.1 set up, start and stop clicked live. Paper and Geyser untested |
+| local server + Geyser | `local-server setup/run/geyser/list` | Server page | localserver 1, geyser 1 unit | CLI + GUI; vanilla 1.21.1 set up, start and stop clicked live; Paper 1.21.1 set up and started, Geyser and Floodgate added while it ran and loaded on the next start. A Bedrock player joining is untested |
 | Windows official Bedrock | `bedrock-official` | none | 2 unit | UNTESTED: no Windows machine |
 | lockfile | `lock [--verify]` | instance overview: pin mods, check pins | 1 unit + edge test; GUI buttons clicked live under Xvfb (no lockfile, pinned 2 mods, mods match) | CLI and GUI |
 | options sync | `sync-options` | instance overview: copy options from another instance | 2 unit | CLI + GUI, clicked live with two test instances (4 options copied, backup written) |
