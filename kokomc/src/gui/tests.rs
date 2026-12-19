@@ -630,11 +630,11 @@ fn the_instance_sheet_says_what_is_missing_instead_of_saving_nothing() {
     );
 
     // No lockfile has ever been written for this instance, so the check says so rather than
-    // claiming the mods match.
+    // claiming the mods match, and it does not call an ordinary state a failure.
     w.invoke_lock_check();
     assert_eq!(
         w.get_toast_text().as_str(),
-        "lockfile check failed: no lockfile yet, press pin mods first"
+        "nothing is pinned yet; press pin mods to pin this instance's files"
     );
 
     // Pin, then check again: now the answer is the real one, and an instance with no mods
