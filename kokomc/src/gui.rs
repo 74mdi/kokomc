@@ -3780,8 +3780,17 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             let Ok(i) = open_instance(&layout, &id) else {
                 return;
             };
+            // An instance nobody has pinned is an ordinary state, not a failure. Saying
+            // "lockfile check failed" over it reads as a broken app, so it says what to do
+            // instead and the failure wording is kept for a check that really did fail.
             let res = match kokomc_core::lockfile::read(&i) {
-                Ok(None) => Err("no lockfile yet, press pin mods first".to_string()),
+                Ok(None) => {
+                    toast(
+                        &w,
+                        "nothing is pinned yet; press pin mods to pin this instance's files",
+                    );
+                    return;
+                }
                 Ok(Some(l)) => kokomc_core::lockfile::drift(&i, &l).map_err(|e| e.message()),
                 Err(e) => Err(e.to_string()),
             };
