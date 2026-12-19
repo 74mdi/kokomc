@@ -1662,7 +1662,7 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } KButton { 
                             width: parent.width - min(340px, root.width - 520px) - Tokens.s5;
                             HorizontalLayout {
                                 spacing: Tokens.s4;
-                                KLogo { size: 96px; width: 96px; height: 96px; t: root.page == 3 ? 1 : 0; animate t { duration: Tokens.d-move * 2; easing: Tokens.e-out; } }
+                                KLogo { size: root.width <= 820px ? 64px : 96px; width: self.size; height: self.size; t: root.page == 3 ? 1 : 0; animate t { duration: Tokens.d-move * 2; easing: Tokens.e-out; } }
                                 VerticalLayout {
                                     spacing: Tokens.s2;
                                     alignment: center;
