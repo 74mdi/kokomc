@@ -1580,3 +1580,35 @@ fn an_activity_row_falls_back_to_the_id_it_cannot_name() {
     let layout = Layout::new(dir.path().join("data"));
     assert_eq!(super::row_name(&layout, "ghost"), "ghost");
 }
+
+/// A child that inherited SIGINT as ignored is still stopped. Cancel used to send only SIGINT, so a
+/// process whose parent masked it kept downloading while the app said "stopped" and removed the
+/// folder it was still writing into.
+#[cfg(unix)]
+#[test]
+fn stopping_a_child_that_ignores_sigint_still_stops_it() {
+    use std::time::{Duration, Instant};
+    let mut child = std::process::Command::new("sh")
+        .arg("-c")
+        .arg("trap '' INT; exec sleep 60")
+        .spawn()
+        .expect("spawn a child that ignores SIGINT");
+    let pid = child.id();
+    std::thread::sleep(Duration::from_millis(300));
+    let t0 = Instant::now();
+    assert!(
+        super::stop_process(pid),
+        "stop_process reported the child still running"
+    );
+    assert!(
+        super::process_gone(pid),
+        "the child was still there after stop_process"
+    );
+    assert!(
+        t0.elapsed() < Duration::from_secs(6),
+        "stopping took {:?}",
+        t0.elapsed()
+    );
+    // Reap it so the test leaves nothing behind.
+    let _ = child.wait();
+}
