@@ -1,3 +1,21 @@
+## 0.1.38
+
+An install you can see and stop.
+
+- **A row on the activity page, and a cancel on it.** A pack install or a mod download used to live only inside the sheet that started it: closing the sheet lost it from view, and nothing could stop it. Every install now goes up on the activity page the moment it starts, naming the instance and what it is fetching, with cancel on the row. Closing the sheet leaves the row there, and the list refreshes when the install finishes.
+
+- **Cancel stops the child before it removes anything.** It used to send one signal, delete the folder and say "stopped" while the importer could still be writing into it. It now sends INT, then TERM, then KILL, waiting between them, and if the process survives all three it removes nothing and says it could not stop it.
+
+- **What cancel says, per path.** A pack install creates an instance, so cancelling it removes that partial instance: "stopped 1 min 26 s; the half-built instance was removed". A cancel before the importer has named the instance it is building removes nothing: "stopped 8 s, at downloading fabulously-optimized; nothing was left behind", or "something may be unfinished. Check the instance list before you play" when a folder did appear. A mod download, and any import into an instance that already exists, is not the app's to delete: "stopped 6 s, at downloading iris; fab is still there and whatever landed stays".
+
+- **Ownership comes from the importer, not from a difference.** The instances before and after an install can show that something appeared; they cannot show who made it. The importer names the exact instance path it is building when it starts, and only that path is ever removed. Checked live: a pack install cancelled with a second instance created during it removed only the cancelled import's partial, and the second instance and every existing one stayed.
+
+- **The sentences have tests, and one of them caught a bug in this work.** The first version decided "nothing was left behind" by reading the instance list, which does not show a half-built folder, so it would have said that over a partial folder on disk. It reads the instances directory now.
+
+Checked on Linux: the whole suite, clippy and fmt pass on the tagged commit, and the release is published by the pipeline from that tag. The ownership check was run live on the build before this one, where the code that decides what to remove is unchanged; on this build the early cancel and the mod download paths were run live, and every instance was still there afterwards.
+
+What I have not run: anything on Windows, Microsoft sign-in, CurseForge with a real key, log sharing to mclo.gs, Bedrock with a real APK, and the graphics-backend check that needs a real GPU. docs/MANUAL-CHECKS.md lists each with what to do and what you should see. A Technic pack from somebody's own Solder (--solder), and a Technic build that does name its Forge version, are still untested. Self-update's wrong-checksum refusal and its Windows and macOS paths are unrun. A cancel of a pack install after the importer has named its instance was not re-run on this build itself; the code that decides what to remove is unchanged from the build where it was run. The frames for this release were taken under a software display from the released Linux binary in a 980-wide window, so how it looks on a real compositor is still unverified.
+
 ## 0.1.37
 
 A finished download no longer reports a live server as stopped.

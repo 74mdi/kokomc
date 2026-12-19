@@ -317,3 +317,8 @@ When a launch cannot start, the reason appears in a dialog in the window instead
 ## The new instance sheet refuses a name that is taken (0.0.92)
 
 Typing a name an instance already has shows "an instance called X already exists; pick another name" and holds the create button, instead of making a second instance whose card reads the same as the first. Checked in the window on Linux with the v0.0.92 build; Windows and macOS await real-machine confirmation.
+
+
+## An install you can see and stop (0.1.38)
+
+Every pack install and every mod download now goes up on the activity page as a row: the instance it touches, what it is fetching, and a cancel button. Closing the sheet no longer hides work that is still running. Cancel stops the child first (INT, then TERM, then KILL, waiting between them) and only then decides what to remove. A pack install's partial instance goes, but only when the importer itself named that path at the start. An import into an instance that already exists, and every mod download, leaves the instance alone and says what landed. When ownership is not known for certain nothing is deleted and the line says so. Checked in the window on Linux with the 0.1.38 build: a pack install cancelled while a second instance was created during it removed only the importer's own partial and left the second instance and every existing one; a mod download cancelled into an existing instance left the instance and its mods. Windows and macOS await real-machine confirmation.
