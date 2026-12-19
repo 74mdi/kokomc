@@ -1,3 +1,19 @@
+## 0.1.39
+
+What the window showed when the app was used instead of tested.
+
+- **Check pins called an ordinary state a failure.** Pressing it on an instance with nothing pinned said "lockfile check failed: no lockfile yet, press pin mods first". Nothing had failed. It now says "nothing is pinned yet; press pin mods to pin this instance's files", and the failure wording stays for a check that really did fail.
+
+- **The version and loader controls sat on the fold.** The version field, apply version and the five loader tabs were the last thing in the instance body, and the message row takes its height off that body, so with a message up on a 980x640 window the fold cut the field through the glyphs and the tabs were gone, with the action row sitting right under the cut. The block now comes first, above the facts grid: a short window cuts numbers instead of controls. Seen at 980x640 and at 760x640 with a message up.
+
+- **The About page cut its own attribution.** A long version string widened the left column past its share, pushed the "this install" panel past the right edge, cut its values mid-glyph with no ellipsis, and took the Slint logo, its version and the slint.dev link off the window with it. That attribution is the only one the app ships, so it has to be whole at every width the app supports. The left column now takes exactly what the panel leaves, the title elides before it can collide, the panel tail-elides its version so "0.1.38-dev+..." still says which version is running at 760, paths keep their middle elided, and the logo is 64px below 820 wide so the sentences beside it keep their lines. At 760 the logo, the "Made with Slint" mark, the Slint version, the link and the licence sentence are all in shot.
+
+- **What the hunt found and what it did not.** Duplicate, back up instance, back up settings, the server page with no server set up, the bedrock page with nothing imported, the accounts page with no account and the settings page at 980 were driven and read correctly. The three defects above are what the same pass found, and they were all found by using the window, not by reading the code.
+
+Checked on Linux: the whole suite, clippy and fmt pass on the tagged commit, and the release is published by the pipeline from that tag. Each of the three fixes was seen in the window on the tree that became this build, at 980x640 and, for the layout ones, at 760x640 as well.
+
+What I have not run: anything on Windows, Microsoft sign-in, CurseForge with a real key, log sharing to mclo.gs, Bedrock with a real APK, and the graphics-backend check that needs a real GPU. docs/MANUAL-CHECKS.md lists each with what to do and what you should see. A Technic pack from somebody's own Solder (--solder), and a Technic build that does name its Forge version, are still untested. Self-update's wrong-checksum refusal and its Windows and macOS paths are unrun. The cancel of a pack install after the importer has named its instance was still not re-run on a released build: at 8 KB/s the pack never named its instance before the cancel landed. The frames for this release were taken under a software display from the released Linux binary in a 980-wide window, so how it looks on a real compositor is still unverified.
+
 ## 0.1.38
 
 An install you can see and stop.
