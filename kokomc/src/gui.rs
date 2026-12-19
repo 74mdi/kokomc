@@ -2083,24 +2083,67 @@ fn cancel_import_note(i: &Install, layout: &Layout, took: &str) -> String {
     }
 }
 
-fn stop_process(pid: u32) {
+fn stop_process(pid: u32) -> bool {
     #[cfg(unix)]
     {
-        let _ = std::process::Command::new("kill")
-            .arg("-INT")
-            .arg(pid.to_string())
-            .status();
-        let _ = std::process::Command::new("kill")
-            .arg("-CONT")
-            .arg(pid.to_string())
-            .status();
+        // SIGINT is the polite one, and the one a game or an importer understands as "stop now".
+        // It is not enough on its own: a child inherits an ignored SIGINT from anything that masked
+        // it (a background shell, a supervisor), and then it keeps running. Cancel used to send
+        // only that signal, remove the folder and say "stopped" while the process went on writing.
+        // So each signal is followed by a wait, and the answer is whether the child is gone.
+        for (sig, wait_ms) in [("-INT", 1200), ("-TERM", 900), ("-KILL", 600)] {
+            let _ = std::process::Command::new("kill")
+                .arg(sig)
+                .arg(pid.to_string())
+                .status();
+            // A stopped child cannot act on the signal it was just given.
+            let _ = std::process::Command::new("kill")
+                .arg("-CONT")
+                .arg(pid.to_string())
+                .status();
+            let mut left = wait_ms;
+            while left > 0 {
+                if process_gone(pid) {
+                    return true;
+                }
+                std::thread::sleep(std::time::Duration::from_millis(60));
+                left -= 60;
+            }
+        }
+        process_gone(pid)
     }
     #[cfg(not(unix))]
     {
         let _ = kokomc_core::platform::with_no_window(std::process::Command::new("taskkill"))
             .args(["/PID", &pid.to_string(), "/T", "/F"])
             .status();
+        true
     }
+}
+
+/// Whether a pid is gone. A zombie answers `kill -0` and counts as gone here: it has stopped
+/// writing, and its parent reaps it.
+#[cfg(unix)]
+fn process_gone(pid: u32) -> bool {
+    if cfg!(target_os = "linux") {
+        return match std::fs::read_to_string(format!("/proc/{pid}/stat")) {
+            Ok(s) => match s.rsplit_once(')') {
+                Some((_, rest)) => !matches!(
+                    rest.trim_start().chars().next(),
+                    Some('R' | 'S' | 'D' | 'T' | 't' | 'W' | 'I' | 'P')
+                ),
+                None => false,
+            },
+            Err(_) => true,
+        };
+    }
+    // No /proc: ask the signal that signals nothing.
+    std::process::Command::new("kill")
+        .arg("-0")
+        .arg(pid.to_string())
+        .status()
+        .map(|s| !s.success())
+        .unwrap_or(true)
 }
 
 /// Start fetching the files the next request in line needs, beside the game that holds the slot.
@@ -5457,7 +5500,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                 if fetching {
                     let stopped = preparing.borrow_mut().take();
                     if let Some(p) = stopped {
-                        stop_process(p.pid);
+                        let _ = stop_process(p.pid);
                     }
                 }
                 let before = queue.borrow().len();
@@ -5479,12 +5522,16 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             let Some(i) = lock_install(&slot).clone() else {
                 return;
             };
-            if i.pid != 0 {
-                stop_process(i.pid);
+            // Nothing is measured or removed while something may still be writing into it, and a
+            // stop that did not happen is not reported as one: the row stays and the folder is
+            // left alone.
+            if i.pid == 0 || !stop_process(i.pid) {
+                toast(
+                    &w,
+                    &format!("could not stop {}; it is still running", i.name),
+                );
+                return;
             }
-            // The child has to be gone before the folder is measured or removed, or the removal
-            // races writes it is still making.
-            std::thread::sleep(std::time::Duration::from_millis(700));
             let took = fmt_duration(i.started.elapsed().as_secs());
             let note = cancel_import_note(&i, &layout_i, &took);
             *lock_install(&slot) = None;
