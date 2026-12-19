@@ -54,6 +54,7 @@ pub const NOTES: &str = "Geyser and Floodgate were added to plugins/.\n\
 2. Bedrock players connect to this computer on UDP port 19132 (Geyser's default). Open or forward that port for players outside your network; Java players keep using TCP 25565.\n\
 3. Floodgate lets Bedrock players join without a Java account. Bedrock names get a prefix (default \".\").\n\
 4. Online-mode servers need Floodgate; do not turn online-mode off to make Bedrock work.\n\
+A jar already in plugins/ that matches the published SHA-256 is left as it is, so its date may not change.\n\
 kokomc did not start the server or open any port.";
 
 #[cfg(test)]
