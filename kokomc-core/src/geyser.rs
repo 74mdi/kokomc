@@ -50,7 +50,7 @@ pub async fn resolve(
 }
 
 pub const NOTES: &str = "Geyser and Floodgate were added to plugins/.\n\
-1. Start the server once so both plugins write their config.\n\
+1. Start the server, or restart it if it is already running, so both plugins write their config.\n\
 2. Bedrock players connect to this computer on UDP port 19132 (Geyser's default). Open or forward that port for players outside your network; Java players keep using TCP 25565.\n\
 3. Floodgate lets Bedrock players join without a Java account. Bedrock names get a prefix (default \".\").\n\
 4. Online-mode servers need Floodgate; do not turn online-mode off to make Bedrock work.\n\

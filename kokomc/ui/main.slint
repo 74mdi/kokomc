@@ -472,9 +472,12 @@ component ServerSetup inherits VerticalLayout {
                             spacing: Tokens.s2;
                             // One accent, on the next step, in the same order the line below uses: tick the
                             // EULA, set up, start, and stop while it runs. A button that only reports a state
-                            // ("EULA accepted") is not the loudest thing on the page.
+                            // ("EULA accepted") is not the loudest thing on the page. geyser stays live while
+                            // the server runs, because it only writes plugins/ and the plugin loads on the
+                            // next start: muting it would make a person stop a server they are playing on
+                            // just to add Bedrock, and say nothing about why.
                             KButton { text: "set up"; primary: !root.srv-running && root.srv-eula && !root.srv-ready; enabled: !root.srv-running; clicked => { root.srv-setup(); } }
-                            KButton { text: "geyser"; enabled: !root.srv-running && root.srv-ready && root.srv-kind == "paper"; clicked => { root.srv-geyser(); } }
+                            KButton { text: "geyser"; enabled: root.srv-ready && root.srv-kind == "paper"; clicked => { root.srv-geyser(); } }
                             KButton { text: root.srv-running ? "stop" : "start"; primary: root.srv-running || (root.srv-eula && root.srv-ready); enabled: root.srv-running || root.srv-ready; clicked => { if (root.srv-running) { root.srv-stop(); } else { root.srv-start(); } } }
                         }
                         // A muted button has to say what would light it up, or the page is a dead end

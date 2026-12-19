@@ -1180,6 +1180,22 @@ fn the_server_page_names_the_gate_holding_the_buttons() {
         !run.contains("EULA"),
         "the EULA is not what holds the button while a server runs: {run}"
     );
+    // geyser is not one of the buttons a running server holds: it only writes plugins/, which the
+    // server reads at start, so the line has to say it can be added now and when it takes effect.
+    assert!(
+        run.contains("geyser can be added now"),
+        "a running server must not mute geyser: {run}"
+    );
+    assert!(
+        run.contains("next start"),
+        "it has to say when geyser takes effect: {run}"
+    );
+    // ...and only on a Paper server, because that is the only kind geyser installs into.
+    let vanilla_run = super::srv_hint(true, true, true, "vanilla");
+    assert!(
+        !vanilla_run.contains("geyser can be added"),
+        "a vanilla server cannot take geyser, running or not: {vanilla_run}"
+    );
 
     let eula = super::srv_hint(false, false, true, "paper");
     assert!(eula.contains("EULA") && eula.contains("set up"), "{eula}");
