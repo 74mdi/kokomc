@@ -1659,13 +1659,14 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } KButton { 
                             spacing: Tokens.s3;
                             alignment: start;
                             horizontal-stretch: 1;
+                            width: parent.width - min(340px, root.width - 520px) - Tokens.s5;
                             HorizontalLayout {
                                 spacing: Tokens.s4;
                                 KLogo { size: 96px; width: 96px; height: 96px; t: root.page == 3 ? 1 : 0; animate t { duration: Tokens.d-move * 2; easing: Tokens.e-out; } }
                                 VerticalLayout {
                                     spacing: Tokens.s2;
                                     alignment: center;
-                                    Heading { text: "kokomc " + root.version; }
+                                    Heading { text: "kokomc " + root.version; overflow: elide; }
                                     Body { text: "Inspired by Prism Launcher."; }
                                     Label { text: "kokomc is the small rewrite of Koko Launcher. MIT licensed."; wrap: word-wrap; }
                                 }
@@ -1727,7 +1728,7 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } KButton { 
                                     HorizontalLayout {
                                         spacing: Tokens.s3;
                                         Label { text: "version"; width: 76px; }
-                                        Label { text: root.version; color: Tokens.ink; horizontal-stretch: 1; }
+                                        Label { text: root.version; color: Tokens.ink; horizontal-stretch: 1; overflow: elide; }
                                     }
                                     HorizontalLayout {
                                         spacing: Tokens.s3;
