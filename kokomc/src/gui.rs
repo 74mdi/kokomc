@@ -1325,10 +1325,30 @@ fn stream_pack(
             let cancelled =
                 imp_state(&slot, iid).as_deref() == Some("cancelling") || imp_gone(&slot, iid);
             msg = import_end_message(ok, cancelled, e, msg);
+            let failed = !ok && !cancelled;
+            let note = if failed {
+                let g = lock_installs(&slot);
+                match g.iter().find(|i| i.id == iid) {
+                    Some(i) => failed_import_note(i, &layout, &msg),
+                    None => msg.clone(),
+                }
+            } else {
+                String::new()
+            };
+            if failed {
+                msg = note.clone();
+            }
             let w3 = weak.clone();
             let l3 = layout.clone();
             let s3 = slot.clone();
-            let _ = w3.upgrade_in_event_loop(move |w| imp_end(&w, &s3, &l3, iid));
+            let n3 = note.clone();
+            let _ = w3.upgrade_in_event_loop(move |w| {
+                if failed {
+                    imp_fail(&w, &s3, &l3, iid, &n3);
+                } else {
+                    imp_end(&w, &s3, &l3, iid);
+                }
+            });
         }
     }
     msg
@@ -2265,6 +2285,25 @@ fn sync_imp_rows(w: &AppWindow, installs: &Installs) {
 
 /// One import's row goes away and the page catches up: the instance list and the header were
 /// both read before this install existed, and a pack that has just landed is an instance now.
+/// A failed import keeps its row. The sentence was always there - `import_end_message` builds
+/// "failed: {why}" from the child's last stderr line - and it used to be thrown away with the row,
+/// which is why a failed install left nothing on the page. The row stays until the person dismisses
+/// it or starts another import into the same instance.
+fn imp_fail(w: &AppWindow, installs: &Installs, layout: &Layout, id: u64, note: &str) {
+    {
+        let mut g = lock_installs(installs);
+        let Some(i) = g.iter_mut().find(|i| i.id == id) else {
+            return;
+        };
+        i.state = "failed".to_string();
+        i.detail = note.to_string();
+        i.pid = 0;
+    }
+    sync_imp_rows(w, installs);
+    set_instance_list(w, layout);
+    w.invoke_refresh_total();
+}
+
 fn imp_end(w: &AppWindow, installs: &Installs, layout: &Layout, id: u64) {
     let mut g = lock_installs(installs);
     let before = g.len();
@@ -2328,6 +2367,34 @@ fn cancel_import_note(i: &Install, layout: &Layout, took: &str) -> String {
         Ok(_) => format!("stopped {took}{at}; the half-built instance was removed"),
         Err(_) => format!(
             "stopped {took}{at}; the half-built instance could not be removed and is still in the list"
+        ),
+    }
+}
+
+/// What a failed import says and leaves. The rule is the cancel rule, applied to the other exit:
+/// only the folder the importer itself named may be removed, and never one that existed before it
+/// started. Where ownership cannot be proven the folder stays and the sentence says so, because a
+/// folder left behind is a small annoyance and a folder deleted that was not ours is not.
+fn failed_import_note(i: &Install, layout: &Layout, why: &str) -> String {
+    if !i.creates_instance {
+        return format!(
+            "failed: {why}; {} is still there and whatever landed stays",
+            i.name
+        );
+    }
+    let Some(id) = i.owned.as_deref() else {
+        return format!(
+            "failed: {why}; something may be unfinished. Check the instance list before you play"
+        );
+    };
+    let dir = layout.instances().join(id);
+    if !dir.exists() {
+        return format!("failed: {why}");
+    }
+    match std::fs::remove_dir_all(&dir) {
+        Ok(_) => format!("failed: {why}; the half-built instance was removed"),
+        Err(_) => format!(
+            "failed: {why}; the half-built instance could not be removed and is still in the list"
         ),
     }
 }
