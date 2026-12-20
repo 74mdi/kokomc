@@ -2414,6 +2414,9 @@ fn cancel_import_note(i: &Install, layout: &Layout, took: &str) -> String {
 /// started. Where ownership cannot be proven the folder stays and the sentence says so, because a
 /// folder left behind is a small annoyance and a folder deleted that was not ours is not.
 fn failed_import_note(i: &Install, layout: &Layout, why: &str) -> String {
+    // `import_end_message` already prefixes its sentence with "failed: "; the row prints the state
+    // word in its own column, so the sentence does not repeat it.
+    let why = why.strip_prefix("failed: ").unwrap_or(why);
     if !i.creates_instance {
         return format!(
             "failed: {why}; {} is still there and whatever landed stays, and a half-downloaded file is kept so a retry resumes it",
