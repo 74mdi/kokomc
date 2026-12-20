@@ -356,3 +356,7 @@ The instances header said "4 instances" over the one row a filter left, which re
 ## Activity: one row per import, and one at a time (0.1.42)
 
 Starting a second install while one is running no longer folds both into a single activity row. Each import has its own row, its own state and its own cancel: the one holding the importer reads "installing" and leads with the bytes it has written, the one behind it reads "queued" and "waiting for <name> to finish" until its turn comes, and when the running import finishes the next one starts by itself. Cancelling a queued import takes the row away, starts nothing, leaves no folder or .part behind, and says "cancelled <name> before it started; nothing was downloaded". The design is in docs/IMPORTS.md. Checked in the window on Linux on the tree that became this build with two packs over a throttled local server; Windows and macOS await real-machine confirmation.
+
+## The browse sheet clears its ticks when an install starts (0.1.43)
+
+"Install selected" in the Modrinth browse sheet used to leave every tick in place, so a second press re-installed the pack that was already installing and left a duplicate instance (`essential-sodium` and `essential-sodium-2` from one ticked row). The ticks clear when the press starts an install, and what is installing stays on the activity page with its own row and cancel. With nothing ticked the button is unavailable. Checked on Linux in the window; Windows and macOS await real-machine confirmation.
