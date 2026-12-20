@@ -1,3 +1,15 @@
+## 0.1.40
+
+Two places where the window knew something the person did not.
+
+- **A settings save says whether it saved.** Every settings control wrote silently: change a preset or a number, press save, and nothing on the page moved, so the only way to know it took was to leave the page and come back. Both setting handlers now compare the value before and after the write and put "saved" or "nothing changed" on the message row, which also stops a dead click looking like a save.
+
+- **The instance header counts what the filter leaves.** A filtered list still said "4 instances" over the one row that matched, which reads like a miscount. It says "1 of 4 instances" while the filter hides something and stays "4 instances" when it hides nothing, and the same label is set after a delete. Renaming an instance with a filter on used to drop the filter: the list went back to every instance while the box still held the query, so a row renamed out of the match stayed on screen. It re-applies the filter that is on screen now.
+
+Checked on Linux: the whole suite, clippy and fmt pass on the tagged commit, and the release is published by the pipeline from that tag. Both fixes were seen in the window on the tree that became this build. The rename path was checked three ways: with no filter, under a filter where the row left the list and the header went from "2 of 4" to "1 of 4", and on disk, where the folder does not follow the name (the id is the folder, so a second rename still finds it). The delete two-press was checked on an instance that held a world: the button armed to "sure? worlds too", the second press removed the instance, and the world went with it.
+
+What I have not run: anything on Windows, Microsoft sign-in, CurseForge with a real key, log sharing to mclo.gs, Bedrock with a real APK, and the graphics-backend check that needs a real GPU. docs/MANUAL-CHECKS.md lists each with what to do and what you should see. The cancel of a pack install after the importer has named its instance is still not re-run, and the import sheets and closing a sheet mid-action were not reached this round either. A mods list still has no filter: the old launcher never had one, so this is not a port that went missing, and a pack with hundreds of mods is still found by scrolling. Found this round and not fixed: the version field suggestion list stays open when you click elsewhere on the page; Esc or picking a row closes it. The frames for this release were taken under a software display from the released Linux binary in a 980-wide window, so how it looks on a real compositor is still unverified.
+
 ## 0.1.39
 
 What the window showed when the app was used instead of tested.
