@@ -6047,9 +6047,12 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
     }
     {
         let layout = layout.clone();
+        let weak = w.as_weak();
         w.on_setting_str_changed(move |key, value| {
+            let Some(w) = weak.upgrade() else { return };
             let path = layout.settings_file();
             let mut s = Settings::load(&path).unwrap_or_default();
+            let before = s.clone();
             match key.as_str() {
                 "jvm_preset" => s.jvm_preset = value.to_string(),
                 "on_game_launch" => s.on_game_launch = value.to_string(),
@@ -6066,13 +6069,27 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                 _ => return,
             }
             let _ = s.save(&path);
+            // The save buttons on this page had no answer at all: a person pressed save
+            // and the window said nothing, so a save could not be told from a press that
+            // missed. Same wording as the version field save.
+            toast(
+                &w,
+                if s == before {
+                    "nothing changed"
+                } else {
+                    "saved"
+                },
+            );
         });
     }
     {
         let layout = layout.clone();
+        let weak = w.as_weak();
         w.on_setting_num_changed(move |key, value| {
+            let Some(w) = weak.upgrade() else { return };
             let path = layout.settings_file();
             let mut s = Settings::load(&path).unwrap_or_default();
+            let before = s.clone();
             let n = value.max(0.0) as u32;
             match key.as_str() {
                 "default_min_mem_mb" => {
@@ -6083,6 +6100,14 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                 _ => return,
             }
             let _ = s.save(&path);
+            toast(
+                &w,
+                if s == before {
+                    "nothing changed"
+                } else {
+                    "saved"
+                },
+            );
         });
     }
     {
