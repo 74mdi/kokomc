@@ -333,6 +333,20 @@ The version field, apply version and the five loader tabs were the last thing in
 
 The About page cut its own attribution: a long version string widened the left column past its share, pushed the "this install" panel past the right edge, cut its values mid-glyph, and took the Slint logo, its version and the slint.dev link off the window with it. The left column now takes exactly what the panel leaves, the title elides, the panel tail-elides its version so the number stays readable at 760, and the logo is 64px below 820 wide. The attribution is whole at 760 and at 980. Checked on Linux at both widths; Windows and macOS await a real machine.
 
+## A filter on the mods list, and an install you can watch (0.1.41)
+
+The mods tab has a filter box, in the same place the instances list keeps its own. It
+matches a mod's name, its version and its file name, and the count beside it follows the
+same rule the instances header does: the total when nothing is filtered, "12 of 340 mods"
+while a filter narrows the list, and a line that says nothing matches when it leaves
+nothing, which is a different thing from an instance with no mods.
+
+The activity row for an install leads with the bytes it has written while a download is
+streaming, so a single large file no longer sits on "files 0/1" for its whole life; a pack
+that does not declare sizes still shows the file count. A cancelled import says
+"cancelled" rather than "failed", and removes only the instance the importer named when it
+started, never one that was there before it.
+
 ## Saves that say saved, and a count that follows the filter (0.1.40)
 
 A settings control used to write silently. Change a preset or a number, press save, and nothing on the page moved, so the only way to know it took was to leave the page and come back. Both setting handlers compare the value before and after the write now and put "saved" or "nothing changed" on the message row. Checked in the window on Linux: an unchanged jvm preset save said "nothing changed", and switching it to performance said "saved" with jvm_preset written to settings.toml. Windows and macOS await real-machine confirmation.
