@@ -5541,6 +5541,25 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                 w.set_browse_status("nothing selected".into());
                 return;
             }
+            // The ticks stayed on after the press, so pressing "install selected" a second
+            // time sent the pack that was already on its way again and left a duplicate
+            // instance behind (essential-sodium and essential-sodium-2 from one tick).
+            // What is installing lives on the activity page now, so clear the sheet here.
+            if let Some(m) = w
+                .get_browse_results()
+                .as_any()
+                .downcast_ref::<VecModel<BrowseRow>>()
+            {
+                for i in 0..m.row_count() {
+                    if let Some(mut row) = m.iter().nth(i) {
+                        if row.selected {
+                            row.selected = false;
+                            m.set_row_data(i, row);
+                        }
+                    }
+                }
+                w.set_browse_any(false);
+            }
             if kind_i == 3 {
                 // Modpacks become NEW instances through the pack-install command.
                 let exe = match std::env::current_exe() {

@@ -1,3 +1,13 @@
+## 0.1.43
+
+One tick cannot install the same pack twice.
+
+- **The browse sheet clears its ticks when an install starts.** "Install selected" left every tick where it was, so pressing it a second time sent the pack that was already installing again. The queue ran the copy once the first finished and the app ended up with `essential-sodium` and `essential-sodium-2` from one ticked row, with nothing on screen saying why. The ticks clear when the press starts an install now, and what is installing is on the activity page, where it already had its own row with its own cancel. With nothing ticked the button is unavailable rather than ready and inert, and the sheet says "nothing selected" if the handler is reached with an empty selection.
+
+Checked on Linux: the whole suite, clippy and fmt pass on the tagged commit, and the release is published by the pipeline from that tag. The duplicate was reproduced on 0.1.42 first: two presses of "install selected" over one ticked pack left two instance folders behind. On the tree that became this build, the same presses clear the tick and leave the button unavailable, a second press starts nothing, and the instances directory gained no second folder.
+
+What I have not run: anything on Windows, Microsoft sign-in, CurseForge with a real key, log sharing to mclo.gs, Bedrock with a real APK, and the graphics-backend check that needs a real GPU. docs/MANUAL-CHECKS.md lists each with what to do and what you should see. Of the three import cases 0.1.42 left open: three imports at once were driven and the last queued row was cancelled (not the middle one); a queued import cancelled while the running one was a mod download was driven; and a second batch started from the browse sheet with one already in flight was driven, and it queues behind the first with its own row, its own "waiting for essential-sodium to finish" and its own cancel. Cancelling the middle row of three is still not driven, because the pack's jar is cached by then and the imports finish too fast to queue. One failed pack install was seen leaving no row, no instance and no message with the sheet closed; it could not be reproduced, so a pack install that fails may still be quiet, and that is the next thing to pin down. The frames for this release were taken under a software display from the released Linux binary in a 980-wide window, so how it looks on a real compositor is still unverified.
+
 ## 0.1.42
 
 Starting a second install while the first one is still running.
