@@ -118,3 +118,9 @@ Note: the activity page already has stop game (cancels a download or a run), pau
 ## Round 24 (in 0.1.43)
 
 80. One ticked pack could be installed twice. The Modrinth browse sheet kept its ticks after "install selected", so pressing the button again sent the pack that was already on its way a second time; the queue ran it after the first and the data directory held both `essential-sodium` and `essential-sodium-2` from one ticked row, with nothing on screen to say a second install had started. The ticks clear when the press starts an install, the button goes unavailable with nothing ticked, and the handler still answers "nothing selected" if it is reached empty. Driven in the window on the tree that became this build: the tick clears on the press, a second press starts nothing, and no second folder appears. Found by driving the browse-sheet batch case 0.1.42 carried.
+
+## Round 25 (in 0.1.44)
+
+81. Two screens disagreed about one batch. A second "install selected" press queued a batch that the activity page called "queued  waiting for essential-sodium to finish" and the browse sheet called "installing 1 pack…", because the sheet built its sentence from the press and the page built it from the row. Both come from one helper now, and a batch with something ahead of it starts as queued with the same detail its row carries.
+
+82. The queued sentence was unreadable even once it was right: the running batch's byte count rewrites the sheet's status line several times a second, so the note vanished on the next progress tick. The sheet has a note property drawn where the status line sits while the note is up; the note clears when the batch's turn comes. A fourth line in that block squeezed the results list into a half-row, so the note takes the status line's place rather than adding one. Seen in the window: "queued: waiting for essential-sodium to finish" held above "3.0 of 299.8 MB · mods/placeholder-api-3.2.0+26.3.jar" while the second batch waited.
