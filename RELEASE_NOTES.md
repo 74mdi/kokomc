@@ -1,3 +1,52 @@
+## 0.1.41
+
+A pack install you can stop, and a mods list you can search.
+
+- **The version suggestions close when you click away.** Typing a version opened the
+  suggestion list and it stayed there over the rest of the page, so the loader tabs and
+  the buttons under it could not be reached without pressing Esc first. Clicking anywhere
+  else on the page closes it now; Esc and picking a row still do.
+
+- **A cancelled pack install removes the instance it made, and says "cancelled".** Two
+  things were wrong on the mods tab's import path. The importer names the instance it is
+  building on its output, and that reader never picked the name up, so a cancel had no
+  instance it was allowed to touch and left a half-built folder behind while saying
+  "something may be unfinished". It parses the name now, and it removes only that path,
+  never an instance that was there before the import started; the .part file goes with it.
+  A cancel was also reported as "failed: files 0/1" when the import was cancelled rather
+  than failing, and the row says "cancelled".
+
+- **The install row shows the bytes while a file streams.** A single 2 MB file sat on
+  "files 0/1" from start to finish, which looks like nothing is happening. The importer
+  prints the bytes it has written, and the row leads with them: "0.3 of 2.1 MB ·
+  mods/slow.jar". When a pack does not declare its file sizes the row falls back to the
+  file count, which is all that is known.
+
+- **A filter on the mods tab, counted like the instances list.** The mods tab listed every
+  jar with no way to find one. It has a filter box in the same place the instances list
+  keeps its own, matching a mod's name, its version and its file name, and a count that
+  reads "2 mods", "1 of 2 mods" or "0 of 2 mods" by the same rule. An empty tab and a
+  filter that leaves nothing are now different messages: the tab used to say "no mods yet"
+  over an instance holding two jars as soon as a query missed.
+
+Checked on Linux: the whole suite, clippy and fmt pass on the tagged commit, and the
+release is published by the pipeline from that tag. The click-away, the cancel, the
+bytes row and the mods filter were all seen in the window on the tree that became this
+build, from the debug binary: the cancel removed the instance it made and left the three
+that existed before it, with no .part left on disk; the row read "0.3 of 2.1 MB" while a
+throttled pack streamed; the filter read "1 of 2 mods" over the one jar that matched and
+"Nothing matches zzz" over the instance's two. The version suggestions were checked at
+760 wide as well as 980, because the list is the widest thing the sheet draws.
+
+What I have not run: anything on Windows, Microsoft sign-in, CurseForge with a real key,
+log sharing to mclo.gs, Bedrock with a real APK, and the graphics-backend check that
+needs a real GPU. docs/MANUAL-CHECKS.md lists each with what to do and what you should
+see. The mods filter was driven over a two-mod instance: how it behaves at 340 mods is
+not measured, and the count is the only thing that changes with the size of the list.
+Multi-import tracking is not in this build. The frames for this release were taken under
+a software display from the released Linux binary in a 980-wide window, so how it looks
+on a real compositor is still unverified.
+
 ## 0.1.40
 
 Two places where the window knew something the person did not.
