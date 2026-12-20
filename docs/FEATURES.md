@@ -360,3 +360,7 @@ Starting a second install while one is running no longer folds both into a singl
 ## The browse sheet clears its ticks when an install starts (0.1.43)
 
 "Install selected" in the Modrinth browse sheet used to leave every tick in place, so a second press re-installed the pack that was already installing and left a duplicate instance (`essential-sodium` and `essential-sodium-2` from one ticked row). The ticks clear when the press starts an install, and what is installing stays on the activity page with its own row and cancel. With nothing ticked the button is unavailable. Checked on Linux in the window; Windows and macOS await real-machine confirmation.
+
+## The browse sheet and the activity page agree about a queued batch (0.1.44)
+
+A second "install selected" press while a pack was installing produced a batch the activity page called "queued, waiting for X to finish" and the sheet called "installing 1 pack…". Both now take the sentence from the batch's own row, and the sheet keeps it on a note line above the running batch's bytes so it stays readable until the batch's turn comes. Checked on Linux in the window; Windows and macOS await real-machine confirmation.

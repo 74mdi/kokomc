@@ -1,3 +1,14 @@
+## 0.1.44
+
+The browse sheet and the activity page say the same thing about a batch that has to wait.
+
+- **A queued batch reads "queued" on both screens, in the same words.** Pressing "install selected" while another pack was installing started a batch the activity page called "queued  waiting for essential-sodium to finish" and the sheet called "installing 1 pack…". One batch, two answers. The sheet takes its words from the batch's own row now: "queued: waiting for essential-sodium to finish", and a batch with nothing ahead of it still reads "installing 1 pack…".
+- **That sentence stays where it can be read.** The running batch's byte count owns the sheet's status line and rewrites it several times a second, so the queued sentence was gone before anyone could read it. The sheet keeps a note of its own for the batch it just started: the note holds the queued sentence, the running batch's bytes keep their line under it, and the note clears when the batch's turn comes.
+
+Checked on Linux: the whole suite, clippy and fmt pass on the tagged commit, and the release is published by the pipeline from that tag. Seen in the window on the tree that became this build: a pack installing (essential-sodium: 3/44, 3.0 of 299.8 MB · mods/placeholder-api-3.2.0+26.3.jar) with a second pack ticked and pressed, the sheet reading "queued: waiting for essential-sodium to finish" above the running bytes, and the activity page carrying the same sentence on its own row.
+
+What I have not run: anything on Windows, Microsoft sign-in, CurseForge with a real key, log sharing to mclo.gs, Bedrock with a real APK, and the graphics-backend check that needs a real GPU. docs/MANUAL-CHECKS.md lists each with what to do and what you should see. Cancelling the middle row of three imports is still not driven: the pack's jar is cached by the time it would be slow, so the imports finish before anything can queue. A pack install that fails was seen once leaving no row, no instance and no message once the sheet was closed, and it has not been reproduced since; a failing pack install may still be quiet. The frames for this release were taken under a software display from the released Linux binary in a 980-wide window, so how it looks on a real compositor is still unverified.
+
 ## 0.1.43
 
 One tick cannot install the same pack twice.
