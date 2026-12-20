@@ -1270,10 +1270,18 @@ fn stream_pack(
     match child {
         Err(e) => {
             msg = e.to_string();
+            let note = {
+                let g = lock_installs(&slot);
+                match g.iter().find(|i| i.id == iid) {
+                    Some(i) => failed_import_note(i, &layout, &msg),
+                    None => msg.clone(),
+                }
+            };
+            msg = note.clone();
             let w0 = weak.clone();
             let l0 = layout.clone();
             let s0 = slot.clone();
-            let _ = w0.upgrade_in_event_loop(move |w| imp_end(&w, &s0, &l0, iid));
+            let _ = w0.upgrade_in_event_loop(move |w| imp_fail(&w, &s0, &l0, iid, &note));
         }
         Ok(mut c) => {
             imp_pid(&slot, iid, c.id());
@@ -1534,10 +1542,18 @@ fn stream_mods(
     match child {
         Err(e) => {
             msg = e.to_string();
+            let note = {
+                let g = lock_installs(&slot);
+                match g.iter().find(|i| i.id == iid) {
+                    Some(i) => failed_import_note(i, &layout, &msg),
+                    None => msg.clone(),
+                }
+            };
+            msg = note.clone();
             let w0 = weak.clone();
             let l0 = layout.clone();
             let s0 = slot.clone();
-            let _ = w0.upgrade_in_event_loop(move |w| imp_end(&w, &s0, &l0, iid));
+            let _ = w0.upgrade_in_event_loop(move |w| imp_fail(&w, &s0, &l0, iid, &note));
         }
         Ok(mut c) => {
             imp_pid(&slot, iid, c.id());
@@ -1592,10 +1608,30 @@ fn stream_mods(
             let cancelled =
                 imp_state(&slot, iid).as_deref() == Some("cancelling") || imp_gone(&slot, iid);
             msg = import_end_message(ok, cancelled, e, msg);
+            let failed = !ok && !cancelled;
+            let note = if failed {
+                let g = lock_installs(&slot);
+                match g.iter().find(|i| i.id == iid) {
+                    Some(i) => failed_import_note(i, &layout, &msg),
+                    None => msg.clone(),
+                }
+            } else {
+                String::new()
+            };
+            if failed {
+                msg = note.clone();
+            }
             let w3 = weak.clone();
             let l3 = layout.clone();
             let s3 = slot.clone();
-            let _ = w3.upgrade_in_event_loop(move |w| imp_end(&w, &s3, &l3, iid));
+            let n3 = note.clone();
+            let _ = w3.upgrade_in_event_loop(move |w| {
+                if failed {
+                    imp_fail(&w, &s3, &l3, iid, &n3);
+                } else {
+                    imp_end(&w, &s3, &l3, iid);
+                }
+            });
         }
     }
     msg
@@ -2216,7 +2252,9 @@ fn importer_turn(
             let words = batch_words(Some(&a), "");
             let _ = weak.upgrade_in_event_loop(move |w| {
                 w.set_browse_status(words.clone().into());
-                w.set_browse_note(words.into());
+                w.set_browse_note(words.clone().into());
+                // The tab that started the batch says the same thing the page does.
+                w.set_mods_status(words.into());
                 sync_imp_rows(&w, &slot);
             });
         }
@@ -2378,7 +2416,7 @@ fn cancel_import_note(i: &Install, layout: &Layout, took: &str) -> String {
 fn failed_import_note(i: &Install, layout: &Layout, why: &str) -> String {
     if !i.creates_instance {
         return format!(
-            "failed: {why}; {} is still there and whatever landed stays",
+            "failed: {why}; {} is still there and whatever landed stays, and a half-downloaded file is kept so a retry resumes it",
             i.name
         );
     }

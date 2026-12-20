@@ -1,3 +1,16 @@
+## 0.1.45
+
+A failed install says so instead of vanishing, and it does not leave an empty instance behind.
+
+- **The failure sentence was always there and was being thrown away with the row.** Every import ends by removing its activity row, whether it worked or not, so a pack that failed took its own message with it: the page went back to "nothing running", the sheet's line cleared, and the only trace was an instance folder with nothing in it. A failed import keeps its row now, with the reason the importer gave, until it is dismissed or another import starts in that instance. A failed mod download gets the same row, and its sentence says the half-downloaded file is kept so a retry resumes it, so the file on disk is explained rather than mysterious.
+- **Cleanup after a failure follows the rule cancel already used.** Only the folder the importer itself named may be removed, and only when that import created it. An instance that existed before the import started, or the destination of an import into an existing instance, is never touched. Where ownership cannot be proved the folder stays and the sentence says where to look, because a folder left behind is an annoyance and a folder deleted that was not ours is not.
+- **A queued batch reads the same on the mods tab as on the activity page.** The tab that started a batch said "importing <pack>..." for one the activity page was calling queued; both take their words from the batch's own row now.
+- **A failed import no longer counts as an instance.** The half-built folder used to stay in the list, so a failed install looked like a sixth instance with nothing in it.
+
+Checked on Linux: the whole suite, clippy and fmt pass on the tagged commit, and the release is published by the pipeline from that tag. The defect was driven before it was fixed: with the proxy pointed at a closed port, importing a 12 MB pack left the status line "0.0 of 12.6 MB" for about five seconds, then nothing at all - no row, no message, and instances/queuedc-2 holding only instance.cfg, counted as an instance. The test that covers it failed first against the old behaviour with "a failed import keeps its row: left: 0, right: 1" and passes with the fix.
+
+What I have not run: anything on Windows, Microsoft sign-in, CurseForge with a real key, log sharing to mclo.gs, Bedrock with a real APK, and the graphics-backend check that needs a real GPU. docs/MANUAL-CHECKS.md lists each with what to do and what you should see. The failure path was driven through a refused connection and a stalled download; a failure that happens after a pack has written half its files was not driven. The frames for this release were taken under a software display from the released Linux binary in a 980-wide window, so how it looks on a real compositor is still unverified.
+
 ## 0.1.44
 
 The browse sheet and the activity page say the same thing about a batch that has to wait.

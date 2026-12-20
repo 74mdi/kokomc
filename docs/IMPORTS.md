@@ -62,3 +62,13 @@ row, no import row and no queued launch.
 - No pausing a queued import or reordering the queue. Cancel and start again is the whole
   vocabulary; anything else is a scheduler UI the page has no room for.
 - No per-import history after it ends. The note is said once, in the same place as today.
+
+**A failed import keeps its row.** The row used to be removed on every exit, so a failure took
+its own sentence with it and left an empty instance folder in the list. A failed import now
+stays on the page with the reason the importer gave ("failed: <why>"), and it is dismissed by
+pressing its own button or by starting another import into that instance. Cleanup on failure
+follows the cancel rule exactly: only the folder the importer itself named (`owned`) may be
+removed, and only when the import created it. An instance that existed before it started, or
+the destination of an import into an existing instance, is never removed. Where ownership
+cannot be proved the folder stays and the sentence says to check the instance list. A failed
+mod download behaves the same way and says the `.part` is kept, because a retry resumes it.
