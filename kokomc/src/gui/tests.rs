@@ -1234,6 +1234,8 @@ fn cancelling_an_install_says_what_it_did_to_the_instance() {
     let layout = Layout::new(d.path().join("data"));
     let started = std::time::Instant::now();
     let mut i = super::Install {
+        id: 1,
+        state: "installing".into(),
         name: "cobblemon".into(),
         pid: 1,
         started,

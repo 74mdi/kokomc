@@ -1252,7 +1252,8 @@ fn stream_pack(
     weak: slint::Weak<AppWindow>,
     head: String,
     mut cmd: std::process::Command,
-    slot: InstallSlot,
+    slot: Installs,
+    iid: u64,
     layout: Layout,
 ) -> String {
     use std::io::BufRead;
@@ -1267,10 +1268,10 @@ fn stream_pack(
             let w0 = weak.clone();
             let l0 = layout.clone();
             let s0 = slot.clone();
-            let _ = w0.upgrade_in_event_loop(move |w| imp_end(&w, &s0, &l0));
+            let _ = w0.upgrade_in_event_loop(move |w| imp_end(&w, &s0, &l0, iid));
         }
         Ok(mut c) => {
-            imp_pid(&slot, c.id());
+            imp_pid(&slot, iid, c.id());
             let err = c.stderr.take();
             let err_t = std::thread::spawn(move || {
                 let mut last = String::new();
@@ -1296,9 +1297,9 @@ fn stream_pack(
                     let _ = w2.upgrade_in_event_loop(move |w| {
                         w.set_browse_status(shown.into());
                         w.set_browse_file(file.into());
-                        imp_detail(&w, &s2, &row_detail(&d2));
+                        imp_detail(&w, &s2, iid, &row_detail(&d2));
                         if let Some(id) = o2.as_deref() {
-                            imp_owned(&s2, id);
+                            imp_owned(&s2, iid, id);
                         }
                         if let Some(f) = frac {
                             w.set_browse_frac(f);
@@ -1316,12 +1317,13 @@ fn stream_pack(
             });
             let ok = c.wait().map(|s| s.success()).unwrap_or(false);
             let e = err_t.join().unwrap_or_default();
-            let cancelled = lock_install(&slot).is_none();
+            let cancelled =
+                imp_state(&slot, iid).as_deref() == Some("cancelling") || imp_gone(&slot, iid);
             msg = import_end_message(ok, cancelled, e, msg);
             let w3 = weak.clone();
             let l3 = layout.clone();
             let s3 = slot.clone();
-            let _ = w3.upgrade_in_event_loop(move |w| imp_end(&w, &s3, &l3));
+            let _ = w3.upgrade_in_event_loop(move |w| imp_end(&w, &s3, &l3, iid));
         }
     }
     msg
@@ -1469,7 +1471,8 @@ fn stream_mods(
     weak: slint::Weak<AppWindow>,
     head: String,
     mut cmd: std::process::Command,
-    slot: InstallSlot,
+    slot: Installs,
+    iid: u64,
     layout: Layout,
 ) -> String {
     use std::io::BufRead;
@@ -1504,10 +1507,10 @@ fn stream_mods(
             let w0 = weak.clone();
             let l0 = layout.clone();
             let s0 = slot.clone();
-            let _ = w0.upgrade_in_event_loop(move |w| imp_end(&w, &s0, &l0));
+            let _ = w0.upgrade_in_event_loop(move |w| imp_end(&w, &s0, &l0, iid));
         }
         Ok(mut c) => {
-            imp_pid(&slot, c.id());
+            imp_pid(&slot, iid, c.id());
             let err = c.stderr.take();
             let err_t = std::thread::spawn(move || {
                 let mut last = String::new();
@@ -1535,9 +1538,9 @@ fn stream_mods(
                     let _ = w2.upgrade_in_event_loop(move |w| {
                         w.set_mods_status(text.into());
                         w.set_mods_file(file.into());
-                        imp_detail(&w, &s2, &row_detail(&d2));
+                        imp_detail(&w, &s2, iid, &row_detail(&d2));
                         if let Some(id) = o2.as_deref() {
-                            imp_owned(&s2, id);
+                            imp_owned(&s2, iid, id);
                         }
                         if let Some(f) = frac {
                             w.set_mods_frac(f);
@@ -1556,12 +1559,13 @@ fn stream_mods(
             });
             let ok = c.wait().map(|s| s.success()).unwrap_or(false);
             let e = err_t.join().unwrap_or_default();
-            let cancelled = lock_install(&slot).is_none();
+            let cancelled =
+                imp_state(&slot, iid).as_deref() == Some("cancelling") || imp_gone(&slot, iid);
             msg = import_end_message(ok, cancelled, e, msg);
             let w3 = weak.clone();
             let l3 = layout.clone();
             let s3 = slot.clone();
-            let _ = w3.upgrade_in_event_loop(move |w| imp_end(&w, &s3, &l3));
+            let _ = w3.upgrade_in_event_loop(move |w| imp_end(&w, &s3, &l3, iid));
         }
     }
     msg
@@ -1574,7 +1578,7 @@ fn import_from_mods_tab(
     root: std::path::PathBuf,
     id: String,
     path: String,
-    slot: InstallSlot,
+    slot: Installs,
 ) {
     let lay = Layout::new(&root);
     let head = std::path::Path::new(&path)
@@ -1613,32 +1617,46 @@ fn import_from_mods_tab(
             .collect();
     let w0 = weak.clone();
     let h0 = head.clone();
-    let hp = head.clone();
     let slot0 = slot.clone();
-    let before0 = before.clone();
+    // The row goes up before the work starts, so closing the sheet leaves it on the page. A
+    // plain jar into an existing instance is not an import of an instance: it gets no entry.
+    let iid = if is_pack {
+        imp_add(
+            &slot,
+            Install {
+                id: next_import_id(),
+                state: "installing".to_string(),
+                name: head.clone(),
+                pid: 0,
+                started: std::time::Instant::now(),
+                before: before.clone(),
+                creates_instance: true,
+                owned: None,
+                detail: String::new(),
+            },
+        )
+    } else {
+        0
+    };
     let _ = w0.upgrade_in_event_loop(move |w| {
         w.set_mods_frac(0.0);
         w.set_mods_status(format!("importing {h0}...").into());
         if is_pack {
-            *lock_install(&slot0) = Some(Install {
-                name: hp.clone(),
-                pid: 0,
-                started: std::time::Instant::now(),
-                before: before0,
-                creates_instance: true,
-                owned: None,
-                detail: String::new(),
-            });
-            w.set_imp_name(hp.into());
-            w.set_imp_detail("".into());
-            w.set_imp_open(true);
+            sync_imp_rows(&w, &slot0);
         }
     });
     std::thread::spawn(move || {
         if is_pack {
             let mut cmd = kokomc_core::platform::with_no_window(std::process::Command::new(&exe));
             cmd.arg("--data-dir").arg(&root).arg("import").arg(&path);
-            let msg = stream_mods(weak.clone(), head.clone(), cmd, slot.clone(), lay.clone());
+            let msg = stream_mods(
+                weak.clone(),
+                head.clone(),
+                cmd,
+                slot.clone(),
+                iid,
+                lay.clone(),
+            );
             let root3 = root.clone();
             let before3 = before.clone();
             let _ = weak.upgrade_in_event_loop(move |w| {
@@ -2067,6 +2085,10 @@ fn mb_pair(line: &str) -> Option<(f64, f64)> {
 /// that sheet closes, and a pack takes minutes.
 #[derive(Clone, Debug)]
 struct Install {
+    /// The row's handle. Cancel names it, so a press acts on that import and no other.
+    id: u64,
+    /// `installing` while its importer runs, `cancelling` between the press and the child going.
+    state: String,
     name: String,
     pid: u32,
     started: std::time::Instant,
@@ -2085,48 +2107,94 @@ struct Install {
     detail: String,
 }
 
-/// The install in flight, if any. One at a time is what the page can show, and one at a time is
-/// what a person can follow.
-type InstallSlot = std::sync::Arc<std::sync::Mutex<Option<Install>>>;
+/// Every import this run knows about, in the order they were started. One entry per import is
+/// what the page draws, so two live imports are two rows and each has its own cancel.
+type Installs = std::sync::Arc<std::sync::Mutex<Vec<Install>>>;
 
-/// The install slot, locked. A poisoned lock means another thread panicked while holding it,
+/// Ids are unique for the life of the process: a row's cancel must never reach a later import.
+fn next_import_id() -> u64 {
+    use std::sync::atomic::{AtomicU64, Ordering};
+    static NEXT: AtomicU64 = AtomicU64::new(1);
+    NEXT.fetch_add(1, Ordering::Relaxed)
+}
+
+/// The import list, locked. A poisoned lock means another thread panicked while holding it,
 /// which cannot leave this record in a state worth refusing to read: take what is there.
-fn lock_install(slot: &InstallSlot) -> std::sync::MutexGuard<'_, Option<Install>> {
-    match slot.lock() {
+fn lock_installs(installs: &Installs) -> std::sync::MutexGuard<'_, Vec<Install>> {
+    match installs.lock() {
         Ok(g) => g,
         Err(e) => e.into_inner(),
     }
 }
 
+/// Add an import and hand back its id. The record carries the id the caller put in it.
+fn imp_add(installs: &Installs, i: Install) -> u64 {
+    let id = i.id;
+    let mut g = lock_installs(installs);
+    g.retain(|x| x.id != id);
+    g.push(i);
+    id
+}
+
+/// True once this import is no longer in the list: cancelled, finished or failed.
+fn imp_gone(installs: &Installs, id: u64) -> bool {
+    !lock_installs(installs).iter().any(|i| i.id == id)
+}
+
+fn imp_state(installs: &Installs, id: u64) -> Option<String> {
+    lock_installs(installs)
+        .iter()
+        .find(|i| i.id == id)
+        .map(|i| i.state.clone())
+}
+
 /// The importer says which instance it is building; that is the only path cancel may remove.
-fn imp_owned(slot: &InstallSlot, id: &str) {
-    if let Some(i) = lock_install(slot).as_mut() {
-        i.owned = Some(id.to_string());
+fn imp_owned(installs: &Installs, id: u64, instance: &str) {
+    if let Some(i) = lock_installs(installs).iter_mut().find(|i| i.id == id) {
+        i.owned = Some(instance.to_string());
     }
 }
 
-fn imp_pid(slot: &InstallSlot, pid: u32) {
-    if let Some(i) = lock_install(slot).as_mut() {
+fn imp_pid(installs: &Installs, id: u64, pid: u32) {
+    if let Some(i) = lock_installs(installs).iter_mut().find(|i| i.id == id) {
         i.pid = pid;
     }
 }
 
-fn imp_detail(w: &AppWindow, slot: &InstallSlot, line: &str) {
-    if let Some(i) = lock_install(slot).as_mut() {
+fn imp_detail(w: &AppWindow, installs: &Installs, id: u64, line: &str) {
+    if let Some(i) = lock_installs(installs).iter_mut().find(|i| i.id == id) {
         i.detail = line.to_string();
     }
-    w.set_imp_detail(line.into());
+    sync_imp_rows(w, installs);
 }
 
-/// The row goes away and the page catches up: the instance list and the header were both read
-/// before this install existed, and a pack that has just landed is an instance now.
-fn imp_end(w: &AppWindow, slot: &InstallSlot, layout: &Layout) {
-    if lock_install(slot).is_none() {
+/// The page draws one row per import, straight off the list. Called after any change to it, so
+/// the rows cannot drift from what the app actually remembers.
+fn sync_imp_rows(w: &AppWindow, installs: &Installs) {
+    let rows: Vec<ImpRow> = lock_installs(installs)
+        .iter()
+        .map(|i| ImpRow {
+            id: i.id as i32,
+            name: i.name.clone().into(),
+            state: i.state.clone().into(),
+            detail: i.detail.clone().into(),
+        })
+        .collect();
+    w.set_imp_rows(ModelRc::from(Rc::new(VecModel::from(rows))));
+}
+
+/// One import's row goes away and the page catches up: the instance list and the header were
+/// both read before this install existed, and a pack that has just landed is an instance now.
+fn imp_end(w: &AppWindow, installs: &Installs, layout: &Layout, id: u64) {
+    let mut g = lock_installs(installs);
+    let before = g.len();
+    g.retain(|i| i.id != id);
+    let gone = g.len() != before;
+    drop(g);
+    if !gone {
         return;
     }
-    *lock_install(slot) = None;
-    w.set_imp_open(false);
-    w.set_imp_detail("".into());
+    sync_imp_rows(w, installs);
     set_instance_list(w, layout);
     w.invoke_refresh_total();
 }
@@ -3765,7 +3833,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
     }
     // The install in flight, shared by the paths that start one, the activity row that shows it
     // and the header, which must not count a pack that is still being written as an instance.
-    let install_slot: InstallSlot = std::sync::Arc::new(std::sync::Mutex::new(None));
+    let install_slot: Installs = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
     {
         let weak = w.as_weak();
         let layout = layout.clone();
@@ -3775,14 +3843,19 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                 let (secs, mut n) = kokomc_core::backup::total_play_time(&layout.instances());
                 // A pack that is still installing has a folder but is not an instance yet:
                 // counting it makes the header say nine while the list shows eight.
-                if let Some(i) = lock_install(&inst).as_ref().filter(|i| i.creates_instance) {
+                let installing: Vec<_> = lock_installs(&inst)
+                    .iter()
+                    .filter(|i| i.creates_instance)
+                    .map(|i| i.before.clone())
+                    .collect();
+                for i in &installing {
                     let now: std::collections::BTreeSet<String> =
                         Instance::list(&layout.instances())
                             .into_iter()
                             .flatten()
                             .map(|x| x.id)
                             .collect();
-                    n = n.saturating_sub(now.difference(&i.before).count());
+                    n = n.saturating_sub(now.difference(i).count());
                 }
                 w.set_total_played(total_played_text(secs, n).into());
                 w.set_recent(ModelRc::new(VecModel::from(recent_rows(&layout))));
@@ -4953,7 +5026,8 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                     weak2.clone(),
                     "updating".to_string(),
                     cmd,
-                    std::sync::Arc::new(std::sync::Mutex::new(None)),
+                    std::sync::Arc::new(std::sync::Mutex::new(Vec::new())),
+                    0,
                     Layout::new(&root),
                 );
                 // The command line ends an apply with "updated 1. Undo with: kokomc mods undo
@@ -5053,7 +5127,8 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                     weak2.clone(),
                     "undoing".to_string(),
                     cmd,
-                    std::sync::Arc::new(std::sync::Mutex::new(None)),
+                    std::sync::Arc::new(std::sync::Mutex::new(Vec::new())),
+                    0,
                     Layout::new(&root),
                 );
                 let _ = weak2.upgrade_in_event_loop(move |w| {
@@ -5151,7 +5226,9 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             // The row says what is being fetched from the first moment, so it does not sit
             // blank until the importer prints its first progress line.
             let seed = format!("downloading {head}");
-            *lock_install(&islot) = Some(Install {
+            let iid = imp_add(&islot, Install {
+                id: next_import_id(),
+                state: "installing".to_string(),
                 name: head.clone(),
                 pid: 0,
                 started: std::time::Instant::now(),
@@ -5160,9 +5237,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                 owned: None,
                 detail: seed.clone(),
             });
-            w.set_imp_name(head.clone().into());
-            w.set_imp_detail(seed.into());
-            w.set_imp_open(true);
+            sync_imp_rows(&w, &islot);
             let slot = islot.clone();
             let lay = (*layout).clone();
             let weak2 = w.as_weak();
@@ -5194,7 +5269,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                         cmd.arg("import").arg(r);
                     }
                 }
-                let msg = stream_pack(weak2.clone(), head.clone(), cmd, slot.clone(), lay.clone());
+                let msg = stream_pack(weak2.clone(), head.clone(), cmd, slot.clone(), iid, lay.clone());
                 let shown = format!("{head}: {msg}");
                 let root3 = root.clone();
                 let before3 = before.clone();
@@ -5431,18 +5506,21 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                         .map(|i| i.id)
                         .collect();
                 let seed = format!("downloading {row_name}");
-                *lock_install(&islot) = Some(Install {
-                    name: row_name.clone(),
-                    pid: 0,
-                    started: std::time::Instant::now(),
-                    before: already,
-                    creates_instance: true,
-                    owned: None,
-                    detail: seed.clone(),
-                });
-                w.set_imp_name(row_name.into());
-                w.set_imp_detail(seed.into());
-                w.set_imp_open(true);
+                let iid = imp_add(
+                    &islot,
+                    Install {
+                        id: next_import_id(),
+                        state: "installing".to_string(),
+                        name: row_name.clone(),
+                        pid: 0,
+                        started: std::time::Instant::now(),
+                        before: already,
+                        creates_instance: true,
+                        owned: None,
+                        detail: seed.clone(),
+                    },
+                );
+                sync_imp_rows(&w, &islot);
                 // A pack install creates an instance; remember what exists so the new one can be
                 // opened when it lands, instead of leaving the user in the sheet.
                 let before: std::collections::BTreeSet<String> =
@@ -5474,6 +5552,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                             head.clone(),
                             cmd,
                             slot.clone(),
+                            iid,
                             lay.clone(),
                         );
                         let root3 = root.clone();
@@ -5511,18 +5590,21 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             // instance alone, because that is the thing that stays.
             let row = format!("{id} · {head}");
             let start = format!("downloading {head}");
-            *lock_install(&islot) = Some(Install {
-                name: id.clone(),
-                pid: 0,
-                started: std::time::Instant::now(),
-                before: std::collections::BTreeSet::new(),
-                creates_instance: false,
-                owned: None,
-                detail: start.clone(),
-            });
-            w.set_imp_name(row.into());
-            w.set_imp_detail(start.into());
-            w.set_imp_open(true);
+            let iid = imp_add(
+                &islot,
+                Install {
+                    id: next_import_id(),
+                    state: "installing".to_string(),
+                    name: row.clone(),
+                    pid: 0,
+                    started: std::time::Instant::now(),
+                    before: std::collections::BTreeSet::new(),
+                    creates_instance: false,
+                    owned: None,
+                    detail: start.clone(),
+                },
+            );
+            sync_imp_rows(&w, &islot);
             let slot = islot.clone();
             let lay = (*layout).clone();
             std::thread::spawn(move || {
@@ -5537,7 +5619,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                     .arg("--kind")
                     .arg(&kind)
                     .args(&slugs);
-                let msg = stream_mods(weak2, head, cmd, slot, lay);
+                let msg = stream_mods(weak2, head, cmd, slot, iid, lay);
                 let shown = if msg.starts_with("failed") {
                     msg
                 } else {
@@ -5659,21 +5741,27 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
         let weak_i = w.as_weak();
         let layout_i = layout.clone();
         let slot = install_slot.clone();
-        w.on_cancel_import(move || {
+        w.on_cancel_import(move |id| {
             let Some(w) = weak_i.upgrade() else { return };
-            // The install leaves the slot before anything is stopped. The importer exit path
-            // clears the slot as soon as the child it killed goes away, and it used to win that
-            // race: the row vanished, the cleanup below never ran, and a half-built instance was
-            // left sitting in the list. Taking it out here makes this handler the only owner of
-            // the install it is about to stop.
-            let Some(i) = lock_install(&slot).take() else {
+            let id = id as u64;
+            // This import leaves the list before anything is stopped. The importer exit path
+            // clears it as soon as the child it killed goes away and used to win that race: the
+            // row vanished, the cleanup below never ran, and a half-built instance was left
+            // sitting in the list. Taking it out here makes this handler its only owner.
+            let taken = {
+                let mut g = lock_installs(&slot);
+                let pos = g.iter().position(|i| i.id == id);
+                pos.map(|p| g.remove(p))
+            };
+            let Some(i) = taken else {
                 return;
             };
             // Nothing is measured or removed while something may still be writing into it, and a
             // stop that did not happen is not reported as one: the row stays and the folder is
             // left alone.
             if i.pid == 0 || !stop_process(i.pid) {
-                *lock_install(&slot) = Some(i.clone());
+                lock_installs(&slot).push(i.clone());
+                sync_imp_rows(&w, &slot);
                 toast(
                     &w,
                     &format!("could not stop {}; it is still running", i.name),
@@ -5682,8 +5770,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             }
             let took = fmt_duration(i.started.elapsed().as_secs());
             let note = cancel_import_note(&i, &layout_i, &took);
-            w.set_imp_open(false);
-            w.set_imp_detail("".into());
+            sync_imp_rows(&w, &slot);
             set_instance_list(&w, &layout_i);
             w.invoke_refresh_total();
             toast(&w, &note);
