@@ -7023,6 +7023,7 @@ mod files_fraction_tests {
         assert_eq!(super::mods_label_filtered(0, 0), "no mods");
     }
 
+    #[test]
     fn the_activity_row_shows_bytes_when_the_download_knows_them() {
         // The shape the importer prints while a single big file streams: the count, the bytes,
         // then the name. The row drops the count because the bytes are the part that moves.
@@ -7043,6 +7044,7 @@ mod files_fraction_tests {
         assert_eq!(super::row_detail("files 3/9"), "3/9");
     }
 
+    #[test]
     fn a_cancelled_import_is_not_reported_as_a_failure() {
         // The cancel path takes the install out of the slot before it stops the child, so the
         // exit path sees an empty slot. That is the only difference between a cancel and a real
@@ -7065,6 +7067,7 @@ mod files_fraction_tests {
         );
     }
 
+    #[test]
     fn progress_parts_splits_the_counts_from_the_file_name() {
         // The line the mods tab shows above its bar: the counts, then the file when it is worth
         // showing. The prefix is stripped so the row reads "5/200", not "files 5/200".
