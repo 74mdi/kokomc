@@ -898,19 +898,67 @@ pub(crate) fn downloader(settings: &Settings) -> R<Downloader> {
 /// once one is in flight. Every import path prints through this, so a window that streams the
 /// output can name the file instead of only counting them.
 pub(crate) fn file_progress() -> kokomc_core::download::OnProgress {
-    let last = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(usize::MAX));
+    use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
+    let last = std::sync::Arc::new(AtomicUsize::new(usize::MAX));
+    let last_bytes = std::sync::Arc::new(AtomicU64::new(0));
     std::sync::Arc::new(move |pr: kokomc_core::download::Progress| {
-        if last.swap(pr.files_done, std::sync::atomic::Ordering::Relaxed) != pr.files_done {
-            if pr.current.is_empty() {
-                println!("files {}/{}", pr.files_done, pr.files_total);
-            } else {
-                println!(
-                    "files {}/{} · {}",
-                    pr.files_done, pr.files_total, pr.current
-                );
-            }
+        let counted = last.swap(pr.files_done, Ordering::Relaxed) != pr.files_done;
+        // A single large file gives the count nothing to say for minutes, so the bytes are
+        // printed too: on every finished file, and every twentieth of the way through. Often
+        // enough for a row to move, rare enough to stay a log and not a stream.
+        let step = (pr.bytes_total / 20).max(1);
+        let grew = pr.bytes_total_known
+            && (counted
+                || pr
+                    .bytes_done
+                    .saturating_sub(last_bytes.load(Ordering::Relaxed))
+                    >= step);
+        if !counted && !grew {
+            return;
         }
+        last_bytes.store(pr.bytes_done, Ordering::Relaxed);
+        let mut line = format!("files {}/{}", pr.files_done, pr.files_total);
+        if pr.bytes_total_known {
+            line.push_str(" · ");
+            line.push_str(&bytes_text(pr.bytes_done, pr.bytes_total));
+        }
+        if !pr.current.is_empty() {
+            line.push_str(" · ");
+            line.push_str(&pr.current);
+        }
+        println!("{line}");
     })
+}
+
+/// "1.4 of 2.1 MB": how far a download is in the unit its total is in, so the two halves read
+/// against each other instead of in different units.
+pub(crate) fn bytes_text(done: u64, total: u64) -> String {
+    if total >= 1_000_000 {
+        format!("{:.1} of {} MB", done as f64 / 1_000_000.0, short(total))
+    } else if total >= 1_000 {
+        format!("{:.1} of {} KB", done as f64 / 1_000.0, short(total))
+    } else {
+        format!("{done} of {total} B")
+    }
+}
+
+/// A total in the same unit, without a ".0" hanging off the end of it.
+fn short(n: u64) -> String {
+    if n >= 1_000_000 {
+        trim_zero(n as f64 / 1_000_000.0)
+    } else if n >= 1_000 {
+        trim_zero(n as f64 / 1_000.0)
+    } else {
+        n.to_string()
+    }
+}
+
+fn trim_zero(v: f64) -> String {
+    if (v - v.round()).abs() < 0.05 {
+        format!("{:.0}", v)
+    } else {
+        format!("{:.1}", v)
+    }
 }
 
 /// Windows only: a GUI-subsystem binary has no console, so CLI use would
@@ -2505,4 +2553,15 @@ pub(crate) async fn run(cli: Cli) -> R<()> {
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod bytes_text_tests {
+    #[test]
+    fn bytes_read_against_their_total_in_one_unit() {
+        assert_eq!(super::bytes_text(1_400_000, 2_097_152), "1.4 of 2.1 MB");
+        assert_eq!(super::bytes_text(0, 2_000_000), "0.0 of 2 MB");
+        assert_eq!(super::bytes_text(1536, 4096), "1.5 of 4.1 KB");
+        assert_eq!(super::bytes_text(12, 40), "12 of 40 B");
+    }
 }
