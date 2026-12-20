@@ -1296,7 +1296,7 @@ fn stream_pack(
                     let _ = w2.upgrade_in_event_loop(move |w| {
                         w.set_browse_status(shown.into());
                         w.set_browse_file(file.into());
-                        imp_detail(&w, &s2, &d2);
+                        imp_detail(&w, &s2, &row_detail(&d2));
                         if let Some(id) = o2.as_deref() {
                             imp_owned(&s2, id);
                         }
@@ -1316,10 +1316,8 @@ fn stream_pack(
             });
             let ok = c.wait().map(|s| s.success()).unwrap_or(false);
             let e = err_t.join().unwrap_or_default();
-            if !ok {
-                msg = if e.is_empty() { msg } else { e };
-                msg = format!("failed: {msg}");
-            }
+            let cancelled = lock_install(&slot).is_none();
+            msg = import_end_message(ok, cancelled, e, msg);
             let w3 = weak.clone();
             let l3 = layout.clone();
             let s3 = slot.clone();
@@ -1327,6 +1325,51 @@ fn stream_pack(
         }
     }
     msg
+}
+
+/// What a finished import says. A cancel takes the install out of the slot before it stops the
+/// child, so a failed child with an empty slot behind it is a person stopping it, not a failure.
+/// A cancel reported as a failure is exactly the kind of sentence that sends someone looking for
+/// a bug that is not there.
+fn import_end_message(ok: bool, cancelled: bool, stderr_last: String, last_line: String) -> String {
+    if ok {
+        return last_line;
+    }
+    if cancelled {
+        return "cancelled".to_string();
+    }
+    let why = if stderr_last.is_empty() {
+        last_line
+    } else {
+        stderr_last
+    };
+    format!("failed: {why}")
+}
+
+/// What the activity row says about an install in flight. The line the importer prints carries
+/// the file count, the bytes when the download knows them, and the file name. A single 2 MB file
+/// streaming at 8 KB a second used to sit on "files 0/1" for the whole download, which reads as
+/// nothing happening at all, so the bytes lead and the count is what is left when they are not
+/// known.
+fn row_detail(line: &str) -> String {
+    let parts: Vec<&str> = line.split(" · ").collect();
+    if parts.len() >= 2 && parts[1].contains(" of ") {
+        let mut s = parts[1].to_string();
+        if let Some(f) = parts.get(2) {
+            s.push_str(" · ");
+            s.push_str(f);
+        }
+        return s;
+    }
+    let (counts, file) = progress_parts(line);
+    // The sheet strips the word before the count; the row does the same so a bare "files 3/9"
+    // reads as "3/9" like every other count on the page.
+    let counts = counts.strip_prefix("files ").unwrap_or(&counts).to_string();
+    if file.is_empty() {
+        counts
+    } else {
+        format!("{counts} · {file}")
+    }
 }
 
 /// How a progress line reads on the mods tab's bar row: how full the bar is, and the words
@@ -1457,13 +1500,21 @@ fn stream_mods(
                     let (counts, file) = progress_parts(&line);
                     let text = format!("{head}: {counts}");
                     let frac = progress_fraction(&line);
+                    // The naming line is what a cancel acts on: without it the import does not
+                    // know which instance it created, and it leaves the half-built one behind.
+                    let o2 = line
+                        .strip_prefix("installing as ")
+                        .map(|s| s.trim().to_string());
                     let w2 = weak.clone();
                     let s2 = slot.clone();
                     let d2 = line.clone();
                     let _ = w2.upgrade_in_event_loop(move |w| {
                         w.set_mods_status(text.into());
                         w.set_mods_file(file.into());
-                        imp_detail(&w, &s2, &d2);
+                        imp_detail(&w, &s2, &row_detail(&d2));
+                        if let Some(id) = o2.as_deref() {
+                            imp_owned(&s2, id);
+                        }
                         if let Some(f) = frac {
                             w.set_mods_frac(f);
                         }
@@ -1481,10 +1532,8 @@ fn stream_mods(
             });
             let ok = c.wait().map(|s| s.success()).unwrap_or(false);
             let e = err_t.join().unwrap_or_default();
-            if !ok {
-                msg = if e.is_empty() { msg } else { e };
-                msg = format!("failed: {msg}");
-            }
+            let cancelled = lock_install(&slot).is_none();
+            msg = import_end_message(ok, cancelled, e, msg);
             let w3 = weak.clone();
             let l3 = layout.clone();
             let s3 = slot.clone();
@@ -5557,13 +5606,19 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
         let slot = install_slot.clone();
         w.on_cancel_import(move || {
             let Some(w) = weak_i.upgrade() else { return };
-            let Some(i) = lock_install(&slot).clone() else {
+            // The install leaves the slot before anything is stopped. The importer exit path
+            // clears the slot as soon as the child it killed goes away, and it used to win that
+            // race: the row vanished, the cleanup below never ran, and a half-built instance was
+            // left sitting in the list. Taking it out here makes this handler the only owner of
+            // the install it is about to stop.
+            let Some(i) = lock_install(&slot).take() else {
                 return;
             };
             // Nothing is measured or removed while something may still be writing into it, and a
             // stop that did not happen is not reported as one: the row stays and the folder is
             // left alone.
             if i.pid == 0 || !stop_process(i.pid) {
+                *lock_install(&slot) = Some(i.clone());
                 toast(
                     &w,
                     &format!("could not stop {}; it is still running", i.name),
@@ -5572,7 +5627,6 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             }
             let took = fmt_duration(i.started.elapsed().as_secs());
             let note = cancel_import_note(&i, &layout_i, &took);
-            *lock_install(&slot) = None;
             w.set_imp_open(false);
             w.set_imp_detail("".into());
             set_instance_list(&w, &layout_i);
@@ -6907,6 +6961,48 @@ mod files_fraction_tests {
     }
 
     #[test]
+    fn the_activity_row_shows_bytes_when_the_download_knows_them() {
+        // The shape the importer prints while a single big file streams: the count, the bytes,
+        // then the name. The row drops the count because the bytes are the part that moves.
+        assert_eq!(
+            super::row_detail("files 0/1 · 1.4 of 2.1 MB · slow.jar"),
+            "1.4 of 2.1 MB · slow.jar"
+        );
+        // A pack of many small files keeps the count, which is the only thing that moves there.
+        assert_eq!(
+            super::row_detail("files 12/340 · mods/sodium.jar"),
+            "12/340 · mods/sodium.jar"
+        );
+        // The naming line is not progress and is passed through whole.
+        assert_eq!(
+            super::row_detail("installing as slowpack2"),
+            "installing as slowpack2"
+        );
+        assert_eq!(super::row_detail("files 3/9"), "3/9");
+    }
+
+    fn a_cancelled_import_is_not_reported_as_a_failure() {
+        // The cancel path takes the install out of the slot before it stops the child, so the
+        // exit path sees an empty slot. That is the only difference between a cancel and a real
+        // failure, and it is what this sentence turns on.
+        assert_eq!(
+            super::import_end_message(false, true, String::new(), "files 0/1".to_string()),
+            "cancelled"
+        );
+        assert_eq!(
+            super::import_end_message(false, false, "boom".to_string(), "files 0/1".to_string()),
+            "failed: boom"
+        );
+        assert_eq!(
+            super::import_end_message(false, false, String::new(), "files 0/1".to_string()),
+            "failed: files 0/1"
+        );
+        assert_eq!(
+            super::import_end_message(true, false, String::new(), "installed".to_string()),
+            "installed"
+        );
+    }
+
     fn progress_parts_splits_the_counts_from_the_file_name() {
         // The line the mods tab shows above its bar: the counts, then the file when it is worth
         // showing. The prefix is stripped so the row reads "5/200", not "files 5/200".
