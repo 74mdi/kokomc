@@ -703,6 +703,9 @@ export component AppWindow inherits Window {
     in-out property <int> browse-kind: 0;
     in property <[BrowseRow]> browse-results: [];
     in property <string> browse-status: "";
+    /// What the sheet says about the batch it just started, kept apart from the running
+    /// batch's progress so the sentence does not vanish under a progress line.
+    in-out property <string> browse-note: "";
     // A pack install streams progress; the sheet shows a bar from it instead of only a line
     // of text, which is what the status line alone used to be.
     in-out property <bool> browse-busy: false;
@@ -2214,7 +2217,10 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } KButton { 
                 // button row, so the number and the thing showing it were a row apart.
                 if root.browse-busy: VerticalLayout {
                     Rectangle { height: Tokens.s2; }
-                    Label { text: root.browse-status; horizontal-stretch: 1; overflow: elide; }
+                    // One line, not two: the note takes the status line's place while it is up,
+                    // because a fourth line here squeezed the results list into a half-row.
+                    if root.browse-note != "": Label { text: root.browse-note; horizontal-stretch: 1; overflow: elide; }
+                    if root.browse-note == "": Label { text: root.browse-status; horizontal-stretch: 1; overflow: elide; }
                     if root.browse-file != "": Label { text: root.browse-file; color: Tokens.ink3; overflow: elide; }
                     Rectangle { height: Tokens.s3; }
                     Rectangle {
@@ -2237,7 +2243,7 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } KButton { 
                     // When Technic's list is open beside the search results, this count has to say
                     // which list it counts: "10 results" next to nine Technic rows read as a wrong
                     // number rather than as the search's own.
-                    if !root.browse-busy: Label { text: root.browse-kind == 3 && root.technic-open && root.browse-status != "" ? root.browse-status + " in the search" : root.browse-status; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
+                    if !root.browse-busy: Label { text: root.browse-note != "" ? root.browse-note : (root.browse-kind == 3 && root.technic-open && root.browse-status != "" ? root.browse-status + " in the search" : root.browse-status); vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
                     if root.browse-busy: Rectangle { horizontal-stretch: 1; }
                 }
                 // Focus trap: Tab past the last control returns to search (unless the details pane is open).

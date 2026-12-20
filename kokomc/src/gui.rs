@@ -2195,7 +2195,8 @@ fn importer_turn(
             let slot = installs.clone();
             let words = batch_words(Some(&a), "");
             let _ = weak.upgrade_in_event_loop(move |w| {
-                w.set_browse_status(words.into());
+                w.set_browse_status(words.clone().into());
+                w.set_browse_note(words.into());
                 sync_imp_rows(&w, &slot);
             });
         }
@@ -2221,6 +2222,7 @@ fn importer_turn(
     }
     if started {
         let slot = installs.clone();
+        let _ = weak.upgrade_in_event_loop(move |w| w.set_browse_note("".into()));
         let _ = weak.upgrade_in_event_loop(move |w| sync_imp_rows(&w, &slot));
     }
     Some(guard)
@@ -5594,6 +5596,15 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                         ahead.as_deref(),
                         &kokomc_core::util::count(slugs.len(), "pack", "packs"),
                     )
+                    .into(),
+                );
+                // The note lives above the progress line: the running batch's bytes overwrite
+                // the status several times a second, and a queued batch's sentence went with it.
+                w.set_browse_note(
+                    match ahead.as_deref() {
+                        Some(a) => batch_words(Some(a), ""),
+                        None => String::new(),
+                    }
                     .into(),
                 );
                 // The row on the activity page goes up before the work starts, so closing this
