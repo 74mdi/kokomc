@@ -1,3 +1,26 @@
+## 0.1.46
+
+The failure row says the reason once.
+
+- **A failed row read "failed  failed: failed: error: ...".** The importer's own sentence already
+  starts with "failed: " and the row prints the state word in its own column, so 0.1.45's row said
+  it three times and pushed the actual reason off the end of the line. The sentence is stripped of
+  that prefix before the row is built, so a failed import reads "failed" in the state column and the
+  reason after it.
+
+Checked on Linux: the whole suite, clippy and fmt pass on the tagged commit, and the release is
+published by the pipeline from that tag. The doubling was seen in the 0.1.45 release frames - a
+failed import of a 12 MB pack against a closed proxy, row "qf1.mrpack  failed  failed: failed:
+error: /data/tmp/w38/instances/failedpack-1/m..." - and the same run is repeated against this
+build's binary for the frames below.
+
+What I have not run: anything on Windows, Microsoft sign-in, CurseForge with a real key, log
+sharing to mclo.gs, Bedrock with a real APK, and the graphics-backend check that needs a real GPU.
+docs/MANUAL-CHECKS.md lists each with what to do and what you should see. A failure that happens
+after a pack has written half its files is still not driven. The frames were taken under a
+software display from the released Linux binary in a 980-wide window, so how it looks on a real
+compositor is still unverified.
+
 ## 0.1.45
 
 A failed install says so instead of vanishing, and it does not leave an empty instance behind.
