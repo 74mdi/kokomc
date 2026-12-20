@@ -373,6 +373,10 @@ fn footer_band(b: &slint::SharedPixelBuffer<slint::Rgb8Pixel>) -> Vec<(u8, u8, u
 // and a local run of that single test does not, which is the worst way to find out.
 #[test]
 fn gui_suite() {
+    // The window tests run under this one #[test] because the headless platform is set up once
+    // per process; a window test with its own #[test] tries the real backend and dies without a
+    // display.
+    a_failed_import_keeps_its_row_and_removes_only_its_own_folder();
     first_run_shows_for_empty_data_dir();
     flow_offline_account_then_instance_then_palette();
     settings_toggle_persists();
@@ -1630,4 +1634,89 @@ fn stopping_a_child_that_ignores_sigint_still_stops_it() {
     );
     // Reap it so the test leaves nothing behind.
     let _ = child.wait();
+}
+
+// A failed import must not vanish. The sentence already exists in `import_end_message`; it used to
+// be thrown away with the row, so a failed install left nothing on the page and a half-built folder
+// in the list. Cleanup after a failure is gated on ownership: only the folder the importer itself
+// named may go, and an instance that was there before it - or the destination of an add-to-existing
+// job - is never cleanup's business.
+fn a_failed_import_keeps_its_row_and_removes_only_its_own_folder() {
+    let (d, w) = window();
+    let layout = Layout::new(d.path().join("data"));
+    w.invoke_create_instance("Keeper".into(), "1.21.1".into(), "vanilla".into());
+    let keeper = (0..w.get_instances().row_count())
+        .filter_map(|i| w.get_instances().row_data(i))
+        .find(|r| r.name == "Keeper")
+        .map(|r| r.id.to_string())
+        .expect("the keeper instance");
+    let keeper_dir = layout.instances().join(&keeper);
+    assert!(keeper_dir.exists(), "the fixture instance is on disk");
+
+    let owned = layout.instances().join("broken-1");
+    std::fs::create_dir_all(owned.join("minecraft").join("mods")).unwrap();
+    std::fs::write(owned.join("instance.cfg"), "name = broken-1\n").unwrap();
+    std::fs::write(
+        owned.join("minecraft").join("mods").join("big.jar.part"),
+        b"half",
+    )
+    .unwrap();
+
+    let mut before = std::collections::BTreeSet::new();
+    before.insert(keeper.clone());
+    let install = Install {
+        id: 7,
+        state: "installing".to_string(),
+        name: "broken-1".to_string(),
+        pid: 0,
+        started: std::time::Instant::now(),
+        before: before.clone(),
+        creates_instance: true,
+        owned: Some("broken-1".to_string()),
+        detail: "1.0 of 12.6 MB".to_string(),
+    };
+
+    let note = failed_import_note(&install, &layout, "http 404 for mods/big.jar");
+    assert!(
+        note.starts_with("failed: http 404"),
+        "the reason survives into the sentence: {note}"
+    );
+    assert!(!owned.exists(), "the folder it named was removed");
+    assert!(
+        keeper_dir.exists(),
+        "an instance it did not create was left alone"
+    );
+
+    let add = Install {
+        id: 8,
+        state: "installing".to_string(),
+        name: "Keeper".to_string(),
+        pid: 0,
+        started: std::time::Instant::now(),
+        before,
+        creates_instance: false,
+        owned: None,
+        detail: String::new(),
+    };
+    let note = failed_import_note(&add, &layout, "the download stopped");
+    assert!(
+        keeper_dir.exists(),
+        "an add-to-existing job keeps its destination"
+    );
+    assert!(
+        note.contains("is still there"),
+        "the sentence says the instance stays: {note}"
+    );
+
+    let installs: Installs = std::sync::Arc::new(std::sync::Mutex::new(vec![install]));
+    imp_fail(&w, &installs, &layout, 7, &note);
+    let rows = w.get_imp_rows();
+    assert_eq!(rows.row_count(), 1, "a failed import keeps its row");
+    let row = rows.row_data(0).unwrap();
+    assert_eq!(row.state.as_str(), "failed");
+    assert!(
+        row.detail.as_str().starts_with("failed: "),
+        "the row carries the reason: {}",
+        row.detail
+    );
 }
