@@ -736,6 +736,16 @@ fn instances_label(n: usize) -> String {
     kokomc_core::util::count(n, "instance", "instances")
 }
 
+/// The list header while a filter is on. A filtered list that still says "4 instances" over one
+/// row reads like a miscount, so it says how many of how many it is showing.
+fn instances_label_filtered(shown: usize, total: usize) -> String {
+    if shown == total {
+        instances_label(total)
+    } else {
+        format!("{shown} of {}", instances_label(total))
+    }
+}
+
 fn account_rows(layout: &Layout) -> Vec<AccountRow> {
     let Ok(a) = Accounts::load(&layout.accounts_file()) else {
         return Vec::new();
@@ -3501,13 +3511,18 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
         let layout = layout.clone();
         let filter = all_rows.clone();
         let refresh = move |w: &AppWindow, layout: &Layout, q: &str| {
+            let all = instance_rows(layout);
+            let total = all.len();
+            let rows = filter_instances(all, q);
+            let shown = rows.len();
             if let Some(m) = w
                 .get_instances()
                 .as_any()
                 .downcast_ref::<VecModel<InstanceRow>>()
             {
-                m.set_vec(filter_instances(instance_rows(layout), q));
+                m.set_vec(rows);
             }
+            w.set_home_sub(instances_label_filtered(shown, total).into());
         };
         let refresh = Rc::new(refresh);
         {
@@ -3581,7 +3596,11 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             i.config.notes = notes.trim().to_string();
             match i.save() {
                 Ok(()) => {
-                    refresh(&w, &layout, "");
+                    // Keep the filter that is on screen: a rename can move the instance out of
+                    // the filtered list, and the list has to show that rather than quietly
+                    // dropping the filter while its box still holds the query.
+                    let q = w.get_filter_text().to_string();
+                    refresh(&w, &layout, &q);
                     detail(&w, &layout, &id);
                     toast(&w, "saved");
                 }
@@ -3730,13 +3749,18 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                 Ok(()) => {
                     set_instance_list(&w, &layout);
                     let q = w.get_filter_text().to_string();
+                    let all = instance_rows(&layout);
+                    let total = all.len();
+                    let rows = filter_instances(all, &q);
+                    let shown = rows.len();
                     if let Some(m) = w
                         .get_instances()
                         .as_any()
                         .downcast_ref::<VecModel<InstanceRow>>()
                     {
-                        m.set_vec(filter_instances(instance_rows(&layout), &q));
+                        m.set_vec(rows);
                     }
+                    w.set_home_sub(instances_label_filtered(shown, total).into());
                     w.set_page(0);
                     toast(&w, &format!("deleted {name}"));
                 }
@@ -6797,6 +6821,8 @@ mod files_fraction_tests {
         assert_eq!(super::instances_label(0), "0 instances");
         assert_eq!(super::instances_label(1), "1 instance");
         assert_eq!(super::instances_label(2), "2 instances");
+        assert_eq!(super::instances_label_filtered(1, 4), "1 of 4 instances");
+        assert_eq!(super::instances_label_filtered(4, 4), "4 instances");
     }
 
     #[test]
