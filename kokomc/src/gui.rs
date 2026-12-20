@@ -1346,6 +1346,30 @@ fn import_end_message(ok: bool, cancelled: bool, stderr_last: String, last_line:
     format!("failed: {why}")
 }
 
+/// Whether a mod row answers what is in the filter box. The name is what a person types, the
+/// version and the file name are what they have when the name is not it.
+fn mod_row_matches(m: &ModRow, needle: &str) -> bool {
+    m.a.to_lowercase().contains(needle)
+        || m.b.to_lowercase().contains(needle)
+        || m.file.to_lowercase().contains(needle)
+}
+
+/// The mods header count, by the same rule as the instances list: while a filter narrows the list
+/// it says how much of the whole it leaves, and with no filter it says the total.
+fn mods_label_filtered(shown: usize, total: usize) -> String {
+    if total == 0 {
+        return "no mods".to_string();
+    }
+    if shown == total {
+        return if total == 1 {
+            "1 mod".to_string()
+        } else {
+            format!("{total} mods")
+        };
+    }
+    format!("{shown} of {total} mods")
+}
+
 /// What the activity row says about an install in flight. The line the importer prints carries
 /// the file count, the bytes when the download knows them, and the file name. A single 2 MB file
 /// streaming at 8 KB a second used to sit on "files 0/1" for the whole download, which reads as
@@ -2619,6 +2643,13 @@ fn loader_kind(index: i32) -> LoaderKind {
 }
 
 fn detail(w: &AppWindow, layout: &Layout, id: &str) {
+    detail_with(w, layout, id, String::new());
+}
+
+/// The same page with the mods filter kept. Every other way into the page clears it, because a
+/// box still holding a query over a list that changed under it reads as a missing mod.
+fn detail_with(w: &AppWindow, layout: &Layout, id: &str, mods_filter: String) {
+    w.set_d_mod_filter(mods_filter.as_str().into());
     let Ok(i) = Instance::load(&layout.instances().join(id)) else {
         return toast(w, "could not open instance");
     };
@@ -2726,7 +2757,7 @@ fn detail(w: &AppWindow, layout: &Layout, id: &str) {
         ]
     };
     w.set_d_overview(ModelRc::from(Rc::new(VecModel::from(overview))));
-    let mods: Vec<ModRow> = mod_list
+    let all_mods: Vec<ModRow> = mod_list
         .into_iter()
         .map(|m| ModRow {
             a: if m.meta.name.is_empty() {
@@ -2743,6 +2774,17 @@ fn detail(w: &AppWindow, layout: &Layout, id: &str) {
             ),
         })
         .collect();
+    let total = all_mods.len();
+    let needle = mods_filter.trim().to_lowercase();
+    let mods: Vec<ModRow> = if needle.is_empty() {
+        all_mods
+    } else {
+        all_mods
+            .into_iter()
+            .filter(|m| mod_row_matches(m, &needle))
+            .collect()
+    };
+    w.set_mods_count(mods_label_filtered(mods.len(), total).into());
     w.set_d_mods(ModelRc::from(Rc::new(VecModel::from(mods))));
     let worlds: Vec<Row> = if bedrock {
         b_world_rows(&b_worlds)
@@ -5549,6 +5591,19 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
         });
     }
     {
+        let weak_f = w.as_weak();
+        let layout_f = layout.clone();
+        let cur_f = cur_for_save.clone();
+        w.on_mods_filter_changed(move |t| {
+            let Some(w) = weak_f.upgrade() else { return };
+            let id = cur_f.borrow().clone();
+            if id.is_empty() {
+                return;
+            }
+            detail_with(&w, &layout_f, &id, t.to_string());
+        });
+    }
+    {
         let weak = w.as_weak();
         let layout = layout.clone();
         let cur = cur_for_save.clone();
@@ -6961,6 +7016,13 @@ mod files_fraction_tests {
     }
 
     #[test]
+    fn the_mods_count_follows_the_filter() {
+        assert_eq!(super::mods_label_filtered(340, 340), "340 mods");
+        assert_eq!(super::mods_label_filtered(12, 340), "12 of 340 mods");
+        assert_eq!(super::mods_label_filtered(1, 1), "1 mod");
+        assert_eq!(super::mods_label_filtered(0, 0), "no mods");
+    }
+
     fn the_activity_row_shows_bytes_when_the_download_knows_them() {
         // The shape the importer prints while a single big file streams: the count, the bytes,
         // then the name. The row drops the count because the bytes are the part that moves.
