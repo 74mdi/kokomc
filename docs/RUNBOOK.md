@@ -132,3 +132,63 @@ looks like a test but has no attribute is never compiled as one and never runs, 
 suite can read as covered while the case is absent. The number in the release notes is
 the number `cargo test` printed, and it only moves when a test is actually added - not
 when a test is renamed, moved into another module or made to assert something new.
+
+## Driving the app from a script
+
+Four things in a scripted run produce a void result, and each of them has already cost a night.
+
+**Kill by full name.** The released binary is `kokomc-linux-x86_64`; only the tree build is called
+`kokomc`. `pkill -9 -x kokomc` therefore matches the tree build and nothing else, so a script that
+kills with `-x` and then launches a release build leaves the previous app running, and two windows
+share one data dir, one settings file and one instances folder. Kill with
+`pkill -9 -f 'kokomc-linux-x86_64'` and `pkill -9 -f 'target/debug/kokomc'`, and print the live
+process list into the log before touching the UI and again after launch. Two matching processes
+during a mod download is normal: the download runs as a second invocation of the same binary
+(`... mods add <instance> --kind mod <slug>`). The GUI is the one with no subcommand.
+
+**The gate reclaims `target/debug`.** `scripts/pre-push-check.sh` clears it on the way out, so a
+script that launches `target/debug/kokomc` after a gate run launches nothing and every frame comes
+back black. Either run the probe against the released binary in `/data/tmp/relNNN/`, or build
+first and probe before the next gate.
+
+**Raise the window before a shot.** An unmapped or buried window captures as a pure black frame, and
+`scrot` reports success either way. `xdotool windowraise <id>` before every `scrot`, and treat a
+frame under about 5 KB as black rather than as evidence.
+
+**Start from a fresh app.** A leftover modal sheet swallows every click: the coordinates all land on
+the sheet's backdrop, nothing changes, and it reads exactly like a dead UI. Relaunch and navigate
+from the top for each probe.
+
+## The import box on the mods tab
+
+`import zip` on an instance's mods tab opens an inline path box, not a file picker, and the box is
+not focused by the button. It moves down one row for every status line above it (221 with none, 278
+with one progress row, 335 with two), Enter does not submit, and a click on `import` straight after
+typing submits nothing. Click into the box, type, press Tab to commit, then activate the button.
+After a pack import the app jumps to the new instance's page, so a second press needs the walk back:
+instances, the instance's row, its mods tab, `import zip`.
+
+## A queued job touches nothing until its turn
+
+A queued import writes nothing at all: no request in the activity log, no instance folder, no
+`.part`. Checking those three right after the press and concluding the press was dropped is wrong,
+and it produced four false negatives in one evening. The only immediate signal is the status line
+above the path box, which changes to `importing <pack>...`, and the row on the activity page that
+says `queued  waiting for <batch> to finish`. Wait for the running job to finish before judging a
+queued one.
+
+## Window tests
+
+A test that opens a window belongs inside `gui_suite`, the one `#[test]` that sets up the headless
+Slint platform for the process. A window test with its own `#[test]` passes when it is run alone in
+a shell that has a display and dies in the gate with "neither WAYLAND_DISPLAY nor WAYLAND_SOCKET nor
+DISPLAY is set", because it tries the real backend. The attribute is not the problem there; the
+entry point is.
+
+## A check that cannot fail
+
+A test that asserts "nothing is left behind" for a refused connection says nothing about a download
+that dies halfway through, and the defect that got through was exactly the second case. When a fix
+is about a failure, the test has to fail the way the user's does: the same timeout, the same partial
+file. Watch it go red against the old behaviour before it goes green against the new one, and if the
+assertion is about what a person sees, assert the row they see rather than only the disk.
