@@ -1256,6 +1256,11 @@ fn stream_pack(
     iid: u64,
     layout: Layout,
 ) -> String {
+    // One importer at a time, held for as long as this runs. A queued import waits here and its
+    // row says what it is waiting for; one cancelled while it waited never starts.
+    let Some(_turn) = importer_turn(&weak, &slot, iid) else {
+        return String::from("cancelled");
+    };
     use std::io::BufRead;
     let mut msg = String::from("failed");
     let child = cmd
@@ -1475,6 +1480,11 @@ fn stream_mods(
     iid: u64,
     layout: Layout,
 ) -> String {
+    // One importer at a time, held for as long as this runs. A queued import waits here and its
+    // row says what it is waiting for; one cancelled while it waited never starts.
+    let Some(_turn) = importer_turn(&weak, &slot, iid) else {
+        return String::from("cancelled");
+    };
     use std::io::BufRead;
     use std::sync::atomic::{AtomicBool, Ordering};
     use std::sync::Arc;
@@ -2146,6 +2156,60 @@ fn imp_state(installs: &Installs, id: u64) -> Option<String> {
         .iter()
         .find(|i| i.id == id)
         .map(|i| i.state.clone())
+}
+
+/// Imports run one at a time. Two importers writing one data directory is not something this app
+/// can promise is safe, and the one time it happened the second folder was created and no bytes
+/// ever landed in it. This mutex is that one-at-a-time, and the queue is what waits on it.
+static IMPORTER: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+/// Wait for the importer's turn, and hold it for as long as the guard lives. A row whose import
+/// is still waiting says what it is waiting for, and an import cancelled while it waits never
+/// starts. Id 0 means the caller is not a tracked import: it waits its turn and nothing else.
+fn importer_turn(
+    weak: &slint::Weak<AppWindow>,
+    installs: &Installs,
+    id: u64,
+) -> Option<std::sync::MutexGuard<'static, ()>> {
+    if id != 0 {
+        let ahead = lock_installs(installs)
+            .iter()
+            .filter(|i| i.id != id && i.state == "installing")
+            .map(|i| i.name.clone())
+            .next_back();
+        if let Some(a) = ahead {
+            if let Some(i) = lock_installs(installs).iter_mut().find(|i| i.id == id) {
+                i.state = "queued".to_string();
+                i.detail = format!("waiting for {a} to finish");
+            }
+            let slot = installs.clone();
+            let _ = weak.upgrade_in_event_loop(move |w| sync_imp_rows(&w, &slot));
+        }
+    }
+    let guard = match IMPORTER.lock() {
+        Ok(g) => g,
+        Err(e) => e.into_inner(),
+    };
+    if id == 0 {
+        return Some(guard);
+    }
+    // Cancelled while it waited: nothing starts, and the guard goes back with the return.
+    if imp_gone(installs, id) {
+        return None;
+    }
+    let mut started = false;
+    if let Some(i) = lock_installs(installs).iter_mut().find(|i| i.id == id) {
+        if i.state == "queued" {
+            i.state = "installing".to_string();
+            i.detail = String::new();
+            started = true;
+        }
+    }
+    if started {
+        let slot = installs.clone();
+        let _ = weak.upgrade_in_event_loop(move |w| sync_imp_rows(&w, &slot));
+    }
+    Some(guard)
 }
 
 /// The importer says which instance it is building; that is the only path cancel may remove.
@@ -5756,6 +5820,19 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             let Some(i) = taken else {
                 return;
             };
+            // A queued import has no process and no folder of its own yet: cancelling it removes
+            // the row and nothing else, and it never starts.
+            if i.state == "queued" {
+                sync_imp_rows(&w, &slot);
+                toast(
+                    &w,
+                    &format!(
+                        "cancelled {} before it started; nothing was downloaded",
+                        i.name
+                    ),
+                );
+                return;
+            }
             // Nothing is measured or removed while something may still be writing into it, and a
             // stop that did not happen is not reported as one: the row stays and the folder is
             // left alone.
