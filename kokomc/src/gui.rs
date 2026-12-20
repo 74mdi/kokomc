@@ -2166,6 +2166,16 @@ static IMPORTER: std::sync::Mutex<()> = std::sync::Mutex::new(());
 /// Wait for the importer's turn, and hold it for as long as the guard lives. A row whose import
 /// is still waiting says what it is waiting for, and an import cancelled while it waits never
 /// starts. Id 0 means the caller is not a tracked import: it waits its turn and nothing else.
+/// What the browse sheet says about a batch it just started. A batch that has to wait behind
+/// another says so in the same words its activity row uses, so the two surfaces cannot disagree
+/// about one batch: the sheet said "installing 1 pack..." while the page said "queued".
+fn batch_words(ahead: Option<&str>, count: &str) -> String {
+    match ahead {
+        Some(a) => format!("queued: waiting for {a} to finish"),
+        None => format!("installing {count}..."),
+    }
+}
+
 fn importer_turn(
     weak: &slint::Weak<AppWindow>,
     installs: &Installs,
@@ -2183,7 +2193,11 @@ fn importer_turn(
                 i.detail = format!("waiting for {a} to finish");
             }
             let slot = installs.clone();
-            let _ = weak.upgrade_in_event_loop(move |w| sync_imp_rows(&w, &slot));
+            let words = batch_words(Some(&a), "");
+            let _ = weak.upgrade_in_event_loop(move |w| {
+                w.set_browse_status(words.into());
+                sync_imp_rows(&w, &slot);
+            });
         }
     }
     let guard = match IMPORTER.lock() {
@@ -5568,10 +5582,17 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                 };
                 let root = layout.root().to_path_buf();
                 let weak2 = w.as_weak();
+                // Who is in front of this batch decides both what its row says and what the
+                // sheet says, so the two cannot drift apart.
+                let ahead = lock_installs(&islot)
+                    .iter()
+                    .filter(|i| i.state == "installing")
+                    .map(|i| i.name.clone())
+                    .next_back();
                 w.set_browse_status(
-                    format!(
-                        "installing {}...",
-                        kokomc_core::util::count(slugs.len(), "pack", "packs")
+                    batch_words(
+                        ahead.as_deref(),
+                        &kokomc_core::util::count(slugs.len(), "pack", "packs"),
                     )
                     .into(),
                 );
@@ -5589,18 +5610,22 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                         .map(|i| i.id)
                         .collect();
                 let seed = format!("downloading {row_name}");
+                let (state, detail) = match &ahead {
+                    Some(a) => ("queued".to_string(), format!("waiting for {a} to finish")),
+                    None => ("installing".to_string(), seed.clone()),
+                };
                 let iid = imp_add(
                     &islot,
                     Install {
                         id: next_import_id(),
-                        state: "installing".to_string(),
+                        state,
                         name: row_name.clone(),
                         pid: 0,
                         started: std::time::Instant::now(),
                         before: already,
                         creates_instance: true,
                         owned: None,
-                        detail: seed.clone(),
+                        detail: detail.clone(),
                     },
                 );
                 sync_imp_rows(&w, &islot);
@@ -7406,5 +7431,15 @@ mod version_hit_tests {
     #[test]
     fn the_limit_is_kept() {
         assert_eq!(version_hits(&manifest(), "1.", 2).len(), 2);
+    }
+
+    #[test]
+    fn a_batch_behind_another_says_so_in_the_same_words_as_its_row() {
+        assert_eq!(super::batch_words(None, "1 pack"), "installing 1 pack...");
+        assert_eq!(super::batch_words(None, "2 packs"), "installing 2 packs...");
+        assert_eq!(
+            super::batch_words(Some("essential-sodium"), "1 pack"),
+            "queued: waiting for essential-sodium to finish"
+        );
     }
 }
