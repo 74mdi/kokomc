@@ -1,3 +1,13 @@
+## 0.1.42
+
+Starting a second install while the first one is still running.
+
+- **Two installs, two rows, and the second one waits its turn.** Starting a pack install while another was running put both imports on one row: its name, its bytes and its cancel were whichever import printed last, so cancelling it stopped one import and left the other writing into an instance the page no longer showed. Each import has its own row now, with its own state and its own cancel. The one holding the importer reads "installing" and leads with the bytes it has written; the one behind it reads "queued" and "waiting for slowpack3.mrpack to finish" until its turn comes. Cancelling a queued row takes the row away, starts nothing, and says so: "cancelled slowpack2.mrpack before it started; nothing was downloaded". A queued import has no folder and no download of its own, so nothing is left behind, and the instance list stays what it was. When the running install finishes, the next one starts by itself and the page goes back to empty when the last one is done.
+
+Checked on Linux: the whole suite, clippy and fmt pass on the tagged commit, and the release is published by the pipeline from that tag. Both installs were driven in the window on the tree that became this build, against a throttled local pack server: two rows with the second queued and naming the first, the bytes moving on the running row, a queued cancel that removed its row and started nothing, and, in a separate run, the queued install starting by itself once the first finished and landing as its own instance. The instances directory was read while the second import was queued and again after its cancel: no folder and no .part for it either time.
+
+What I have not run: anything on Windows, Microsoft sign-in, CurseForge with a real key, log sharing to mclo.gs, Bedrock with a real APK, and the graphics-backend check that needs a real GPU. docs/MANUAL-CHECKS.md lists each with what to do and what you should see. Three or more imports at once were not driven, only two; a queued import cancelled while the running one is a mod download rather than a pack install was not driven; and starting a second batch from the Modrinth browse sheet, which puts one row on the page for a batch of packs, was not driven either. The frames for this release were taken under a software display from the released Linux binary in a 980-wide window, so how it looks on a real compositor is still unverified.
+
 ## 0.1.41
 
 A pack install you can stop, and a mods list you can search.

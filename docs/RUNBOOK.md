@@ -124,3 +124,11 @@ when you are done with it rather than leaving it for the gate.
 The frames around the first half-second carry "downloading files" with a partial count. Crop the
 band rather than reading whole frames: the stage line and the counts line sit together under the
 mods tab's buttons, so one 780x100 crop from y=150 shows both.
+
+## The test count
+
+A `#[test]` attribute that is missing is a test that does not exist: a function that
+looks like a test but has no attribute is never compiled as one and never runs, so a
+suite can read as covered while the case is absent. The number in the release notes is
+the number `cargo test` printed, and it only moves when a test is actually added - not
+when a test is renamed, moved into another module or made to assert something new.
