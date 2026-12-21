@@ -292,6 +292,44 @@ async fn a_failed_download_does_not_print_the_token() {
     assert!(msg.contains("127.0.0.1"), "the host is named: {msg}");
 }
 
+/// A job that carries only a reported size still counts progress against it. A mod download knows
+/// how big the file is from the catalogue, and that number is what the row shows; it is not the
+/// number the file is verified against, so a wrong one cannot fail a good download.
+#[tokio::test]
+async fn a_reported_size_gives_progress_a_total() {
+    let data: Vec<u8> = vec![9u8; 40_000];
+    let (base, _) = serve(vec![("/m", data.clone())]).await;
+    let dir = tempfile::tempdir().unwrap();
+    let d = Downloader::new(1, "koko-test").unwrap();
+
+    let mut job = Job::new(format!("{base}/m"), dir.path().join("m.jar")).sha1(sha1_hex(&data));
+    job.progress_size = Some(40_000);
+    let last = Arc::new(Mutex::new(Progress::default()));
+    let l2 = last.clone();
+    let cb: OnProgress = Arc::new(move |p| {
+        *l2.lock().unwrap() = p;
+    });
+    d.run(vec![job], Some(cb)).await.unwrap();
+    let seen = last.lock().unwrap().clone();
+    assert!(seen.bytes_total_known, "the reported size is a real total");
+    assert_eq!(seen.bytes_total, 40_000);
+
+    // With neither a size to check nor one to report, there is no total to divide by, so the
+    // count says nothing rather than showing a made-up one.
+    let job = Job::new(format!("{base}/m"), dir.path().join("n.jar")).sha1(sha1_hex(&data));
+    let last = Arc::new(Mutex::new(Progress::default()));
+    let l2 = last.clone();
+    let cb: OnProgress = Arc::new(move |p| {
+        *l2.lock().unwrap() = p;
+    });
+    d.run(vec![job], Some(cb)).await.unwrap();
+    let seen = last.lock().unwrap().clone();
+    assert!(
+        !seen.bytes_total_known,
+        "no size anywhere means no total, and no count"
+    );
+}
+
 #[tokio::test]
 async fn cancel_stops_the_run() {
     let (base, _) = serve(vec![("/b", b"hello".to_vec())]).await;

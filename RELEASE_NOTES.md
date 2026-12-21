@@ -1,3 +1,30 @@
+## 0.1.52
+
+A mod download says how far it has got.
+
+- **The count.** A mod download used to say "downloading distanthorizons" and never another word, so
+  a slow download looked stuck and a retried one looked like it had started over. Modrinth publishes
+  the size of every file, so the row and the mods tab now read "files 1/1 · 4.2 of 38.1 MB ·
+  mods/DistantHorizons-3.4.1-1.21.4-fabric-neoforge.jar" and the number moves.
+- **The count never decides anything.** The published size is used only to divide; the file is still
+  checked against its hash and never against that number, so a wrong size in a catalogue cannot fail
+  a good download - it can only stop the count from being shown.
+- **Where no size is published, nothing is shown.** CurseForge does not give one where we read, so
+  those downloads stay silent rather than showing a made-up total or a bar that lies.
+- **A retry is visible now.** With a count, pressing retry on a failed row shows the download
+  continuing from the byte it stopped at instead of starting over.
+
+Checked on Linux: the whole suite, clippy and fmt pass on the tagged commit, and the release is
+published by the pipeline from that tag. A download test holds both halves: a job with a published
+size reports a real total, and a job with no size anywhere reports none.
+
+What I have not run: anything on Windows, Microsoft sign-in, CurseForge with a real key, log
+sharing to mclo.gs, Bedrock with a real APK, and the graphics-backend check that needs a real GPU.
+docs/MANUAL-CHECKS.md lists each with what to do and what you should see. A failure that happens
+after a pack has written half its files is still not driven. The frames were taken under a
+software display from the released Linux binary in a 980-wide window, so how it looks on a real
+compositor is still unverified.
+
 ## 0.1.51
 
 A failed row can be asked again, and a queue of packs is one row each.

@@ -270,6 +270,7 @@ impl CurseForge {
                 sha1: file.sha1(),
                 sha512: String::new(),
                 is_dependency: is_dep,
+                size: 0,
             });
         }
         Ok(out)
@@ -336,6 +337,8 @@ impl CurseForge {
                     sha1: f.sha1(),
                     sha512: String::new(),
                     is_dependency: false,
+                    // CurseForge does not say here, so the row shows no count rather than a guess.
+                    size: 0,
                 };
                 jobs.push(job_for(&p, &mods_dir));
             }
