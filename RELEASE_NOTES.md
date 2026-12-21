@@ -1,3 +1,33 @@
+## 0.1.55
+
+The mods tab stops showing state that is not true.
+
+Three things on the page a person uses every time, found by driving the released 0.1.54:
+
+- **An install shows up in the list as it lands.** Installing a mod left the tab exactly as it was -
+  the count still said "6 mods" and the new jar was not in the list, while both files were already in
+  the mods folder - until the page was left and opened again. The tab is now rebuilt when the command
+  finishes, from the same routine it uses when the page opens.
+- **The get-mods search box and its list cannot disagree.** Opening get mods a second time kept the
+  words from the last search in the box and ran a blank one under them, so a person who had typed a
+  name saw the top-downloaded mods beneath their own words. The box now shows the query that runs,
+  and opening the sheet clears the box and the list together.
+- **The tab's line says what happened to the job.** A failed download left "distanthorizons: 0/1" on
+  the tab with no state word, no reason, and the half-downloaded file still on disk; the only place
+  that said "failed" was the activity page. That line now reads "failed - <first sentence of the
+  reason>", "installed", or "cancelled". The activity row still carries the retry, so the tab reports
+  and does not offer a second button for the same job.
+
+Checked on Linux: the whole suite, clippy and fmt pass on the tagged commit, and the release is
+published by the pipeline from that tag.
+
+What I have not run: anything on Windows, Microsoft sign-in, CurseForge with a real key, log
+sharing to mclo.gs, Bedrock with a real APK, and the graphics-backend check that needs a real GPU.
+docs/MANUAL-CHECKS.md lists each with what to do and what you should see. A failure that happens
+after a pack has written half its files is still not driven. The frames were taken under a
+software display from the released Linux binary in a 980-wide window, so how it looks on a real
+compositor is still unverified.
+
 ## 0.1.54
 
 A download's count now moves while it moves, not once every twentieth of the file.
