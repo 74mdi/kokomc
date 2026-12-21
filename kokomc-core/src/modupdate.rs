@@ -68,6 +68,7 @@ pub async fn plan(inst: &Instance, mr: &Modrinth) -> Result<Vec<Update>, CoreErr
                 sha1: f.hashes.sha1.clone(),
                 sha512: f.hashes.sha512.clone(),
                 is_dependency: false,
+                size: f.size,
             },
         });
     }

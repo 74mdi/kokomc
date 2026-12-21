@@ -117,7 +117,12 @@ pub struct Job {
     pub urls: Vec<String>,
     pub dest: PathBuf,
     pub hash: Option<Hash>,
+    /// The size the file is checked against. A job without one is not checked by size.
     pub size: Option<u64>,
+    /// The size to report progress against when the metadata says what the file should be but the
+    /// check above must not depend on it. A count that a wrong number would push past its total is
+    /// worse than no count, so this is only ever used to divide, never to verify.
+    pub progress_size: Option<u64>,
 }
 
 /// Two jobs must never share a destination: they would write the same
@@ -138,6 +143,7 @@ impl Job {
             dest: dest.into(),
             hash: None,
             size: None,
+            progress_size: None,
         }
     }
     /// Check the file against an md5 (Technic's Solder publishes nothing else).
@@ -435,8 +441,10 @@ impl Downloader {
     ) -> Result<(), DownloadError> {
         let jobs = dedup_jobs(jobs);
         let total = jobs.len();
-        let bytes_total: u64 = jobs.iter().filter_map(|j| j.size).sum();
-        let bytes_total_known = jobs.iter().all(|j| j.size.is_some());
+        let bytes_total: u64 = jobs.iter().filter_map(|j| j.size.or(j.progress_size)).sum();
+        let bytes_total_known = jobs
+            .iter()
+            .all(|j| j.size.is_some() || j.progress_size.is_some());
         let done = Arc::new(AtomicUsize::new(0));
         let bytes = Arc::new(AtomicU64::new(0));
         let current = Arc::new(std::sync::Mutex::new(String::new()));

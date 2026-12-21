@@ -122,6 +122,8 @@ pub struct Planned {
     pub sha1: String,
     pub sha512: String,
     pub is_dependency: bool,
+    /// The size the catalogue reports, or zero when it does not say. Used to count progress only.
+    pub size: u64,
 }
 
 impl Planned {
@@ -132,6 +134,12 @@ impl Planned {
         } else {
             Hash::Sha512(self.sha512.clone())
         });
+        // Modrinth publishes the file's size, so a mod download can count against it. It is not
+        // the size the file is verified against: a wrong number here must not fail a good download,
+        // it may only stop the count from being shown.
+        if self.size > 0 {
+            j.progress_size = Some(self.size);
+        }
         j
     }
 }
@@ -265,6 +273,7 @@ impl Modrinth {
             sha1: file.hashes.sha1.clone(),
             sha512: file.hashes.sha512.clone(),
             is_dependency: false,
+            size: file.size,
         })
     }
 
@@ -307,6 +316,7 @@ impl Modrinth {
                 sha1: file.hashes.sha1.clone(),
                 sha512: file.hashes.sha512.clone(),
                 is_dependency: is_dep,
+                size: file.size,
             });
             for d in &version.dependencies {
                 if d.dependency_type == "required" {
