@@ -526,9 +526,12 @@ fn build_rows(root: &std::path::Path) -> Vec<Row> {
 const HIT_LIMIT: usize = 4;
 
 /// Version ids to suggest for what has been typed so far, best match first, from the cached
-/// manifest. Ids that start with the query come before ones that only contain it, and inside each
-/// group a plain release comes before a snapshot or an old build. Nothing is filtered out by kind,
-/// so a number like `25` still reaches `25w01a`, and `1.20` lists the releases first.
+/// manifest. An id that is exactly what was typed comes first: typing "1.21.1" used to suggest
+/// 1.21.11 and 1.21.10 above it, so the one row that could be what the person meant was third and
+/// Enter took a version they did not type. After that, ids that start with the query come before
+/// ones that only contain it, and inside each group a plain release comes before a snapshot or an
+/// old build. Nothing is filtered out by kind, so a number like `25` still reaches `25w01a`, and
+/// `1.20` lists the releases first.
 fn version_hits(
     manifest: &kokomc_core::meta::mojang::Manifest,
     query: &str,
@@ -554,10 +557,12 @@ fn version_hits(
     let mut scored: Vec<(u8, usize, &kokomc_core::meta::mojang::ManifestEntry)> = Vec::new();
     for (i, v) in manifest.versions.iter().enumerate() {
         let id = v.id.to_lowercase();
-        let group = if id.starts_with(&q) {
+        let group = if id == q {
             0
-        } else if id.contains(&q) {
+        } else if id.starts_with(&q) {
             1
+        } else if id.contains(&q) {
+            2
         } else {
             continue;
         };

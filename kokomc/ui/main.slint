@@ -1874,11 +1874,14 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } KButton { 
         visible: root.new-open;
         background: Tokens.scrim;
         TouchArea { clicked => { root.new-open = false; } }
-        Rectangle {
+        nsheet := Rectangle {
             width: 680px;
-            // Grows with the version suggestions so they never spill past the sheet.
-            // Hugs its rows so the buttons never fall outside the panel.
+            // Hugs its rows so the buttons never fall outside the panel. The version list is drawn
+            // over this panel instead of inside it, so the sheet does not grow when the list opens
+            // and the buttons stay where the pointer left them; clip keeps the list inside the
+            // panel, which is what the growth was for.
             height: nsheet-vl.preferred-height;
+            clip: true;
             background: Tokens.surface;
             border-width: 1px;
             border-color: Tokens.line;
@@ -1892,7 +1895,6 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } KButton { 
                 nm := KInput { placeholder-text: "name"; edited(t) => { root.new-name-hint(t); } accepted => { if (nm.text != "") { root.create-instance(nm.text, mcv.text, root.new-loader == 1 ? "fabric" : root.new-loader == 2 ? "quilt" : root.new-loader == 3 ? "forge" : root.new-loader == 4 ? "neoforge" : root.new-loader == 5 ? "liteloader" : root.new-loader == 6 ? "bedrock" : "vanilla"); root.new-open = false; nm.text = ""; mcv.text = ""; root.new-loader = 0; } } }
                 if root.new-name-note != "": Label { text: root.new-name-note; wrap: word-wrap; }
                 mcv := KInput { text <=> root.new-mc; edited(t) => { root.version-query(t, 1); } enabled: root.new-loader != 6; placeholder-text: root.new-loader == 6 ? "not used for Bedrock" : "Minecraft version (empty = newest release)"; key-pressed(e) => { root.ver-key(e, 1) } accepted => { if (!root.ver-pick(1)) { nm.accepted(); } } }
-                if root.ver-for == 1 && root.new-loader != 6: VersionHits { hits: root.ver-hits; sel: root.ver-sel; picked(v) => { mcv.text = v; root.ver-hits = []; root.ver-sel = -1; } }
                 Label { text: "loader"; }
                 HorizontalLayout {
                     Tab { text: "vanilla"; active: root.new-loader == 0; clicked => { root.new-loader = 0; } }
@@ -1929,6 +1931,20 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } KButton { 
                 }
                 // Focus trap: Tab past the last control comes back to the name field.
                 FocusScope { height: 0px; focus-gained => { nm.focus(); } }
+            }
+            // Drawn over the sheet, right under the version box, taking no room in it.
+            if root.ver-for == 1 && root.new-loader != 6 && root.ver-hits.length > 0: Rectangle {
+                x: mcv.absolute-position.x - nsheet.absolute-position.x;
+                y: mcv.absolute-position.y - nsheet.absolute-position.y + mcv.height + 2px;
+                width: mcv.width;
+                height: vh1.preferred-height;
+                background: transparent;
+                vh1 := VersionHits {
+                    width: parent.width;
+                    hits: root.ver-hits;
+                    sel: root.ver-sel;
+                    picked(v) => { mcv.text = v; root.ver-hits = []; root.ver-sel = -1; }
+                }
             }
         }
     }
