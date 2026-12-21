@@ -1,3 +1,30 @@
+## 0.1.59
+
+The version list gets a panel of its own.
+
+- **The suggestion list has a fill.** It was drawn over the sheet with a transparent background, so
+  the page behind it showed through: on the new-instance sheet the loader tabs ran across the
+  suggestions and a line of the sheet struck through one of them. The rows were legible only because
+  the sheet behind them was nearly empty there. The list now sits in a panel in the sheet's own
+  colour with its border, on the new-instance sheet and on the instance page's version box, which
+  had the same gap.
+- Carries the two changes from 0.1.58: the list is drawn over the sheet so it cannot move the
+  buttons (typing a version used to slide "create" 58 pixels down, and a click where it had been hit
+  the sheet's background and did nothing), and an exact version sorts first in the list, so typing
+  "1.21.1" offers 1.21.1 before 1.21.11.
+
+Checked on Linux: the whole suite, clippy and fmt pass on the tagged commit, and the release is
+published by the pipeline from that tag.
+
+What I have not run: anything on Windows, Microsoft sign-in, CurseForge with a real key, log
+sharing to mclo.gs, Bedrock with a real APK, and the graphics-backend check that needs a real GPU.
+docs/MANUAL-CHECKS.md lists each with what to do and what you should see. A failure that happens
+after a pack has written half its files is still not driven. The click on "create" with the list
+open is proven by hand against a build and pictured; the automated test covers the button holding
+its place, not the press itself, because the sheet's name box cannot be typed into from the test
+harness. The frames were taken under a software display from the released Linux binary in a
+980-wide window, so how it looks on a real compositor is still unverified.
+
 ## 0.1.58
 
 Two things on the new-instance sheet, both about what happens under the pointer.

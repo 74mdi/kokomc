@@ -169,6 +169,28 @@ component VersionHits inherits VerticalLayout {
     }
 }
 
+// The version suggestion list in a panel of its own. The rows are transparent (only the
+// highlighted one is filled), so without a fill here the page behind them showed through: on the
+// new-instance sheet the loader tabs ran across the rows and a line of the sheet struck through a
+// suggestion.
+component VersionPanel inherits Rectangle {
+    in property <[Row]> hits;
+    in property <int> sel: -1;
+    callback picked(string);
+    background: Tokens.surface;
+    border-width: 1px;
+    border-color: Tokens.line;
+    height: vl.preferred-height + 2px;
+    vl := VersionHits {
+        x: 1px;
+        y: 1px;
+        width: parent.width - 2px;
+        hits: root.hits;
+        sel: root.sel;
+        picked(v) => { root.picked(v); }
+    }
+}
+
 component PageSlot inherits Rectangle {
     in property <bool> shown;
     x: shown ? 0px : -Tokens.rise;
@@ -1130,18 +1152,13 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } KButton { 
                         background: transparent;
                         TouchArea { clicked => { root.ver-hits = []; root.ver-sel = -1; } }
                     }
-                    if root.ver-for == 2 && root.ver-hits.length > 0: Rectangle {
+                    if root.ver-for == 2 && root.ver-hits.length > 0: VersionPanel {
                         x: 24px;
                         y: 118px;
                         width: 320px;
-                        height: vh.preferred-height;
-                        background: transparent;
-                        vh := VersionHits {
-                            width: parent.width;
-                            hits: root.ver-hits;
-                            sel: root.ver-sel;
-                            picked(v) => { root.d-edit-mc = v; root.ver-hits = []; root.ver-sel = -1; }
-                        }
+                        hits: root.ver-hits;
+                        sel: root.ver-sel;
+                        picked(v) => { root.d-edit-mc = v; root.ver-hits = []; root.ver-sel = -1; }
                     }                    // The same bar every other page draws, so a page that scrolls says so.
                     ScrollBar { x: parent.width - 7px; y: 0px; seen: flk.height; whole: flk.content-height; offset: -flk.content-y; }
                     }
@@ -1933,18 +1950,13 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } KButton { 
                 FocusScope { height: 0px; focus-gained => { nm.focus(); } }
             }
             // Drawn over the sheet, right under the version box, taking no room in it.
-            if root.ver-for == 1 && root.new-loader != 6 && root.ver-hits.length > 0: Rectangle {
+            if root.ver-for == 1 && root.new-loader != 6 && root.ver-hits.length > 0: VersionPanel {
                 x: mcv.absolute-position.x - nsheet.absolute-position.x;
                 y: mcv.absolute-position.y - nsheet.absolute-position.y + mcv.height + 2px;
                 width: mcv.width;
-                height: vh1.preferred-height;
-                background: transparent;
-                vh1 := VersionHits {
-                    width: parent.width;
-                    hits: root.ver-hits;
-                    sel: root.ver-sel;
-                    picked(v) => { mcv.text = v; root.ver-hits = []; root.ver-sel = -1; }
-                }
+                hits: root.ver-hits;
+                sel: root.ver-sel;
+                picked(v) => { mcv.text = v; root.ver-hits = []; root.ver-sel = -1; }
             }
         }
     }
