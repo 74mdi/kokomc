@@ -168,6 +168,14 @@ typing submits nothing. Click into the box, type, press Tab to commit, then acti
 After a pack import the app jumps to the new instance's page, so a second press needs the walk back:
 instances, the instance's row, its mods tab, `import zip`.
 
+## The frame comes before the sentence
+
+When a change is about what a person sees, take the frame from the released binary first, then write
+the words that describe it - not the release notes, not the report. A green gate cannot tell you that
+a callback was never wired, and neither can a test written about the number the change just added: both
+passed while a mod download still showed no count, because the size was there and nothing asked for it.
+The frame is the only check that runs the thing a person runs.
+
 ## A fresh app is not the same as a fresh process
 
 The mods tab has no import path box until an import has already run in that session. A fresh app shows

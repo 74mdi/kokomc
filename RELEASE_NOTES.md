@@ -1,3 +1,28 @@
+## 0.1.53
+
+A mod download's count actually reaches the window.
+
+0.1.52 said this count would appear and it did not: the size was carried, but the mod path never
+handed the progress callback to the downloader, so no line was ever built from it. This is the build
+that shows it.
+
+- **0.1.52 had the size but nothing printed it.** The planned mod carried the size Modrinth
+  publishes, and the progress line that turns it into "files 1/1 · 4.2 of 38.1 MB · mods/x.jar" was
+  never handed to the downloader on the mod path - the call passed no callback at all, so the line
+  was built nowhere. The mod install, its dependency pass and the CurseForge install now pass the
+  same one-line callback the pack path has always used.
+- **Where a size is published, the row and the mods tab count.** Where none is, nothing shows.
+
+Checked on Linux: the whole suite, clippy and fmt pass on the tagged commit, and the release is
+published by the pipeline from that tag.
+
+What I have not run: anything on Windows, Microsoft sign-in, CurseForge with a real key, log
+sharing to mclo.gs, Bedrock with a real APK, and the graphics-backend check that needs a real GPU.
+docs/MANUAL-CHECKS.md lists each with what to do and what you should see. A failure that happens
+after a pack has written half its files is still not driven. The frames were taken under a
+software display from the released Linux binary in a 980-wide window, so how it looks on a real
+compositor is still unverified.
+
 ## 0.1.52
 
 A mod download says how far it has got.

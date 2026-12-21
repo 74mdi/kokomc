@@ -117,7 +117,7 @@ pub(crate) async fn mods(layout: &Layout, settings: &Settings, cmd: ModsCmd) -> 
                 .iter()
                 .map(|p| kokomc_core::curseforge::job_for(p, &inst.mods_dir()))
                 .collect();
-            dl.run(jobs, None).await?;
+            dl.run(jobs, Some(file_progress())).await?;
             for p in plan {
                 println!(
                     "installed {}{}",
@@ -420,7 +420,7 @@ pub(crate) async fn add_modrinth(
                 jobs.push(p.job(&target));
             }
         }
-        dl.run(jobs, None).await?;
+        dl.run(jobs, Some(file_progress())).await?;
         for p in &plan {
             have.insert(p.project_id.clone());
             if skipped.contains(&p.filename) {
@@ -479,7 +479,7 @@ pub(crate) async fn add_modrinth(
                 .map(|p| p.job(&inst.mods_dir()))
                 .collect();
             got_any |= !jobs.is_empty();
-            dl.run(jobs, None).await?;
+            dl.run(jobs, Some(file_progress())).await?;
             for p in &plan {
                 have.insert(p.project_id.clone());
                 println!("installed {} (required by an installed mod)", p.filename);
