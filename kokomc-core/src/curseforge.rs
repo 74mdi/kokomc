@@ -71,6 +71,9 @@ pub struct File {
     /// 1 release, 2 beta, 3 alpha.
     #[serde(rename = "releaseType", default)]
     pub release_type: u32,
+    /// Bytes, when the file list says; 0 when it does not, and then the row shows no count.
+    #[serde(rename = "fileLength", default)]
+    pub file_length: u64,
     #[serde(default)]
     pub hashes: Vec<Hashed>,
     #[serde(default)]
@@ -270,7 +273,7 @@ impl CurseForge {
                 sha1: file.sha1(),
                 sha512: String::new(),
                 is_dependency: is_dep,
-                size: 0,
+                size: file.file_length,
             });
         }
         Ok(out)
@@ -337,8 +340,9 @@ impl CurseForge {
                     sha1: f.sha1(),
                     sha512: String::new(),
                     is_dependency: false,
-                    // CurseForge does not say here, so the row shows no count rather than a guess.
-                    size: 0,
+                    // The file list gives the length when it has one; 0 means it did not, and
+                    // the row then shows no count rather than a guess.
+                    size: f.file_length,
                 };
                 jobs.push(job_for(&p, &mods_dir));
             }

@@ -125,6 +125,12 @@ The frames around the first half-second carry "downloading files" with a partial
 band rather than reading whole frames: the stage line and the counts line sit together under the
 mods tab's buttons, so one 780x100 crop from y=150 shows both.
 
+A download driven through the slow test proxy dies after about thirty seconds, every time: the
+proxy closes the connection when the client, which is only receiving, sends nothing for thirty
+seconds. So a "failed" row in a proxy run is the rig, not the product - a retry still resumes from
+the byte it stopped at and the count still moves. Do not read it as a product bug, and do not count
+it as having driven a real network failure, which is a separate test and still not driven.
+
 ## The test count
 
 A `#[test]` attribute that is missing is a test that does not exist: a function that

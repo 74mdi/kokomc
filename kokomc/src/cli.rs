@@ -897,26 +897,48 @@ pub(crate) fn downloader(settings: &Settings) -> R<Downloader> {
 /// One line per finished file, for a window to read: the count, and the file the download is on
 /// once one is in flight. Every import path prints through this, so a window that streams the
 /// output can name the file instead of only counting them.
+/// A progress line moves on whichever comes first: a quarter of a megabyte, or a fifth of a
+/// second. A twentieth of the total was too coarse on a large file - a 30 MB download sat at
+/// "0.0 of 30 MB" for half a minute, which reads as nothing happening at all.
+pub(crate) const PROGRESS_STEP_BYTES: u64 = 256 * 1024;
+pub(crate) const PROGRESS_STEP_MS: u64 = 200;
+
+/// Whether a progress line is due now. Held apart from the printing so a test can hold it to the
+/// two limits instead of the clock: a finished file always prints, and while bytes are arriving a
+/// quarter of a megabyte or a fifth of a second is enough, whichever comes first.
+pub(crate) fn progress_line_is_due(
+    counted: bool,
+    total_known: bool,
+    since_bytes: u64,
+    since_ms: u64,
+) -> bool {
+    counted
+        || (total_known
+            && since_bytes > 0
+            && (since_bytes >= PROGRESS_STEP_BYTES || since_ms >= PROGRESS_STEP_MS))
+}
+
 pub(crate) fn file_progress() -> kokomc_core::download::OnProgress {
     use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
     let last = std::sync::Arc::new(AtomicUsize::new(usize::MAX));
     let last_bytes = std::sync::Arc::new(AtomicU64::new(0));
+    let last_ms = std::sync::Arc::new(AtomicU64::new(0));
+    let start = std::time::Instant::now();
     std::sync::Arc::new(move |pr: kokomc_core::download::Progress| {
         let counted = last.swap(pr.files_done, Ordering::Relaxed) != pr.files_done;
-        // A single large file gives the count nothing to say for minutes, so the bytes are
-        // printed too: on every finished file, and every twentieth of the way through. Often
-        // enough for a row to move, rare enough to stay a log and not a stream.
-        let step = (pr.bytes_total / 20).max(1);
-        let grew = pr.bytes_total_known
-            && (counted
-                || pr
-                    .bytes_done
-                    .saturating_sub(last_bytes.load(Ordering::Relaxed))
-                    >= step);
-        if !counted && !grew {
+        // A single large file gives the count nothing to say for minutes, so the bytes are printed
+        // too, as they move: often enough that a row moves within a second of the press, rare
+        // enough to stay a log and not a stream.
+        let now = start.elapsed().as_millis() as u64;
+        let since_bytes = pr
+            .bytes_done
+            .saturating_sub(last_bytes.load(Ordering::Relaxed));
+        let since_ms = now.saturating_sub(last_ms.load(Ordering::Relaxed));
+        if !progress_line_is_due(counted, pr.bytes_total_known, since_bytes, since_ms) {
             return;
         }
         last_bytes.store(pr.bytes_done, Ordering::Relaxed);
+        last_ms.store(now, Ordering::Relaxed);
         let mut line = format!("files {}/{}", pr.files_done, pr.files_total);
         if pr.bytes_total_known {
             line.push_str(" · ");
@@ -2563,5 +2585,48 @@ mod bytes_text_tests {
         assert_eq!(super::bytes_text(0, 2_000_000), "0.0 of 2 MB");
         assert_eq!(super::bytes_text(1536, 4096), "1.5 of 4.1 KB");
         assert_eq!(super::bytes_text(12, 40), "12 of 40 B");
+    }
+}
+
+#[cfg(test)]
+mod progress_line_tests {
+    use super::*;
+
+    #[test]
+    fn a_finished_file_always_prints() {
+        assert!(progress_line_is_due(true, false, 0, 0));
+        assert!(progress_line_is_due(true, true, 0, 0));
+    }
+
+    #[test]
+    fn a_quarter_of_a_megabyte_prints_before_the_clock_does() {
+        assert!(progress_line_is_due(false, true, PROGRESS_STEP_BYTES, 0));
+        assert!(!progress_line_is_due(
+            false,
+            true,
+            PROGRESS_STEP_BYTES - 1,
+            199
+        ));
+    }
+
+    #[test]
+    fn a_fifth_of_a_second_prints_before_a_quarter_megabyte_does() {
+        assert!(progress_line_is_due(false, true, 4096, PROGRESS_STEP_MS));
+        assert!(!progress_line_is_due(
+            false,
+            true,
+            4096,
+            PROGRESS_STEP_MS - 1
+        ));
+    }
+
+    #[test]
+    fn a_still_download_prints_nothing_however_long_it_waits() {
+        assert!(!progress_line_is_due(false, true, 0, 60_000));
+    }
+
+    #[test]
+    fn an_unknown_total_prints_no_bytes() {
+        assert!(!progress_line_is_due(false, false, 5 * 1024 * 1024, 10_000));
     }
 }
