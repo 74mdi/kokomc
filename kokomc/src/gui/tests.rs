@@ -419,6 +419,68 @@ fn a_failed_row_survives_the_next_job() {
     );
 }
 
+// A failed row survives a second job into the same instance. The comment on `imp_fail` says a row
+// stays "until the person dismisses it or starts another import into the same instance", and the
+// second half of that is what a retry would hit: pressing the download again after a failure.
+fn a_failed_row_survives_a_job_into_the_same_instance() {
+    let (d, w) = window();
+    let layout = Layout::new(d.path().join("data"));
+    let installs: Installs = std::sync::Arc::new(std::sync::Mutex::new(vec![]));
+    let first = imp_add(
+        &installs,
+        Install {
+            id: 21,
+            state: "installing".to_string(),
+            name: "fab · distanthorizons".to_string(),
+            pid: 0,
+            started: std::time::Instant::now(),
+            before: std::collections::BTreeSet::new(),
+            creates_instance: false,
+            owned: None,
+            detail: String::new(),
+        },
+    );
+    imp_fail(
+        &w,
+        &installs,
+        &layout,
+        first,
+        "error: DistantHorizons.jar: cdn.modrinth.com: http 404",
+    );
+    let _second = imp_add(
+        &installs,
+        Install {
+            id: 22,
+            state: "installing".to_string(),
+            name: "fab · distanthorizons".to_string(),
+            pid: 0,
+            started: std::time::Instant::now(),
+            before: std::collections::BTreeSet::new(),
+            creates_instance: false,
+            owned: None,
+            detail: "downloading distanthorizons".to_string(),
+        },
+    );
+    sync_imp_rows(&w, &installs);
+    let rows = w.get_imp_rows();
+    assert_eq!(
+        rows.row_count(),
+        2,
+        "the failed row is still there when the same instance is asked for again"
+    );
+    assert_eq!(rows.row_data(0).unwrap().state.as_str(), "failed");
+    assert_eq!(
+        rows.row_data(0).unwrap().action.as_str(),
+        "dismiss",
+        "the failed row's button dismisses it"
+    );
+    assert_eq!(
+        rows.row_data(1).unwrap().action.as_str(),
+        "cancel",
+        "the running row's button still cancels it"
+    );
+}
+
 // Slint's platform and components are bound to one thread, so every check runs from this one test.
 //
 // Anything that opens a window belongs here as a plain function called from the list below, never
@@ -432,6 +494,7 @@ fn gui_suite() {
     // display.
     a_failed_import_keeps_its_row_and_removes_only_its_own_folder();
     a_failed_row_survives_the_next_job();
+    a_failed_row_survives_a_job_into_the_same_instance();
     first_run_shows_for_empty_data_dir();
     flow_offline_account_then_instance_then_palette();
     settings_toggle_persists();
@@ -1793,5 +1856,17 @@ fn a_failed_import_keeps_its_row_and_removes_only_its_own_folder() {
             .contains("a half-downloaded file is kept"),
         "the clause about the kept file is in the row, after the reason: {}",
         row.detail
+    );
+    assert!(
+        row.detail
+            .as_str()
+            .contains("pressing the download again picks up where it stopped"),
+        "the sentence names the action instead of promising a button that is not there: {}",
+        row.detail
+    );
+    assert_eq!(
+        row.action.as_str(),
+        "dismiss",
+        "a failed row's button dismisses the row, because nothing is running to cancel"
     );
 }

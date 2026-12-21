@@ -8,7 +8,7 @@ import { Keys, KButton, KInput, NavItem, Label, Heading, Body, Caption, Form, To
 export struct InstanceRow { id: string, name: string, mc: string, loader: string, version-cell: string, played: string }
 export struct Row { a: string, b: string, c: string, icon: image }
 // One row per import, straight off the list the app keeps: two live imports are two rows.
-export struct ImpRow { id: int, name: string, state: string, detail: string }
+export struct ImpRow { id: int, name: string, state: string, detail: string, action: string }
 export struct ModRow { a: string, b: string, c: string, file: string, icon: image }
 // A task waiting for the slot: what it is, which instance, its state, and how far down
 // the line it is. The panel's queued rows are these.
@@ -1479,7 +1479,7 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } KButton { 
                             Text { text: ir.state; color: Tokens.ink2; font-family: Tokens.font; font-size: Tokens.t-sm; vertical-alignment: center; width: 76px; }
                             if ir.state != "failed": Text { text: ir.detail; color: Tokens.ink3; font-family: Tokens.font; font-size: Tokens.t-sm; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; min-width: 180px; }
                             if ir.state == "failed": Rectangle { horizontal-stretch: 1; }
-                            KButton { text: "cancel"; clicked => { root.cancel-import(ir.id); } }
+                            KButton { text: ir.action; clicked => { root.cancel-import(ir.id); } }
                         }
                         if ir.state == "failed" && ir.detail != "": VerticalLayout {
                             // padding lives on the layout, not on the text: a text with a

@@ -1,3 +1,28 @@
+## 0.1.50
+
+A failed row says what to do, and its button says what it does.
+
+- **The sentence names the action.** It used to say a retry resumes the kept file, which left a
+  person to work out that the retry is the download button they pressed before. It reads "a
+  half-downloaded file is kept, so pressing the download again picks up where it stopped" now.
+- **A failed row's button says "dismiss".** Nothing is running to cancel at that point; the button
+  takes the row off the page. A row that is still running keeps "cancel", and the queue rows keep
+  it too, because those really are cancellable.
+- **A comment claimed less than the code did.** The note on a failed import said the row stays until
+  it is dismissed or another import into the same instance starts. A window test now fails an import,
+  starts another into the same instance, and asserts both rows are still on the page - so the comment
+  was corrected rather than the behaviour.
+
+Checked on Linux: the whole suite, clippy and fmt pass on the tagged commit, and the release is
+published by the pipeline from that tag.
+
+What I have not run: anything on Windows, Microsoft sign-in, CurseForge with a real key, log
+sharing to mclo.gs, Bedrock with a real APK, and the graphics-backend check that needs a real GPU.
+docs/MANUAL-CHECKS.md lists each with what to do and what you should see. A failure that happens
+after a pack has written half its files is still not driven. The frames were taken under a
+software display from the released Linux binary in a 980-wide window, so how it looks on a real
+compositor is still unverified.
+
 ## 0.1.49
 
 A failed download shows the file and the host, not the download link.
