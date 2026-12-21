@@ -365,6 +365,60 @@ fn footer_band(b: &slint::SharedPixelBuffer<slint::Rgb8Pixel>) -> Vec<(u8, u8, u
         .collect()
 }
 
+// A failed row stays on the page when the next job starts. The sentence a person reads after a
+// failed install says the row is still there, so a new import must not take the previous one away.
+fn a_failed_row_survives_the_next_job() {
+    let (d, w) = window();
+    let layout = Layout::new(d.path().join("data"));
+    let installs: Installs = std::sync::Arc::new(std::sync::Mutex::new(vec![]));
+    let first = imp_add(
+        &installs,
+        Install {
+            id: 11,
+            state: "installing".to_string(),
+            name: "qf1.mrpack".to_string(),
+            pid: 0,
+            started: std::time::Instant::now(),
+            before: std::collections::BTreeSet::new(),
+            creates_instance: true,
+            owned: Some("qf1-1".to_string()),
+            detail: String::new(),
+        },
+    );
+    imp_fail(&w, &installs, &layout, first, "error: qf1.mrpack: http 404");
+    assert_eq!(
+        w.get_imp_rows().row_count(),
+        1,
+        "the failed row is on the page"
+    );
+    let _second = imp_add(
+        &installs,
+        Install {
+            id: 12,
+            state: "installing".to_string(),
+            name: "fab · distanthorizons".to_string(),
+            pid: 0,
+            started: std::time::Instant::now(),
+            before: std::collections::BTreeSet::new(),
+            creates_instance: false,
+            owned: None,
+            detail: "downloading distanthorizons".to_string(),
+        },
+    );
+    sync_imp_rows(&w, &installs);
+    let rows = w.get_imp_rows();
+    assert_eq!(
+        rows.row_count(),
+        2,
+        "the failed row is still there beside the new job"
+    );
+    assert_eq!(
+        rows.row_data(0).unwrap().state.as_str(),
+        "failed",
+        "and it is still the failed one"
+    );
+}
+
 // Slint's platform and components are bound to one thread, so every check runs from this one test.
 //
 // Anything that opens a window belongs here as a plain function called from the list below, never
@@ -377,6 +431,7 @@ fn gui_suite() {
     // per process; a window test with its own #[test] tries the real backend and dies without a
     // display.
     a_failed_import_keeps_its_row_and_removes_only_its_own_folder();
+    a_failed_row_survives_the_next_job();
     first_run_shows_for_empty_data_dir();
     flow_offline_account_then_instance_then_palette();
     settings_toggle_persists();

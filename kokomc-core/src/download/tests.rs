@@ -228,11 +228,11 @@ async fn a_wrong_md5_names_both_hashes() {
     assert!(!dir.path().join("b.txt").exists());
 }
 
-/// A download that fails must name the file and the url once each. It used to read
+/// A download that fails must name the file and the source once each. It used to read
 /// "<dest>: <url>: <url>: http 404", and the row that shows it needed five lines for a sentence
-/// with three facts in it.
+/// with three facts in it. The source is the host now, not the link.
 #[tokio::test]
-async fn a_failed_download_names_the_file_and_the_url_once() {
+async fn a_failed_download_names_the_file_and_the_source_once() {
     let (base, _) = serve(vec![("/here", b"hello".to_vec())]).await;
     let dir = tempfile::tempdir().unwrap();
     let dest = dir.path().join("b.txt");
@@ -245,16 +245,51 @@ async fn a_failed_download_names_the_file_and_the_url_once() {
     let msg = err.to_string();
     println!("the sentence a person sees: {msg}");
     assert_eq!(
-        msg.matches(url.as_str()).count(),
+        msg.matches("127.0.0.1").count(),
         1,
-        "the url is named once: {msg}"
+        "the host is named once: {msg}"
     );
-    let name = dest.display().to_string();
+    assert!(
+        !msg.contains("/gone"),
+        "the path is not in the sentence: {msg}"
+    );
     assert_eq!(
-        msg.matches(name.as_str()).count(),
+        msg.matches("b.txt").count(),
         1,
         "the file is named once: {msg}"
     );
+}
+
+/// A failure sentence goes on screen and into screenshots, so it must not print the download link:
+/// a mirror can carry a signed token in its query, and a destination path can name the account.
+/// The row shows the file name and the host; the token never appears.
+#[tokio::test]
+async fn a_failed_download_does_not_print_the_token() {
+    let (base, _) = serve(vec![("/here", b"hello".to_vec())]).await;
+    let dir = tempfile::tempdir().unwrap();
+    let dest = dir.path().join("b.txt");
+    let url = format!("{base}/gone?token=deadbeef");
+    let d = Downloader::new(1, "koko-test").unwrap().with_attempts(1);
+    let err = d
+        .run(vec![Job::new(url, dest.clone())], None)
+        .await
+        .unwrap_err();
+    let msg = err.to_string();
+    println!("the sentence a person sees: {msg}");
+    assert!(
+        !msg.contains("deadbeef"),
+        "the token is not in the sentence: {msg}"
+    );
+    assert!(
+        !msg.contains("token="),
+        "the query is not in the sentence: {msg}"
+    );
+    assert!(
+        !msg.contains(dir.path().to_str().unwrap()),
+        "the folder is not in the sentence: {msg}"
+    );
+    assert!(msg.contains("b.txt"), "the file is named: {msg}");
+    assert!(msg.contains("127.0.0.1"), "the host is named: {msg}");
 }
 
 #[tokio::test]
