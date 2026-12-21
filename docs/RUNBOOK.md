@@ -222,3 +222,11 @@ that dies halfway through, and the defect that got through was exactly the secon
 is about a failure, the test has to fail the way the user's does: the same timeout, the same partial
 file. Watch it go red against the old behaviour before it goes green against the new one, and if the
 assertion is about what a person sees, assert the row they see rather than only the disk.
+
+## The notes say what the frame proves
+
+A frame proves what the window showed at that moment, and nothing beyond it. When a failure was
+produced by hand, the note says so and says what it does not cover: "this proves what the window
+shows when a body breaks mid-transfer, not what the CDN does when it drops a client." Keep the
+sentence that separates a claim from a demonstration; it is the one a reader needs to know how far
+to trust the rest.

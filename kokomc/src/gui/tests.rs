@@ -1958,3 +1958,66 @@ fn a_failed_import_keeps_its_row_and_removes_only_its_own_folder() {
         "a failed row's button dismisses the row, because nothing is running to cancel"
     );
 }
+
+// The play button with nothing signed in used to show the command line's own error, so the window
+// asked a person to type `kokomc login` or `kokomc account add-offline NAME`. The window has both
+// paths on the accounts page; its dialog says so, and names no command. The input is the sentence
+// the command line actually prints, taken from launchcmd so the test cannot drift from it.
+#[test]
+fn the_no_account_dialog_speaks_window_not_shell() {
+    let note = window_launch_note(crate::launchcmd::NO_ACCOUNT_NOTE);
+    assert!(note.contains("accounts page"), "{note}");
+    assert!(note.contains("offline profile"), "{note}");
+    for word in ["kokomc", "add-offline", "login`"] {
+        assert!(
+            !note.contains(word),
+            "the window must not ask anyone to type a command, found {word:?} in {note:?}"
+        );
+    }
+    // The same sentence with the proxy parenthetical the command line adds when a proxy is set.
+    let with_proxy = format!(
+        "{} {}",
+        crate::launchcmd::NO_ACCOUNT_NOTE,
+        crate::launchcmd::proxy_hint("http://127.0.0.1:8801")
+    );
+    let note = window_launch_note(&with_proxy);
+    assert!(note.contains("http://127.0.0.1:8801"), "{note}");
+    assert!(
+        !note.contains("check it or clear it"),
+        "the window has no field for the proxy, so it must not send anyone to a page that cannot change it: {note}"
+    );
+    // Any other launch error is left exactly as it came: only this one is the window's to reword.
+    let other = "no Bedrock game files yet: open the bedrock page and pick a game folder";
+    assert_eq!(window_launch_note(other), other);
+}
+
+// A pack's name is long and the list's version cell is narrow. A pack-imported instance read
+// "1.21.4 - queued..." (the pack was called "queuedemo8-a"), which looks like a state and hid the
+// loader the cell exists to show. The card keeps the pack name; the cell says the loader.
+#[test]
+fn the_list_cell_says_the_loader_not_the_pack_name() {
+    use kokomc_core::instance::{Loader, LoaderKind};
+    let d = tempfile::tempdir().unwrap();
+    let mut cfg = InstanceConfig::new("packed", "1.21.4", Loader::default());
+    cfg.loader.kind = LoaderKind::Fabric;
+    cfg.loader.version = "0.20.1".into();
+    let inst = Instance::create(d.path(), cfg).unwrap();
+    std::fs::create_dir_all(inst.meta_dir()).unwrap();
+    std::fs::write(
+        inst.meta_dir().join("pack.json"),
+        r#"{"format":"modrinth","name":"queuedemo8-a","version":"1.0.0","files":{}}"#,
+    )
+    .unwrap();
+    let inst = Instance::load(&inst.dir).unwrap();
+    let row = instance_row(&inst);
+    assert_eq!(
+        row.version_cell.as_str(),
+        "1.21.4 \u{00b7} Fabric",
+        "the list's cell carries the loader"
+    );
+    assert_eq!(
+        row.loader.as_str(),
+        "queuedemo8-a",
+        "the card still says which pack made the instance"
+    );
+}
