@@ -2318,6 +2318,12 @@ fn sync_imp_rows(w: &AppWindow, installs: &Installs) {
             name: i.name.clone().into(),
             state: i.state.clone().into(),
             detail: i.detail.clone().into(),
+            // Nothing is running to cancel once a row has failed: its button dismisses the row.
+            action: if i.state == "failed" {
+                "dismiss".into()
+            } else {
+                "cancel".into()
+            },
         })
         .collect();
     w.set_imp_rows(ModelRc::from(Rc::new(VecModel::from(rows))));
@@ -2328,7 +2334,7 @@ fn sync_imp_rows(w: &AppWindow, installs: &Installs) {
 /// A failed import keeps its row. The sentence was always there - `import_end_message` builds
 /// "failed: {why}" from the child's last stderr line - and it used to be thrown away with the row,
 /// which is why a failed install left nothing on the page. The row stays until the person dismisses
-/// it or starts another import into the same instance.
+/// it: a later import, into that instance or any other, does not take it away.
 fn imp_fail(w: &AppWindow, installs: &Installs, layout: &Layout, id: u64, note: &str) {
     {
         let mut g = lock_installs(installs);
@@ -2425,7 +2431,7 @@ fn failed_import_note(i: &Install, layout: &Layout, why: &str) -> String {
         // narrow width, and the clause a person needs at that moment is the one about the file a
         // retry resumes, not the name they can already see in the first column.
         return format!(
-            "{why}; a half-downloaded file is kept so a retry resumes it; {} is still there and whatever landed stays",
+            "{why}; a half-downloaded file is kept, so pressing the download again picks up where it stopped; {} is still there and whatever landed stays",
             i.name
         );
     }
