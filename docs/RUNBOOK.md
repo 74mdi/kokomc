@@ -168,6 +168,16 @@ typing submits nothing. Click into the box, type, press Tab to commit, then acti
 After a pack import the app jumps to the new instance's page, so a second press needs the walk back:
 instances, the instance's row, its mods tab, `import zip`.
 
+## A fresh app is not the same as a fresh process
+
+The mods tab has no import path box until an import has already run in that session. A fresh app shows
+"import zip", which opens a file dialog, and the path box only appears in the tab afterwards. A script
+that clicks where that box sits on a tab which has imported once types into the loadout name field
+instead, and no job ever starts. That produced two "the failed row vanished" false alarms in one
+morning: the activity page said "nothing running" because nothing had been started. Check the app's own
+state, not just that the process is new, and frame the step that was supposed to start the job before
+concluding anything from its absence.
+
 ## A queued job touches nothing until its turn
 
 A queued import writes nothing at all: no request in the activity log, no instance folder, no

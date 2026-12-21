@@ -1,3 +1,30 @@
+## 0.1.49
+
+A failed download shows the file and the host, not the download link.
+
+- **The row no longer prints the address.** A failure read "error: <full path>: <full url>: ...". A
+  mirror url can carry a signed token in its query and a destination path can name the account, and
+  these rows end up in screenshots. The row shows the file name and the host now: "error:
+  DistantHorizons-3.4.1-1.21.4-fabric-neoforge.jar: cdn.modrinth.com: error decoding response body;
+  a half-downloaded file is kept so a retry resumes it; ...". The log still records the full link.
+- **A test holds it.** A download test with a synthetic "?token=deadbeef" asserts the sentence
+  carries neither the token nor the query, and does not carry the folder; it was seen failing on the
+  old text first. A failure that names a url now names the host, so the nested http error cannot put
+  the link back underneath.
+- **A failed row stays when the next job starts.** A window test fails an import, starts another job,
+  and asserts both rows are on the page. The sentence the row shows says it stays, so a check holds
+  that now instead of two frames.
+
+Checked on Linux: the whole suite, clippy and fmt pass on the tagged commit, and the release is
+published by the pipeline from that tag.
+
+What I have not run: anything on Windows, Microsoft sign-in, CurseForge with a real key, log
+sharing to mclo.gs, Bedrock with a real APK, and the graphics-backend check that needs a real GPU.
+docs/MANUAL-CHECKS.md lists each with what to do and what you should see. A failure that happens
+after a pack has written half its files is still not driven. The frames were taken under a
+software display from the released Linux binary in a 980-wide window, so how it looks on a real
+compositor is still unverified.
+
 ## 0.1.48
 
 A failed download names the file once and the address once.

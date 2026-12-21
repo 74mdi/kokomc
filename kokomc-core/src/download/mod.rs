@@ -569,18 +569,22 @@ impl Downloader {
                         // Corrupt or truncated: start over, do not resume from bad bytes. The
                         // hashes go into the message, because "mismatch" alone cannot tell a
                         // swapped file from a broken mirror.
+                        let label = source_label(url);
                         last = match job.hash.as_ref() {
                             Some(h) => match hash_file(&part, h).await {
                                 Ok(got) => format!(
-                                    "{url}: checksum mismatch (expected {}, got {got})",
+                                    "{label}: checksum mismatch (expected {}, got {got})",
                                     h.expected()
                                 ),
                                 Err(_) => {
-                                    format!("{url}: checksum mismatch (expected {})", h.expected())
+                                    format!(
+                                        "{label}: checksum mismatch (expected {})",
+                                        h.expected()
+                                    )
                                 }
                             },
                             None => format!(
-                                "{url}: size mismatch (expected {} bytes)",
+                                "{label}: size mismatch (expected {} bytes)",
                                 job.size.unwrap_or(0)
                             ),
                         };
@@ -592,9 +596,10 @@ impl Downloader {
                         // its path, and the run wraps the whole thing with the destination. Saying
                         // it again here read "<file>: <url>: <url>: http 404", three facts in a
                         // sentence that only needed one of each.
+                        let label = source_label(url);
                         last = match &e {
-                            DownloadError::Failed { reason, .. } => format!("{url}: {reason}"),
-                            other => format!("{url}: {other}"),
+                            DownloadError::Failed { reason, .. } => format!("{label}: {reason}"),
+                            other => format!("{label}: {other}"),
                         };
                         if matches!(&e, DownloadError::Failed { reason, .. } if reason.starts_with("http 4"))
                         {
@@ -605,7 +610,11 @@ impl Downloader {
             }
         }
         Err(DownloadError::Failed {
-            path: job.dest.display().to_string(),
+            path: job
+                .dest
+                .file_name()
+                .map(|n| n.to_string_lossy().to_string())
+                .unwrap_or_else(|| job.dest.display().to_string()),
             reason: last,
         })
     }
@@ -696,13 +705,13 @@ impl Downloader {
             // Already complete or the range is stale. Drop the part file and retry clean.
             let _ = tokio::fs::remove_file(part).await;
             return Err(DownloadError::Failed {
-                path: url.into(),
+                path: source_label(url),
                 reason: "range not satisfiable".into(),
             });
         }
         if !status.is_success() {
             return Err(DownloadError::Failed {
-                path: url.into(),
+                path: source_label(url),
                 reason: format!("http {}", status.as_u16()),
             });
         }
@@ -742,9 +751,27 @@ impl Downloader {
     }
 }
 
+/// The part of a url that may be shown: the host, with no scheme, no user info, no path, no query
+/// and no fragment. A mirror url can carry a signed token in its query and the destination path can
+/// name the account, and this sentence goes on screen and into screenshots, so the link itself
+/// never appears there. The log may keep what the window must not show.
+fn source_label(url: &str) -> String {
+    let rest = url.split_once("://").map(|(_, r)| r).unwrap_or(url);
+    let authority = rest.split(['/', '?', '#']).next().unwrap_or(rest);
+    let host = authority
+        .rsplit_once('@')
+        .map(|(_, h)| h)
+        .unwrap_or(authority);
+    if host.is_empty() {
+        "the mirror".to_string()
+    } else {
+        host.to_string()
+    }
+}
+
 fn fail(url: &str, e: reqwest::Error) -> DownloadError {
     DownloadError::Failed {
-        path: url.into(),
+        path: source_label(url),
         reason: e.without_url().to_string(),
     }
 }
