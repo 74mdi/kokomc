@@ -1437,6 +1437,63 @@ fn row_detail(line: &str) -> String {
 /// with no count in it keeps its own words and leaves the bar where it is.
 /// A progress line split into the count and the file it is on, so each can have its own line and
 /// a long file name cannot push the bar or the count off the sheet.
+/// The first sentence of a failure note, short enough for the mods tab's one line. The whole note
+/// belongs on the activity page, where the row has room and a retry; the tab only has to say what
+/// happened, so it does not sit on a half-finished count with no state word beside it.
+fn short_reason(note: &str) -> String {
+    let first = note
+        .split('\n')
+        .next()
+        .unwrap_or("")
+        .split(". ")
+        .next()
+        .unwrap_or("")
+        .trim();
+    if first.is_empty() {
+        return "see the activity page".to_string();
+    }
+    let mut out: String = first.chars().take(96).collect();
+    if first.chars().count() > 96 {
+        out.push_str("...");
+    }
+    out
+}
+
+#[cfg(test)]
+mod short_reason_tests {
+    use super::short_reason;
+
+    #[test]
+    fn a_long_note_becomes_its_first_sentence() {
+        let note = "cdn.modrinth.com: error decoding response body. a half-downloaded file is kept, so a retry resumes it.";
+        assert_eq!(
+            short_reason(note),
+            "cdn.modrinth.com: error decoding response body"
+        );
+    }
+
+    #[test]
+    fn a_multiline_note_keeps_only_its_first_line() {
+        assert_eq!(
+            short_reason("no space left on device\nfree some space"),
+            "no space left on device"
+        );
+    }
+
+    #[test]
+    fn a_note_with_no_sentence_end_is_cut_at_the_cap() {
+        let long = "x".repeat(200);
+        let out = short_reason(&long);
+        assert_eq!(out.chars().count(), 99);
+        assert!(out.ends_with("..."));
+    }
+
+    #[test]
+    fn an_empty_note_points_at_the_page_that_has_the_rest() {
+        assert_eq!(short_reason(""), "see the activity page");
+    }
+}
+
 fn progress_parts(line: &str) -> (String, String) {
     match line.split_once(" · ") {
         Some((counts, file)) => {
@@ -1627,10 +1684,19 @@ fn stream_mods(
             let l3 = layout.clone();
             let s3 = slot.clone();
             let n3 = note.clone();
+            let head3 = head.clone();
             let _ = w3.upgrade_in_event_loop(move |w| {
+                // The tab's line keeps the outcome in words. Left alone it keeps the last
+                // progress line it saw - "distanthorizons: 0/1" - which says nothing about
+                // whether the job is still going, failed, or landed.
                 if failed {
+                    w.set_mods_status(format!("{head3}: failed - {}", short_reason(&n3)).into());
                     imp_fail(&w, &s3, &l3, iid, &n3);
+                } else if cancelled {
+                    w.set_mods_status(format!("{head3}: cancelled").into());
+                    imp_end(&w, &s3, &l3, iid);
                 } else {
+                    w.set_mods_status(format!("{head3}: installed").into());
                     imp_end(&w, &s3, &l3, iid);
                 }
             });
@@ -5644,6 +5710,10 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
         let cur = cur_for_save.clone();
         w.on_browse_search(move |q| {
             let Some(w) = weak.upgrade() else { return };
+            // The box shows the query that actually ran. The sheet used to reopen with the old
+            // words in the box and a blank search under them, so the default list sat beneath a
+            // name the person had typed.
+            w.set_browse_query(q.as_str().into());
             w.set_browse_status("searching...".into());
             let kind = kind_name(w.get_browse_kind()).to_string();
             let exe = match std::env::current_exe() {
@@ -5934,6 +6004,8 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             let lay = (*layout).clone();
             std::thread::spawn(move || {
                 let weak3 = weak2.clone();
+                let id2 = id.clone();
+                let lay2 = lay.clone();
                 let mut cmd =
                     kokomc_core::platform::with_no_window(std::process::Command::new(&exe));
                 cmd.arg("--data-dir")
@@ -5945,6 +6017,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                     .arg(&kind)
                     .args(&slugs);
                 let msg = stream_mods(weak2, head, cmd, slot, iid, lay);
+                let landed = !msg.starts_with("failed") && !msg.starts_with("cancelled");
                 let shown = if msg.starts_with("failed") {
                     msg
                 } else {
@@ -5952,6 +6025,14 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                 };
                 let _ = weak3.upgrade_in_event_loop(move |w| {
                     w.set_browse_status(shown.into());
+                    // The jar is in the folder the moment the command exits, so the tab is
+                    // rebuilt here instead of on the next visit: otherwise a person who installs
+                    // a mod sees the list unchanged and the count still short, and concludes it
+                    // did not land.
+                    if landed {
+                        let filter = w.get_d_mod_filter().to_string();
+                        detail_with(&w, &lay2, &id2, filter);
+                    }
                 });
             });
         });

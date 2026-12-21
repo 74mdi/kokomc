@@ -702,6 +702,9 @@ export component AppWindow inherits Window {
     in-out property <bool> browse-open: false;
     in-out property <int> browse-kind: 0;
     in property <[BrowseRow]> browse-results: [];
+    // The words in the sheet's search box. Bound to the input so the box and the list under it
+    // are never out of step: whatever search runs, the box shows that query.
+    in-out property <string> browse-query: "";
     in property <string> browse-status: "";
     /// What the sheet says about the batch it just started, kept apart from the running
     /// batch's progress so the sentence does not vanish under a progress line.
@@ -1160,7 +1163,7 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } KButton { 
                         HorizontalLayout {
                             spacing: Tokens.s2;
                             padding-bottom: Tokens.s2;
-                            KButton { text: "get mods"; primary: true; clicked => { root.browse-open = true; root.browse-search(""); q.focus(); } }
+                            KButton { text: "get mods"; primary: true; clicked => { root.browse-open = true; root.browse-query = ""; root.browse-search(""); q.focus(); } }
                             KButton { text: "check updates"; clicked => { root.mods-update(); } }
                             KButton { text: "import zip"; clicked => { root.import-zip(); } }
                             Rectangle { horizontal-stretch: 1; }
@@ -2160,15 +2163,15 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } KButton { 
                 }
                 HorizontalLayout {
                     spacing: Tokens.s2;
-                    Tab { text: "mods"; active: root.browse-kind == 0; clicked => { root.browse-kind = 0; root.browse-search(""); } }
-                    Tab { text: "shaders"; active: root.browse-kind == 1; clicked => { root.browse-kind = 1; root.browse-search(""); } }
-                    Tab { text: "resource packs"; active: root.browse-kind == 2; clicked => { root.browse-kind = 2; root.browse-search(""); } }
-                    Tab { text: "modpacks"; active: root.browse-kind == 3; clicked => { root.browse-kind = 3; root.browse-search(""); } }
+                    Tab { text: "mods"; active: root.browse-kind == 0; clicked => { root.browse-kind = 0; root.browse-query = ""; root.browse-search(""); } }
+                    Tab { text: "shaders"; active: root.browse-kind == 1; clicked => { root.browse-kind = 1; root.browse-query = ""; root.browse-search(""); } }
+                    Tab { text: "resource packs"; active: root.browse-kind == 2; clicked => { root.browse-kind = 2; root.browse-query = ""; root.browse-search(""); } }
+                    Tab { text: "modpacks"; active: root.browse-kind == 3; clicked => { root.browse-kind = 3; root.browse-query = ""; root.browse-search(""); } }
                 }
                 if root.browse-kind == 3: Label { text: "a pack installs as its own instance with the loader and version it asks for, then opens. the instance you were on is not touched."; wrap: word-wrap; }
                 HorizontalLayout {
                     spacing: Tokens.s2;
-                    q := KInput { placeholder-text: "search"; accepted => { root.browse-search(q.text); } }
+                    q := KInput { text <=> root.browse-query; placeholder-text: "search"; accepted => { root.browse-search(q.text); } }
                     KButton { text: "search"; clicked => { root.browse-search(q.text); } }
                 }
                 if root.browse-kind == 3: HorizontalLayout {
