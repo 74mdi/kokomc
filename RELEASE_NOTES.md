@@ -1,3 +1,28 @@
+## 0.1.56
+
+Two lines that said more than a person could use.
+
+- **The undo line names what happened, not a path.** After "apply updates" the mods tab read
+  "restored 10 files from /…/instances/fab/.koko/snapshots/mods-1797877269.zip". That path is a file
+  inside the launcher's own folder and there is nothing to do with it, so the line now says
+  "restored 10 files from the last snapshot".
+- **A failed download's reason starts where it is useful.** The line read "distanthorizons: failed -
+  error: DistantHorizons-3.4.1-1.21.4-fabric-neoforge.jar: cdn.modrinth.com: e…": the file name took
+  the room and the reason was cut off. The "error: " prefix and the file name are dropped before the
+  line is shortened, so it reads "failed - cdn.modrinth.com: error decoding response body". The line
+  shows the first sentence and no more; the activity row carries the whole note, which is where
+  someone diagnosing it should look.
+
+Checked on Linux: the whole suite, clippy and fmt pass on the tagged commit, and the release is
+published by the pipeline from that tag.
+
+What I have not run: anything on Windows, Microsoft sign-in, CurseForge with a real key, log
+sharing to mclo.gs, Bedrock with a real APK, and the graphics-backend check that needs a real GPU.
+docs/MANUAL-CHECKS.md lists each with what to do and what you should see. A failure that happens
+after a pack has written half its files is still not driven. The frames were taken under a
+software display from the released Linux binary in a 980-wide window, so how it looks on a real
+compositor is still unverified.
+
 ## 0.1.55
 
 The mods tab stops showing state that is not true.
