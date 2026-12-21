@@ -15,6 +15,12 @@ cancelled with zero steps recorded twice, on runs where every other job was gree
 the next commit with no change to the workflow. A run also reads as failure when one job of ten was
 cancelled, so the conclusion alone cannot tell you whether anything actually failed.
 
+A red flatpak job is usually the runner, not the tree. Its "install flatpak tooling" step runs
+apt-get update, and packages.microsoft.com has answered 403 Forbidden on a runner before, which
+fails that step with exit 127 and skips the release job behind it. The fix is to re-run the failed
+jobs on that run (POST /repos/74mdi/kokomc/actions/runs/<id>/rerun-failed-jobs with the token), not
+to push another commit: the release then publishes from the same tag. Seen on 0.1.54, 2026-12-21.
+
 ## A build that dies on the disk
 
 `cargo build` failing with `collect2: fatal error: ld terminated with signal 7 [Bus error]` is not a
