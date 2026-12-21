@@ -1,3 +1,29 @@
+## 0.1.58
+
+Two things on the new-instance sheet, both about what happens under the pointer.
+
+- **The version list no longer moves the buttons.** Typing a version opened a suggestion list that
+  grew the sheet, and "create" slid 58 pixels down while the list was open. A person who typed a
+  version and then clicked where the button had been hit the sheet's background: nothing happened,
+  no message, no press. The list is drawn over the sheet now, clipped inside it, so the buttons keep
+  their place and a click on "create" lands on "create". The test reads the button's position before
+  and after the list opens and fails if it moves.
+- **An exact match comes first.** Typing "1.21.1" suggested 1.21.11 and 1.21.10 above the version
+  that had been typed exactly, so the first row was a version the person did not ask for. The exact
+  match now sorts first, and the prefix matches follow it.
+
+Checked on Linux: the whole suite, clippy and fmt pass on the tagged commit, and the release is
+published by the pipeline from that tag.
+
+What I have not run: anything on Windows, Microsoft sign-in, CurseForge with a real key, log
+sharing to mclo.gs, Bedrock with a real APK, and the graphics-backend check that needs a real GPU.
+docs/MANUAL-CHECKS.md lists each with what to do and what you should see. A failure that happens
+after a pack has written half its files is still not driven. The click on "create" with the list
+open was driven by hand against a local build and pictured; the automated test covers the button
+holding its place, not the press itself, because the sheet's name box cannot be typed into from the
+test harness. The frames were taken under a software display from the released Linux binary in a
+980-wide window, so how it looks on a real compositor is still unverified.
+
 ## 0.1.57
 
 The window stops asking a person to use a terminal, and the instances list stops hiding the loader.

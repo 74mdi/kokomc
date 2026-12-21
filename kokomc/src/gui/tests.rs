@@ -607,6 +607,7 @@ fn gui_suite() {
     geyser_on_a_vanilla_server_says_why_it_cannot();
     importing_something_that_is_not_an_apk_says_so();
     starting_a_server_without_the_eula_says_so();
+    the_version_list_does_not_move_the_create_button();
     the_instance_sheet_says_what_is_missing_instead_of_saving_nothing();
     the_sheet_says_when_there_is_nothing_to_work_with();
     a_bedrock_instance_with_no_game_says_where_to_get_one();
@@ -2020,4 +2021,94 @@ fn the_list_cell_says_the_loader_not_the_pack_name() {
         "queuedemo8-a",
         "the card still says which pack made the instance"
     );
+}
+
+// The version box's suggestion list used to grow the sheet, which moved "create" down 59 pixels
+// while the list was open: a person who typed a version and then clicked where the button had been
+// hit the sheet's background and nothing happened at all. The list is drawn over the sheet now, so
+// the button holds its place. The click itself is driven against the released binary rather than
+// here, because "create" only comes live once a name has been typed into the sheet's box and the
+// headless harness has no way to type into it.
+fn the_version_list_does_not_move_the_create_button() {
+    let (_d, w) = window();
+    w.set_first_run(false);
+    w.set_new_open(true);
+    advance(100);
+    let create = || {
+        ElementHandle::find_by_accessible_label(&w, "create")
+            .next()
+            .expect("the sheet's create button")
+    };
+    let before = (create().absolute_position(), create().size());
+    show_hits(&w, &version_fixture(), "1.21.1", 1);
+    advance(100);
+    assert_eq!(
+        w.get_ver_hits().row_count(),
+        4,
+        "the version list did not open, so this proves nothing"
+    );
+    let after = (create().absolute_position(), create().size());
+    assert_eq!(
+        before.0.y, after.0.y,
+        "the create button moved from y={} to y={} when the version list opened",
+        before.0.y, after.0.y
+    );
+    assert_eq!(
+        before.0.x, after.0.x,
+        "the create button moved sideways when the version list opened"
+    );
+    assert_eq!(
+        before.1.height, after.1.height,
+        "the create button changed size when the version list opened"
+    );
+    // And the list still fits inside the sheet it floats over, which is what the growth was for.
+    assert!(
+        after.0.y + after.1.height <= 700.0,
+        "the sheet's buttons fell outside the window"
+    );
+}
+
+// An exact match is the only row that can be what was typed: typing "1.21.1" used to list 1.21.11
+// and 1.21.10 above it, so the row a person meant was third and Enter took a version they did not
+// type.
+#[test]
+fn an_exact_version_is_the_first_suggestion() {
+    let m = version_fixture();
+    let hits = version_hits(&m, "1.21.1", HIT_LIMIT);
+    assert_eq!(
+        hits.first().map(|(id, _)| id.as_str()),
+        Some("1.21.1"),
+        "the exact match is not first: {hits:?}"
+    );
+    // The prefix matches are still offered, after it.
+    assert!(
+        hits.iter().any(|(id, _)| id == "1.21.11"),
+        "a prefix match disappeared: {hits:?}"
+    );
+}
+
+/// The version list in the shape the service returns it: newest first, so 1.21.11 sits above
+/// 1.21.1 in the file and an exact match has to be lifted over it.
+fn version_fixture() -> kokomc_core::meta::mojang::Manifest {
+    use kokomc_core::meta::mojang::{Latest, Manifest, ManifestEntry, VersionKind};
+    let e = |id: &str, kind: VersionKind| ManifestEntry {
+        id: id.to_string(),
+        kind,
+        url: String::new(),
+        sha1: String::new(),
+        release_time: String::new(),
+    };
+    Manifest {
+        latest: Latest {
+            release: "1.21.11".into(),
+            snapshot: "1.21.11".into(),
+        },
+        versions: vec![
+            e("1.21.11", VersionKind::Release),
+            e("1.21.10", VersionKind::Release),
+            e("1.21.1", VersionKind::Release),
+            e("1.21.11-rc3", VersionKind::Snapshot),
+            e("1.20.6", VersionKind::Release),
+        ],
+    }
 }

@@ -31,6 +31,9 @@ arboard = "3"
 
 [dev-dependencies]
 i-slint-backend-testing = "=1.19.1"
+# The click test presses a control where it sits, which needs the pointer button type. i-slint-core
+# is already in the tree through slint, so this adds no crate, only a direct dep.
+i-slint-core = "=1.19.1"
 tempfile = "3"
 
 [build-dependencies]
