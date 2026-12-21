@@ -1441,14 +1441,23 @@ fn row_detail(line: &str) -> String {
 /// belongs on the activity page, where the row has room and a retry; the tab only has to say what
 /// happened, so it does not sit on a half-finished count with no state word beside it.
 fn short_reason(note: &str) -> String {
-    let first = note
-        .split('\n')
-        .next()
-        .unwrap_or("")
-        .split(". ")
-        .next()
-        .unwrap_or("")
-        .trim();
+    // A download failure arrives as "error: <file>.jar: <host>: <what went wrong>". The line and the
+    // activity row both name the file already, and that name is what pushes the useful part off the
+    // end of a short line, so it goes before anything is shortened.
+    let mut text = note.split('\n').next().unwrap_or("").trim();
+    for prefix in ["error: ", "failed: "] {
+        if let Some(rest) = text.strip_prefix(prefix) {
+            text = rest.trim();
+            break;
+        }
+    }
+    if let Some((head, rest)) = text.split_once(": ") {
+        let lower = head.to_lowercase();
+        if lower.ends_with(".jar") || lower.ends_with(".zip") || lower.ends_with(".mrpack") {
+            text = rest.trim();
+        }
+    }
+    let first = text.split(". ").next().unwrap_or("").trim();
     if first.is_empty() {
         return "see the activity page".to_string();
     }
@@ -1468,6 +1477,32 @@ mod short_reason_tests {
         let note = "cdn.modrinth.com: error decoding response body. a half-downloaded file is kept, so a retry resumes it.";
         assert_eq!(
             short_reason(note),
+            "cdn.modrinth.com: error decoding response body"
+        );
+    }
+
+    #[test]
+    fn a_file_name_and_the_error_prefix_are_dropped_before_the_cut() {
+        // The note the released 0.1.55 showed, cut off after the file name.
+        let note = "error: DistantHorizons-3.4.1-1.21.4-fabric-neoforge.jar: cdn.modrinth.com: error decoding response body";
+        assert_eq!(
+            short_reason(note),
+            "cdn.modrinth.com: error decoding response body"
+        );
+    }
+
+    #[test]
+    fn a_bare_file_name_is_dropped_too() {
+        assert_eq!(
+            short_reason("sodium.jar: the file is not a mod"),
+            "the file is not a mod"
+        );
+    }
+
+    #[test]
+    fn a_note_that_only_looks_like_a_file_name_is_left_alone() {
+        assert_eq!(
+            short_reason("cdn.modrinth.com: error decoding response body"),
             "cdn.modrinth.com: error decoding response body"
         );
     }

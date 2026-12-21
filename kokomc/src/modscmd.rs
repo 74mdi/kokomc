@@ -75,10 +75,11 @@ pub(crate) async fn mods(layout: &Layout, settings: &Settings, cmd: ModsCmd) -> 
                 return Err("no snapshot to restore".into());
             };
             let n = kokomc_core::modupdate::restore(&inst, &snap)?;
+            // The window shows this line as it is, and a path inside the launcher's own folder
+            // tells a person nothing they can act on. The count is the part they can check.
             println!(
-                "restored {} from {}",
-                kokomc_core::util::count(n, "file", "files"),
-                snap.display()
+                "restored {} from the last snapshot",
+                kokomc_core::util::count(n, "file", "files")
             );
         }
         ModsCmd::CfSearch { query, mc, loader } => {
