@@ -1,3 +1,32 @@
+## 0.1.51
+
+A failed row can be asked again, and a queue of packs is one row each.
+
+- **Retry.** A failed row offers "retry" beside "dismiss". It starts the same job with the same
+  arguments, so the child picks up the half-downloaded file instead of starting over, and the row
+  goes back to running with the byte count continuing from where it stopped. The sentence now says
+  only what the button cannot: the file is kept and a retry resumes it.
+- **One row per pack.** Queuing six packs shows six rows at once, in the order they will run, each
+  one queued and saying which pack it is waiting behind, instead of a single row called "6 packs"
+  that could not say which pack broke. Every row is a job, so every row is retryable by the same
+  path, and a failure names the pack it belongs to.
+- **One starter for every import.** The four places that built a command inline - the file import,
+  the sheet's single pack, the sheet's queue, and the mod download - now build a small argument
+  list and hand it to one function. That is what lets a row keep the job it ran, which is what the
+  retry button re-runs.
+
+Checked on Linux: the whole suite, clippy and fmt pass on the tagged commit, and the release is
+published by the pipeline from that tag. A window test fails an import, starts another, and checks
+that a failed row offers retry only when it kept its job; the retry itself is pressed on the
+released binary and framed.
+
+What I have not run: anything on Windows, Microsoft sign-in, CurseForge with a real key, log
+sharing to mclo.gs, Bedrock with a real APK, and the graphics-backend check that needs a real GPU.
+docs/MANUAL-CHECKS.md lists each with what to do and what you should see. A failure that happens
+after a pack has written half its files is still not driven. The frames were taken under a
+software display from the released Linux binary in a 980-wide window, so how it looks on a real
+compositor is still unverified.
+
 ## 0.1.50
 
 A failed row says what to do, and its button says what it does.

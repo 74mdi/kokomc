@@ -383,6 +383,7 @@ fn a_failed_row_survives_the_next_job() {
             creates_instance: true,
             owned: Some("qf1-1".to_string()),
             detail: String::new(),
+            spec: None,
         },
     );
     imp_fail(&w, &installs, &layout, first, "error: qf1.mrpack: http 404");
@@ -403,6 +404,7 @@ fn a_failed_row_survives_the_next_job() {
             creates_instance: false,
             owned: None,
             detail: "downloading distanthorizons".to_string(),
+            spec: None,
         },
     );
     sync_imp_rows(&w, &installs);
@@ -438,6 +440,7 @@ fn a_failed_row_survives_a_job_into_the_same_instance() {
             creates_instance: false,
             owned: None,
             detail: String::new(),
+            spec: None,
         },
     );
     imp_fail(
@@ -459,6 +462,7 @@ fn a_failed_row_survives_a_job_into_the_same_instance() {
             creates_instance: false,
             owned: None,
             detail: "downloading distanthorizons".to_string(),
+            spec: None,
         },
     );
     sync_imp_rows(&w, &installs);
@@ -481,6 +485,88 @@ fn a_failed_row_survives_a_job_into_the_same_instance() {
     );
 }
 
+// A failed row can be asked again only when it kept the job it ran. The retry button is drawn from
+// this flag, so a row that kept nothing never offers a retry it could not honour.
+fn a_failed_row_offers_retry_only_when_it_kept_its_job() {
+    let (d, w) = window();
+    let layout = Layout::new(d.path().join("data"));
+    let installs: Installs = std::sync::Arc::new(std::sync::Mutex::new(vec![]));
+    let job = JobSpec {
+        argv: vec![
+            "mods".to_string(),
+            "add".to_string(),
+            "fab".to_string(),
+            "--kind".to_string(),
+            "mod".to_string(),
+            "distanthorizons".to_string(),
+        ],
+        sheet: Sheet::Mods,
+        name: "fab · distanthorizons".to_string(),
+        creates_instance: false,
+    };
+    let kept = imp_add(
+        &installs,
+        Install {
+            id: 31,
+            state: "installing".to_string(),
+            name: "fab · distanthorizons".to_string(),
+            pid: 0,
+            started: std::time::Instant::now(),
+            before: std::collections::BTreeSet::new(),
+            creates_instance: false,
+            owned: None,
+            detail: String::new(),
+            spec: Some(job),
+        },
+    );
+    let empty = imp_add(
+        &installs,
+        Install {
+            id: 32,
+            state: "installing".to_string(),
+            name: "old row".to_string(),
+            pid: 0,
+            started: std::time::Instant::now(),
+            before: std::collections::BTreeSet::new(),
+            creates_instance: false,
+            owned: None,
+            detail: String::new(),
+            spec: None,
+        },
+    );
+    imp_fail(
+        &w,
+        &installs,
+        &layout,
+        kept,
+        "error: Distant.jar: cdn.modrinth.com: http 404",
+    );
+    imp_fail(
+        &w,
+        &installs,
+        &layout,
+        empty,
+        "error: other.jar: cdn.modrinth.com: http 404",
+    );
+    let rows = w.get_imp_rows();
+    assert_eq!(rows.row_count(), 2);
+    assert!(
+        rows.row_data(0).unwrap().can_retry,
+        "the row that kept its job offers retry"
+    );
+    assert!(
+        !rows.row_data(1).unwrap().can_retry,
+        "the row that kept nothing does not offer one"
+    );
+    // Asking a row with no job to run again changes nothing on the page.
+    retry_import(&w, &installs, &layout, empty);
+    assert_eq!(
+        w.get_imp_rows().row_count(),
+        2,
+        "a row with no job is not started again"
+    );
+}
+
 // Slint's platform and components are bound to one thread, so every check runs from this one test.
 //
 // Anything that opens a window belongs here as a plain function called from the list below, never
@@ -495,6 +581,7 @@ fn gui_suite() {
     a_failed_import_keeps_its_row_and_removes_only_its_own_folder();
     a_failed_row_survives_the_next_job();
     a_failed_row_survives_a_job_into_the_same_instance();
+    a_failed_row_offers_retry_only_when_it_kept_its_job();
     first_run_shows_for_empty_data_dir();
     flow_offline_account_then_instance_then_palette();
     settings_toggle_persists();
@@ -1365,6 +1452,7 @@ fn cancelling_an_install_says_what_it_did_to_the_instance() {
         creates_instance: true,
         owned: None,
         detail: "12 of 40 files".into(),
+        spec: None,
     };
 
     // The importer never named a folder and nothing appeared in the list: nothing is removed, and
@@ -1792,6 +1880,7 @@ fn a_failed_import_keeps_its_row_and_removes_only_its_own_folder() {
         creates_instance: true,
         owned: Some("broken-1".to_string()),
         detail: "1.0 of 12.6 MB".to_string(),
+        spec: None,
     };
 
     let note = failed_import_note(&install, &layout, "http 404 for mods/big.jar");
@@ -1815,6 +1904,7 @@ fn a_failed_import_keeps_its_row_and_removes_only_its_own_folder() {
         creates_instance: false,
         owned: None,
         detail: String::new(),
+        spec: None,
     };
     let note = failed_import_note(&add, &layout, "the download stopped");
     assert!(
@@ -1858,10 +1948,8 @@ fn a_failed_import_keeps_its_row_and_removes_only_its_own_folder() {
         row.detail
     );
     assert!(
-        row.detail
-            .as_str()
-            .contains("pressing the download again picks up where it stopped"),
-        "the sentence names the action instead of promising a button that is not there: {}",
+        row.detail.as_str().contains("so a retry resumes it"),
+        "the sentence says what the kept file is for, and the button carries the rest: {}",
         row.detail
     );
     assert_eq!(

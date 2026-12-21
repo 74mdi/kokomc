@@ -1701,6 +1701,12 @@ fn import_from_mods_tab(
                 creates_instance: true,
                 owned: None,
                 detail: String::new(),
+                spec: Some(JobSpec {
+                    argv: vec!["import".to_string(), path.clone()],
+                    sheet: Sheet::Mods,
+                    name: head.clone(),
+                    creates_instance: true,
+                }),
             },
         )
     } else {
@@ -2173,6 +2179,9 @@ struct Install {
     owned: Option<String>,
     /// The last line the install printed, which the row shows and the cancel note quotes.
     detail: String,
+    /// What this row was asked to do. A failed row keeps it so the same job can be started again
+    /// with the same arguments; a row that has none cannot be retried.
+    spec: Option<JobSpec>,
 }
 
 /// Every import this run knows about, in the order they were started. One entry per import is
@@ -2324,9 +2333,152 @@ fn sync_imp_rows(w: &AppWindow, installs: &Installs) {
             } else {
                 "cancel".into()
             },
+            can_retry: i.state == "failed" && i.spec.is_some(),
         })
         .collect();
     w.set_imp_rows(ModelRc::from(Rc::new(VecModel::from(rows))));
+}
+
+/// What a row was asked to do. The arguments are the ones the child gets after
+/// `--data-dir <root>`; the sheet says which streamer drove it and which status line it feeds.
+/// Keeping this on the row is what makes a failed row retryable with the same arguments, which is
+/// what makes the kept .part a resume rather than a start.
+#[derive(Clone, Debug)]
+struct JobSpec {
+    argv: Vec<String>,
+    sheet: Sheet,
+    name: String,
+    creates_instance: bool,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Sheet {
+    Browse,
+    Mods,
+}
+
+/// The arguments a pack target runs with, in one place: the sheet builds them here, and a retry
+/// reuses what the row kept rather than building them again from a target it no longer has.
+fn pack_argv(target: &PackTarget) -> Vec<String> {
+    match target {
+        PackTarget::Ftb(id) => vec!["import".to_string(), format!("ftb:{id}")],
+        PackTarget::Slug(slug) => {
+            vec!["mods".to_string(), "pack-install".to_string(), slug.clone()]
+        }
+        PackTarget::Technic(slug, b) => {
+            let mut r = format!("technic:{slug}");
+            if let Some(b) = b {
+                r.push(':');
+                r.push_str(b);
+            }
+            vec!["import".to_string(), r]
+        }
+        PackTarget::Atl(pack, v) => {
+            let mut r = format!("atl:{pack}");
+            if let Some(v) = v {
+                r.push(':');
+                r.push_str(v);
+            }
+            vec!["import".to_string(), r]
+        }
+    }
+}
+
+/// Start one import and hand back its row id. Every path that starts an import comes through here,
+/// so a row always carries the spec it would need to run again.
+fn start_job(w: &AppWindow, installs: &Installs, layout: &Layout, spec: JobSpec) -> Option<u64> {
+    let exe = std::env::current_exe().ok()?;
+    let root = layout.root().to_path_buf();
+    let before: std::collections::BTreeSet<String> = Instance::list(&layout.instances())
+        .into_iter()
+        .flatten()
+        .map(|i| i.id)
+        .collect();
+    let iid = imp_add(
+        installs,
+        Install {
+            id: next_import_id(),
+            state: "installing".to_string(),
+            name: spec.name.clone(),
+            pid: 0,
+            started: std::time::Instant::now(),
+            before: before.clone(),
+            creates_instance: spec.creates_instance,
+            owned: None,
+            detail: format!("downloading {}", spec.name),
+            spec: Some(spec.clone()),
+        },
+    );
+    sync_imp_rows(w, installs);
+    let weak = w.as_weak();
+    let slot = installs.clone();
+    let lay = (*layout).clone();
+    std::thread::spawn(move || {
+        let mut cmd = kokomc_core::platform::with_no_window(std::process::Command::new(&exe));
+        cmd.arg("--data-dir").arg(&root);
+        for a in &spec.argv {
+            cmd.arg(a);
+        }
+        let sheet = spec.sheet;
+        let creates = spec.creates_instance;
+        let head = spec.name.clone();
+        let msg = match sheet {
+            Sheet::Browse => stream_pack(
+                weak.clone(),
+                head.clone(),
+                cmd,
+                slot.clone(),
+                iid,
+                lay.clone(),
+            ),
+            Sheet::Mods => stream_mods(
+                weak.clone(),
+                head.clone(),
+                cmd,
+                slot.clone(),
+                iid,
+                lay.clone(),
+            ),
+        };
+        let shown = match sheet {
+            Sheet::Browse => format!("{head}: {msg}"),
+            Sheet::Mods => {
+                if msg.starts_with("failed") {
+                    msg.clone()
+                } else {
+                    format!("done: {msg}")
+                }
+            }
+        };
+        let root3 = root.clone();
+        let before3 = before.clone();
+        let _ = weak.upgrade_in_event_loop(move |w| {
+            match sheet {
+                Sheet::Browse => w.set_browse_status(shown.into()),
+                Sheet::Mods => w.set_mods_status(shown.into()),
+            }
+            if creates {
+                open_new_instance(&w, &root3, &before3);
+            }
+        });
+    });
+    Some(iid)
+}
+
+/// Ask a failed row to run the job it was given, again. The row goes as the new one goes up, so the
+/// page shows one job and not two, and the arguments are the ones it ran before - which is what lets
+/// the child pick up the kept .part instead of starting over.
+fn retry_import(w: &AppWindow, installs: &Installs, layout: &Layout, id: u64) {
+    let spec = {
+        let g = lock_installs(installs);
+        match g.iter().find(|i| i.id == id) {
+            Some(i) if i.state == "failed" => i.spec.clone(),
+            _ => None,
+        }
+    };
+    let Some(spec) = spec else { return };
+    imp_end(w, installs, layout, id);
+    let _ = start_job(w, installs, layout, spec);
 }
 
 /// One import's row goes away and the page catches up: the instance list and the header were
@@ -2431,7 +2583,7 @@ fn failed_import_note(i: &Install, layout: &Layout, why: &str) -> String {
         // narrow width, and the clause a person needs at that moment is the one about the file a
         // retry resumes, not the name they can already see in the first column.
         return format!(
-            "{why}; a half-downloaded file is kept, so pressing the download again picks up where it stopped; {} is still there and whatever landed stays",
+            "{why}; a half-downloaded file is kept, so a retry resumes it; {} is still there and whatever landed stays",
             i.name
         );
     }
@@ -5436,6 +5588,12 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                 creates_instance: true,
                 owned: None,
                 detail: seed.clone(),
+                spec: Some(JobSpec {
+                    argv: pack_argv(&target),
+                    sheet: Sheet::Browse,
+                    name: head.clone(),
+                    creates_instance: true,
+                }),
             });
             sync_imp_rows(&w, &islot);
             let slot = islot.clone();
@@ -5697,112 +5855,28 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                 w.set_browse_any(false);
             }
             if kind_i == 3 {
-                // Modpacks become NEW instances through the pack-install command.
-                let exe = match std::env::current_exe() {
-                    Ok(e) => e,
-                    Err(_) => return,
-                };
-                let root = layout.root().to_path_buf();
-                let weak2 = w.as_weak();
-                // Who is in front of this batch decides both what its row says and what the
-                // sheet says, so the two cannot drift apart.
-                let ahead = lock_installs(&islot)
-                    .iter()
-                    .filter(|i| i.state == "installing")
-                    .map(|i| i.name.clone())
-                    .next_back();
-                w.set_browse_status(
-                    batch_words(
-                        ahead.as_deref(),
-                        &kokomc_core::util::count(slugs.len(), "pack", "packs"),
-                    )
-                    .into(),
-                );
-                // The note lives above the progress line: the running batch's bytes overwrite
-                // the status several times a second, and a queued batch's sentence went with it.
-                w.set_browse_note(
-                    match ahead.as_deref() {
-                        Some(a) => batch_words(Some(a), ""),
-                        None => String::new(),
-                    }
-                    .into(),
-                );
-                // The row on the activity page goes up before the work starts, so closing this
-                // sheet leaves the install where a person can see it and stop it.
-                let row_name = if slugs.len() == 1 {
-                    slugs[0].clone()
-                } else {
-                    format!("{} packs", slugs.len())
-                };
-                let already: std::collections::BTreeSet<String> =
-                    Instance::list(&layout.instances())
-                        .into_iter()
-                        .flatten()
-                        .map(|i| i.id)
-                        .collect();
-                let seed = format!("downloading {row_name}");
-                let (state, detail) = match &ahead {
-                    Some(a) => ("queued".to_string(), format!("waiting for {a} to finish")),
-                    None => ("installing".to_string(), seed.clone()),
-                };
-                let iid = imp_add(
-                    &islot,
-                    Install {
-                        id: next_import_id(),
-                        state,
-                        name: row_name.clone(),
-                        pid: 0,
-                        started: std::time::Instant::now(),
-                        before: already,
-                        creates_instance: true,
-                        owned: None,
-                        detail: detail.clone(),
-                    },
-                );
-                sync_imp_rows(&w, &islot);
-                // A pack install creates an instance; remember what exists so the new one can be
-                // opened when it lands, instead of leaving the user in the sheet.
-                let before: std::collections::BTreeSet<String> =
-                    Instance::list(&layout.instances())
-                        .into_iter()
-                        .flatten()
-                        .map(|i| i.id)
-                        .collect();
-                let slot = islot.clone();
-                let lay = (*layout).clone();
-                std::thread::spawn(move || {
-                    let total = slugs.len();
-                    for (n, slug) in slugs.iter().enumerate() {
-                        let head = if total > 1 {
-                            format!("pack {}/{}", n + 1, total)
-                        } else {
-                            slug.clone()
-                        };
-                        let mut cmd =
-                            kokomc_core::platform::with_no_window(std::process::Command::new(&exe));
-                        cmd.arg("--data-dir").arg(&root);
-                        if slug.starts_with("ftb:") {
-                            cmd.arg("import").arg(slug);
-                        } else {
-                            cmd.arg("mods").arg("pack-install").arg(slug);
-                        }
-                        let msg = stream_pack(
-                            weak2.clone(),
-                            head.clone(),
-                            cmd,
-                            slot.clone(),
-                            iid,
-                            lay.clone(),
-                        );
-                        let root3 = root.clone();
-                        let before3 = before.clone();
-                        let shown = format!("{head}: {msg}");
-                        let _ = weak2.upgrade_in_event_loop(move |w| {
-                            w.set_browse_status(shown.into());
-                            open_new_instance(&w, &root3, &before3);
-                        });
-                    }
-                });
+                // Modpacks become NEW instances through the pack-install command. One row per
+                // pack, all of them at once and in the order they will run: the queue is what the
+                // page shows, so a batch of six is six rows, each naming the pack it waits behind,
+                // and a failure names the pack it belongs to instead of hiding inside "6 packs".
+                for slug in &slugs {
+                    let argv = if slug.starts_with("ftb:") {
+                        vec!["import".to_string(), slug.clone()]
+                    } else {
+                        vec!["mods".to_string(), "pack-install".to_string(), slug.clone()]
+                    };
+                    let _ = start_job(
+                        &w,
+                        &islot,
+                        &layout,
+                        JobSpec {
+                            argv,
+                            sheet: Sheet::Browse,
+                            name: slug.clone(),
+                            creates_instance: true,
+                        },
+                    );
+                }
                 return;
             }
             let id = cur.borrow().clone();
@@ -5841,6 +5915,18 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                     creates_instance: false,
                     owned: None,
                     detail: start.clone(),
+                    spec: Some(JobSpec {
+                        argv: {
+                            let mut a = vec!["mods".to_string(), "add".to_string(), id.clone()];
+                            a.push("--kind".to_string());
+                            a.push(kind.clone());
+                            a.extend(slugs.iter().cloned());
+                            a
+                        },
+                        sheet: Sheet::Mods,
+                        name: row.clone(),
+                        creates_instance: false,
+                    }),
                 },
             );
             sync_imp_rows(&w, &islot);
@@ -5980,6 +6066,15 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
         let weak_i = w.as_weak();
         let layout_i = layout.clone();
         let slot = install_slot.clone();
+        {
+            let weak_i = w.as_weak();
+            let slot = install_slot.clone();
+            let layout = (*layout).clone();
+            w.on_retry_import(move |id| {
+                let Some(w) = weak_i.upgrade() else { return };
+                retry_import(&w, &slot, &layout, id as u64);
+            });
+        }
         w.on_cancel_import(move |id| {
             let Some(w) = weak_i.upgrade() else { return };
             let id = id as u64;
