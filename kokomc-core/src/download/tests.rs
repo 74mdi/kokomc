@@ -228,6 +228,35 @@ async fn a_wrong_md5_names_both_hashes() {
     assert!(!dir.path().join("b.txt").exists());
 }
 
+/// A download that fails must name the file and the url once each. It used to read
+/// "<dest>: <url>: <url>: http 404", and the row that shows it needed five lines for a sentence
+/// with three facts in it.
+#[tokio::test]
+async fn a_failed_download_names_the_file_and_the_url_once() {
+    let (base, _) = serve(vec![("/here", b"hello".to_vec())]).await;
+    let dir = tempfile::tempdir().unwrap();
+    let dest = dir.path().join("b.txt");
+    let url = format!("{base}/gone");
+    let d = Downloader::new(1, "koko-test").unwrap().with_attempts(1);
+    let err = d
+        .run(vec![Job::new(url.clone(), dest.clone())], None)
+        .await
+        .unwrap_err();
+    let msg = err.to_string();
+    println!("the sentence a person sees: {msg}");
+    assert_eq!(
+        msg.matches(url.as_str()).count(),
+        1,
+        "the url is named once: {msg}"
+    );
+    let name = dest.display().to_string();
+    assert_eq!(
+        msg.matches(name.as_str()).count(),
+        1,
+        "the file is named once: {msg}"
+    );
+}
+
 #[tokio::test]
 async fn cancel_stops_the_run() {
     let (base, _) = serve(vec![("/b", b"hello".to_vec())]).await;
