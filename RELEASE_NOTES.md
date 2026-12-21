@@ -1,3 +1,28 @@
+## 0.1.54
+
+A download's count now moves while it moves, not once every twentieth of the file.
+
+0.1.53 made the count appear. On a large file it then sat still: the line was only built once a
+twentieth of the total had gone by, so a 30 MB download read "0.0 of 30 MB" for the first half
+minute - the same "it is not doing anything" that the count was meant to answer.
+
+- **The line moves on a quarter of a megabyte or a fifth of a second, whichever comes first.** A
+  finished file still always prints, and a download that has stopped prints nothing however long it
+  waits. The number keeps one decimal of a megabyte, so it moves without flickering.
+- **A CurseForge install counts when the catalogue gives the size.** The file list it already reads
+  carries a length per file, and that length is now used where a zero used to be. Without a
+  CurseForge key this half is unverified, and the list below still says so.
+
+Checked on Linux: the whole suite, clippy and fmt pass on the tagged commit, and the release is
+published by the pipeline from that tag.
+
+What I have not run: anything on Windows, Microsoft sign-in, CurseForge with a real key, log
+sharing to mclo.gs, Bedrock with a real APK, and the graphics-backend check that needs a real GPU.
+docs/MANUAL-CHECKS.md lists each with what to do and what you should see. A failure that happens
+after a pack has written half its files is still not driven. The frames were taken under a
+software display from the released Linux binary in a 980-wide window, so how it looks on a real
+compositor is still unverified.
+
 ## 0.1.53
 
 A mod download's count actually reaches the window.
