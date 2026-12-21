@@ -588,7 +588,14 @@ impl Downloader {
                     }
                     Err(DownloadError::Cancelled) => return Err(DownloadError::Cancelled),
                     Err(e) => {
-                        last = format!("{url}: {e}");
+                        // The url is already in the reason: `fail` builds a Failed with the url as
+                        // its path, and the run wraps the whole thing with the destination. Saying
+                        // it again here read "<file>: <url>: <url>: http 404", three facts in a
+                        // sentence that only needed one of each.
+                        last = match &e {
+                            DownloadError::Failed { reason, .. } => format!("{url}: {reason}"),
+                            other => format!("{url}: {other}"),
+                        };
                         if matches!(&e, DownloadError::Failed { reason, .. } if reason.starts_with("http 4"))
                         {
                             break; // a 4xx will not get better with a retry, go to the next mirror

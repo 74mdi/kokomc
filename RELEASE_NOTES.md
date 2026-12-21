@@ -1,3 +1,27 @@
+## 0.1.48
+
+A failed download names the file once and the address once.
+
+- **The reason said the address twice.** A failed transfer read "<file>: <address>: <address>: http
+  404" - the address was added once where the attempt failed and again where the run wrapped it up,
+  so a sentence with three facts in it took five lines on the activity page. It reads "<file>:
+  <address>: http 404" now: one file, one address, one reason.
+- **The row keeps its order.** The reason, then the file that was kept for a retry, then what
+  stayed - unchanged from 0.1.47, now short enough to be read at 980 wide without wrapping to five
+  lines.
+
+Checked on Linux: the whole suite, clippy and fmt pass on the tagged commit, and the release is
+published by the pipeline from that tag. A new check in the download tests fails if the sentence
+names the file or the address more than once; it was seen failing on the old text - "<file>: <url>:
+<url>: http 404" - before the fix.
+
+What I have not run: anything on Windows, Microsoft sign-in, CurseForge with a real key, log
+sharing to mclo.gs, Bedrock with a real APK, and the graphics-backend check that needs a real GPU.
+docs/MANUAL-CHECKS.md lists each with what to do and what you should see. A failure that happens
+after a pack has written half its files is still not driven. The frames were taken under a
+software display from the released Linux binary in a 980-wide window, so how it looks on a real
+compositor is still unverified.
+
 ## 0.1.47
 
 A failed download leads with the reason, and the sentence about the file a retry resumes is on a
