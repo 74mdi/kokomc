@@ -1,3 +1,33 @@
+## 0.1.57
+
+The window stops asking a person to use a terminal, and the instances list stops hiding the loader.
+
+- **Play with nothing signed in says what to do in the window.** The dialog read "no account yet.
+  Sign in with `kokomc login`, or play without one: `kokomc account add-offline NAME`" - two shell
+  commands, in a window that has an accounts page with both. It now reads "no account yet. Add one
+  on the accounts page: sign in with Microsoft, or add an offline profile to play without one."
+  When a proxy is set for downloads the dialog still says so, because a dead proxy looks exactly
+  like no internet, but it no longer sends anyone to a page that has no field for it.
+- **The instances list says the loader, not the pack name.** A pack-imported instance's cell
+  carried the pack's name, and in that narrow column it was cut to a fragment: an instance from a
+  pack called "queuedemo8-a" read "1.21.4 · queued..." where the cell exists to say what kind of
+  game it is. The cell now says the loader ("1.21.4 · Fabric"); the card keeps the pack name,
+  where there is room for it.
+- Carries the two line fixes from 0.1.56: the undo line says "restored 10 files from the last
+  snapshot" instead of a path inside the launcher's own folder, and a failed download's reason
+  starts at the host and the error instead of the file name.
+
+Checked on Linux: the whole suite, clippy and fmt pass on the tagged commit, and the release is
+published by the pipeline from that tag.
+
+What I have not run: anything on Windows, Microsoft sign-in, CurseForge with a real key, log
+sharing to mclo.gs, Bedrock with a real APK, and the graphics-backend check that needs a real GPU.
+docs/MANUAL-CHECKS.md lists each with what to do and what you should see. A failure that happens
+after a pack has written half its files is still not driven. The play dialog is pictured with no
+account signed in and a proxy set; it is not pictured with a live proxy, or with an account that
+fails for some other reason. The frames were taken under a software display from the released
+Linux binary in a 980-wide window, so how it looks on a real compositor is still unverified.
+
 ## 0.1.56
 
 Two lines that said more than a person could use.

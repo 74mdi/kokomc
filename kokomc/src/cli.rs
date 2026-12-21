@@ -1824,8 +1824,8 @@ pub(crate) async fn run(cli: Cli) -> R<()> {
             if let Err(e) = out {
                 if !settings.proxy.trim().is_empty() {
                     return Err(format!(
-                        "{e} (a proxy is set: {}; check it or clear it)",
-                        settings.proxy.trim()
+                        "{e} {}",
+                        crate::launchcmd::proxy_hint(settings.proxy.trim())
                     )
                     .into());
                 }

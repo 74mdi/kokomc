@@ -372,26 +372,34 @@ fn pack_label(state: Option<kokomc_core::modpack::PackState>) -> Option<String> 
 
 /// One row for a single instance card or list line.
 fn instance_row(i: &Instance) -> InstanceRow {
-    let loader: slint::SharedString = if i.is_bedrock() {
-        "Bedrock".into()
+    // What kind of game this is. This, not the pack, is what the list's narrow version cell has
+    // room for.
+    let kind: &str = if i.is_bedrock() {
+        "Bedrock"
     } else {
-        // A pack brings its own loader, so the card says the pack where a plain
-        // instance says the loader. The overview row on the instance page adds the
-        // version.
+        i.config.loader.kind.label()
+    };
+    // A pack brings its own loader, so the card says the pack where a plain instance says the
+    // loader. The overview row on the instance page adds the version. The pack name stays on the
+    // card: in the list's cell it was cut to a fragment (a pack called "queuedemo8-a" read
+    // "1.21.4 \u{00b7} queued..."), which looks like a state and hid the loader the cell is for.
+    let loader: slint::SharedString = if i.is_bedrock() {
+        kind.into()
+    } else {
         match pack_name(kokomc_core::modpack::load_state(i)) {
             Some(p) => p.into(),
-            None => i.config.loader.kind.label().into(),
+            None => kind.into(),
         }
     };
     let mc = i.config.mc_version.clone();
     // The list's version cell carries the loader when it is not vanilla: a modded instance must
     // never read as a vanilla one, and a vanilla row stays as short as it was.
-    let version_cell = if loader == "Vanilla" {
+    let version_cell = if kind == "Vanilla" {
         mc.clone()
     } else if mc.is_empty() {
-        loader.to_string()
+        kind.to_string()
     } else {
-        format!("{mc} \u{00b7} {loader}")
+        format!("{mc} \u{00b7} {kind}")
     };
     InstanceRow {
         id: i.id.clone().into(),
@@ -7104,6 +7112,33 @@ fn apply_text(channel: &str) -> String {
 
 /// The game (or its launch) failed: read the newest log, run the crash patterns and show what
 /// usually fixes it. Falls back to a plain message when no pattern matches.
+/// A launch error is written for a terminal. When one of them reaches the window's dialog it says
+/// the same thing in words a person can act on there: the accounts page holds both paths, and
+/// nothing in the window asks anyone to type a command.
+fn window_launch_note(msg: &str) -> String {
+    let Some(rest) = msg.trim().strip_prefix(crate::launchcmd::NO_ACCOUNT_NOTE) else {
+        return msg.to_string();
+    };
+    let mut out = String::from(
+        "no account yet. Add one on the accounts page: sign in with Microsoft, or add an offline profile to play without one.",
+    );
+    if let Some(proxy) = proxy_in(rest) {
+        // The window has no field for this setting, so name the fact and what it means instead of
+        // sending anyone to a page that cannot change it.
+        out.push_str(&format!(
+            "\n\nA proxy is set for downloads ({proxy}). If it is not running, nothing downloads."
+        ));
+    }
+    out
+}
+
+/// The proxy address a launch note mentions, when it mentions one.
+fn proxy_in(note: &str) -> Option<String> {
+    let rest = note.split_once("a proxy is set: ")?.1;
+    let url = rest.split(';').next()?.trim().trim_end_matches(')').trim();
+    (!url.is_empty()).then(|| url.to_string())
+}
+
 fn crash_report(w: &AppWindow, layout: &Layout, id: &str, cli_note: &str) {
     // The CLI's own error (for example "no Bedrock game files yet") is more useful than a
     // generic "see the logs tab" when the game never started and there is no log.
@@ -7114,7 +7149,7 @@ fn crash_report(w: &AppWindow, layout: &Layout, id: &str, cli_note: &str) {
     {
         w.set_crash_title("the game did not start".into());
         w.set_crash_has_log(false);
-        w.set_crash_text(msg.into());
+        w.set_crash_text(window_launch_note(&msg).into());
         w.set_crash_open(true);
         return;
     }

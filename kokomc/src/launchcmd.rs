@@ -2,6 +2,16 @@
 
 use crate::cli::*;
 
+/// The launch error a person gets when nothing is signed in. The window says this in its own
+/// words (gui::window_launch_note) and reads the sentence from here, so the two cannot drift.
+pub const NO_ACCOUNT_NOTE: &str = "no account yet. Sign in with `kokomc login`, or play without one: `kokomc account add-offline NAME`";
+
+/// The parenthetical the command line adds to a failed command when a proxy is set, because from
+/// there a wrong or dead proxy looks exactly like no internet. The window reads the same sentence.
+pub fn proxy_hint(proxy: &str) -> String {
+    format!("(a proxy is set: {proxy}; check it or clear it)")
+}
+
 pub(crate) async fn launch(
     layout: &Layout,
     settings: &Settings,
@@ -94,12 +104,7 @@ pub(crate) async fn launch(
             uuid: "00000000-0000-0000-0000-000000000000".into(),
             kind: kokomc_core::accounts::AccountKind::Offline,
         },
-        None => {
-            return Err(
-                "no account yet. Sign in with `kokomc login`, or play without one: `kokomc account add-offline NAME`"
-                    .into(),
-            )
-        }
+        None => return Err(NO_ACCOUNT_NOTE.into()),
     };
     let account = if rec.kind == kokomc_core::accounts::AccountKind::Offline || print_command {
         // No sign-in, no token, no network: the offline uuid the game itself would use.
