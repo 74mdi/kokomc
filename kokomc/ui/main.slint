@@ -1465,13 +1465,34 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } KButton { 
                     }
                     // The install in flight, in the same shape as a queued row: the pack name,
                     // what it is doing, the last line it printed, and the one control it can use.
-                    for ir in root.imp-rows: HorizontalLayout {
-                        height: 30px;
-                        spacing: Tokens.s3;
-                        Text { text: ir.name; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-base; vertical-alignment: center; overflow: elide; horizontal-stretch: 2; min-width: 100px; }
-                        Text { text: ir.state; color: Tokens.ink2; font-family: Tokens.font; font-size: Tokens.t-sm; vertical-alignment: center; width: 76px; }
-                        Text { text: ir.detail; color: Tokens.ink3; font-family: Tokens.font; font-size: Tokens.t-sm; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; min-width: 180px; }
-                        KButton { text: "cancel"; clicked => { root.cancel-import(ir.id); } }
+                    for ir in root.imp-rows: VerticalLayout {
+                        spacing: 0px;
+                        // A failed row gives its sentence a line of its own. The reason names the
+                        // file and what went wrong, and the clause about the kept file is the part
+                        // a person acts on; one elided line at this width cut it off. A row that is
+                        // still running keeps the single line, because its detail is counts and a
+                        // file name, and those fit.
+                        HorizontalLayout {
+                            height: 30px;
+                            spacing: Tokens.s3;
+                            Text { text: ir.name; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-base; vertical-alignment: center; overflow: elide; horizontal-stretch: 2; min-width: 100px; }
+                            Text { text: ir.state; color: Tokens.ink2; font-family: Tokens.font; font-size: Tokens.t-sm; vertical-alignment: center; width: 76px; }
+                            if ir.state != "failed": Text { text: ir.detail; color: Tokens.ink3; font-family: Tokens.font; font-size: Tokens.t-sm; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; min-width: 180px; }
+                            if ir.state == "failed": Rectangle { horizontal-stretch: 1; }
+                            KButton { text: "cancel"; clicked => { root.cancel-import(ir.id); } }
+                        }
+                        if ir.state == "failed" && ir.detail != "": VerticalLayout {
+                            // padding lives on the layout, not on the text: a text with a
+                            // padding property silently ignores it and the next row sits on it.
+                            padding-bottom: Tokens.s2;
+                            Text {
+                                text: ir.detail;
+                                color: Tokens.ink3;
+                                font-family: Tokens.font;
+                                font-size: Tokens.t-sm;
+                                wrap: word-wrap;
+                            }
+                        }
                     }
                     // One line per waiting task, with the one control it can use. A queued task
                     // has not started, so it can be cancelled and not paused.

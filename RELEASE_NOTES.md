@@ -1,3 +1,33 @@
+## 0.1.47
+
+A failed download leads with the reason, and the sentence about the file a retry resumes is on a
+line where it can be read.
+
+- **The row no longer says "failed" twice.** 0.1.46 removed the doubling but the sentence after the
+  state column still began with "failed: error: ...". The state column carries the word, so the
+  sentence starts at the reason now: "error: <file>: the download stopped after 30 s ...". The page
+  status line, which has no state column, still says "failed".
+- **The kept-file clause comes right after the reason.** A download that dies mid-file keeps its
+  half-written file and a retry resumes it; that is the part a person needs at that moment, and at
+  980 wide the single elided line cut it off. It now follows the reason, before the sentence about
+  the instance staying.
+- **A failed row wraps onto a second line.** The sentence gets its own full-width line under the
+  name, the state and the cancel, so the whole of it is readable at a narrow width instead of being
+  elided at the window edge. A row that is still running keeps one line, because its detail is
+  counts and a file name and those fit.
+
+Checked on Linux: the whole suite, clippy and fmt pass on the tagged commit, and the release is
+published by the pipeline from that tag. The window suite now fails if the row repeats the state
+word or puts the kept-file clause after the instance clause, so the shape is held by a check and
+not only by the frames.
+
+What I have not run: anything on Windows, Microsoft sign-in, CurseForge with a real key, log
+sharing to mclo.gs, Bedrock with a real APK, and the graphics-backend check that needs a real GPU.
+docs/MANUAL-CHECKS.md lists each with what to do and what you should see. A failure that happens
+after a pack has written half its files is still not driven. The frames were taken under a
+software display from the released Linux binary in a 980-wide window, so how it looks on a real
+compositor is still unverified.
+
 ## 0.1.46
 
 The failure row says the reason once.
