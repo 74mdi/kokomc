@@ -1277,7 +1277,7 @@ fn stream_pack(
                     None => msg.clone(),
                 }
             };
-            msg = note.clone();
+            msg = format!("failed: {note}");
             let w0 = weak.clone();
             let l0 = layout.clone();
             let s0 = slot.clone();
@@ -1344,7 +1344,8 @@ fn stream_pack(
                 String::new()
             };
             if failed {
-                msg = note.clone();
+                // The page status has no state column, so it says the word the row leaves to its column.
+                msg = format!("failed: {note}");
             }
             let w3 = weak.clone();
             let l3 = layout.clone();
@@ -1549,7 +1550,7 @@ fn stream_mods(
                     None => msg.clone(),
                 }
             };
-            msg = note.clone();
+            msg = format!("failed: {note}");
             let w0 = weak.clone();
             let l0 = layout.clone();
             let s0 = slot.clone();
@@ -1619,7 +1620,8 @@ fn stream_mods(
                 String::new()
             };
             if failed {
-                msg = note.clone();
+                // The page status has no state column, so it says the word the row leaves to its column.
+                msg = format!("failed: {note}");
             }
             let w3 = weak.clone();
             let l3 = layout.clone();
@@ -2415,28 +2417,32 @@ fn cancel_import_note(i: &Install, layout: &Layout, took: &str) -> String {
 /// folder left behind is a small annoyance and a folder deleted that was not ours is not.
 fn failed_import_note(i: &Install, layout: &Layout, why: &str) -> String {
     // `import_end_message` already prefixes its sentence with "failed: "; the row prints the state
-    // word in its own column, so the sentence does not repeat it.
+    // word in its own column, so the sentence does not repeat it. The caller that shows the same
+    // sentence as a status line, where no column says the word, puts it back before showing it.
     let why = why.strip_prefix("failed: ").unwrap_or(why);
     if !i.creates_instance {
+        // The reason first, then the kept file, then what stays. The row elides this line at a
+        // narrow width, and the clause a person needs at that moment is the one about the file a
+        // retry resumes, not the name they can already see in the first column.
         return format!(
-            "failed: {why}; {} is still there and whatever landed stays, and a half-downloaded file is kept so a retry resumes it",
+            "{why}; a half-downloaded file is kept so a retry resumes it; {} is still there and whatever landed stays",
             i.name
         );
     }
     let Some(id) = i.owned.as_deref() else {
         return format!(
-            "failed: {why}; something may be unfinished. Check the instance list before you play"
+            "{why}; something may be unfinished. Check the instance list before you play"
         );
     };
     let dir = layout.instances().join(id);
     if !dir.exists() {
-        return format!("failed: {why}");
+        return why.to_string();
     }
     match std::fs::remove_dir_all(&dir) {
-        Ok(_) => format!("failed: {why}; the half-built instance was removed"),
-        Err(_) => format!(
-            "failed: {why}; the half-built instance could not be removed and is still in the list"
-        ),
+        Ok(_) => format!("{why}; the half-built instance was removed"),
+        Err(_) => {
+            format!("{why}; the half-built instance could not be removed and is still in the list")
+        }
     }
 }
 

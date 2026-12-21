@@ -1678,8 +1678,8 @@ fn a_failed_import_keeps_its_row_and_removes_only_its_own_folder() {
 
     let note = failed_import_note(&install, &layout, "http 404 for mods/big.jar");
     assert!(
-        note.starts_with("failed: http 404"),
-        "the reason survives into the sentence: {note}"
+        note.starts_with("http 404"),
+        "the sentence starts at the reason, not at the state word the row already shows: {note}"
     );
     assert!(!owned.exists(), "the folder it named was removed");
     assert!(
@@ -1707,6 +1707,14 @@ fn a_failed_import_keeps_its_row_and_removes_only_its_own_folder() {
         note.contains("is still there"),
         "the sentence says the instance stays: {note}"
     );
+    let kept = note
+        .find("a half-downloaded file is kept")
+        .unwrap_or(usize::MAX);
+    let stays = note.find("is still there").unwrap_or(usize::MAX);
+    assert!(
+        kept < stays,
+        "the kept-file clause comes before the instance clause, so a narrow column still shows it: {note}"
+    );
 
     let installs: Installs = std::sync::Arc::new(std::sync::Mutex::new(vec![install]));
     imp_fail(&w, &installs, &layout, 7, &note);
@@ -1715,8 +1723,20 @@ fn a_failed_import_keeps_its_row_and_removes_only_its_own_folder() {
     let row = rows.row_data(0).unwrap();
     assert_eq!(row.state.as_str(), "failed");
     assert!(
-        row.detail.as_str().starts_with("failed: "),
+        !row.detail.as_str().starts_with("failed"),
+        "the state column already says failed, so the sentence does not repeat it: {}",
+        row.detail
+    );
+    assert!(
+        row.detail.as_str().contains("the download stopped"),
         "the row carries the reason: {}",
+        row.detail
+    );
+    assert!(
+        row.detail
+            .as_str()
+            .contains("a half-downloaded file is kept"),
+        "the clause about the kept file is in the row, after the reason: {}",
         row.detail
     );
 }
