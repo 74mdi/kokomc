@@ -1,3 +1,35 @@
+## 0.1.62
+
+The get-mods sheet keeps the keyboard.
+
+- **Tab no longer leaves the sheet.** Walking the results with Tab and running off the end put the
+  cursor on the page behind the sheet - the instance page's own overview and mods tabs - with the
+  sheet still open and nothing saying where the cursor had gone. The sheet carried the same
+  zero-height FocusScope trap as the new-instance sheet, and it never moved the cursor either. The
+  wrap sits on the controls now: Tab on the last result, or on "download selected", comes back to
+  "import zip", and Shift+Tab on "import zip" goes to the last control the sheet has - the download
+  button when something is selected, the search box when nothing is.
+- The empty list is covered too: with no results, Tab from the search button, from "install from
+  code" or from "technic" comes back to "import zip" instead of dropping behind the sheet.
+- Also checked in this release, no change needed: the per-item icons render on both surfaces, the
+  instance's mods tab and the get-mods list, with each mod's own artwork and the drawn fallback when
+  a result has none.
+
+Proven by hand and pictured: 26 Tabs from the search box, the list scrolling down to its last
+result, then "import zip" on the 22nd, "close" next, and the sheet's own kind tabs after that. The
+headless harness cannot see which control holds the cursor, so this one has no automated test.
+
+Checked on Linux: the whole suite, clippy and fmt pass on the tagged commit, and the release is
+published by the pipeline from that tag.
+
+What I have not run: anything on Windows, Microsoft sign-in, CurseForge with a real key, log
+sharing to mclo.gs, Bedrock with a real APK, and the graphics-backend check that needs a real GPU.
+docs/MANUAL-CHECKS.md lists each with what to do and what you should see. A failure that happens
+after a pack has written half its files is still not driven. The Technic pack rows inside the
+get-mods sheet are not wrapped, so Tab can still leave the sheet there. The frames were taken under
+a software display from the Linux build in a 980-wide window, so how it looks on a real compositor
+is still unverified.
+
 ## 0.1.61
 
 Tab at the end of the new-instance sheet comes back to the start.
