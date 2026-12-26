@@ -2221,7 +2221,8 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } KButton { 
             y: 80px;
             width: 460px;
             x: (parent.width - self.width) / 2;
-            height: min(340px, 52px + root.palette-items.length * root.pal-row);
+            // One row of room even with nothing to list, so the line below has somewhere to sit.
+            height: min(340px, 52px + Math.max(1, root.palette-items.length) * root.pal-row);
             background: Tokens.surface;
             border-width: 1px;
             border-color: Tokens.line;
@@ -2261,6 +2262,21 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } KButton { 
                             background: i == root.pal-sel ? Tokens.surface2 : transparent;
                             Text { x: Tokens.s2; text: it; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-base; vertical-alignment: center; }
                             TouchArea { clicked => { root.pal-open = false; root.palette-run(i); } }
+                        }
+                        // A query that matches nothing left a blank box: nothing on screen said
+                        // whether the palette had stopped working or the words matched no command.
+                        if root.palette-items.length == 0: Rectangle {
+                            height: root.pal-row;
+                            Text {
+                                x: Tokens.s2;
+                                width: parent.width - 2 * Tokens.s2;
+                                text: pal-edit.text == "" ? "no commands" : "no command matches \"" + pal-edit.text + "\"";
+                                color: Tokens.ink3;
+                                font-family: Tokens.font;
+                                font-size: Tokens.t-base;
+                                vertical-alignment: center;
+                                overflow: elide;
+                            }
                         }
                     }
                 }
