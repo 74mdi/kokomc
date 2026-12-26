@@ -1,3 +1,33 @@
+## 0.1.60
+
+An instance's files can be fetched without starting the game.
+
+- **"download files" sits next to "play".** The instance page has a second button in the header, on
+  Java instances only; Bedrock instances do not show it. It runs the same fetch "play" runs before
+  it launches - the same `launch --print-command` the queue uses - so libraries, assets and the
+  loader land in the instance folder and the game window never opens. While it runs the button reads
+  "stop download" and a line under the instance name carries what the child last reported:
+  "5/4120 - 0.4 MB so far - 9.10.1/asm-util-9.10.1.jar" on a 1.21.4 Fabric instance, then
+  "files ready: fab" when it ends.
+- **A second press stops it.** It interrupts the child, and the line says "stopped fab: files already
+  downloaded are kept". The next press continues from what is on disk, because the fetch skips files
+  it already has.
+- **A fetch that fails says why** on that same line instead of going quiet: "the download for <id>
+  did not finish: <reason>", the reason being the child's last line.
+
+Checked on Linux: the whole suite, clippy and fmt pass on the tagged commit, and the release is
+published by the pipeline from that tag.
+
+What I have not run: anything on Windows, Microsoft sign-in, CurseForge with a real key, log
+sharing to mclo.gs, Bedrock with a real APK, and the graphics-backend check that needs a real GPU.
+docs/MANUAL-CHECKS.md lists each with what to do and what you should see. A failure that happens
+after a pack has written half its files is still not driven. The download button is driven by hand
+against a real fetch of a 1.21.4 Fabric instance and pictured in all three states; the automated
+test runs a stand-in child that prints the progress lines the real fetch prints, so it covers the
+page's wiring and the stop, not the fetch itself. The frames were taken under a software display
+from the released Linux binary in a 980-wide window, so how it looks on a real compositor is still
+unverified.
+
 ## 0.1.59
 
 The version list gets a panel of its own.
