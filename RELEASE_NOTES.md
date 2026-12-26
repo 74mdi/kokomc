@@ -1,3 +1,31 @@
+## 0.1.76
+
+A hint longer than its box ends in an ellipsis instead of being sliced mid-word.
+
+- **The pack code box read "like 96 or bette" with the technic button beside it.** The hint was drawn
+  at its full width inside a box too narrow for it, and the box clips, so the last word was cut with
+  nothing on screen saying there was more. The hint now takes the box's width and elides.
+- **The same component carries every other input on that sheet**, so the mods path row and the worlds
+  import row get the same rule; both have room for their hints today and read as before.
+
+Proven by hand and pictured: the get-modpacks sheet on 0.1.75 with the technic button beside the pack
+code box, where the hint ends at "like 96 or" with no mark, and the same sheet on 0.1.76, where it
+ends at "bette...". The mods tab with the import-zip row open is pictured too: its hint fits, ends
+without an ellipsis, and is unchanged. The frames are a hand walk under a software display, because
+the headless harness renders no text and cannot measure a hint against its box, so there is no
+automated test for this.
+
+Checked on Linux: the whole suite, clippy and fmt pass on the tagged commit, and the release is
+published by the pipeline from that tag.
+
+What I have not run: anything on Windows, Microsoft sign-in, CurseForge with a real key, log sharing
+to mclo.gs, Bedrock with a real APK, and the graphics-backend check that needs a real GPU.
+docs/MANUAL-CHECKS.md lists each with what to do and what you should see. A failure that happens after
+a pack has written half its files is still not driven. The bar on the instance page's lists is drawn
+but not dragged. The frames were taken under a software display from the released binary in a
+980-wide window, so how it looks on a real compositor, and how a hint elides at a font size other
+than this one, are still unverified.
+
 ## 0.1.75
 
 The instance page's lists say when they go on, the same way the get-content sheet does.
