@@ -1,3 +1,34 @@
+## 0.1.75
+
+The instance page's lists say when they go on, the same way the get-content sheet does.
+
+- **The mods, worlds, log and shots lists have a scrollbar.** All four scroll inside a page that
+  does not grow with them, and none of them had a bar. A log tail of two hundred lines filled the
+  view down to the footer with the last line cut in half and nothing on screen saying the rest was
+  there, so the only way to find the way on was to guess at the wheel.
+- **The bar's height comes from its column, not from the list.** Taken from the list it would close
+  a loop through the layout that sizes both, and Slint refuses to build it.
+
+Proven by hand and pictured: the logs tab with a two-hundred-line tail, before and after, at the top
+of the list and then after five notches of the wheel. The bar sits clear of the text, its thumb is
+50px tall in a 400px list over about 4000px of lines, and it moves down its track as the log
+scrolls. The log shown is a file written into the profile for the check, because no instance on this
+machine has been launched and the tab is empty otherwise; the frames prove the layout, not a real
+game run. The headless harness cannot drive the wheel, so there is no automated test for the bar.
+
+Checked on Linux: the whole suite, clippy and fmt pass on the tagged commit, and the release is
+published by the pipeline from that tag.
+
+What I have not run: the mods, worlds and shots lists have the same change but no frame of their
+own, because the profile has no jars and no worlds to fill them. Dragging the thumb, which the
+pages' bar does not support either. A log longer than the tail kokomc reads, where the bar's travel
+would be capped by the tail rather than by the file. Also not run: anything on Windows, Microsoft
+sign-in, CurseForge with a real key, log sharing to mclo.gs, Bedrock with a real APK, and the
+graphics-backend check that needs a real GPU. docs/MANUAL-CHECKS.md lists each with what to do and
+what you should see. A failure that happens after a pack has written half its files is still not
+driven. The frames were taken under a software display from the released binary in a 980-wide
+window, so how it looks on a real compositor is still unverified.
+
 ## 0.1.74
 
 The get-content sheet says when its results list goes on, instead of ending on a cut row.
