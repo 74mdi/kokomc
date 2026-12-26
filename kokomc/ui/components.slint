@@ -21,6 +21,9 @@ export component KButton inherits Rectangle {
     callback clicked;
     // lets a parent react when Tab lands on this button, e.g. to keep its whole card in view
     out property <bool> focused: fs.has-focus;
+    // A sheet can take Tab before the default focus move and wrap focus inside itself. Returns
+    // true when it has already moved focus, so the default move must not run as well.
+    callback tab-pressed(bool) -> bool;
     public function focus-button() { fs.focus(); }
     accessible-role: button;
     accessible-label: root.text;
@@ -51,6 +54,7 @@ export component KButton inherits Rectangle {
         enabled: root.focusable;
         key-pressed(e) => {
             if (e.text == " " || e.text == "\n") { root.clicked(); return accept; }
+            if (e.text == Key.Tab && root.tab-pressed(e.modifiers.shift)) { return accept; }
             Keys.text = e.text; Keys.control = e.modifiers.control; Keys.seq += 1;
             reject
         }

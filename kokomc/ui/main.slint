@@ -1917,10 +1917,12 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } KButton { 
             nsheet-vl := VerticalLayout {
                 padding: Tokens.s4;
                 spacing: Tokens.s3;
-                // Reverse focus trap: Shift+Tab out of the name field lands here and wraps to "cancel".
-                FocusScope { height: 0px; focus-gained => { cn.focus-button(); } }
                 Heading { text: "new instance"; }
-                nm := KInput { placeholder-text: "name"; edited(t) => { root.new-name-hint(t); } accepted => { if (nm.text != "") { root.create-instance(nm.text, mcv.text, root.new-loader == 1 ? "fabric" : root.new-loader == 2 ? "quilt" : root.new-loader == 3 ? "forge" : root.new-loader == 4 ? "neoforge" : root.new-loader == 5 ? "liteloader" : root.new-loader == 6 ? "bedrock" : "vanilla"); root.new-open = false; nm.text = ""; mcv.text = ""; root.new-loader = 0; } } }
+                // The sheet keeps the keyboard: Tab past the last button wraps to the name field and
+                // Shift+Tab back from it wraps to the last button. The two zero-height FocusScopes
+                // this used to sit on were in the tab chain but their focus-gained never moved the
+                // cursor, so Tab at the end of the sheet did nothing at all.
+                nm := KInput { placeholder-text: "name"; key-pressed(e) => { if (e.text == Key.Tab && e.modifiers.shift) { cn.focus-button(); return accept; } reject } edited(t) => { root.new-name-hint(t); } accepted => { if (nm.text != "") { root.create-instance(nm.text, mcv.text, root.new-loader == 1 ? "fabric" : root.new-loader == 2 ? "quilt" : root.new-loader == 3 ? "forge" : root.new-loader == 4 ? "neoforge" : root.new-loader == 5 ? "liteloader" : root.new-loader == 6 ? "bedrock" : "vanilla"); root.new-open = false; nm.text = ""; mcv.text = ""; root.new-loader = 0; } } }
                 if root.new-name-note != "": Label { text: root.new-name-note; wrap: word-wrap; }
                 mcv := KInput { text <=> root.new-mc; edited(t) => { root.version-query(t, 1); } enabled: root.new-loader != 6; placeholder-text: root.new-loader == 6 ? "not used for Bedrock" : "Minecraft version (empty = newest release)"; key-pressed(e) => { root.ver-key(e, 1) } accepted => { if (!root.ver-pick(1)) { nm.accepted(); } } }
                 Label { text: "loader"; }
@@ -1945,10 +1947,11 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } KButton { 
                 HorizontalLayout {
                     spacing: Tokens.s2;
                     alignment: end;
-                    cn := KButton { text: "cancel"; clicked => { root.new-open = false; } }
+                    cn := KButton { text: "cancel"; tab-pressed(shift) => { if (!shift) { nm.focus(); return true; } false } clicked => { root.new-open = false; } }
                     KButton {
                         text: "create";
                         primary: true;
+                        tab-pressed(shift) => { if (!shift) { nm.focus(); return true; } false }
                         enabled: nm.text != "" && !root.new-name-taken;
                         focusable: nm.text != "";
                         clicked => {
@@ -1957,8 +1960,6 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } KButton { 
                         }
                     }
                 }
-                // Focus trap: Tab past the last control comes back to the name field.
-                FocusScope { height: 0px; focus-gained => { nm.focus(); } }
             }
             // Drawn over the sheet, right under the version box, taking no room in it.
             if root.ver-for == 1 && root.new-loader != 6 && root.ver-hits.length > 0: VersionPanel {
