@@ -523,6 +523,63 @@ component ServerNotes inherits VerticalLayout {
                         Label { text: root.srv-status; wrap: word-wrap; }
 }
 
+// One row of the apk picker. The listing used to be mouse targets only, so Tab could reach "up" and
+// "close" and nothing else. A row now takes the ring itself and draws it, and the sheet moves the
+// ring by number instead of by name: the rows are made in a loop, so no row can name the row after
+// it, and the buttons live outside this component.
+component PickRowItem inherits Rectangle {
+    in property <string> label;
+    in property <string> name;
+    in property <int> index;
+    // -1 means the ring is on the sheet's buttons, not on a row.
+    in property <int> focus-row;
+    callback enter();
+    // Tab forward: the next row, or the sheet's "up" when this is the last one.
+    callback enter-next();
+    // Tab off either end of the listing: the sheet puts the ring back on its own buttons.
+    callback wrap-top();
+    callback wrap-bottom();
+    height: 30px;
+    // The ring on a row is a tinted band plus the accent edge the left rail uses, because a plain
+    // tint on a listing this dense reads as a hover, not as where the keyboard is.
+    background: fs.has-focus ? Tokens.highlight : ta-pick.has-hover ? Tokens.surface2 : transparent;
+    Rectangle {
+        x: 0;
+        width: 2px;
+        height: parent.height;
+        background: Tokens.accent;
+        visible: fs.has-focus;
+    }
+    fs := FocusScope {
+        key-pressed(e) => {
+            if (e.text == " " || e.text == "\n") { root.enter(); return accept; }
+            if (e.text == Key.Tab) {
+                if (e.modifiers.shift && root.index == 0) { root.wrap-bottom(); return accept; }
+                if (!e.modifiers.shift) { root.enter-next(); return accept; }
+                return reject;
+            }
+            // Anything else goes on to the page's own key handler, the way KButton passes it on:
+            // without this, Escape and the rest went nowhere while a row held the ring.
+            Keys.text = e.text; Keys.control = e.modifiers.control; Keys.seq += 1;
+            reject
+        }
+    }
+    changed focus-row => {
+        if (root.focus-row == root.index) { fs.focus(); }
+    }
+    HorizontalLayout {
+        padding-left: Tokens.s2;
+        spacing: Tokens.s3;
+        Text { text: root.label; color: Tokens.ink3; font-family: Tokens.font; font-size: Tokens.t-xs; width: 48px; vertical-alignment: center; }
+        Text { text: root.name; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-base; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
+    }
+    Rectangle { y: parent.height - 1px; height: 1px; background: Tokens.line; }
+    ta-pick := TouchArea { clicked => { fs.focus(); root.enter(); } mouse-cursor: pointer; }
+    accessible-role: button;
+    accessible-label: root.name;
+    accessible-action-default => { root.enter(); }
+}
+
 export component AppWindow inherits Window {
     // The gui test cannot read a child element's laid-out height (a parent may not refer to a
     // child id), so the pages area and each page root report their own height upwards. Both
@@ -697,8 +754,22 @@ export component AppWindow inherits Window {
     // targets, so nothing inside the sheet takes focus on its own and the first Tab used to walk
     // the page behind it; closing hands the ring back to the button that opened it.
     property <bool> pick-focus-pending: false;
+    // Which row of the listing holds the ring; -1 while the sheet's own buttons do. The rows are
+    // made in a loop, so they cannot name each other, and this is what moves the ring between them.
+    in-out property <int> pick-focus-row: -1;
     changed pick-open => {
         if (root.pick-open) { root.pick-focus-pending = true; } else { bd-browse.focus-button(); }
+        root.pick-focus-row = -1;
+    }
+    // Walking into a folder or back up rebuilds the listing, so the old row number means nothing.
+    changed pick-dir => { root.pick-focus-row = -1; }
+    // A row that takes the ring below the fold has to be brought into view, or the keyboard looks
+    // like it did nothing at all.
+    changed pick-focus-row => {
+        if (root.pick-focus-row >= 0) {
+            if (root.pick-focus-row * 30px < pick-list.content-y) { pick-list.content-y = root.pick-focus-row * 30px; }
+            if (root.pick-focus-row * 30px + 30px > pick-list.content-y + pick-list.height) { pick-list.content-y = root.pick-focus-row * 30px + 30px - pick-list.height; }
+        }
     }
     in-out property <string> pick-dir: "";
     in property <string> pick-note: "";
@@ -2181,24 +2252,29 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } KButton { 
                     // The folder rows are mouse targets, so these two buttons are the picker's
                     // whole tab chain: they wrap between themselves instead of walking out to the
                     // title bar with the sheet still up. The sheet opens with the ring on "up".
-                    p-up := KButton { text: "up"; tab-pressed(shift) => { if (shift) { p-close.focus-button(); return true; } false } clicked => { root.pick-up(); } }
-                    p-close := KButton { text: "close"; tab-pressed(shift) => { if (!shift) { p-up.focus-button(); return true; } false } clicked => { root.pick-open = false; } }
+                    // The whole chain is up, close, then the rows, and each end wraps to the other.
+                    p-up := KButton { text: "up"; tab-pressed(shift) => { if (root.pick-rows.length > 0) { root.pick-focus-row = shift ? root.pick-rows.length - 1 : 0; return true; } p-close.focus-button(); return true; } clicked => { root.pick-up(); } }
+                    p-close := KButton { text: "close"; tab-pressed(shift) => { if (shift) { p-up.focus-button(); return true; } if (root.pick-rows.length > 0) { root.pick-focus-row = 0; return true; } p-up.focus-button(); return true; } clicked => { root.pick-open = false; } }
                 }
                 Label { text: root.pick-dir; wrap: word-wrap; }
-                Flickable {
+                pick-list := Flickable {
                     vertical-stretch: 1;
                     VerticalLayout {
                         alignment: start;
-                        for r[i] in root.pick-rows: Rectangle {
-                            height: 30px;
-                            HorizontalLayout {
-                                padding-left: Tokens.s2;
-                                spacing: Tokens.s3;
-                                Text { text: r.dir ? "folder" : "apk"; color: Tokens.ink3; font-family: Tokens.font; font-size: Tokens.t-xs; width: 48px; vertical-alignment: center; }
-                                Text { text: r.name; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-base; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
+                        // Tab walks the listing: each row moves the ring itself, and the two ends
+                        // hand it back to "up" and "close".
+                        for r[i] in root.pick-rows: PickRowItem {
+                            label: r.dir ? "folder" : "apk";
+                            name: r.name;
+                            index: i;
+                            focus-row: root.pick-focus-row;
+                            enter => { root.pick-enter(i); }
+                            enter-next => {
+                                if (i + 1 < root.pick-rows.length) { root.pick-focus-row = i + 1; }
+                                else { root.pick-focus-row = -1; p-up.focus-button(); }
                             }
-                            Rectangle { y: parent.height - 1px; height: 1px; background: Tokens.line; }
-                            ta-pick := TouchArea { clicked => { root.pick-enter(i); } mouse-cursor: pointer; }
+                            wrap-top => { root.pick-focus-row = -1; p-up.focus-button(); }
+                            wrap-bottom => { root.pick-focus-row = -1; p-close.focus-button(); }
                         }
                         if root.pick-rows.length == 0: Label { text: root.pick-note; wrap: word-wrap; }
                     }
