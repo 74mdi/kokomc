@@ -1,3 +1,33 @@
+## 0.1.73
+
+The command palette's box is sized from the rows it draws, so it no longer ends in an empty band.
+
+- **The box ends where the last command ends.** Its height was worked out from a 30px row while
+  its rows are drawn 26px tall, so every listing carried a gap of four pixels per command under
+  the last row - eight commands left a 32px strip of nothing inside the border. The height now
+  comes from the same number the rows do.
+- **Each list has one row height.** The palette's 26px and the picker's 30px are named once and
+  used by the drawing, by the screenful that Page Down and Page Up move by, and by the arithmetic
+  that scrolls the selected row into view. Those three used to carry the number separately, so
+  changing a row's height would have left the jumps landing on the wrong row.
+
+Proven by hand and pictured: the palette open on a fresh profile, then the same palette after the
+change, measured against the box border. The headless harness cannot see the cursor, so the keys
+still have no automated test.
+
+Checked on Linux: the whole suite, clippy and fmt pass on the tagged commit, and the release is
+published by the pipeline from that tag.
+
+What I have not run: the palette still holds fewer commands than the box fits, so the scrolling
+list and its screenful are in the code but no frame shows them working; a listing longer than
+eleven rows is the case to try. The picker's rows are unchanged at 30px, so its screenful is as it
+was. Also not run: anything on Windows, Microsoft sign-in, CurseForge with a real key, log sharing
+to mclo.gs, Bedrock with a real APK, and the graphics-backend check that needs a real GPU.
+docs/MANUAL-CHECKS.md lists each with what to do and what you should see. A failure that happens
+after a pack has written half its files is still not driven. The frames were taken under a software
+display from the released binary in a 980-wide window, so how it looks on a real compositor is
+still unverified.
+
 ## 0.1.72
 
 The command palette's list can be crossed in jumps, and the list follows the selection.
