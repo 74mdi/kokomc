@@ -536,6 +536,8 @@ component PickRowItem inherits Rectangle {
     callback enter();
     // Tab forward: the next row, or the sheet's "up" when this is the last one.
     callback enter-next();
+    // Up and Down move the ring by this many rows; the sheet clamps it to the listing.
+    callback move(int);
     // Tab off either end of the listing: the sheet puts the ring back on its own buttons.
     callback wrap-top();
     callback wrap-bottom();
@@ -558,6 +560,9 @@ component PickRowItem inherits Rectangle {
                 if (!e.modifiers.shift) { root.enter-next(); return accept; }
                 return reject;
             }
+            // Arrow keys move the row cursor without leaving the list; Tab still walks it.
+            if (e.text == Key.DownArrow) { root.move(1); return accept; }
+            if (e.text == Key.UpArrow) { root.move(-1); return accept; }
             // Anything else goes on to the page's own key handler, the way KButton passes it on:
             // without this, Escape and the rest went nowhere while a row held the ring.
             Keys.text = e.text; Keys.control = e.modifiers.control; Keys.seq += 1;
@@ -2273,13 +2278,16 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } KButton { 
                                 if (i + 1 < root.pick-rows.length) { root.pick-focus-row = i + 1; }
                                 else { root.pick-focus-row = -1; p-up.focus-button(); }
                             }
+                            move(delta) => {
+                                if (i + delta >= 0 && i + delta < root.pick-rows.length) { root.pick-focus-row = i + delta; }
+                            }
                             wrap-top => { root.pick-focus-row = -1; p-up.focus-button(); }
                             wrap-bottom => { root.pick-focus-row = -1; p-close.focus-button(); }
                         }
                         if root.pick-rows.length == 0: Label { text: root.pick-note; wrap: word-wrap; }
                     }
                 }
-                Label { text: "folders first, then .apk files. clicking an .apk puts it in the path box."; wrap: word-wrap; }
+                Label { text: "folders first, then .apk files. clicking an .apk puts it in the path box; up and down move, enter opens."; wrap: word-wrap; }
             }
         }
     }
