@@ -1,3 +1,37 @@
+## 0.1.68
+
+The apk picker's file list can be reached from the keyboard.
+
+- **Tab walks the listing.** The rows in the picker were mouse targets and nothing else, so the
+  keyboard could reach "up" and "close" and never the folders or the .apk files between them. Tab
+  now moves from "up" to "close" and on into the list, one row at a time, and the row that holds the
+  ring is drawn with a tinted band and the accent edge the left rail uses.
+- **The list follows.** A row below the fold is scrolled into view when it takes the ring, so Tab
+  through a long folder never leaves the ring somewhere off screen.
+- **The ends wrap.** Tab on the last row goes back to "up", Shift+Tab on "up" goes to the last row,
+  and Shift+Tab on the first row goes to "close". Nothing walks out of the sheet.
+- **Enter opens the focused row**, the same as clicking it.
+- **Escape still closes the sheet while a row holds the ring**, and closing puts the ring back on
+  "browse". A row passes keys it does not use on to the page the way the buttons do; without that,
+  Escape did nothing at all while the ring was in the list, which is how this was found.
+
+Proven by hand and pictured: 20 Tabs from "up" walked a 20-row folder to its last row, the next Tab
+wrapped to "up", Shift+Tab went back to the last row, and Escape closed the sheet with the ring on
+"browse". The headless harness cannot see which control holds the cursor, so this has no automated
+test.
+
+Checked on Linux: the whole suite, clippy and fmt pass on the tagged commit, and the release is
+published by the pipeline from that tag.
+
+What I have not run: anything on Windows, Microsoft sign-in, CurseForge with a real key, log
+sharing to mclo.gs, Bedrock with a real APK, and the graphics-backend check that needs a real GPU.
+docs/MANUAL-CHECKS.md lists each with what to do and what you should see. A failure that happens
+after a pack has written half its files is still not driven. The picker's rows still do not scroll
+with the arrow keys, only with Tab and the mouse wheel, and a row is opened with Enter or Space but
+there is no shortcut that jumps to the first or last row. The frames were taken under a software
+display from a development build in a 980-wide window, so how it looks on a real compositor is
+still unverified.
+
 ## 0.1.67
 
 The update dialog and the crash dialog keep the keyboard inside themselves.
