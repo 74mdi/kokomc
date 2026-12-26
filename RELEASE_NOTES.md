@@ -1,3 +1,30 @@
+## 0.1.72
+
+The command palette's list can be crossed in jumps, and the list follows the selection.
+
+- **Page Down and Page Up move the selection by a screenful**, Home and End go to the first and
+  last command, and all four stop at the ends. The arrows and Enter work as before.
+- **The results sit in a scrolling list.** When the selection moves past the rows the box shows,
+  the list scrolls so the selected command stays visible.
+
+Proven by hand and pictured: with the query `s` the palette listed eight commands. End put the
+highlight on the last one (`duplicate second38`), Home put it back on the first (`go to instances`),
+Page Down took it to the last row and Page Up brought it back to the first. The headless harness
+cannot see which control holds the cursor, so this has no automated test.
+
+Checked on Linux: the whole suite, clippy and fmt pass on the tagged commit, and the release is
+published by the pipeline from that tag.
+
+What I have not run: the palette holds fewer commands than the box fits today, so in that walk the
+list never had to scroll - the code that follows the selection is in place, but no frame shows the
+list moving under it. The screenful is worked out from a fixed 26px row height, so rows drawn at
+another height would jump by the wrong amount. Also not run: anything on Windows, Microsoft
+sign-in, CurseForge with a real key, log sharing to mclo.gs, Bedrock with a real APK, and the
+graphics-backend check that needs a real GPU. docs/MANUAL-CHECKS.md lists each with what to do and
+what you should see. A failure that happens after a pack has written half its files is still not
+driven. The frames were taken under a software display from a development build in a 980-wide
+window, so how it looks on a real compositor is still unverified.
+
 ## 0.1.71
 
 The apk picker's list can be crossed in jumps, not only one row at a time.
