@@ -1,3 +1,29 @@
+## 0.1.71
+
+The apk picker's list can be crossed in jumps, not only one row at a time.
+
+- **Page Down and Page Up move by a screenful.** In a folder with more rows than fit, Page Down
+  moves the ring down by as many rows as the list shows at once and Page Up brings it back, both
+  stopping at the ends.
+- **Home and End go to the ends** of the listing in one press.
+- The arrow keys and Tab work as before, and the hint line under the list now names the jumps.
+
+Proven by hand and pictured: in a folder of twelve folders and eight apks, End put the ring on the
+last row with the list scrolled to it, Home put it back on the first, Page Down moved it ten rows
+down and Page Up brought it back. The headless harness cannot see which control holds the cursor, so
+this has no automated test.
+
+Checked on Linux: the whole suite, clippy and fmt pass on the tagged commit, and the release is
+published by the pipeline from that tag.
+
+What I have not run: anything on Windows, Microsoft sign-in, CurseForge with a real key, log
+sharing to mclo.gs, Bedrock with a real APK, and the graphics-backend check that needs a real GPU.
+docs/MANUAL-CHECKS.md lists each with what to do and what you should see. A failure that happens
+after a pack has written half its files is still not driven. The picker's jumps use a fixed 30px row
+height to work out a screenful, so a folder whose rows are drawn at another height would jump by the
+wrong amount. The frames were taken under a software display from a development build in a 980-wide
+window, so how it looks on a real compositor is still unverified.
+
 ## 0.1.70
 
 The apk picker's list answers to the arrow keys.
