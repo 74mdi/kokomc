@@ -2193,12 +2193,14 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } KButton { 
             VerticalLayout {
                 padding: Tokens.s4;
                 spacing: Tokens.s3;
-                // Reverse focus trap: Shift+Tab before the first control wraps to "download selected".
-                FocusScope { height: 0px; focus-gained => { if (root.detail-title == "") { dsel.focus-button(); } } }
                 HorizontalLayout {
                     spacing: Tokens.s2;
                     Heading { text: root.browse-kind == 0 ? "get mods" : root.browse-kind == 1 ? "get shaders" : root.browse-kind == 2 ? "get resource packs" : "get modpacks"; horizontal-stretch: 1; }
-                    KButton { text: "import zip"; clicked => { root.import-zip(); } }
+                    // The sheet keeps the keyboard: Shift+Tab on the first control wraps to the last,
+                    // and Tab on the last wraps back to the first. The zero-height FocusScope that
+                    // used to sit above this row was in the tab chain but its focus-gained never
+                    // moved the cursor, so the walk left the sheet instead.
+                    izip := KButton { text: "import zip"; tab-pressed(shift) => { if (shift) { if (dsel.enabled) { dsel.focus-button(); } else { q.focus(); } return true; } false } clicked => { root.import-zip(); } }
                     KButton { text: "close"; clicked => { root.browse-open = false; root.detail-title = ""; } }
                 }
                 HorizontalLayout {
@@ -2212,13 +2214,13 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } KButton { 
                 HorizontalLayout {
                     spacing: Tokens.s2;
                     q := KInput { text <=> root.browse-query; placeholder-text: "search"; accepted => { root.browse-search(q.text); } }
-                    KButton { text: "search"; clicked => { root.browse-search(q.text); } }
+                    KButton { text: "search"; tab-pressed(shift) => { if (!shift && root.browse-results.length == 0 && !dsel.enabled) { izip.focus-button(); return true; } false } clicked => { root.browse-search(q.text); } }
                 }
                 if root.browse-kind == 3: HorizontalLayout {
                     spacing: Tokens.s2;
                     pc := KInput { placeholder-text: "pack code or modrinth slug, like 96 or better-mc"; accepted => { if (pc.text != "") { root.pack-from-code(pc.text); pc.text = ""; } } }
-                    KButton { text: "install from code"; enabled: pc.text != ""; clicked => { root.pack-from-code(pc.text); pc.text = ""; } }
-                    KButton { text: root.technic-open ? "hide technic" : "technic"; clicked => { root.technic-open = !root.technic-open; if (root.technic-open && root.d-technic.length == 0) { root.technic-list(); } } }
+                    KButton { text: "install from code"; enabled: pc.text != ""; tab-pressed(shift) => { if (!shift && root.browse-results.length == 0 && !dsel.enabled) { izip.focus-button(); return true; } false } clicked => { root.pack-from-code(pc.text); pc.text = ""; } }
+                    KButton { text: root.technic-open ? "hide technic" : "technic"; tab-pressed(shift) => { if (!shift && root.browse-results.length == 0 && !root.technic-open && !dsel.enabled) { izip.focus-button(); return true; } false } clicked => { root.technic-open = !root.technic-open; if (root.technic-open && root.d-technic.length == 0) { root.technic-list(); } } }
                 }
                 Flickable {
                     vertical-stretch: 1;
@@ -2275,7 +2277,7 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } KButton { 
                                     Text { text: r.title + "   " + r.downloads; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-base; overflow: elide; }
                                     Text { text: r.desc; color: Tokens.ink3; font-family: Tokens.font; font-size: Tokens.t-sm; overflow: elide; }
                                 }
-                                KButton { text: "details"; clicked => { root.browse-info(i); } }
+                                KButton { text: "details"; tab-pressed(shift) => { if (!shift && i == root.browse-results.length - 1 && !dsel.enabled) { izip.focus-button(); return true; } false } clicked => { root.browse-info(i); } }
                             }
                         }
                         if root.browse-results.length == 0: Label { text: root.browse-status == "" ? "type to search, or press search for the top of the category" : root.browse-status; }
@@ -2306,7 +2308,7 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } KButton { 
                 }
                 HorizontalLayout {
                     spacing: Tokens.s2;
-                    dsel := KButton { text: root.browse-kind == 3 ? "install selected" : "download selected"; primary: true; enabled: root.browse-any; clicked => { root.browse-download(); } }
+                    dsel := KButton { text: root.browse-kind == 3 ? "install selected" : "download selected"; primary: true; enabled: root.browse-any; tab-pressed(shift) => { if (!shift) { izip.focus-button(); return true; } false } clicked => { root.browse-download(); } }
                     // While an install runs the count is up beside the bar, so this row keeps
                     // only buttons and the space between them.
                     // When Technic's list is open beside the search results, this count has to say
