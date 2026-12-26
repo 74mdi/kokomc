@@ -693,6 +693,13 @@ export component AppWindow inherits Window {
     in-out property <string> bd-note: "the official build";
     // the apk picker: a plain folder walk, so nobody has to type a path by hand
     in-out property <bool> pick-open: false;
+    // Opening the picker has to put the ring on the sheet itself. The folder rows are mouse
+    // targets, so nothing inside the sheet takes focus on its own and the first Tab used to walk
+    // the page behind it; closing hands the ring back to the button that opened it.
+    property <bool> pick-focus-pending: false;
+    changed pick-open => {
+        if (root.pick-open) { root.pick-focus-pending = true; } else { bd-browse.focus-button(); }
+    }
     in-out property <string> pick-dir: "";
     in property <string> pick-note: "";
     in property <[PickRow]> pick-rows;
@@ -1330,7 +1337,7 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } KButton { 
                                 HorizontalLayout {
                                     spacing: Tokens.s2;
                                     KInput { text <=> root.bd-path; horizontal-stretch: 1; placeholder-text: "path to your .apk"; accepted => { root.bd-status = "importing..."; root.bedrock-import(root.bd-path, root.bd-label); } }
-                                    KButton { text: "browse"; clicked => { root.pick-open-at(root.bd-path); } }
+                                    bd-browse := KButton { text: "browse"; clicked => { root.pick-open-at(root.bd-path); } }
                                 }
                                 HorizontalLayout {
                                     spacing: Tokens.s2;
@@ -2136,6 +2143,8 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } KButton { 
     Rectangle {
         visible: root.pick-open;
         background: Tokens.scrim;
+        // one tick after the sheet is up, so the focus lands on a control that is actually visible
+        pick-focus := Timer { interval: 1ms; running: root.pick-focus-pending; triggered => { root.pick-focus-pending = false; p-up.focus-button(); } }
         TouchArea { clicked => { root.pick-open = false; } }
         Rectangle {
             width: 620px;
@@ -2153,7 +2162,7 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } KButton { 
                     Heading { text: "pick your apk"; horizontal-stretch: 1; }
                     // The folder rows are mouse targets, so these two buttons are the picker's
                     // whole tab chain: they wrap between themselves instead of walking out to the
-                    // title bar with the sheet still up.
+                    // title bar with the sheet still up. The sheet opens with the ring on "up".
                     p-up := KButton { text: "up"; tab-pressed(shift) => { if (shift) { p-close.focus-button(); return true; } false } clicked => { root.pick-up(); } }
                     p-close := KButton { text: "close"; tab-pressed(shift) => { if (!shift) { p-up.focus-button(); return true; } false } clicked => { root.pick-open = false; } }
                 }
