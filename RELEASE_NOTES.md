@@ -1,3 +1,34 @@
+## 0.1.66
+
+The apk picker opens with the cursor already inside it, and hands the cursor back when it closes.
+
+- **The picker takes the ring when it opens.** Opening it from "browse" used to leave the cursor on
+  the page behind the sheet: three Tab presses moved focus around controls hidden under the sheet
+  and only the fourth reached "up". The sheet's own first control now takes the ring as soon as the
+  sheet is up, so Tab from there goes to "close", Tab on "close" wraps back to "up", and Shift+Tab
+  goes the other way.
+- **Closing gives the ring back.** The "close" button, a click on the scrim behind the sheet and
+  Escape all put the cursor back on the "browse" button that opened the picker, so the page is not
+  left with no visible cursor.
+
+Proven by hand and pictured: "browse" opened the picker with the ring already on "up", one Tab put
+it on "close", the next came back to "up", Shift+Tab returned to "close", and Escape closed the
+picker with the ring back on "browse". The headless harness cannot see which control holds the
+cursor, so this has no automated test.
+
+Checked on Linux: the whole suite, clippy and fmt pass on the tagged commit, and the release is
+published by the pipeline from that tag.
+
+What I have not run: anything on Windows, Microsoft sign-in, CurseForge with a real key, log
+sharing to mclo.gs, Bedrock with a real APK, and the graphics-backend check that needs a real GPU.
+docs/MANUAL-CHECKS.md lists each with what to do and what you should see. A failure that happens
+after a pack has written half its files is still not driven. The picker is not a focus trap in the
+strict sense: its rows are mouse targets, so the keyboard only ever reaches "up" and "close", and a
+mouse click on a row closes the sheet. The update dialog and the crash dialog still let Tab walk out
+of them; neither can be opened by hand while the app is on the newest release and a crash needs a
+real crash. The frames were taken under a software display from the Linux build in a 980-wide
+window, so how it looks on a real compositor is still unverified.
+
 ## 0.1.65
 
 The apk picker's two buttons wrap, and a correction to 0.1.64's notes.
