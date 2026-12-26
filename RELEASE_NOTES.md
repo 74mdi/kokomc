@@ -1,3 +1,43 @@
+## 0.1.67
+
+The update dialog and the crash dialog keep the keyboard inside themselves.
+
+- **Both dialogs take the ring when they open.** They used to open with the cursor still on the page
+  behind them, so the first Tab moved focus to a control hidden under the scrim: from the update
+  dialog one Tab put the ring on "back up settings", a button on the Settings page behind it. Each
+  dialog now puts the ring on its own first button as soon as it is up, "later" for the update
+  dialog and "close" for the crash dialog.
+- **Tab cannot leave.** Tab on the last button that is on screen wraps back to the first, and
+  Shift+Tab on the first goes to that last button. The update dialog's last button is "install"
+  when this build can install its own update and "release notes" when it cannot; the crash dialog's
+  last button is "open logs" when there is a log to open and "close" when there is not, in which
+  case Tab stays on "close".
+- **Closing hands focus back.** "later", "close", "open logs", a click on the scrim and Escape all
+  return key focus to the window, so no control that is no longer on screen keeps the cursor.
+
+Proven by hand and pictured: "check now" on the Settings page opened the update dialog with the
+ring already on "later", one Tab put it on "release notes", the next on "install", the next wrapped
+back to "later", Shift+Tab went back to "install", and Escape closed the dialog. Playing an
+instance with no account raised the crash dialog with the ring on "close" and Tab stayed on it.
+The headless harness cannot see which control holds the cursor, so this has no automated test.
+
+The update walk needs a build whose version parses, because the check compares it with the newest
+release; a build from main prints 0.1.65-dev+<sha> and the check then reports "up to date". The walk
+was therefore taken on a build made the way the release build is made, and its footer reads v0.1.65.
+
+Checked on Linux: the whole suite, clippy and fmt pass on the tagged commit, and the release is
+published by the pipeline from that tag.
+
+What I have not run: anything on Windows, Microsoft sign-in, CurseForge with a real key, log
+sharing to mclo.gs, Bedrock with a real APK, and the graphics-backend check that needs a real GPU.
+docs/MANUAL-CHECKS.md lists each with what to do and what you should see. A failure that happens
+after a pack has written half its files is still not driven. The "install" button in the update
+dialog was walked to and not pressed, so the self-update itself is still unrun; the crash dialog
+with a log present was not raised, so its "open logs" wrap is written but unwalked. The picker is
+still not a strict focus trap in the sense that its rows are mouse targets. The frames were taken
+under a software display from the Linux build in a 980-wide window, so how it looks on a real
+compositor is still unverified.
+
 ## 0.1.66
 
 The apk picker opens with the cursor already inside it, and hands the cursor back when it closes.
