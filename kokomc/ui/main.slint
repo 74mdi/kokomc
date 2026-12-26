@@ -2384,70 +2384,80 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } KButton { 
                     // are there they carry the end of the walk themselves.
                     KButton { text: root.technic-open ? "hide technic" : "technic"; tab-pressed(shift) => { if (!shift && root.browse-results.length == 0 && !dsel.enabled && (!root.technic-open || root.d-technic.length == 0)) { izip.focus-button(); return true; } false } clicked => { root.technic-open = !root.technic-open; if (root.technic-open && root.d-technic.length == 0) { root.technic-list(); } } }
                 }
-                Flickable {
+                // The results list scrolls inside a fixed-height sheet, so it gets the same bar
+                // the pages use: without it the tenth result sat under the ninth with nothing
+                // on screen saying the list went on, and the row the footer cut looked broken.
+                HorizontalLayout {
                     vertical-stretch: 1;
-                    VerticalLayout {
-                        alignment: start;
-                        spacing: Tokens.s2;
-                        // Technic's own packs, inside the same scroll as the results: nine rows did
-                        // not fit and the last three ran past the sheet's edge.
-                        if root.browse-kind == 3 && root.technic-open: VerticalLayout {
-                            spacing: 2px;
-                            Label { text: root.d-technic.length > 0 ? "the packs Technic's own Solder serves (" + root.d-technic.length + ")" : "the packs Technic's own Solder serves"; }
-                            for t[i] in root.d-technic: Rectangle {
-                                height: 32px;
-                                HorizontalLayout {
-                                    spacing: Tokens.s2;
-                                    Text { text: t.a; horizontal-stretch: 1; overflow: elide; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-base; vertical-alignment: center; }
-                                    Text { text: t.b; color: Tokens.ink3; font-family: Tokens.font; font-size: Tokens.t-xs; vertical-alignment: center; }
-                                    // The last pack row is the last control in the sheet when the
-                                    // search has no results of its own, so it wraps like the rest.
-                                    KButton { text: "install"; tab-pressed(shift) => { if (!shift && i == root.d-technic.length - 1 && root.browse-results.length == 0 && !dsel.enabled) { izip.focus-button(); return true; } false } clicked => { root.pack-from-code("technic:" + t.file); } }
-                                }
-                            }
-                            if root.d-technic.length == 0: Label { text: "reading Technic's pack list..."; }
-                        }
-                        for r[i] in root.browse-results: Rectangle {
-                            height: 52px;
-                            border-width: 1px;
-                            border-color: r.selected ? Tokens.accent : Tokens.line;
-                            background: Tokens.surface;
-                            HorizontalLayout {
-                                padding: Tokens.s2;
-                                spacing: Tokens.s3;
-                                Rectangle {
-                                    width: 16px;
-                                    height: 16px;
-                                    border-width: 1px;
-                                    border-color: cfs.has-focus ? Tokens.ink : r.selected ? Tokens.accent : Tokens.ink3;
-                                    background: r.selected ? Tokens.accent : transparent;
-                                    cfs := FocusScope {
-                                        key-pressed(e) => {
-                                            if (e.text == " " || e.text == "\n") { root.browse-toggle(i); return accept; }
-                                            reject
-                                        }
+                    spacing: 0px;
+                    blst := Flickable {
+                        horizontal-stretch: 1;
+                        VerticalLayout {
+                            alignment: start;
+                            spacing: Tokens.s2;
+                            // Technic's own packs, inside the same scroll as the results: nine rows did
+                            // not fit and the last three ran past the sheet's edge.
+                            if root.browse-kind == 3 && root.technic-open: VerticalLayout {
+                                spacing: 2px;
+                                Label { text: root.d-technic.length > 0 ? "the packs Technic's own Solder serves (" + root.d-technic.length + ")" : "the packs Technic's own Solder serves"; }
+                                for t[i] in root.d-technic: Rectangle {
+                                    height: 32px;
+                                    HorizontalLayout {
+                                        spacing: Tokens.s2;
+                                        Text { text: t.a; horizontal-stretch: 1; overflow: elide; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-base; vertical-alignment: center; }
+                                        Text { text: t.b; color: Tokens.ink3; font-family: Tokens.font; font-size: Tokens.t-xs; vertical-alignment: center; }
+                                        // The last pack row is the last control in the sheet when the
+                                        // search has no results of its own, so it wraps like the rest.
+                                        KButton { text: "install"; tab-pressed(shift) => { if (!shift && i == root.d-technic.length - 1 && root.browse-results.length == 0 && !dsel.enabled) { izip.focus-button(); return true; } false } clicked => { root.pack-from-code("technic:" + t.file); } }
                                     }
-                                    TouchArea { clicked => { cfs.focus(); root.browse-toggle(i); } mouse-cursor: pointer; }
                                 }
-                                Image {
-                                    source: r.icon.width > 0 ? r.icon : (root.browse-kind == 1 ? @image-url("icons/shader.svg") : root.browse-kind == 2 ? @image-url("icons/pack.svg") : root.browse-kind == 3 ? @image-url("icons/modpack.svg") : @image-url("icons/mod.svg"));
-                                    width: 18px;
-                                    height: 18px;
-                                }
-                                VerticalLayout {
-                                    spacing: 2px;
-                                    horizontal-stretch: 1;
-                                    alignment: center;
-                                    Text { text: r.title + "   " + r.downloads; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-base; overflow: elide; }
-                                    Text { text: r.desc; color: Tokens.ink3; font-family: Tokens.font; font-size: Tokens.t-sm; overflow: elide; }
-                                }
-                                KButton { text: "details"; tab-pressed(shift) => { if (!shift && i == root.browse-results.length - 1 && !dsel.enabled) { izip.focus-button(); return true; } false } clicked => { root.browse-info(i); } }
+                                if root.d-technic.length == 0: Label { text: "reading Technic's pack list..."; }
                             }
+                            for r[i] in root.browse-results: Rectangle {
+                                height: 52px;
+                                border-width: 1px;
+                                border-color: r.selected ? Tokens.accent : Tokens.line;
+                                background: Tokens.surface;
+                                HorizontalLayout {
+                                    padding: Tokens.s2;
+                                    spacing: Tokens.s3;
+                                    Rectangle {
+                                        width: 16px;
+                                        height: 16px;
+                                        border-width: 1px;
+                                        border-color: cfs.has-focus ? Tokens.ink : r.selected ? Tokens.accent : Tokens.ink3;
+                                        background: r.selected ? Tokens.accent : transparent;
+                                        cfs := FocusScope {
+                                            key-pressed(e) => {
+                                                if (e.text == " " || e.text == "\n") { root.browse-toggle(i); return accept; }
+                                                reject
+                                            }
+                                        }
+                                        TouchArea { clicked => { cfs.focus(); root.browse-toggle(i); } mouse-cursor: pointer; }
+                                    }
+                                    Image {
+                                        source: r.icon.width > 0 ? r.icon : (root.browse-kind == 1 ? @image-url("icons/shader.svg") : root.browse-kind == 2 ? @image-url("icons/pack.svg") : root.browse-kind == 3 ? @image-url("icons/modpack.svg") : @image-url("icons/mod.svg"));
+                                        width: 18px;
+                                        height: 18px;
+                                    }
+                                    VerticalLayout {
+                                        spacing: 2px;
+                                        horizontal-stretch: 1;
+                                        alignment: center;
+                                        Text { text: r.title + "   " + r.downloads; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-base; overflow: elide; }
+                                        Text { text: r.desc; color: Tokens.ink3; font-family: Tokens.font; font-size: Tokens.t-sm; overflow: elide; }
+                                    }
+                                    KButton { text: "details"; tab-pressed(shift) => { if (!shift && i == root.browse-results.length - 1 && !dsel.enabled) { izip.focus-button(); return true; } false } clicked => { root.browse-info(i); } }
+                                }
+                            }
+                            // Under Technic's rows this line read as a count of them, and the sheet's own
+                            // bottom line already says which list the number belongs to.
+                            if root.browse-results.length == 0 && !(root.browse-kind == 3 && root.technic-open): Label { text: root.browse-status == "" ? "type to search, or press search for the top of the category" : root.browse-status; }
                         }
-                        // Under Technic's rows this line read as a count of them, and the sheet's own
-                        // bottom line already says which list the number belongs to.
-                        if root.browse-results.length == 0 && !(root.browse-kind == 3 && root.technic-open): Label { text: root.browse-status == "" ? "type to search, or press search for the top of the category" : root.browse-status; }
                     }
+                    // height is the column, not seen: taken from the list it would close a loop
+                    // through the layout that sizes both.
+                    ScrollBar { height: 100%; seen: blst.height; whole: blst.content-height; offset: -blst.content-y; }
                 }
                 // The bar and the count that fills it on one line while an install runs: the bar
                 // used to sit on its own line above the buttons while the count sat down in the
