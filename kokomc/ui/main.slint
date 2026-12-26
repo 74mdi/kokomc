@@ -778,6 +778,13 @@ export component AppWindow inherits Window {
     changed pick-dir => { root.pick-focus-row = -1; }
     // A row that takes the ring below the fold has to be brought into view, or the keyboard looks
     // like it did nothing at all.
+    // The palette keeps its selected row on screen, the same way the picker does.
+    changed pal-sel => {
+        if (root.pal-sel >= 0) {
+            if (root.pal-sel * 26px < pal-fl.content-y) { pal-fl.content-y = root.pal-sel * 26px; }
+            if (root.pal-sel * 26px + 26px > pal-fl.content-y + pal-fl.height) { pal-fl.content-y = root.pal-sel * 26px + 26px - pal-fl.height; }
+        }
+    }
     changed pick-focus-row => {
         if (root.pick-focus-row >= 0) {
             if (root.pick-focus-row * 30px < pick-list.content-y) { pick-list.content-y = root.pick-focus-row * 30px; }
@@ -2223,6 +2230,11 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } KButton { 
                     key-pressed(e) => {
                         if (e.text == Key.DownArrow) { root.pal-sel = min(root.pal-sel + 1, root.palette-items.length - 1); return accept; }
                         if (e.text == Key.UpArrow) { root.pal-sel = max(root.pal-sel - 1, 0); return accept; }
+                        // A screenful and the ends, the same keys the apk picker answers to.
+                        if (e.text == Key.PageDown) { root.pal-sel = min(root.pal-sel + Math.max(1, Math.floor(pal-fl.height / 26px)), root.palette-items.length - 1); return accept; }
+                        if (e.text == Key.PageUp) { root.pal-sel = max(root.pal-sel - Math.max(1, Math.floor(pal-fl.height / 26px)), 0); return accept; }
+                        if (e.text == Key.Home) { root.pal-sel = 0; return accept; }
+                        if (e.text == Key.End) { root.pal-sel = root.palette-items.length - 1; return accept; }
                         if (e.text == Key.Escape) { root.pal-open = false; return accept; }
                         // Tab stays in the field. The palette has one control, so letting the key
                         // through only moved the cursor to the rail behind a palette still up.
@@ -2231,11 +2243,20 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } KButton { 
                         reject
                     }
                 }
-                for it[i] in root.palette-items: Rectangle {
-                    height: 26px;
-                    background: i == root.pal-sel ? Tokens.surface2 : transparent;
-                    Text { x: Tokens.s2; text: it; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-base; vertical-alignment: center; }
-                    TouchArea { clicked => { root.pal-open = false; root.palette-run(i); } }
+                // The list scrolls with the selection. Before this the palette was cut off at its
+                // own height and the highlight walked out of the box, so a long list had rows a
+                // person could select but not see.
+                pal-fl := Flickable {
+                    vertical-stretch: 1;
+                    VerticalLayout {
+                        alignment: start;
+                        for it[i] in root.palette-items: Rectangle {
+                            height: 26px;
+                            background: i == root.pal-sel ? Tokens.surface2 : transparent;
+                            Text { x: Tokens.s2; text: it; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-base; vertical-alignment: center; }
+                            TouchArea { clicked => { root.pal-open = false; root.palette-run(i); } }
+                        }
+                    }
                 }
             }
         }
