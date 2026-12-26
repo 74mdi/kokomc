@@ -1,3 +1,31 @@
+## 0.1.69
+
+A disabled button no longer stops Tab on nothing.
+
+- **Disabled buttons are out of the tab chain.** A disabled button draws no ring, on purpose: a
+  control that cannot be pressed must not look live. Tab still landed on it, so for one press the
+  cursor was on something the eye could not see. The bedrock page showed it plainly: Tab went from
+  the label box to a disabled "import" button and the ring simply vanished, then came back on
+  "download it now". Every disabled button in the app is skipped now, on every page.
+
+Proven by hand and pictured: on the bedrock page with nothing imported, Tab went path box, "browse",
+label box, then "download it now", with no stop in between where the ring disappeared.
+
+Two limits found while walking it. The page still has stops after "download it now" that draw
+nothing, so the cursor can still vanish later in the chain; that is the next batch, and it is not
+fixed here. And the headless harness cannot see which control holds the cursor, so neither the fix
+nor the remaining stops have an automated test.
+
+Checked on Linux: the whole suite, clippy and fmt pass on the tagged commit, and the release is
+published by the pipeline from that tag.
+
+What I have not run: anything on Windows, Microsoft sign-in, CurseForge with a real key, log
+sharing to mclo.gs, Bedrock with a real APK, and the graphics-backend check that needs a real GPU.
+docs/MANUAL-CHECKS.md lists each with what to do and what you should see. A failure that happens
+after a pack has written half its files is still not driven. The picker's rows still do not respond
+to arrow keys. The frames were taken under a software display from a development build in a
+980-wide window, so how it looks on a real compositor is still unverified.
+
 ## 0.1.68
 
 The apk picker's file list can be reached from the keyboard.
