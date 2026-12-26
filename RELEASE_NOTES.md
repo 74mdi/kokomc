@@ -1,3 +1,30 @@
+## 0.1.77
+
+The command palette says when a query matches nothing instead of leaving a blank box.
+
+- **A query with no match emptied the palette and said nothing.** Typing "wor" after Ctrl+K left a white
+  box under the field with no rows and no line, so a palette that found nothing looked the same as one
+  that had stopped answering. It now says `no command matches "wor"` where the rows would be.
+- **The panel keeps one row of room when the list is empty**, so that line has somewhere to sit rather
+  than a hollow sheet under the field.
+
+Proven by hand and pictured: Ctrl+K with "wor" typed on 0.1.76, where the box is empty, and the same
+query on 0.1.77, where the line shows. Also pictured: "inst" on 0.1.77, two commands match and the
+panel is two rows tall, so a query that does match is unchanged. The headless harness renders no text
+and cannot read a line off the screen, so there is no automated test for it; the filtering behind the
+list is covered by the palette tests in gui.rs.
+
+Checked on Linux: the whole suite, clippy and fmt pass on the tagged commit, and the release is
+published by the pipeline from that tag.
+
+What I have not run: anything on Windows, Microsoft sign-in, CurseForge with a real key, log sharing
+to mclo.gs, Bedrock with a real APK, and the graphics-backend check that needs a real GPU.
+docs/MANUAL-CHECKS.md lists each with what to do and what you should see. A failure that happens after
+a pack has written half its files is still not driven. The bar on the instance page's lists is drawn
+but not dragged. A query whose own text is too long for the palette's field is not pictured. The
+frames were taken under a software display from the released binary in a 980-wide window, so how it
+looks on a real compositor is still unverified.
+
 ## 0.1.76
 
 A hint longer than its box ends in an ellipsis instead of being sliced mid-word.
