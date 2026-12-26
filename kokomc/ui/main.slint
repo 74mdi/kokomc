@@ -2184,8 +2184,9 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } KButton { 
         TouchArea { clicked => { root.browse-open = false; root.detail-title = ""; } }
         Rectangle {
             width: 640px;
-            // grows with the results so a short list does not leave a hollow sheet
-            height: min(480px, max(300px, 235px + root.browse-results.length * 60px));
+            // grows with the results so a short list does not leave a hollow sheet; the Technic
+            // pack list counts too, or opening it over an empty search gave it no room at all
+            height: min(480px, max(300px, 235px + root.browse-results.length * 60px + (root.browse-kind == 3 && root.technic-open ? max(26px, root.d-technic.length * 34px + 26px) : 0px)));
             background: Tokens.surface;
             border-width: 1px;
             border-color: Tokens.line;
@@ -2214,13 +2215,17 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } KButton { 
                 HorizontalLayout {
                     spacing: Tokens.s2;
                     q := KInput { text <=> root.browse-query; placeholder-text: "search"; accepted => { root.browse-search(q.text); } }
-                    KButton { text: "search"; tab-pressed(shift) => { if (!shift && root.browse-results.length == 0 && !dsel.enabled) { izip.focus-button(); return true; } false } clicked => { root.browse-search(q.text); } }
+                    // The modpacks sheet keeps going after this row (the pack code box and Technic's
+                    // own list), so the wrap belongs to the control that really ends that sheet.
+                    KButton { text: "search"; tab-pressed(shift) => { if (!shift && root.browse-kind != 3 && root.browse-results.length == 0 && !dsel.enabled) { izip.focus-button(); return true; } false } clicked => { root.browse-search(q.text); } }
                 }
                 if root.browse-kind == 3: HorizontalLayout {
                     spacing: Tokens.s2;
                     pc := KInput { placeholder-text: "pack code or modrinth slug, like 96 or better-mc"; accepted => { if (pc.text != "") { root.pack-from-code(pc.text); pc.text = ""; } } }
-                    KButton { text: "install from code"; enabled: pc.text != ""; tab-pressed(shift) => { if (!shift && root.browse-results.length == 0 && !dsel.enabled) { izip.focus-button(); return true; } false } clicked => { root.pack-from-code(pc.text); pc.text = ""; } }
-                    KButton { text: root.technic-open ? "hide technic" : "technic"; tab-pressed(shift) => { if (!shift && root.browse-results.length == 0 && !root.technic-open && !dsel.enabled) { izip.focus-button(); return true; } false } clicked => { root.technic-open = !root.technic-open; if (root.technic-open && root.d-technic.length == 0) { root.technic-list(); } } }
+                    KButton { text: "install from code"; enabled: pc.text != ""; clicked => { root.pack-from-code(pc.text); pc.text = ""; } }
+                    // Last control of the sheet only while the list it opens is empty; once the rows
+                    // are there they carry the end of the walk themselves.
+                    KButton { text: root.technic-open ? "hide technic" : "technic"; tab-pressed(shift) => { if (!shift && root.browse-results.length == 0 && !dsel.enabled && (!root.technic-open || root.d-technic.length == 0)) { izip.focus-button(); return true; } false } clicked => { root.technic-open = !root.technic-open; if (root.technic-open && root.d-technic.length == 0) { root.technic-list(); } } }
                 }
                 Flickable {
                     vertical-stretch: 1;
@@ -2232,13 +2237,15 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } KButton { 
                         if root.browse-kind == 3 && root.technic-open: VerticalLayout {
                             spacing: 2px;
                             Label { text: root.d-technic.length > 0 ? "the packs Technic's own Solder serves (" + root.d-technic.length + ")" : "the packs Technic's own Solder serves"; }
-                            for t in root.d-technic: Rectangle {
+                            for t[i] in root.d-technic: Rectangle {
                                 height: 32px;
                                 HorizontalLayout {
                                     spacing: Tokens.s2;
                                     Text { text: t.a; horizontal-stretch: 1; overflow: elide; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-base; vertical-alignment: center; }
                                     Text { text: t.b; color: Tokens.ink3; font-family: Tokens.font; font-size: Tokens.t-xs; vertical-alignment: center; }
-                                    KButton { text: "install"; clicked => { root.pack-from-code("technic:" + t.file); } }
+                                    // The last pack row is the last control in the sheet when the
+                                    // search has no results of its own, so it wraps like the rest.
+                                    KButton { text: "install"; tab-pressed(shift) => { if (!shift && i == root.d-technic.length - 1 && root.browse-results.length == 0 && !dsel.enabled) { izip.focus-button(); return true; } false } clicked => { root.pack-from-code("technic:" + t.file); } }
                                 }
                             }
                             if root.d-technic.length == 0: Label { text: "reading Technic's pack list..."; }
@@ -2280,7 +2287,9 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } KButton { 
                                 KButton { text: "details"; tab-pressed(shift) => { if (!shift && i == root.browse-results.length - 1 && !dsel.enabled) { izip.focus-button(); return true; } false } clicked => { root.browse-info(i); } }
                             }
                         }
-                        if root.browse-results.length == 0: Label { text: root.browse-status == "" ? "type to search, or press search for the top of the category" : root.browse-status; }
+                        // Under Technic's rows this line read as a count of them, and the sheet's own
+                        // bottom line already says which list the number belongs to.
+                        if root.browse-results.length == 0 && !(root.browse-kind == 3 && root.technic-open): Label { text: root.browse-status == "" ? "type to search, or press search for the top of the category" : root.browse-status; }
                     }
                 }
                 // The bar and the count that fills it on one line while an install runs: the bar

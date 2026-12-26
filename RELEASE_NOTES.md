@@ -1,3 +1,38 @@
+## 0.1.63
+
+The Technic pack list in the get-modpacks sheet is reachable, visible, and walks with Tab.
+
+- **The list had no room.** Opening "technic" over an empty search left the sheet at its 300px
+  floor with nothing to grow it, and the pack list was squeezed to nothing: nine packs loaded
+  behind a zero-height scroll area and none of them showed. The sheet now counts the Technic rows
+  in its height, so the list appears as soon as it arrives.
+- **Tab skipped the pack code box and the pack list.** With an empty search the wrap hook on the
+  search button - and the one on "install from code" - fired on the way past, so Tab went from the
+  search box straight back to "import zip" and nothing below it could be reached. The wrap now sits
+  on the control that really ends the sheet: "technic" while its list is closed or still empty, the
+  last pack row's "install" once the rows are there, the last result's "details" when the search
+  has results of its own.
+- The duplicate count under the pack rows is gone. With Technic's list open the sheet said "0
+  results" under the packs and "0 results in the search" at the bottom, and the first read as a
+  count of the packs.
+
+Proven by hand and pictured: on the modpacks tab, "technic" listed nine packs (Attack of the
+B-Team, Blightfall, Hexxit, Hexxit II, Tekkit, Tekkit 2, Tekkit Legends, Tekkit SMP, Vanilla);
+with a search of "zzzqqq" leaving no results, Tab from the search box walked the search button, the
+pack code box, "technic" and all nine install buttons, the list scrolling to keep the cursor in
+view, and the 14th Tab came back to "import zip", "close" next. The headless harness cannot see
+which control holds the cursor, so this one has no automated test.
+
+Checked on Linux: the whole suite, clippy and fmt pass on the tagged commit, and the release is
+published by the pipeline from that tag.
+
+What I have not run: anything on Windows, Microsoft sign-in, CurseForge with a real key, log
+sharing to mclo.gs, Bedrock with a real APK, and the graphics-backend check that needs a real GPU.
+docs/MANUAL-CHECKS.md lists each with what to do and what you should see. A failure that happens
+after a pack has written half its files is still not driven. "install from code" was disabled (its
+box empty) through the walk, so its place in the chain is checked only with it greyed out. The
+frames were taken under a software display from the Linux build in a 980-wide window, so how it
+looks on a real compositor is still unverified.
 ## 0.1.62
 
 The get-mods sheet keeps the keyboard.
