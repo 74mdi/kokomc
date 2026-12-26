@@ -800,6 +800,16 @@ export component AppWindow inherits Window {
     in property <[ImpRow]> imp-rows;
     in-out property <bool> update-open: false;
     in-out property <bool> crash-open: false;
+    // The update and crash dialogs take the ring on their first button when they open, and closing
+    // them hands key focus back to the window so no control that is no longer on screen keeps it.
+    property <bool> upd-focus-pending: false;
+    property <bool> crash-focus-pending: false;
+    changed update-open => {
+        if (root.update-open) { root.upd-focus-pending = true; } else { keys.focus(); }
+    }
+    changed crash-open => {
+        if (root.crash-open) { root.crash-focus-pending = true; } else { keys.focus(); }
+    }
     in property <string> crash-title: "the game stopped";
     in property <bool> crash-has-log: true;
     in property <string> crash-text: "";
@@ -2046,6 +2056,7 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } KButton { 
     Rectangle {
         visible: root.update-open;
         background: Tokens.scrim;
+        upd-focus := Timer { interval: 1ms; running: root.upd-focus-pending; triggered => { root.upd-focus-pending = false; upd-later.focus-button(); } }
         TouchArea { clicked => { root.update-open = false; } }
         Rectangle {
             width: 360px;
@@ -2062,9 +2073,11 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } KButton { 
                 HorizontalLayout {
                     spacing: Tokens.s2;
                     alignment: end;
-                    KButton { text: "later"; enabled: !root.update-busy; clicked => { root.update-open = false; } }
-                    KButton { text: "release notes"; enabled: !root.update-busy; primary: !root.can-self-update; clicked => { root.open-url(root.update-url); root.update-open = false; } }
-                    KButton { visible: root.can-self-update; text: root.update-busy ? "installing..." : "install"; enabled: !root.update-busy; primary: true; clicked => { root.update-busy = true; root.apply-update(); } }
+                    // Tab stays inside the dialog: the last button that is on screen wraps back to
+                    // "later", and Shift+Tab on "later" goes to that last button.
+                    upd-later := KButton { text: "later"; enabled: !root.update-busy; tab-pressed(shift) => { if (shift) { if (root.can-self-update) { upd-install.focus-button(); } else { upd-notes.focus-button(); } return true; } false } clicked => { root.update-open = false; } }
+                    upd-notes := KButton { text: "release notes"; enabled: !root.update-busy; primary: !root.can-self-update; tab-pressed(shift) => { if (!shift && !root.can-self-update) { upd-later.focus-button(); return true; } false } clicked => { root.open-url(root.update-url); root.update-open = false; } }
+                    upd-install := KButton { visible: root.can-self-update; text: root.update-busy ? "installing..." : "install"; enabled: !root.update-busy; primary: true; tab-pressed(shift) => { if (!shift) { upd-later.focus-button(); return true; } false } clicked => { root.update-busy = true; root.apply-update(); } }
                 }
             }
         }
@@ -2074,6 +2087,7 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } KButton { 
     Rectangle {
         visible: root.crash-open;
         background: Tokens.scrim;
+        crash-focus := Timer { interval: 1ms; running: root.crash-focus-pending; triggered => { root.crash-focus-pending = false; crash-close.focus-button(); } }
         TouchArea { clicked => { root.crash-open = false; } }
         Rectangle {
             width: 440px;
@@ -2090,8 +2104,12 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } KButton { 
                 HorizontalLayout {
                     spacing: Tokens.s2;
                     alignment: end;
-                    KButton { text: "close"; clicked => { root.crash-open = false; } }
-                    if root.crash-has-log: KButton { text: "open logs"; primary: true; clicked => { root.crash-open = false; root.page = 4; root.tab = 3; } }
+                    // Same rule as the update dialog: the ring starts on "close" and Tab cannot leave.
+                    // "open logs" comes first because a hidden button still keeps its place in the layout:
+                    // with it last, the hidden button sat at the right edge and pushed "close" a button's
+                    // width off the edge it sits on in 0.1.65.
+                    crash-logs := KButton { visible: root.crash-has-log; text: "open logs"; primary: true; tab-pressed(shift) => { crash-close.focus-button(); return true; } clicked => { root.crash-open = false; root.page = 4; root.tab = 3; } }
+                    crash-close := KButton { text: "close"; tab-pressed(shift) => { if (root.crash-has-log) { crash-logs.focus-button(); } else { crash-close.focus-button(); } return true; } clicked => { root.crash-open = false; } }
                 }
             }
         }
