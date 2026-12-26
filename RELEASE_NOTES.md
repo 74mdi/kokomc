@@ -1,3 +1,33 @@
+## 0.1.65
+
+The apk picker's two buttons wrap, and a correction to 0.1.64's notes.
+
+- **Tab stays in the picker.** From the Bedrock page's "browse" the picker opens over the page, and
+  Tab past its "close" button walked out to the window's title bar with the picker still on screen.
+  Its folder and file rows are mouse targets, so "up" and "close" are the whole tab chain: they now
+  wrap between themselves, Tab on "close" back to "up" and Shift+Tab on "up" forward to "close".
+- **Correction.** 0.1.64's notes said Tab did not visibly reach the picker's "up" and "close"
+  buttons. It does. From "browse", three Tabs put the ring on "download it now" behind the sheet,
+  the fourth on "up" and the fifth on "close"; the earlier note came from a walk that stopped after
+  three Tabs, and the two presses before "download it now" move focus without lighting anything up,
+  which is what made it look like the picker had no chain at all.
+
+Proven by hand and pictured: "browse" opened the picker at /data/home, five Tabs put the ring on
+"close", the sixth came back to "up", Shift+Tab returned to "close", and Escape closed the picker.
+The headless harness cannot see which control holds the cursor, so this has no automated test.
+
+Checked on Linux: the whole suite, clippy and fmt pass on the tagged commit, and the release is
+published by the pipeline from that tag.
+
+What I have not run: anything on Windows, Microsoft sign-in, CurseForge with a real key, log
+sharing to mclo.gs, Bedrock with a real APK, and the graphics-backend check that needs a real GPU.
+docs/MANUAL-CHECKS.md lists each with what to do and what you should see. A failure that happens
+after a pack has written half its files is still not driven. Two Tab presses between "browse" and
+"download it now" move focus without changing a single pixel anywhere on screen, and I have not
+worked out which controls they land on. The update dialog and the crash dialog still let Tab walk
+out of them; neither can be opened by hand while the app is on the newest release and a crash needs
+a real crash. The frames were taken under a software display from the Linux build in a 980-wide
+window, so how it looks on a real compositor is still unverified.
 ## 0.1.64
 
 Two dialogs stop handing the keyboard back to the window behind them.
