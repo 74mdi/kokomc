@@ -923,11 +923,11 @@ export component AppWindow inherits Window {
         // find: jump to the instances page and put the cursor in its filter
         if (control && text == "f") { root.page = 0; root.filter-want += 1; return true; }
         if (text == Key.Escape) {
-            if (root.new-open || root.pal-open || root.browse-open || root.update-open || root.crash-open || root.detail-title != "") {
+            if (root.new-open || root.pal-open || root.browse-open || root.update-open || root.crash-open || root.pick-open || root.detail-title != "") {
                 // dismissing the new instance sheet keeps what was typed, like the cancel button and the scrim
                 root.new-open = false; root.pal-open = false; root.browse-open = false;
                 if (!root.update-busy) { root.update-open = false; }
-                root.crash-open = false; root.detail-title = "";
+                root.crash-open = false; root.pick-open = false; root.detail-title = "";
             } else if (root.filter-text != "") {
                 // nothing is open, so Esc clears the instances filter instead of doing nothing
                 root.filter-text = ""; root.filter-changed("");
@@ -2115,9 +2115,10 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } KButton { 
                         if (e.text == Key.DownArrow) { root.pal-sel = min(root.pal-sel + 1, root.palette-items.length - 1); return accept; }
                         if (e.text == Key.UpArrow) { root.pal-sel = max(root.pal-sel - 1, 0); return accept; }
                         if (e.text == Key.Escape) { root.pal-open = false; return accept; }
-                        // Tab leaves the field, so the palette closes with it: it used to stay open
-                        // over a window whose cursor had already moved to the rail behind it.
-                        if (e.text == Key.Tab) { root.pal-open = false; reject }
+                        // Tab stays in the field. The palette has one control, so letting the key
+                        // through only moved the cursor to the rail behind a palette still up.
+                        // Escape closes the palette and Enter runs the highlighted command.
+                        if (e.text == Key.Tab) { return accept; }
                         reject
                     }
                 }

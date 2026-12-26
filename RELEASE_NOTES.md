@@ -1,3 +1,34 @@
+## 0.1.64
+
+Two dialogs stop handing the keyboard back to the window behind them.
+
+- **The command palette keeps Tab.** Ctrl+K, a few letters, then Tab used to close the palette and
+  leave the cursor on the rail behind it: the command you were reaching for was gone and the cursor
+  sat somewhere you had not put it. The palette has one control, its field, so Tab stays there now.
+  Escape closes the palette, Enter runs the highlighted command and the arrows move the highlight,
+  all as before.
+- **The apk picker answers Escape.** Escape did nothing at all while the picker was up. It closes
+  the picker now, like every other sheet.
+
+Proven by hand and pictured: Ctrl+K with "sett" typed, then three Tabs, with the palette still up,
+the cursor still in its field and its one match ("go settings") still listed; Escape then closed
+it. On the Bedrock page, "browse" opened the picker at /data/home and Escape closed it again. The
+headless harness cannot see which control holds the cursor, so this has no automated test.
+
+Checked on Linux: the whole suite, clippy and fmt pass on the tagged commit, and the release is
+published by the pipeline from that tag.
+
+What I have not run: anything on Windows, Microsoft sign-in, CurseForge with a real key, log
+sharing to mclo.gs, Bedrock with a real APK, and the graphics-backend check that needs a real GPU.
+docs/MANUAL-CHECKS.md lists each with what to do and what you should see. A failure that happens
+after a pack has written half its files is still not driven. Tab did not visibly reach the apk
+picker's own "up" and "close" buttons: from "browse", three Tabs put the ring on "download it now"
+behind the sheet while nothing inside the picker lit up, so the picker's tab chain needs its own
+look, and its folder rows are mouse targets that were not keyboard-driven either. The update dialog
+and the crash dialog still let Tab walk out of them; neither could be opened by hand here, since
+the app is on the newest release and a crash needs a crash. The frames were taken under a software
+display from the Linux build in a 980-wide window, so how it looks on a real compositor is still
+unverified.
 ## 0.1.63
 
 The Technic pack list in the get-modpacks sheet is reachable, visible, and walks with Tab.
