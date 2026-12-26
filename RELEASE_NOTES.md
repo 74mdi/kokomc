@@ -1,3 +1,33 @@
+## 0.1.74
+
+The get-content sheet says when its results list goes on, instead of ending on a cut row.
+
+- **The results list has a scrollbar.** The sheet stops growing at 480px, so a search that returns
+  ten results showed five and a half of them: the rest sat below the footer with nothing on screen
+  saying the list scrolled, and the row the footer cut in half read as a broken layout rather than
+  as the end of a list that continues. The list now carries the same bar the pages use, and the bar
+  appears only while the rows run past the sheet.
+- **The bar's height comes from its column, not from the list.** Taken from the list it would close
+  a loop through the layout that sizes both, and Slint refuses to build it.
+
+Proven by hand and pictured: the sheet on a search returning ten results, at the top of the list and
+then after five notches of the wheel. The thumb is 116px tall in a 262px list over about 600px of
+rows, and it moves from the top of its track to the bottom between the two frames, so its size and
+its travel both match the content. The headless harness cannot drive the wheel or this sheet, so
+there is no automated test for the bar.
+
+Checked on Linux: the whole suite, clippy and fmt pass on the tagged commit, and the release is
+published by the pipeline from that tag.
+
+What I have not run: a search short enough that the bar hides itself, which is the other half of the
+behaviour and has no frame. Dragging the thumb, which the pages' bar does not support either. Also
+not run: anything on Windows, Microsoft sign-in, CurseForge with a real key, log sharing to
+mclo.gs, Bedrock with a real APK, and the graphics-backend check that needs a real GPU.
+docs/MANUAL-CHECKS.md lists each with what to do and what you should see. A failure that happens
+after a pack has written half its files is still not driven. The frames were taken under a software
+display from the released binary in a 980-wide window, so how it looks on a real compositor is
+still unverified.
+
 ## 0.1.73
 
 The command palette's box is sized from the rows it draws, so it no longer ends in an empty band.
