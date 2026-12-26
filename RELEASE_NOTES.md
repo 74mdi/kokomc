@@ -1,3 +1,36 @@
+## 0.1.78
+
+A mod's details pane wraps its text inside the pane, and shows a bar when there is more below it.
+
+- **Every long line in the details pane lost its tail.** The pane is 420 wide and its body kept the
+  width of its longest line, so a Modrinth description ran past the pane's right edge and was clipped.
+  On "(Sodium) Chloride" the overview read "Chloride is a performance and quality-of-life addon fo",
+  the settings list stopped at "or only advancements, ]", and the compatibility block at "1.21.1,
+  1.21.". The body now takes the pane's width and wraps, so a line ends inside the pane.
+- **The pane scrolled with no bar.** A description longer than the sheet looked finished at the last
+  visible line, and the only way to find the rest was to try the wheel. The pane now carries the same
+  bar as the mods and worlds lists, and it appears only when the text runs past the pane.
+
+Proven by hand and pictured: the details pane for "(Sodium) Chloride" on 0.1.77, where the overview
+stops at "addon fo", the settings list at "advancements, ]" and the compatibility block at "1.21.1,
+1.21."; and the pane for "Sodium" on 0.1.78, where the same kind of text breaks inside the pane and
+the bar sits on its right edge. A pane whose text fits keeps the height of its text: 0.1.77 shows
+that for "Iris Extension", and that pane on 0.1.78 is not pictured. The headless harness renders no
+text and cannot read a pane off the screen, so there is no automated test for the wrap; the gate
+builds the Slint file it lives in.
+
+Checked on Linux: the whole suite, clippy and fmt pass on the tagged commit, and the release is
+published by the pipeline from that tag.
+
+What I have not run: anything on Windows, Microsoft sign-in, CurseForge with a real key, log sharing
+to mclo.gs, Bedrock with a real APK, and the graphics-backend check that needs a real GPU.
+docs/MANUAL-CHECKS.md lists each with what to do and what you should see. A failure that happens after
+a pack has written half its files is still not driven. The bar on the instance page's lists is drawn
+but not dragged, and the new bar in the details pane is drawn but not dragged either. A modpack's
+details pane, which shows the blurb the search already returned, is not pictured. The frames were
+taken under a software display from the released binary in a 980-wide window, so how it looks on a
+real compositor is still unverified.
+
 ## 0.1.77
 
 The command palette says when a query matches nothing instead of leaving a blank box.
