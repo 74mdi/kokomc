@@ -544,7 +544,8 @@ component PickRowItem inherits Rectangle {
     // Tab off either end of the listing: the sheet puts the ring back on its own buttons.
     callback wrap-top();
     callback wrap-bottom();
-    height: 30px;
+    in property <length> row-h: 30px;
+    height: row-h;
     // The ring on a row is a tinted band plus the accent edge the left rail uses, because a plain
     // tint on a listing this dense reads as a hover, not as where the keyboard is.
     background: fs.has-focus ? Tokens.highlight : ta-pick.has-hover ? Tokens.surface2 : transparent;
@@ -770,6 +771,11 @@ export component AppWindow inherits Window {
     // Which row of the listing holds the ring; -1 while the sheet's own buttons do. The rows are
     // made in a loop, so they cannot name each other, and this is what moves the ring between them.
     in-out property <int> pick-focus-row: -1;
+    // One row height per list, used by the drawing, the screenful jump and the scroll-into-view
+    // arithmetic alike. The palette's rows are 26px and the picker's 30px; a jump worked out
+    // from another number lands on the wrong row, and a box sized from one draws a gap.
+    in property <length> pal-row: 26px;
+    in property <length> pick-row: 30px;
     changed pick-open => {
         if (root.pick-open) { root.pick-focus-pending = true; } else { bd-browse.focus-button(); }
         root.pick-focus-row = -1;
@@ -781,14 +787,14 @@ export component AppWindow inherits Window {
     // The palette keeps its selected row on screen, the same way the picker does.
     changed pal-sel => {
         if (root.pal-sel >= 0) {
-            if (root.pal-sel * 26px < pal-fl.content-y) { pal-fl.content-y = root.pal-sel * 26px; }
-            if (root.pal-sel * 26px + 26px > pal-fl.content-y + pal-fl.height) { pal-fl.content-y = root.pal-sel * 26px + 26px - pal-fl.height; }
+            if (root.pal-sel * root.pal-row < pal-fl.content-y) { pal-fl.content-y = root.pal-sel * root.pal-row; }
+            if (root.pal-sel * root.pal-row + root.pal-row > pal-fl.content-y + pal-fl.height) { pal-fl.content-y = root.pal-sel * root.pal-row + root.pal-row - pal-fl.height; }
         }
     }
     changed pick-focus-row => {
         if (root.pick-focus-row >= 0) {
-            if (root.pick-focus-row * 30px < pick-list.content-y) { pick-list.content-y = root.pick-focus-row * 30px; }
-            if (root.pick-focus-row * 30px + 30px > pick-list.content-y + pick-list.height) { pick-list.content-y = root.pick-focus-row * 30px + 30px - pick-list.height; }
+            if (root.pick-focus-row * root.pick-row < pick-list.content-y) { pick-list.content-y = root.pick-focus-row * root.pick-row; }
+            if (root.pick-focus-row * root.pick-row + root.pick-row > pick-list.content-y + pick-list.height) { pick-list.content-y = root.pick-focus-row * root.pick-row + root.pick-row - pick-list.height; }
         }
     }
     in-out property <string> pick-dir: "";
@@ -2215,7 +2221,7 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } KButton { 
             y: 80px;
             width: 460px;
             x: (parent.width - self.width) / 2;
-            height: min(340px, 52px + root.palette-items.length * 30px);
+            height: min(340px, 52px + root.palette-items.length * root.pal-row);
             background: Tokens.surface;
             border-width: 1px;
             border-color: Tokens.line;
@@ -2231,8 +2237,8 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } KButton { 
                         if (e.text == Key.DownArrow) { root.pal-sel = min(root.pal-sel + 1, root.palette-items.length - 1); return accept; }
                         if (e.text == Key.UpArrow) { root.pal-sel = max(root.pal-sel - 1, 0); return accept; }
                         // A screenful and the ends, the same keys the apk picker answers to.
-                        if (e.text == Key.PageDown) { root.pal-sel = min(root.pal-sel + Math.max(1, Math.floor(pal-fl.height / 26px)), root.palette-items.length - 1); return accept; }
-                        if (e.text == Key.PageUp) { root.pal-sel = max(root.pal-sel - Math.max(1, Math.floor(pal-fl.height / 26px)), 0); return accept; }
+                        if (e.text == Key.PageDown) { root.pal-sel = min(root.pal-sel + Math.max(1, Math.floor(pal-fl.height / root.pal-row)), root.palette-items.length - 1); return accept; }
+                        if (e.text == Key.PageUp) { root.pal-sel = max(root.pal-sel - Math.max(1, Math.floor(pal-fl.height / root.pal-row)), 0); return accept; }
                         if (e.text == Key.Home) { root.pal-sel = 0; return accept; }
                         if (e.text == Key.End) { root.pal-sel = root.palette-items.length - 1; return accept; }
                         if (e.text == Key.Escape) { root.pal-open = false; return accept; }
@@ -2251,7 +2257,7 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } KButton { 
                     VerticalLayout {
                         alignment: start;
                         for it[i] in root.palette-items: Rectangle {
-                            height: 26px;
+                            height: root.pal-row;
                             background: i == root.pal-sel ? Tokens.surface2 : transparent;
                             Text { x: Tokens.s2; text: it; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-base; vertical-alignment: center; }
                             TouchArea { clicked => { root.pal-open = false; root.palette-run(i); } }
@@ -2298,6 +2304,7 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } KButton { 
                         // Tab walks the listing: each row moves the ring itself, and the two ends
                         // hand it back to "up" and "close".
                         for r[i] in root.pick-rows: PickRowItem {
+                            row-h: root.pick-row;
                             label: r.dir ? "folder" : "apk";
                             name: r.name;
                             index: i;
@@ -2311,7 +2318,7 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } KButton { 
                                 if (i + delta >= 0 && i + delta < root.pick-rows.length) { root.pick-focus-row = i + delta; }
                             }
                             page-move(dir) => {
-                                root.pick-focus-row = Math.max(0, Math.min(i + dir * Math.max(1, Math.floor(pick-list.height / 30px)), root.pick-rows.length - 1));
+                                root.pick-focus-row = Math.max(0, Math.min(i + dir * Math.max(1, Math.floor(pick-list.height / root.pick-row)), root.pick-rows.length - 1));
                             }
                             jump(which) => {
                                 root.pick-focus-row = which == 0 ? 0 : root.pick-rows.length - 1;
