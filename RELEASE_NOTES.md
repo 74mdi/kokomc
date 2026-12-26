@@ -1,3 +1,30 @@
+## 0.1.70
+
+The apk picker's list answers to the arrow keys.
+
+- **Up and Down move the ring in the listing.** 0.1.68 put the rows in the tab order, so Tab walked
+  them, but the arrow keys did nothing. Up and Down now move the ring one row at a time and stop at
+  the ends instead of wrapping, and the list scrolls to keep the row on screen. Tab still walks the
+  list and still wraps to the sheet's buttons at either end, and Enter still opens the focused row.
+- **The line under the list says so**: "up and down move, enter opens".
+
+Proven by hand and pictured: with the ring on the first row, Down moved it down the list one row per
+press, Up moved it back, and five Downs walked five rows on. The headless harness cannot see which
+control holds the cursor, so this has no automated test.
+
+Checked on Linux: the whole suite, clippy and fmt pass on the tagged commit, and the release is
+published by the pipeline from that tag.
+
+What I have not run: anything on Windows, Microsoft sign-in, CurseForge with a real key, log
+sharing to mclo.gs, Bedrock with a real APK, and the graphics-backend check that needs a real GPU.
+docs/MANUAL-CHECKS.md lists each with what to do and what you should see. A failure that happens
+after a pack has written half its files is still not driven. Page Up and Page Down do nothing in the
+picker, and there is still no shortcut that jumps to the first or last row. One more thing worth
+knowing, found while chasing it and not a defect: Tab past the last control on a page moves the
+cursor to the window itself, which has nothing to draw, so one press looks like nothing happened
+before the title-bar buttons take it. The frames were taken under a software display from a
+development build in a 980-wide window, so how it looks on a real compositor is still unverified.
+
 ## 0.1.69
 
 A disabled button no longer stops Tab on nothing.
