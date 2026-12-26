@@ -586,6 +586,10 @@ export component AppWindow inherits Window {
     // reads that launch's progress only when the two agree.
     in property <string> d-id;
     in property <string> d-info;
+    // The download-only line under the header: empty until a person asks for the files without
+    // starting the game, then the counts, then what happened to them.
+    in-out property <string> d-dl;
+    in-out property <bool> d-dl-running;
     in property <string> d-log;
     in property <[Row]> d-overview;
     in-out property <string> d-edit-name;
@@ -872,6 +876,8 @@ export component AppWindow inherits Window {
     in-out property <string> d-pack-path: "";
     in property <string> d-pack-msg: "";
     callback play-detail();
+    // Fetch this instance's files and stop, without starting the game.
+    callback download-detail();
     callback create-instance(string, string, string);
     callback add-offline(string);
     callback use-account(string);
@@ -1108,9 +1114,14 @@ export component AppWindow inherits Window {
                         KButton { text: "back"; clicked => { root.page = 0; } }
                         Heading { text: root.d-name; vertical-alignment: center; }
                         Rectangle { horizontal-stretch: 1; }
+                        // A person who wants the files without the game: the same fetch the launch
+                        // does, on its own, so a slow connection does not have to be watched through
+                        // a launch that will open the game at the end of it.
+                        if !root.d-bedrock: KButton { text: root.d-dl-running ? "stop download" : "download files"; clicked => { root.download-detail(); } }
                         KButton { text: "play"; primary: true; clicked => { root.play-detail(); } }
                     }
                     Label { text: root.d-info; }
+                    if root.d-dl != "": Label { text: root.d-dl; color: Tokens.ink2; wrap: word-wrap; }
                     HorizontalLayout {
                         Tab { text: "overview"; active: root.tab == 0; clicked => { root.tab = 0; } }
                         if !root.d-bedrock: Tab { text: "mods"; active: root.tab == 1; clicked => { root.tab = 1; } }

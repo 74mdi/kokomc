@@ -2785,6 +2785,113 @@ fn process_gone(pid: u32) -> bool {
 /// `--print-command` is the prepare phase a real launch runs - it resolves the version, fetches
 /// the assets, picks a Java and builds the command line - and stops before starting the game,
 /// so this is the launch path and not a second way of launching.
+/// A download-only run: the files an instance needs, fetched without starting the game. The child
+/// is the same `launch --print-command` the queue's fetch uses, so the progress lines, the kept
+/// partial files and the way a stop is handled are the same code.
+struct DlJob {
+    id: String,
+    pid: u32,
+}
+
+/// Fetch one instance's files and stop, reporting into the page's own line. The command is built by
+/// the caller so a test can run a child that says what it would have downloaded.
+fn start_download(
+    w: &AppWindow,
+    layout: &Layout,
+    id: &str,
+    job: Rc<std::cell::RefCell<Option<DlJob>>>,
+    mut cmd: std::process::Command,
+) {
+    cmd.stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::piped());
+    let Ok(mut c) = cmd.spawn() else {
+        w.set_d_dl(format!("could not start the download for {id}").into());
+        w.set_d_dl_running(false);
+        *job.borrow_mut() = None;
+        return;
+    };
+    let pid = c.id();
+    *job.borrow_mut() = Some(DlJob {
+        id: id.to_string(),
+        pid,
+    });
+    w.set_d_dl_running(true);
+    w.set_d_dl("fetching the files".into());
+
+    let (tx, rx) = std::sync::mpsc::channel::<String>();
+    let last_line = std::sync::Arc::new(std::sync::Mutex::new(String::new()));
+    if let Some(err) = c.stderr.take() {
+        let tail = last_line.clone();
+        std::thread::spawn(move || {
+            use std::io::BufRead;
+            for line in std::io::BufReader::new(err).lines() {
+                let Ok(line) = line else { break };
+                if line.starts_with("downloaded ") {
+                    let _ = tx.send(progress_detail(&line));
+                } else if !line.trim().is_empty() {
+                    if let Ok(mut t) = tail.lock() {
+                        *t = line.trim().to_string();
+                    }
+                }
+            }
+        });
+    }
+    let (dtx, drx) = std::sync::mpsc::channel::<bool>();
+    std::thread::spawn(move || {
+        let ok = c.wait().map(|s| s.success()).unwrap_or(false);
+        let _ = dtx.send(ok);
+    });
+
+    let weak = w.as_weak();
+    let layout2 = layout.clone();
+    let job2 = job.clone();
+    let id2 = id.to_string();
+    let timer = Rc::new(slint::Timer::default());
+    let t2 = timer.clone();
+    timer.start(
+        slint::TimerMode::Repeated,
+        std::time::Duration::from_millis(300),
+        move || {
+            let Some(w) = weak.upgrade() else { return };
+            // Stopped, or replaced: this window no longer holds that fetch.
+            if job2.borrow().as_ref().map(|j| j.id.clone()) != Some(id2.clone()) {
+                t2.stop();
+                return;
+            }
+            while let Ok(line) = rx.try_recv() {
+                w.set_d_dl(line.into());
+            }
+            match drx.try_recv() {
+                Ok(true) => {
+                    t2.stop();
+                    *job2.borrow_mut() = None;
+                    w.set_d_dl_running(false);
+                    w.set_d_dl(format!("files ready: {id2}").into());
+                    // The page's counts and the overview's file rows changed while it ran.
+                    detail(&w, &layout2, &id2);
+                }
+                Ok(false) => {
+                    t2.stop();
+                    *job2.borrow_mut() = None;
+                    w.set_d_dl_running(false);
+                    let why = last_line.lock().map(|t| t.clone()).unwrap_or_default();
+                    let said = if why.is_empty() {
+                        format!("the download for {id2} did not finish")
+                    } else {
+                        format!(
+                            "the download for {id2} did not finish: {}",
+                            short_reason(&why)
+                        )
+                    };
+                    w.set_d_dl(said.into());
+                }
+                Err(std::sync::mpsc::TryRecvError::Empty) => {}
+                Err(std::sync::mpsc::TryRecvError::Disconnected) => t2.stop(),
+            }
+        },
+    );
+}
+
 fn start_prepare(
     w: &AppWindow,
     layout: &Layout,
@@ -4802,6 +4909,46 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                 let id = cur.borrow().clone();
                 w.invoke_play(id.into());
             }
+        });
+    }
+    {
+        let weak = w.as_weak();
+        let layout = layout.clone();
+        let dl_job: Rc<std::cell::RefCell<Option<DlJob>>> = Rc::new(std::cell::RefCell::new(None));
+        w.on_download_detail(move || {
+            let Some(w) = weak.upgrade() else { return };
+            // A second press stops the fetch this page started. The child handles Ctrl+C by
+            // stopping cleanly and keeping what it has already fetched.
+            if let Some(j) = dl_job.borrow_mut().take() {
+                #[cfg(unix)]
+                let _ = std::process::Command::new("kill")
+                    .arg("-INT")
+                    .arg(j.pid.to_string())
+                    .status();
+                #[cfg(not(unix))]
+                let _ =
+                    kokomc_core::platform::with_no_window(std::process::Command::new("taskkill"))
+                        .args(["/PID", &j.pid.to_string(), "/T", "/F"])
+                        .status();
+                w.set_d_dl_running(false);
+                w.set_d_dl(format!("stopped {}: files already downloaded are kept", j.id).into());
+                return;
+            }
+            let id = w.get_d_id().to_string();
+            if id.is_empty() {
+                return;
+            }
+            let Ok(exe) = std::env::current_exe() else {
+                w.set_d_dl("could not start the download".into());
+                return;
+            };
+            let mut cmd = kokomc_core::platform::with_no_window(std::process::Command::new(exe));
+            cmd.arg("--data-dir")
+                .arg(layout.root())
+                .arg("launch")
+                .arg(&id)
+                .arg("--print-command");
+            start_download(&w, &layout, &id, dl_job.clone(), cmd);
         });
     }
     {

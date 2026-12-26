@@ -625,6 +625,7 @@ fn gui_suite() {
     play_on_the_running_game_says_so();
     the_counts_get_short_before_a_button_does();
     an_activity_row_falls_back_to_the_id_it_cannot_name();
+    the_download_button_reports_what_the_child_said();
 }
 
 // Play time and download counts are read by people, so they are checked as text, not
@@ -2111,4 +2112,72 @@ fn version_fixture() -> kokomc_core::meta::mojang::Manifest {
             e("1.20.6", VersionKind::Release),
         ],
     }
+}
+
+// The download-only control fetches an instance's files and stops, so a person on a slow line does
+// not have to watch a launch that opens the game at the end of it. The line under the header is the
+// child's own progress and it ends by saying what happened. The child here prints what the real one
+// prints (launchcmd's download_line: "downloaded 3/4 files, 12.0 of 20.0 MB | mods/sodium.jar") so
+// the test reads the same shape the app does.
+fn the_download_button_reports_what_the_child_said() {
+    let (_d, w) = window();
+    let layout =
+        Layout::new(std::env::temp_dir().join(format!("kokomc-dl-{}", std::process::id())));
+    let job: Rc<std::cell::RefCell<Option<DlJob>>> = Rc::new(std::cell::RefCell::new(None));
+    let mut cmd = std::process::Command::new("/bin/sh");
+    cmd.arg("-c").arg(
+        "printf 'downloaded 3/4 files, 12.0 of 20.0 MB | mods/sodium.jar\\n' >&2; sleep 0.5; exit 0",
+    );
+    start_download(&w, &layout, "demo", job.clone(), cmd);
+    assert!(
+        w.get_d_dl_running(),
+        "the button must say a fetch is running as soon as it starts"
+    );
+    let mut seen_progress = false;
+    for _ in 0..60 {
+        advance(300);
+        std::thread::sleep(std::time::Duration::from_millis(20));
+        if w.get_d_dl().as_str()
+            == crate::gui::progress_detail(
+                "downloaded 3/4 files, 12.0 of 20.0 MB | mods/sodium.jar",
+            )
+        {
+            seen_progress = true;
+        }
+        if w.get_d_dl().as_str().starts_with("files ready") {
+            break;
+        }
+    }
+    assert!(
+        seen_progress,
+        "the child's progress line never reached the page: {:?}",
+        w.get_d_dl()
+    );
+    assert_eq!(w.get_d_dl().as_str(), "files ready: demo");
+    assert!(
+        !w.get_d_dl_running(),
+        "the button must come back once the fetch is done"
+    );
+    assert!(
+        job.borrow().is_none(),
+        "the finished job must be let go, or a second press would try to stop nothing"
+    );
+
+    // A child that fails says why, in the same line, and does not claim the files are ready.
+    let mut cmd = std::process::Command::new("/bin/sh");
+    cmd.arg("-c")
+        .arg("printf 'error: no internet\\n' >&2; exit 1");
+    start_download(&w, &layout, "demo2", job.clone(), cmd);
+    for _ in 0..60 {
+        advance(300);
+        std::thread::sleep(std::time::Duration::from_millis(20));
+        if w.get_d_dl().as_str().contains("did not finish") {
+            break;
+        }
+    }
+    assert_eq!(
+        w.get_d_dl().as_str(),
+        "the download for demo2 did not finish: no internet"
+    );
+    assert!(!w.get_d_dl_running());
 }
