@@ -50,8 +50,10 @@ export component KButton inherits Rectangle {
             vertical-alignment: center;
         }
     }
+    // A disabled button stays out of the tab chain. It draws no ring, because a disabled control
+    // must not look live, so Tab used to land on it and the cursor simply vanished for a step.
     fs := FocusScope {
-        enabled: root.focusable;
+        enabled: root.focusable && root.enabled;
         key-pressed(e) => {
             if (e.text == " " || e.text == "\n") { root.clicked(); return accept; }
             if (e.text == Key.Tab && root.tab-pressed(e.modifiers.shift)) { return accept; }
