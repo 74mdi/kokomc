@@ -2151,8 +2151,11 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } KButton { 
                 HorizontalLayout {
                     spacing: Tokens.s2;
                     Heading { text: "pick your apk"; horizontal-stretch: 1; }
-                    KButton { text: "up"; clicked => { root.pick-up(); } }
-                    KButton { text: "close"; clicked => { root.pick-open = false; } }
+                    // The folder rows are mouse targets, so these two buttons are the picker's
+                    // whole tab chain: they wrap between themselves instead of walking out to the
+                    // title bar with the sheet still up.
+                    p-up := KButton { text: "up"; tab-pressed(shift) => { if (shift) { p-close.focus-button(); return true; } false } clicked => { root.pick-up(); } }
+                    p-close := KButton { text: "close"; tab-pressed(shift) => { if (!shift) { p-up.focus-button(); return true; } false } clicked => { root.pick-open = false; } }
                 }
                 Label { text: root.pick-dir; wrap: word-wrap; }
                 Flickable {
