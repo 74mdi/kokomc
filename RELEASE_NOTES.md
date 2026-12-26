@@ -1,3 +1,29 @@
+## 0.1.61
+
+Tab at the end of the new-instance sheet comes back to the start.
+
+- **The keyboard walk no longer dead-ends.** Tab past the last button in the new-instance sheet used to
+  do nothing at all: the cursor stayed on "cancel", and the name box could only be reached again with
+  Shift+Tab. The sheet carried two zero-height FocusScopes meant to trap the keyboard, and both were
+  in the tab chain, but their focus-gained never moved the cursor. The wrap sits on the controls now:
+  Tab on "cancel" or "create" moves to the name box, and Shift+Tab on the name box goes back to the
+  last button.
+- Proven by hand, and pictured: a walk of fourteen Tabs from the name box goes name, version, the six
+  loader tabs, "bedrock edition", "get a modpack", "cancel", and then back to the name box. The
+  headless harness cannot see which control holds the cursor, so there is no automated test for this
+  one; the walk is the evidence. The same walk on the get-mods sheet has not been redone, so that
+  sheet is unchanged by this release.
+
+Checked on Linux: the whole suite, clippy and fmt pass on the tagged commit, and the release is
+published by the pipeline from that tag.
+
+What I have not run: anything on Windows, Microsoft sign-in, CurseForge with a real key, log
+sharing to mclo.gs, Bedrock with a real APK, and the graphics-backend check that needs a real GPU.
+docs/MANUAL-CHECKS.md lists each with what to do and what you should see. A failure that happens
+after a pack has written half its files is still not driven. The frames were taken under a software
+display from the Linux build in a 980-wide window, so how it looks on a real compositor is still
+unverified.
+
 ## 0.1.60
 
 An instance's files can be fetched without starting the game.
