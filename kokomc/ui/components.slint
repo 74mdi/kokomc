@@ -315,12 +315,16 @@ export component KInput inherits Rectangle {
     clip: true;
     Text {
         x: Tokens.s3;
+        width: parent.width - 2 * Tokens.s3;
         text: root.placeholder-text;
         visible: ti.text == "";
         color: Tokens.ink3;
         font-family: Tokens.font;
         font-size: Tokens.t-base;
         vertical-alignment: center;
+        // A hint longer than the box ends in an ellipsis instead of being sliced: the pack code
+        // box read "like 96 or bette" once the technic button beside it took its width.
+        overflow: elide;
     }
     ti := TextInput {
         x: Tokens.s3;
