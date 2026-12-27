@@ -1,0 +1,68 @@
+name: macos
+# A macOS runner can be refused on a tag run, and the run then publishes without the macOS pair.
+# This workflow builds that pair for a tag that has already published and attaches it to the same
+# release page. It is dispatched once by the tag run itself (the macos-retry job in ci.yml) and it
+# never moves a tag, rewrites history, or edits anything by hand.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: the published release tag to build the macOS pair for, for example 0.1.82
+        required: true
+        type: string
+
+env:
+  VERSION_FILE: Cargo.toml
+
+jobs:
+  macos:
+    runs-on: macos-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag }}
+      - run: cargo build --release -p kokomc
+      - name: read the version from Cargo.toml
+        run: echo "VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' "$VERSION_FILE" | head -1)" >> "$GITHUB_ENV"
+      # The tree is checked out at the tag, so the version has to be the tag's. A pair built from
+      # another tree would carry a file name that lies about which release it belongs to.
+      - name: the tree is the tag
+        env:
+          TAG: ${{ inputs.tag }}
+        run: test "$VERSION" = "$TAG"
+      - name: Package binary and checksum
+        shell: bash
+        run: |
+          mkdir dist
+          tar czf "dist/kokomc-$VERSION-macos-arm64.tar.gz" -C target/release kokomc
+          scripts/write-checksums.sh macos-arm64
+      - name: Attach the pair to the published release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          gh release upload "$TAG" dist/* --clobber --repo "$GITHUB_REPOSITORY"
+          # The aggregate lists every payload on the page, and this job brings the last one. It reads
+          # the published file, adds the macOS line when it is missing, and puts it back, so the file
+          # is complete whether this runs first or as a second attempt.
+          mkdir -p sums
+          gh release download "$TAG" --pattern SHA256SUMS.txt --dir sums --clobber --repo "$GITHUB_REPOSITORY"
+          macos=$(cat dist/SHA256SUMS-macos-arm64.txt)
+          if grep -qxF "$macos" sums/SHA256SUMS.txt; then
+            echo "SHA256SUMS.txt already carries the macOS line, nothing to add"
+          else
+            printf '%s\n' "$macos" >> sums/SHA256SUMS.txt
+            echo "appended to SHA256SUMS.txt: $macos"
+          fi
+          gh release upload "$TAG" sums/SHA256SUMS.txt --clobber --repo "$GITHUB_REPOSITORY"
+          # One line per payload, or this job fails: a list that does not mention the pair is the
+          # defect this replaces. It reads the release after the upload above, so it stays after it.
+          payloads=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '[.assets[].name | select(startswith("SHA256SUMS") | not)] | length')
+          lines=$(wc -l < sums/SHA256SUMS.txt)
+          echo "SHA256SUMS.txt: $lines lines for $payloads payloads"
+          test "$lines" -eq "$payloads"
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json body -q .body > body.md
+          printf '\nThe macOS arm64 build joined this release at %s, on the second attempt the tag run asked for.\n' "$(date -u +'%Y-%m-%d %H:%M UTC')" >> body.md
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --notes-file body.md
