@@ -1,3 +1,20 @@
+## 0.1.85
+
+The command palette shows which row Enter will run.
+
+- **The selected row was nearly invisible.** The palette marks the row Enter runs with the surface2 token,
+  #ecebe9 on a panel of #f5f5f4, a nine-step change, so at rest the row looked unselected even though Enter
+  acted on it. It now carries the same 2px accent edge the left rail uses for the page you are on and the
+  instance sheet uses for its keyboard row, so the row Enter will take reads at a glance without weighing
+  the row down. Nothing else about the row changed: the fill is still surface2, the text sits where it did,
+  and the keyboard path is untouched.
+
+Proven by hand and pictured, on a tree build (footer v0.1.85-dirty, not a release number): the palette with
+one match typed and with several matches, where the first row carries the accent edge.
+
+What I have not run: the dark theme, so its accent edge comes from the same token rather than from a frame;
+and the palette's own scroll with a list longer than its box, which the selection still drives.
+
 ## 0.1.84
 
 The bedrock instance page says how far down a long list you are.
