@@ -1,3 +1,24 @@
+## 0.1.86
+
+The footer's account line keeps up with the accounts page.
+
+- **"account: no account" stayed on screen after adding an offline profile.** Adding a profile, switching to
+  another one, and removing one each refreshed the account list but not the footer line that reads from it,
+  so the bottom of the window kept saying "account: no account" while the accounts page listed the profile.
+  Only a relaunch put the two back in agreement. All three handlers now refresh the instance list and its
+  account line together, through the same call the rest of the app uses.
+- **The line also named the first profile instead of the one in use.** Adding a profile makes the new one
+  active, and the footer kept the older name while the accounts page marked the new one as active. It now
+  reads the active profile, and falls back to the first row only when nothing is marked active.
+
+Proven by hand and pictured, on a tree build (footer v0.1.86-dirty, not a release number): two offline
+profiles added one after the other, where the footer reads "account: second" and the accounts page marks the
+second row active; then "use" pressed on the first row, where the footer reads "account: koko" and the active
+mark moves with it; and the instances page afterwards, where the footer still reads "account: koko".
+
+What I have not run: the dark theme, so its footer line comes from the same text as the light one rather than
+from a frame; and the Microsoft sign-in path, since every frame here uses offline profiles.
+
 ## 0.1.85
 
 The command palette shows which row Enter will run.
