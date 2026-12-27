@@ -1930,8 +1930,9 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } KButton { 
                             alignment: start;
                             // The panel keeps its 340px where there is room and gives way at the
                             // smallest window, where a fixed 340 ran past the right edge and the
-                            // path values were cut. 240 is the narrowest it ever gets (at 760), which
-                            // is what the longest value here ("...settings.toml") needs to stay whole.
+                            // path values were cut. 240 is the narrowest it ever gets (at 760): there
+                            // the longest value keeps only its last component, and the root comes back
+                            // as soon as the panel has room for it.
                             panel := Rectangle {
                                 width: min(340px, root.width - 520px);
                                 background: Tokens.surface;

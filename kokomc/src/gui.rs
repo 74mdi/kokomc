@@ -1103,30 +1103,59 @@ mod login_line_tests {
     }
 }
 
-/// Shortens a path for the about panel by dropping its head, never its tail: the end of a
-/// path is the part a person reads for, so a trailing ellipsis would hide exactly that.
-/// `avail_px` is the width the value has to fit in, so a wide window still shows the whole
-/// path and only a narrow one loses the front. The cut lands after a separator when one is
-/// close enough, so the shown part is whole path components.
+/// Shortens a path to fit a width, keeping the root and the end and dropping the middle.
+///
+/// The interface font is monospace at t-sm: "/data/tmp/w183s/instances" (24 characters) inks
+/// 174px in a frame, about 7.4px of advance per character. 6px of slack keeps the last glyph
+/// off the panel edge and absorbs the difference between ink and advance width.
 fn elide_mid(s: &str, avail_px: f32) -> String {
-    // One character of the interface font at t-sm measures about 7.5px in the rendered
-    // panel, with a little slack taken off the width so the last character never touches
-    // the edge. Measured off a screenshot: "settings.toml" spans 105px at this size.
-    let budget = (((avail_px - 6.0) / 7.5).floor() as usize).max(8);
+    let budget = (((avail_px - 6.0) / 7.4).floor() as usize).max(10);
     let n = s.chars().count();
     if n <= budget {
         return s.to_string();
     }
     let chars: Vec<char> = s.chars().collect();
-    // Room for the leading ellipsis.
-    let mut start = n - (budget - 1);
-    while start < n && chars[start - 1] != '/' {
-        start += 1;
+    // The first segment stays: a shortened path that begins mid-segment ("...tmp/w183s/settings.toml")
+    // reads as if it were relative. "/data" for a Unix path, nothing for a bare relative one.
+    let root = if chars[0] == '/' {
+        chars
+            .iter()
+            .skip(1)
+            .position(|c| *c == '/')
+            .map(|i| i + 1)
+            .unwrap_or(0)
+    } else {
+        0
+    };
+    // The longest tail that still fits behind the root and a "...", cut after a separator so a
+    // component is never half shown.
+    let mut cut: Option<(usize, bool)> = None;
+    if root > 0 {
+        for i in (root + 1..n).rev() {
+            if chars[i - 1] == '/' && root + 3 + (n - i) <= budget {
+                cut = Some((i, true));
+            }
+        }
     }
-    if n - start < 3 {
-        // No separator close enough to cut at: keep the raw end rather than nothing.
-        start = n - (budget - 1);
+    if cut.is_none() {
+        // Too long even with the root: keep the longest tail on its own.
+        for i in (1..n).rev() {
+            if chars[i - 1] == '/' && 2 + (n - i) <= budget {
+                cut = Some((i, false));
+            }
+        }
     }
+    if let Some((i, keep_root)) = cut {
+        let tail: String = chars[i..].iter().collect();
+        return if keep_root {
+            let head: String = chars[..root].iter().collect();
+            format!("{head}/\u{2026}/{tail}")
+        } else {
+            format!("\u{2026}/{tail}")
+        };
+    }
+    // No separator fits at all: keep the raw end rather than nothing.
+    let start = n - (budget - 1);
     let tail: String = chars[start..].iter().collect();
     format!("\u{2026}{tail}")
 }

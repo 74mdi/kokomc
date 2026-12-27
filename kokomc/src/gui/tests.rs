@@ -672,29 +672,38 @@ fn a_failed_command_says_why() {
 }
 
 #[test]
-fn elide_mid_keeps_the_tail_of_a_path() {
+fn elide_mid_keeps_the_root_and_the_end_of_a_path() {
     let long = "/data/tmp/tmp.DGOZXq9wTk/.local/share/kokomc/instances";
     // A wide panel has room for the whole path: nothing is hidden.
     assert_eq!(elide_mid(long, 500.0), long);
-    // A narrow one keeps the end, cut after a separator, and never a trailing ellipsis.
-    let narrow = elide_mid(long, 120.0);
-    assert!(narrow.starts_with('\u{2026}'), "{narrow}");
-    assert!(narrow.ends_with("instances"), "{narrow}");
-    assert!((narrow.chars().count() as f32) * 7.5 <= 120.0, "{narrow}");
-    assert!(!narrow.ends_with("..."), "{narrow}");
-    // Never wider than the budget it was given, except at the 8-character floor below
-    // which a path stops being readable at all.
+    // The about page's longest value is 29 characters and the panel gives it 220px at the default
+    // window. It came out as "...tmp/w183s/settings.toml": the start of the path was gone, so it
+    // read as if it were relative, and the row stopped 47px short of the panel's edge.
+    let settings = "/data/tmp/w183s/settings.toml";
+    assert_eq!(
+        elide_mid(settings, 220.0),
+        "/data/\u{2026}/w183s/settings.toml"
+    );
+    // A shorter install fits whole.
+    let short = "/data/tmp/w1/settings.toml";
+    assert_eq!(elide_mid(short, 220.0), short);
+    // Narrower: the root gives way before the file name does, and no component is half shown.
+    assert_eq!(elide_mid(settings, 200.0), "/data/\u{2026}/settings.toml");
+    assert_eq!(elide_mid(settings, 120.0), "\u{2026}/settings.toml");
+    // Never wider than the budget it was given, except at the 10-character floor below which a
+    // path stops being readable at all.
     for px in [60.0, 80.0, 104.0, 140.0, 200.0] {
-        let w = (elide_mid(long, px).chars().count() as f32) * 7.5;
-        assert!(w <= px.max(8.0 * 7.6), "{px}: {w}");
+        let t = elide_mid(long, px);
+        let w = (t.chars().count() as f32) * 7.4;
+        assert!(w <= px.max(10.0 * 7.4), "{px}: {t} {w}");
     }
     // A single long component has no separator to cut at: keep its end, do not panic.
     let one = "/data/tmp/tmp.DGOZXq9wTk/tmp.DGOZXq9wTk/tmp.DGOZXq9wTk";
-    assert!((elide_mid(one, 100.0).chars().count() as f32) * 7.5 <= 100.0);
+    assert!((elide_mid(one, 100.0).chars().count() as f32) * 7.4 <= 100.0);
     // Multibyte characters count as one each and never split a character.
     let wide =
         "/data/tmp/\u{e9}\u{e9}\u{e9}\u{e9}\u{e9}\u{e9}\u{e9}\u{e9}\u{e9}\u{e9}/instances/survival";
-    assert!((elide_mid(wide, 100.0).chars().count() as f32) * 7.5 <= 100.0);
+    assert!((elide_mid(wide, 100.0).chars().count() as f32) * 7.4 <= 100.0);
 }
 
 // The detail page's refusals, tested directly: memory that is not a number or too small, an empty
