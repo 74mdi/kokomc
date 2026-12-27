@@ -1,3 +1,24 @@
+## 0.1.84
+
+The bedrock instance page says how far down a long list you are.
+
+- **The options tab had no scrollbar.** A bedrock instance's options tab lists every key kokomc writes into
+  options.txt before a start. With 25 keys the list ran past the bottom edge of the page and nothing at the
+  side said there was more, while every other list in the app (instances, mods, worlds, logs, screenshots)
+  carries a bar on its right edge. The tab now has the same bar, so a list longer than the page shows where
+  it is and how much is left.
+- **The packs and pads tabs got the same bar.** They are the same shape, and a pack list longer than the page
+  had the same problem waiting for it.
+
+Proven by hand and pictured, on a tree build (footer v0.1.83-dirty, not a release number): a bedrock instance
+with 25 keys in instance.cfg, where the options tab now shows the bar at its right edge, and the same tab in
+the released 0.1.83 build, where the list runs off the page with no bar at all.
+
+What I have not run: the pointer wheel, so I have not scrolled either list by hand - the frames show where the
+bar sits, not the list moving; and the packs and pads tabs are pictured with empty lists (no packs installed,
+no controller plugged in), so their bars come from the same shape as the options tab rather than from a long
+list of their own.
+
 ## 0.1.83
 
 The about page keeps the start of a path when it has to shorten one.
