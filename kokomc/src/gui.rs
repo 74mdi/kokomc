@@ -492,8 +492,13 @@ fn b_world_rows(ws: &[kokomc_core::bedrock_worlds::BWorld]) -> Vec<Row> {
 fn set_instance_list(w: &AppWindow, layout: &Layout) {
     let rows = instance_rows(layout);
     let n = rows.len();
-    let acct = account_rows(layout)
-        .first()
+    // the account in use, not the first row: adding a profile makes the new one active, and the
+    // footer named the old one while the accounts page marked the new one as active.
+    let acct_rows = account_rows(layout);
+    let acct = acct_rows
+        .iter()
+        .find(|a| a.active)
+        .or_else(|| acct_rows.first())
         .map(|a| a.name.to_string())
         .unwrap_or_else(|| "no account".into());
     if let Some(m) = w
@@ -4008,8 +4013,10 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
 
     {
         let n = inst.row_count();
-        let acct = accts
-            .row_data(0)
+        let acct = (0..accts.row_count())
+            .filter_map(|i| accts.row_data(i))
+            .find(|a| a.active)
+            .or_else(|| accts.row_data(0))
             .map(|a| a.name.to_string())
             .unwrap_or_else(|| "no account".into());
         w.set_home_sub(instances_label(n).into());
@@ -5227,6 +5234,9 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             match res {
                 Ok(()) => {
                     accts.set_vec(account_rows(&layout));
+                    // the footer names the account, and it is read from the same list: leaving it
+                    // alone here left "account: no account" on screen until the next launch.
+                    set_instance_list(&w, &layout);
                     toast(&w, "offline profile added");
                 }
                 Err(e) => toast(&w, &format!("could not add the profile: {e}")),
@@ -5251,7 +5261,11 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                 a.save(&path)
             });
             match res {
-                Ok(()) => accts.set_vec(account_rows(&layout)),
+                Ok(()) => {
+                    accts.set_vec(account_rows(&layout));
+                    // switching accounts moves the footer line with it, not just on the next launch.
+                    set_instance_list(&w, &layout);
+                }
                 Err(e) => toast(&w, &format!("could not switch account: {e}")),
             }
         });
@@ -7012,6 +7026,9 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             match res {
                 Ok(()) => {
                     accts.set_vec(account_rows(&layout));
+                    // the footer names the account, and it is read from the same list: leaving it
+                    // alone here left "account: no account" on screen until the next launch.
+                    set_instance_list(&w, &layout);
                     toast(
                         &w,
                         &if name.is_empty() {
