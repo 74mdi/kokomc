@@ -2275,7 +2275,17 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } KButton { 
                         alignment: start;
                         for it[i] in root.palette-items: Rectangle {
                             height: root.pal-row;
+                            // The tint alone was a nine-step change on this panel, so the row Enter
+                            // would run looked unselected. The accent edge the rail and the sheets
+                            // use marks it without weighing the row down.
                             background: i == root.pal-sel ? Tokens.surface2 : transparent;
+                            Rectangle {
+                                x: 0;
+                                width: 2px;
+                                height: parent.height;
+                                background: Tokens.accent;
+                                visible: i == root.pal-sel;
+                            }
                             Text { x: Tokens.s2; text: it; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-base; vertical-alignment: center; }
                             TouchArea { clicked => { root.pal-open = false; root.palette-run(i); } }
                         }
