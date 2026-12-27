@@ -1,3 +1,25 @@
+## 0.1.90
+
+A failed launch says why, in full.
+
+- **The reason was cut to 26 characters.** A launch that failed leaves one line on the activity page, and that
+  line was measured against the 180px detail column it shared with the counts: 26 characters, with the front
+  cut off. A reason that began "error: no account yet. Sign in with kokomc login, or play without one" came out
+  as "...01; check it or clear it)", a sentence with its subject gone, and that line is the only record of a
+  failed launch once the window has been closed and opened again.
+- **The reason now gets a line of its own, with both ends kept.** A crashed row puts the reason under the row,
+  wrapped, the way a failed import already does. The cut behind it moved from 26 characters to 120, which is
+  what two wrapped lines hold at 760 wide, and it keeps the head and the tail with an ellipsis between them
+  instead of throwing the head away: the head names the problem, the tail says what to do about it. The row
+  itself keeps the counts and the file name its column was sized for.
+
+Proven by hand and pictured, on a tree build (footer v0.1.90-dirty, not a release number): the activity page
+with a crashed launch, whose reason now reads "error: no account yet. Sign in with `kokomc login`, or play...a
+proxy is set: http://127.0.0.1:8801; check it or clear it)" across two lines under the row.
+
+What I have not run: the dark theme, so its colours come from the same tokens rather than from a frame; and a
+download row that is still running, which keeps the single line this change leaves alone.
+
 ## 0.1.89
 
 An armed delete says what it would take.
