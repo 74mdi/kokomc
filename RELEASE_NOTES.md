@@ -1,3 +1,25 @@
+## 0.1.87
+
+Creating an instance opens it.
+
+- **The new instance sheet left the window on whatever page it started from.** Pressing create closed the
+  sheet and wrote the instance to disk, but the window stayed put, so the only sign of the instance that had
+  just been made was a toast that was gone before the next look. A pack install already opens the pack it
+  added; a hand-made instance now goes to the same place, its own page, which is where a click on its row
+  lands.
+- **The instance to open is the one that was not there before, not the label the create reports.** A create
+  reports a label written for a person to read, "opened (Bedrock Edition)" for a bedrock instance, and that
+  is not the folder it made, so opening by the label landed on an empty page with no name and no version.
+  The handler now records the instance ids before the create and opens the one that appeared.
+
+Proven by hand and pictured, on a tree build (footer v0.1.87-dirty, not a release number): the sheet with a
+name typed, and the page the window lands on after create, headed "opened" with 26.4.1, Vanilla, 0 mods and
+0 worlds.
+
+What I have not run: the dark theme, so its colours come from the same tokens rather than from a frame; and a
+create that names a version, which does its work on the spot rather than on a worker thread. The new headless
+test covers that on-the-spot path.
+
 ## 0.1.86
 
 The footer's account line keeps up with the accounts page.
