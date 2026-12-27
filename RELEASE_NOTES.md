@@ -1,3 +1,23 @@
+## 0.1.88
+
+One server job at a time.
+
+- **Pressing set up twice started two set ups.** Nothing on the page stopped a second press while the first
+  was still fetching, so two setup children ran at once and both wrote the same server.jar.part. The same slot
+  a second child takes over is the one the page uses to reach a running server, so a second press could also
+  leave a server that is up with no way to stop it from the page. A press while a job is in flight now answers
+  with the job that is running and leaves the first one alone: "a set up is already running here; wait for it
+  to finish before pressing again."
+
+Proven by hand and pictured, on a tree build (footer v0.1.88-dirty, not a release number): the server page
+with a set up in flight, and the same page after a second press, which shows that line instead of starting a
+second fetch. Two setup processes writing one server.jar.part were counted on the machine before the change,
+and one after it.
+
+What I have not run: the dark theme, so its colours come from the same tokens rather than from a frame; and a
+set up that finishes, because the fetch on this machine ran at about 90 KB/s and was still going when the
+frames were taken.
+
 ## 0.1.87
 
 Creating an instance opens it.
