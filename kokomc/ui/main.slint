@@ -680,6 +680,7 @@ export component AppWindow inherits Window {
     callback duplicate-instance();
     callback delete-instance();
     in-out property <bool> d-del-confirm: false;
+    in-out property <string> d-del-note;
     // The card the arrow keys asked to focus; -1 means none.
     in-out property <int> card-want: -1;
     callback backup-instance();
@@ -1304,6 +1305,7 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } KButton { 
                         padding-bottom: Tokens.s3;
                         spacing: Tokens.s2;
                         HorizontalLayout { spacing: Tokens.s2; KButton { text: "duplicate"; clicked => { root.duplicate-instance(); } } KButton { text: "back up instance"; clicked => { root.backup-instance(); } } if !root.d-bedrock: KButton { text: "pin mods"; clicked => { root.lock-pin(); } } if !root.d-bedrock: KButton { text: "check pins"; clicked => { root.lock-check(); } } Rectangle { horizontal-stretch: 1; } }
+                        if root.d-del-confirm: Label { text: root.d-del-note; color: Tokens.ink2; wrap: word-wrap; }
                         HorizontalLayout {
                             spacing: Tokens.s2;
                             Rectangle { horizontal-stretch: 1; }

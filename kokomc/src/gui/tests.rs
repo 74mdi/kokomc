@@ -624,6 +624,7 @@ fn gui_suite() {
     a_delete_that_cannot_happen_says_so();
     geyser_on_a_vanilla_server_says_why_it_cannot();
     importing_something_that_is_not_an_apk_says_so();
+    an_armed_delete_says_what_it_will_take();
     a_second_server_job_says_one_is_already_running();
     starting_a_server_without_the_eula_says_so();
     the_version_list_does_not_move_the_create_button();
@@ -1396,6 +1397,24 @@ fn importing_something_that_is_not_an_apk_says_so() {
 /// One server job at a time: a second press while one is in flight answers with the job that is
 /// running rather than starting a second child that would take the first one's stop away and write
 /// the same server.jar.part twice.
+/// An armed delete says what it would take: the worlds and mods by count, and that it cannot be
+/// undone. The button alone read "delete, worlds too" with no idea whether that was two worlds and
+/// nine mods or nothing worth keeping.
+fn an_armed_delete_says_what_it_will_take() {
+    let both = super::del_note("fab", 2, 9);
+    assert!(both.contains("delete fab and everything in it"), "{both}");
+    assert!(both.contains("2 worlds, 9 mods"), "{both}");
+    assert!(both.contains("cannot be undone"), "{both}");
+    let one = super::del_note("fab", 1, 1);
+    assert!(one.contains("1 world, 1 mod."), "{one}");
+    let empty = super::del_note("fab", 0, 0);
+    assert!(
+        !empty.contains(':'),
+        "no list to read when there is nothing in it: {empty}"
+    );
+    assert!(empty.contains("cannot be undone"), "{empty}");
+}
+
 fn a_second_server_job_says_one_is_already_running() {
     for &(arg, word) in &[
         ("setup", "a set up"),

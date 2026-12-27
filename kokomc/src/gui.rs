@@ -999,6 +999,30 @@ fn backup_rows(layout: &Layout) -> Vec<Row> {
         .collect()
 }
 
+/// What an armed delete says it will take with it: the instance and everything in it, the worlds and
+/// mods it holds, and that there is no undo. Empty counts stay out, so a fresh instance does not read
+/// "0 worlds, 0 mods".
+fn del_note(name: &str, worlds: usize, mods: usize) -> String {
+    let mut parts: Vec<String> = Vec::new();
+    if worlds > 0 {
+        parts.push(format!(
+            "{worlds} world{}",
+            if worlds == 1 { "" } else { "s" }
+        ));
+    }
+    if mods > 0 {
+        parts.push(format!("{mods} mod{}", if mods == 1 { "" } else { "s" }));
+    }
+    if parts.is_empty() {
+        format!("delete {name} and everything in it. This cannot be undone.")
+    } else {
+        format!(
+            "delete {name} and everything in it: {}. This cannot be undone.",
+            parts.join(", ")
+        )
+    }
+}
+
 /// Sizes as people read them: "940 B", "40 KB", "12.5 MB", "1.5 GB". Integer division used
 /// to turn a 12.5 MB backup into "12 MB" and a 999 999 byte file into "999 KB".
 fn size_text(bytes: u64) -> String {
@@ -4535,6 +4559,22 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             // the button must still show the armed label, and the arm must be old enough
             if !(w.get_d_del_confirm() && armed.ready(&id)) {
                 armed.arm(&id);
+                // Say what the press would take with it, counted now: the button already reads
+                // "delete, worlds too", and a count is what tells a person whether that is two
+                // worlds and nine mods or nothing they would miss.
+                if let Ok(i) = open_instance(&layout, &id) {
+                    let worlds = if i.is_bedrock() {
+                        kokomc_core::bedrock_worlds::list(&i).len()
+                    } else {
+                        kokomc_core::worlds::list_worlds(&i).len()
+                    };
+                    let mods = if i.is_bedrock() {
+                        i.config.bedrock_mods.len()
+                    } else {
+                        kokomc_core::mods::list(&i.mods_dir()).len()
+                    };
+                    w.set_d_del_note(del_note(&i.config.name, worlds, mods).into());
+                }
                 w.set_d_del_confirm(true);
                 return;
             }
