@@ -3214,16 +3214,35 @@ fn failure_note(note: &str, took: &str) -> String {
     if line.is_empty() {
         return format!("did not start after {took}");
     }
-    // 26 characters is what the reason column holds at 760 wide, measured from frames rather than
-    // guessed: 44, then 30, then 26 with the timing on the end each came back cut in a frame. So the
-    // whole string is measured, and when it will not fit the time is dropped instead of the end of
+    // The reason now gets a line of its own under a crashed row, wrapped, so what it holds is no
+    // longer the 180px column: 26 characters was measured for that column and left the row saying
+    // "\u{2026}01; check it or clear it)", a sentence with its subject cut off. 120 is what two wrapped
+    // lines hold at 760 wide, which is the narrow window this page is designed against. The whole
+    // string is still measured, and when it will not fit the time is dropped instead of the end of
     // the reason: the row says what went wrong, and the time is in the dialog and the log.
     let whole = format!("{line} \u{00b7} {took}");
-    if whole.chars().count() <= 26 {
+    if whole.chars().count() <= 120 {
         whole
     } else {
-        keep_tail(line, 26)
+        keep_ends(line, 120)
     }
+}
+
+/// Keep both ends of a long reason. The head names the problem ("no account yet. Add one on the
+/// accounts page") and the tail is what to do about it ("check it or clear it"), so cutting only the
+/// front left a row that began mid-clause with the subject gone. A file name is the other way round
+/// and still uses keep_tail.
+fn keep_ends(text: &str, max: usize) -> String {
+    let count = text.chars().count();
+    if count <= max {
+        return text.to_string();
+    }
+    let head = (max - 1) / 2;
+    let tail = max - 1 - head;
+    let mut out: String = text.chars().take(head).collect();
+    out.push('\u{2026}');
+    out.extend(text.chars().skip(count - tail));
+    out
 }
 
 /// What to put beside the counts for the file a progress line names. A name a person can read is
@@ -7848,11 +7867,28 @@ mod files_fraction_tests {
             super::failure_note("no java at /x", "0 s"),
             "no java at /x \u{00b7} 0 s"
         );
-        // A longer one keeps its end, says it was cut, and gives up the time first.
-        let long = super::failure_note("error: no java at /nonexistent/bin/java", "0 s");
-        assert!(long.starts_with('\u{2026}'), "{long}");
-        assert!(long.ends_with("nonexistent/bin/java"), "{long}");
+        // A reason that fits the line the row gives it keeps the time beside it: the reason used to
+        // be cut at 26 characters for the 180px column, which left "...01; check it or clear it)".
+        assert_eq!(
+            super::failure_note("error: no java at /nonexistent/bin/java", "0 s"),
+            "error: no java at /nonexistent/bin/java \u{00b7} 0 s"
+        );
+        // A longer one keeps both ends, says it was cut in the middle, and gives up the time first.
+        let long_line = format!("no account yet: {}", "x".repeat(200));
+        let long = super::failure_note(&long_line, "0 s");
+        assert!(
+            long.starts_with("no account yet:"),
+            "the subject survives: {long}"
+        );
+        assert!(long.ends_with('x'), "{long}");
+        assert!(long.contains('\u{2026}'), "it says it was cut: {long}");
         assert!(!long.contains("0 s"), "the time gave way: {long}");
+        // keep_ends keeps the head and the tail of a string that will not fit, and leaves a short
+        // one alone.
+        assert_eq!(super::keep_ends("short", 20), "short");
+        let cut = super::keep_ends("abcdefghijklmnopqrstuvwxyz", 11);
+        assert_eq!(cut.chars().count(), 11);
+        assert!(cut.starts_with("abcde") && cut.ends_with("wxyz"), "{cut}");
         // The reason is the line the launch ended on, not the note it printed on the way there.
         let ended_on = super::failure_note(
             "offline profile Player: online-mode servers and Realms need an account\n\
@@ -7860,7 +7896,10 @@ mod files_fraction_tests {
              error: /nonexistent/bin/java is not a working Java\n",
             "0 s",
         );
-        assert!(ended_on.ends_with("working Java"), "{ended_on}");
+        assert!(
+            ended_on.starts_with("error: /nonexistent/bin/java is not a working Java"),
+            "{ended_on}"
+        );
         assert!(!ended_on.contains("online-mode"), "{ended_on}");
         // A launch that said nothing at all falls back to the timing.
         assert_eq!(super::failure_note("   ", "0 s"), "did not start after 0 s");

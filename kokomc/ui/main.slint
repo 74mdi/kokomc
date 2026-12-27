@@ -1601,10 +1601,15 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } KButton { 
                         alignment: start;
                         KButton { text: "retry last launch"; clicked => { root.play(root.last-launch); } }
                     }
-                    for a in root.activity: Rectangle {
-                        height: 34px;
-                        RowItem {
-                            data: a; y: 0px; height: 30px;
+                    for a in root.activity: VerticalLayout {
+                        spacing: 0px;
+                        Rectangle {
+                            height: 34px;
+                            RowItem {
+                                // A crashed row's sentence goes on its own line below, so the
+                                // detail column keeps only the counts and the file it was sized for.
+                                data: { a: a.a, b: a.b, c: a.b == "crashed" ? "" : a.c, icon: a.icon };
+                                y: 0px; height: 30px;
                             detail-min: 180px;
                             detail-max: 180px;
                             name-min: 100px;
@@ -1613,17 +1618,26 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } KButton { 
                             paused: root.dl-paused;
                             stop-task => { root.stop-game(); }
                             pause-task => { root.pause-resume(); }
-                            retry-task => { root.play(root.last-launch); }
-                        }
-                        Rectangle {
-                            y: 30px; height: 2px;
-                            visible: a.b == "running";
-                            background: Tokens.surface2;
-                            Rectangle {
-                                width: root.launch-frac > 0 ? parent.width * root.launch-frac : parent.width * 0.25;
-                                background: Tokens.accent;
-                                x: root.launch-frac > 0 ? 0px : root.pulse * (parent.width - self.width);
+                                retry-task => { root.play(root.last-launch); }
                             }
+                            Rectangle {
+                                y: 30px; height: 2px;
+                                visible: a.b == "running";
+                                background: Tokens.surface2;
+                                Rectangle {
+                                    width: root.launch-frac > 0 ? parent.width * root.launch-frac : parent.width * 0.25;
+                                    background: Tokens.accent;
+                                    x: root.launch-frac > 0 ? 0px : root.pulse * (parent.width - self.width);
+                                }
+                            }
+                        }
+                        // A crashed row gives its sentence a line of its own, the way a failed import
+                        // already does. In the detail column it was cut to "...:8801; check it or
+                        // clear ..." - a clause with both ends missing - and that sentence is the
+                        // only record of why a launch failed once the window has been opened again.
+                        if a.b == "crashed" && a.c != "": VerticalLayout {
+                            padding-bottom: Tokens.s2;
+                            Text { text: a.c; color: Tokens.ink3; font-family: Tokens.font; font-size: Tokens.t-sm; wrap: word-wrap; }
                         }
                     }
                     // The install in flight, in the same shape as a queued row: the pack name,
