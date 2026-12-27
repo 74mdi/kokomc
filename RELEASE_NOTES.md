@@ -1,3 +1,33 @@
+## 0.1.80
+
+Deleting an instance asks a question with two answers instead of one.
+
+- **The armed delete button had no way back.** Clicking "delete instance" armed it to a red "sure?
+  worlds too", and the only button on screen then deleted the instance and its worlds. Someone who
+  armed it by accident had to guess that clicking somewhere else cancels, and the label asked a
+  question while offering only the destructive answer. The armed state now puts "keep it" beside it.
+- **The armed label says what the click does.** "sure? worlds too" named the consequence but not the
+  action; the button now reads "delete, worlds too".
+
+Proven by hand and pictured: the instance page on 0.1.79 with the button armed to "sure? worlds too"
+and nothing beside it, and the same page on a 0.1.80 tree build with "keep it" and "delete, worlds too"
+side by side, then the page after "keep it", where the pair is gone and "delete instance" is back. The
+delete itself was also walked: with the tree build, arming and confirming removed a scratch instance
+from a throwaway profile copy and returned to the instance list. The world row's own "sure?" delete is
+the same pattern and is left for a later batch; the walked profile has no world to picture it with.
+No automated test covers this: the harness renders no text and cannot click a sheet.
+
+Checked on Linux: the whole suite, clippy and fmt pass on the tagged commit, and the release is
+published by the pipeline from that tag.
+
+What I have not run: anything on Windows, Microsoft sign-in, CurseForge with a real key, log sharing
+to mclo.gs, Bedrock with a real APK, and the graphics-backend check that needs a real GPU.
+docs/MANUAL-CHECKS.md lists each with what to do and what you should see. A failure that happens after
+a pack has written half its files is still not driven. The bar on the instance page's lists is drawn
+but not dragged, and the bar in the details pane is drawn but not dragged either. A world's delete
+button is not pictured. The frames were taken under a software display from the released binary in a
+980-wide window, so how it looks on a real compositor is still unverified.
+
 ## 0.1.79
 
 A modpack's description reads as prose: no ">" markers, no stray reference numbers, no list of link
