@@ -624,6 +624,7 @@ fn gui_suite() {
     a_delete_that_cannot_happen_says_so();
     geyser_on_a_vanilla_server_says_why_it_cannot();
     importing_something_that_is_not_an_apk_says_so();
+    a_second_server_job_says_one_is_already_running();
     starting_a_server_without_the_eula_says_so();
     the_version_list_does_not_move_the_create_button();
     the_instance_sheet_says_what_is_missing_instead_of_saving_nothing();
@@ -1392,6 +1393,21 @@ fn importing_something_that_is_not_an_apk_says_so() {
 
 // Mojang's EULA has to be accepted before a server may run, and the refusal has to say which step is
 // missing rather than leaving a start button that does nothing.
+/// One server job at a time: a second press while one is in flight answers with the job that is
+/// running rather than starting a second child that would take the first one's stop away and write
+/// the same server.jar.part twice.
+fn a_second_server_job_says_one_is_already_running() {
+    for &(arg, word) in &[
+        ("setup", "a set up"),
+        ("start", "the server"),
+        ("geyser", "a geyser install"),
+    ] {
+        let line = super::srv_busy(arg);
+        assert!(line.contains(word), "{arg}: {line}");
+        assert!(line.contains("wait for it to finish"), "{arg}: {line}");
+    }
+}
+
 fn starting_a_server_without_the_eula_says_so() {
     let (d, w) = window();
     let dir = d.path().join("data/servers/Paperless");

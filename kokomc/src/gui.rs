@@ -825,6 +825,14 @@ fn srv_spawn(
     running: bool,
     stdin_slot: std::sync::Arc<std::sync::Mutex<Option<std::process::ChildStdin>>>,
 ) {
+    // One server job at a time. The page has one status line and one stdin slot, and that slot is how
+    // "stop" reaches the server, so a second child would take the first one's stop away; for a set up
+    // it also means two processes writing the same server.jar.part at once. Two presses on set up
+    // started exactly that.
+    if stdin_slot.lock().map(|g| g.is_some()).unwrap_or(false) {
+        w.set_srv_status(srv_busy(args.first().map(String::as_str).unwrap_or("")).into());
+        return;
+    }
     let Ok(exe) = std::env::current_exe() else {
         return;
     };
@@ -914,6 +922,17 @@ fn srv_spawn(
             srv_refresh(&w, &root);
         });
     });
+}
+
+/// The line a press gets when a server job is already in flight, naming the job that is running.
+fn srv_busy(arg: &str) -> String {
+    let job = match arg {
+        "setup" => "a set up",
+        "geyser" => "a geyser install",
+        "start" => "the server",
+        _ => "a server job",
+    };
+    format!("{job} is already running here; wait for it to finish before pressing again.")
 }
 
 /// Run `kokomc logs-share` for one instance. `upload` false only previews
