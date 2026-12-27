@@ -1173,8 +1173,13 @@ export component AppWindow inherits Window {
                         text: root.filter-text == "" ? "No instances yet. Press new instance (Ctrl+N), pick a Minecraft version, and play. Offline accounts work without a Microsoft login." : "Nothing matches " + root.filter-text + ". Clear the filter to see every instance again.";
                         color: Tokens.ink2;
                     }
+                    // The list and its bar sit in one row, the way the mods list and its bar do, so a list
+                    // that runs past the window says so instead of hiding its last row at the fold.
+                    HorizontalLayout {
+                    vertical-stretch: 1;
+                    spacing: 0px;
                     grid-fl := Flickable {
-                        vertical-stretch: 1;
+                        horizontal-stretch: 1;
                         // Same reservation as PageScroll: without it this page's content box is 12px
                         // wider than every other page's and its rows end 12px further right.
                         content-width: self.width - Form.scroll-reserve;
@@ -1207,6 +1212,8 @@ export component AppWindow inherits Window {
                         }
                         Rectangle { height: 48px; }
                         }
+                    }
+                    ScrollBar { height: 100%; seen: grid-fl.height; whole: grid-fl.content-height; offset: -grid-fl.content-y; }
                     }
                     Rectangle { vertical-stretch: 1; }
                 }
