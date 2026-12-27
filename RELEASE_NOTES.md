@@ -1,3 +1,30 @@
+## 0.1.81
+
+The instances list says when it goes on.
+
+- **The list scrolled with nothing to say so.** With more instances than fit in the window, the last
+  row was cut at the fold and no bar appeared beside the list. The wheel still moved it, but nothing
+  on screen said the list went on, or where in it you were. Every other list in the app (mods, worlds,
+  logs, screenshots, the instance page itself) already draws a bar; the instances list now draws the
+  same one, in the gutter its rows already leave on the right.
+
+Proven by hand and pictured: nine instances on 0.1.80, the ninth cut at the fold and no bar anywhere
+beside the list; the same list on a 0.1.81 tree build with the bar beside it, its handle showing how
+much of the list is in view; and the same list after the wheel, where the handle has moved down and
+the last row is on screen. The rows keep the width they had.
+
+Checked on Linux: the whole suite, clippy and fmt pass on the tagged commit, and the release is
+published by the pipeline from that tag.
+
+What I have not run: anything on Windows, Microsoft sign-in, CurseForge with a real key, log sharing
+to mclo.gs, Bedrock with a real APK, and the graphics-backend check that needs a real GPU.
+docs/MANUAL-CHECKS.md lists each with what to do and what you should see. A failure that happens after
+a pack has written half its files is still not driven. The bar on the instance page's lists is drawn
+but not dragged, and the bar in the details pane is drawn but not dragged either, and this new bar is
+drawn and followed through a wheel scroll but not dragged. A world's delete button is not pictured.
+The frames were taken under a software display from the released binary in a 980-wide window, so how
+it looks on a real compositor is still unverified.
+
 ## 0.1.80
 
 Deleting an instance asks a question with two answers instead of one.
