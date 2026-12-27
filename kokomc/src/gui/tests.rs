@@ -61,6 +61,23 @@ fn first_run_shows_for_empty_data_dir() {
     assert!(w.get_first_run());
 }
 
+/// Create in the new instance sheet closes the sheet, and the window used to stay on whatever
+/// page it was on, so a toast was the only sign of the instance that had just been made. It opens
+/// the instance now, the same place a row click lands.
+fn creating_an_instance_opens_it() {
+    let (_d, w) = window();
+    w.set_page(0);
+    w.invoke_create_instance("Opened".into(), "1.21.1".into(), "vanilla".into());
+    assert_eq!(w.get_instances().row_count(), 1);
+    assert_eq!(w.get_page(), 4, "create should open the instance it made");
+    assert_eq!(w.get_d_name().as_str(), "Opened");
+    assert!(
+        w.get_d_id().eq_ignore_ascii_case("opened"),
+        "{}",
+        w.get_d_id()
+    );
+}
+
 fn flow_offline_account_then_instance_then_palette() {
     let (_d, w) = window();
     w.invoke_add_offline("Steve".into());
@@ -583,6 +600,7 @@ fn gui_suite() {
     a_failed_row_survives_a_job_into_the_same_instance();
     a_failed_row_offers_retry_only_when_it_kept_its_job();
     first_run_shows_for_empty_data_dir();
+    creating_an_instance_opens_it();
     flow_offline_account_then_instance_then_palette();
     settings_toggle_persists();
     every_page_renders_and_is_not_blank();

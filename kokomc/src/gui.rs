@@ -1932,17 +1932,28 @@ fn open_new_instance(
 ) {
     let layout = Layout::new(root);
     set_instance_list(w, &layout);
-    let ids: Vec<String> = Instance::list(&layout.instances())
+    if let Some(id) = only_new(before, &instance_ids(&layout)) {
+        open_created(w, &id);
+        w.set_browse_open(false);
+    }
+}
+
+/// Where the window goes once an instance has been made: the instance's own page, the same place
+/// a row click lands. The new instance sheet closes on create, so leaving the window on the page
+/// it started from made a toast the only sign anything had happened, and the toast is gone before
+/// the next look. A pack install already opens what it added; a hand-made instance does too now.
+fn instance_ids(layout: &Layout) -> Vec<String> {
+    Instance::list(&layout.instances())
         .into_iter()
         .flatten()
         .map(|i| i.id)
-        .collect();
-    if let Some(id) = only_new(before, &ids) {
-        w.invoke_open_instance(id.into());
-        w.set_tab(0);
-        w.set_page(4);
-        w.set_browse_open(false);
-    }
+        .collect()
+}
+
+fn open_created(w: &AppWindow, id: &str) {
+    w.invoke_open_instance(id.into());
+    w.set_tab(0);
+    w.set_page(4);
 }
 
 /// Keep the window the size it was left, so the launcher does not jump back to the default
@@ -5193,11 +5204,15 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             let (name, mc, loader) = (name.to_string(), mc.to_string(), loader.to_string());
             let layout = (*layout).clone();
             // Vanilla with a named version, and Bedrock, need no network: do it right here.
+            // The label a create reports is one for a person to read ("opened (Bedrock Edition)"), not
+            // the folder it made, so the instance to open is the one that was not there before.
+            let before: std::collections::BTreeSet<String> =
+                instance_ids(&layout).into_iter().collect();
             if loader == "bedrock" || (loader == "vanilla" && !mc.trim().is_empty()) {
                 match create_guarded(&layout, &name, &mc, &loader) {
                     Ok(label) => {
-                        set_instance_list(&w, &layout);
                         toast(&w, &format!("created {label}"));
+                        open_new_instance(&w, layout.root(), &before);
                     }
                     Err(e) => toast(&w, &format!("could not create: {e}")),
                 }
@@ -5209,8 +5224,8 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                 let res = create_guarded(&layout, &name, &mc, &loader);
                 let _ = weak.upgrade_in_event_loop(move |w| match res {
                     Ok(label) => {
-                        set_instance_list(&w, &layout);
                         toast(&w, &format!("created {label}"));
+                        open_new_instance(&w, layout.root(), &before);
                     }
                     Err(e) => toast(&w, &format!("could not create: {e}")),
                 });
