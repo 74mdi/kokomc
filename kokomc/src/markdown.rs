@@ -18,7 +18,45 @@ pub struct MdLine {
     pub text: String,
 }
 
+/// `[text][12]` and `[text][^1]` are reference links and footnotes: the
+/// second bracket is an id, not prose. Drop the id so a readme does not read
+/// "the answers are in our wiki.12".
+fn strip_reference_ids(s: &str) -> String {
+    let b: Vec<char> = s.chars().collect();
+    let mut out = String::with_capacity(s.len());
+    let mut i = 0;
+    while i < b.len() {
+        if b[i] == ']' && i + 1 < b.len() && b[i + 1] == '[' {
+            let mut j = i + 2;
+            let mut id = String::new();
+            let mut closed = false;
+            while j < b.len() {
+                if b[j] == ']' {
+                    closed = true;
+                    break;
+                }
+                id.push(b[j]);
+                j += 1;
+            }
+            let looks_like_id = closed
+                && !id.is_empty()
+                && id.len() <= 6
+                && (id.chars().all(|c| c.is_ascii_digit()) || id.starts_with('^'));
+            if looks_like_id {
+                out.push(']');
+                i = j + 1;
+                continue;
+            }
+        }
+        out.push(b[i]);
+        i += 1;
+    }
+    out
+}
+
 fn inline(text: &str) -> String {
+    let stripped = strip_reference_ids(text);
+    let text = stripped.as_str();
     let mut out = String::with_capacity(text.len());
     let mut chars = text.chars().peekable();
     let mut image = false;
@@ -133,7 +171,23 @@ pub fn to_lines(md: &str) -> Vec<MdLine> {
             });
             continue;
         }
-        let t = line.trim_start();
+        // Blockquotes: drop the ">" markers so quoted text reads as text
+        // instead of a column of ">" with the words pushed right.
+        let mut t = line.trim_start();
+        while let Some(rest) = t.strip_prefix('>') {
+            t = rest.trim_start();
+        }
+        // Reference definitions ("[1]: https://...") are link targets, not
+        // prose: a readme ends with sixteen of them and none belong on screen.
+        if t.starts_with('[') {
+            if let Some(close) = t.find("]:") {
+                let target = t[close + 2..].trim_start();
+                if target.starts_with("http") || target.starts_with('<') || target.starts_with('/')
+                {
+                    continue;
+                }
+            }
+        }
         // Tables: drop the |---|---| separator, show a header row as a heading
         // and each body row as one line with cells joined by a middle dot.
         if let Some(cells) = table_cells(t) {
@@ -253,6 +307,41 @@ mod tests {
                 text: "plain bold and code".into()
             }
         );
+    }
+
+    #[test]
+    fn blockquote_markers_are_stripped() {
+        let ls =
+            to_lines("> **Q**: how do I install?\n> \n> **A**: [The answers are in our wiki.][12]");
+        let t: Vec<_> = ls.iter().map(|x| (x.kind, x.text.as_str())).collect();
+        assert_eq!(
+            t,
+            vec![
+                (LineKind::Plain, "Q: how do I install?"),
+                (LineKind::Plain, "A: The answers are in our wiki."),
+            ]
+        );
+    }
+
+    #[test]
+    fn reference_ids_are_dropped() {
+        let ls =
+            to_lines("[Post it to our GitHub.][9] and [or see the comparison table][1].\n[a][^2]");
+        assert_eq!(
+            ls[0].text,
+            "Post it to our GitHub. and or see the comparison table."
+        );
+        assert_eq!(ls[1].text, "a");
+        // A second bracket that is not an id keeps its words.
+        let ls = to_lines("see [this one][not-an-id-here]");
+        assert!(ls[0].text.contains("not-an-id-here"), "{}", ls[0].text);
+    }
+
+    #[test]
+    fn reference_definitions_are_not_prose() {
+        let ls = to_lines("[1]: https://example.com/one\n[2]: <https://example.com/two>\nreal text\n[3]: /relative/path");
+        assert_eq!(ls.len(), 1);
+        assert_eq!(ls[0].text, "real text");
     }
 
     #[test]
