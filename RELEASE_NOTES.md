@@ -1,3 +1,35 @@
+## 0.1.82
+
+Deleting a world asks a question with two answers, and a missed macOS build heals itself.
+
+- **A world's delete button had no way back either.** It armed into a lone "sure?" and the only button
+  left on the row deleted the world. It now puts "keep" beside it, the same shape the instance page
+  got in 0.1.80, and the armed label says what the click does: "delete, world".
+- **A tag run that never gets a macOS runner now asks for one more attempt.** When the macOS build is
+  cancelled or never starts, the release publishes without that pair and the job that would attach it
+  is skipped. The tag run now dispatches the macOS workflow once for that tag; that workflow builds
+  the pair and attaches the tarball, its checksum file and the merged list to the same release page,
+  with a line in the body saying when it joined. It asks once: a second attempt that is also
+  cancelled is left alone, and no earlier release is retro-fitted.
+
+Proven by hand and pictured, on a tree build (footer v0.1.81-dirty, not a release number): a world row
+with play, backup and delete; the same row after delete, where "keep" appears beside "delete, world"
+and nothing is clipped; and the row after "keep", back to play, backup and delete with the world still
+on disk. The workflow change cannot be pictured: it runs on GitHub's runners, and its first real
+exercise is the next tag run whose macOS job is refused, which by definition has not happened yet.
+
+Checked on Linux: the whole suite, clippy and fmt pass on the tagged commit, and the release is
+published by the pipeline from that tag.
+
+What I have not run: anything on Windows, Microsoft sign-in, CurseForge with a real key, log sharing
+to mclo.gs, Bedrock with a real APK, and the graphics-backend check that needs a real GPU.
+docs/MANUAL-CHECKS.md lists each with what to do and what you should see. A failure that happens after
+a pack has written half its files is still not driven. The bars on the instance page and in the
+details pane are drawn but not dragged. The macOS retry workflow has not been dispatched for real, so
+its upload and checksum merge are unproven until a tag run misses macOS. The frames were taken under a
+software display from a tree build in a 980-wide window, so how it looks on a real compositor is still
+unverified.
+
 ## 0.1.81
 
 The instances list says when it goes on.
