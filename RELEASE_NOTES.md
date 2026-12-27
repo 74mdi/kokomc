@@ -1,3 +1,22 @@
+## 0.1.89
+
+An armed delete says what it would take.
+
+- **The confirm named the worlds but not how many, and said nothing about mods.** Pressing delete armed the
+  button to "delete, worlds too", which is the only warning the page gives, and an instance with nine mods and
+  two worlds read exactly like an empty one. The armed state now carries a line with the counts, taken from the
+  instance at the moment it is armed: "delete fab and everything in it: 2 worlds, 9 mods. This cannot be
+  undone." An instance with nothing in it gets the same sentence without the list, and one of each reads
+  "1 world, 1 mod".
+
+Proven by hand and pictured, on a tree build (footer v0.1.89-dirty, not a release number): the fab instance,
+which holds 9 mods and 2 worlds, with delete pressed once, where the line reads the counts above the two
+answers.
+
+What I have not run: the dark theme, so its colours come from the same tokens rather than from a frame; and a
+bedrock instance's armed delete, whose counts come from the bedrock world list and the config's mod list rather
+than from the Java paths this frame shows.
+
 ## 0.1.88
 
 One server job at a time.
