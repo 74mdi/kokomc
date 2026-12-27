@@ -1297,7 +1297,15 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } KButton { 
                         padding-bottom: Tokens.s3;
                         spacing: Tokens.s2;
                         HorizontalLayout { spacing: Tokens.s2; KButton { text: "duplicate"; clicked => { root.duplicate-instance(); } } KButton { text: "back up instance"; clicked => { root.backup-instance(); } } if !root.d-bedrock: KButton { text: "pin mods"; clicked => { root.lock-pin(); } } if !root.d-bedrock: KButton { text: "check pins"; clicked => { root.lock-check(); } } Rectangle { horizontal-stretch: 1; } }
-                        HorizontalLayout { spacing: Tokens.s2; Rectangle { horizontal-stretch: 1; } KButton { text: root.d-del-confirm ? "sure? worlds too" : "delete instance"; danger: root.d-del-confirm; clicked => { root.delete-instance(); } } }
+                        HorizontalLayout {
+                            spacing: Tokens.s2;
+                            Rectangle { horizontal-stretch: 1; }
+                            // An armed delete is a question, so it gets two answers. It used to arm
+                            // into "sure? worlds too" with no way back except clicking somewhere
+                            // else, and the only button on screen deleted the instance and its worlds.
+                            if root.d-del-confirm: KButton { text: "keep it"; clicked => { root.d-del-confirm = false; } }
+                            KButton { text: root.d-del-confirm ? "delete, worlds too" : "delete instance"; danger: root.d-del-confirm; clicked => { root.delete-instance(); } }
+                        }
                     } }
                 }
                     if root.tab == 1: VerticalLayout {
