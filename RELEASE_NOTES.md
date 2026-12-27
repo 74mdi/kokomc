@@ -1,3 +1,28 @@
+## 0.1.83
+
+The about page keeps the start of a path when it has to shorten one.
+
+- **A shortened path dropped its beginning and stopped short of the room it had.** The settings row read
+  "...tmp/w183s/settings.toml" at the default window: the start of the path was gone, so it looked like a
+  relative path, and the row ended 47px short of the panel edge. It now reads
+  "/data/.../w183s/settings.toml": the first folder stays, the file name stays, and the cut lands after a
+  folder name, so no part of a path is shown as half a word. The row uses the width it has now, with 23px
+  left at the edge instead of 47.
+- **When even the first folder will not fit, the value keeps the longest end that does**, ".../settings.toml",
+  rather than starting mid-folder.
+- **Paths that fit are untouched**: folder and instances still show whole at the default window.
+
+Proven by hand and pictured, on a tree build (footer v0.1.82-dirty, not a release number): the about page
+at the default window with the install at /data/tmp/w183s, where folder and instances read whole and
+settings reads "/data/.../w183s/settings.toml"; and the same page with the install at
+/data/tmp/w183-long-install-name, where folder reads ".../tmp/w183-long-install-name", instances reads
+"/data/.../instances" and settings reads "/data/.../settings.toml".
+
+What I have not run: the narrowest window (760) is covered by the unit test only - the headless walk cannot
+resize the window without leaving the previous frame on screen; a click on a path row to check the copied
+text, which this release does not touch; and a data directory whose folders are separated by backslashes,
+which the cut does not treat as folder breaks.
+
 ## 0.1.82
 
 Deleting a world asks a question with two answers, and a missed macOS build heals itself.
