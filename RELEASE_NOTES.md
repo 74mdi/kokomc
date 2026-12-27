@@ -1,3 +1,37 @@
+## 0.1.79
+
+A modpack's description reads as prose: no ">" markers, no stray reference numbers, no list of link
+targets at the end.
+
+- **Every blockquote line showed its ">" marker.** Fabulously Optimized's FAQ section is a blockquote,
+  so the details pane read "> A: The answers are in our wiki.12" with the words pushed right, and rows
+  that held nothing but ">" took a line each. The markers are stripped now.
+- **Reference-style links left their id behind.** "[The answers are in our wiki.][12]" rendered as "The
+  answers are in our wiki.12", and "[or see the comparison table][1]." as "or see the comparison
+  table1.". The id is dropped, so the sentence ends where the sentence ends.
+- **The readme's link definitions were printed as text.** The same pane ended with sixteen lines of
+  "1: https://..." through "16: https://...". Those are link targets, not prose, and are skipped now.
+
+Proven by hand and pictured: the Fabulously Optimized details pane on 0.1.78, where the FAQ reads as a
+column of ">" and the sentences carry ".12" and "table1."; and the same pane on a 0.1.79 tree build,
+where the text is plain prose and the FAQ reads "A: Come and chat with us on Discord!". The list of
+link targets is covered by a unit test rather than a picture; the same pane's bottom on 0.1.79 is not
+pictured. Three unit tests cover the rules: blockquote_markers_are_stripped, reference_ids_are_dropped
+and reference_definitions_are_not_prose in kokomc/src/markdown.rs.
+
+Checked on Linux: the whole suite, clippy and fmt pass on the tagged commit, and the release is
+published by the pipeline from that tag.
+
+What I have not run: anything on Windows, Microsoft sign-in, CurseForge with a real key, log sharing
+to mclo.gs, Bedrock with a real APK, and the graphics-backend check that needs a real GPU.
+docs/MANUAL-CHECKS.md lists each with what to do and what you should see. A failure that happens after
+a pack has written half its files is still not driven. The bar on the instance page's lists is drawn
+but not dragged, and the bar in the details pane is drawn but not dragged either. A mod's own readme
+pane is pictured; a modpack's blurb pane (the path that never fetches a project page) is not. Nested
+blockquotes and tables inside a blockquote are not pictured. The frames were taken under a software
+display from the released binary in a 980-wide window, so how it looks on a real compositor is still
+unverified.
+
 ## 0.1.78
 
 A mod's details pane wraps its text inside the pane, and shows a bar when there is more below it.
