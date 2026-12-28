@@ -1,3 +1,25 @@
+## 0.1.91
+
+A refused macOS runner gets one more try, an hour later.
+
+- **Nothing asked again after the tag run's own attempt.** When no macOS runner was handed out, the tag run
+  published without the pair and asked for one attempt straight away; if that attempt was cancelled too, the
+  release kept the gap for good. 0.1.90 is such a release: build-macos was cancelled, the retry's dispatched
+  run was cancelled before it ran a single step, and the page still carries 13 assets.
+- **A half-hourly sweep asks once more, and only once.** It looks at releases published in the last six hours
+  that carry no macOS asset, and for each one counts the macos attempts that already exist for its tag: at
+  exactly one it asks for a second, at two or more it leaves it alone, and while an attempt is still queued or
+  running it waits. The macos workflow attaches the pair to the release page itself, so a second attempt that
+  gets a runner heals the release without anyone watching. Releases older than six hours are not touched.
+
+Proven by the decision test (scripts/macos-later-test.sh, fifteen cases on a stub gh): an eligible tag asks for
+one more attempt, a tag whose page already carries the asset does not, a tag with two attempts does not, a tag
+with an attempt still queued waits, a release twenty minutes old is too soon, one nine hours old is left alone,
+a real run dispatches once per tag, and a missing repository is refused rather than silently doing nothing.
+
+What I have not run: a live tag whose runner is refused twice, so the sweep is proven by the test rather than
+by a real cancellation; and the scheduled workflow has not fired yet, because it arrives with this release.
+
 ## 0.1.90
 
 A failed launch says why, in full.
