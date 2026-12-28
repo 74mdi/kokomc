@@ -1,3 +1,12 @@
+## 0.1.93
+The content browser stopped at its first ten hits: a search that matched thousands showed ten rows
+and a count, with nothing on screen saying the list went on. "more" asks for the next ten and
+appends them to the same list, and it goes quiet once a page comes back short, which is how the
+sheet knows it reached the end. `mods search` grew `--limit` and `--offset` for it, so a script can
+walk the same pages.
+What I have not run: the end of a list, where a page comes back short and the button goes quiet,
+because every page here came back full; and the light theme.
+
 ## 0.1.92
 
 The delayed macOS sweep reads the release, not a field that does not exist.
