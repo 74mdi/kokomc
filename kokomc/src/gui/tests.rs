@@ -42,11 +42,23 @@ fn render() -> slint::SharedPixelBuffer<slint::Rgb8Pixel> {
     buf
 }
 
+thread_local! {
+    // Slint's backend belongs to the thread that installed it, and every test thread builds its own
+    // window. A process-wide Once meant only the first thread got a platform: the rest fell through
+    // to winit and failed with "no display" as soon as a second test thread drew first.
+    static PLATFORM_SET: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
 fn window() -> (tempfile::TempDir, AppWindow) {
-    static INIT: std::sync::Once = std::sync::Once::new();
-    INIT.call_once(|| {
-        let win = WIN.with(|w| w.clone());
-        let _ = slint::platform::set_platform(Box::new(TestPlatform(win)));
+    PLATFORM_SET.with(|set| {
+        if !set.get() {
+            let win = WIN.with(|w| w.clone());
+            // An error here is the process-wide case: another thread already installed one, and
+            // this thread can use it. A thread left without a platform fails at build() below,
+            // with Slint's own error, which is the one worth reading.
+            let _ = slint::platform::set_platform(Box::new(TestPlatform(win)));
+            set.set(true);
+        }
     });
     let dir = tempfile::tempdir().unwrap();
     let w = build(Layout::new(dir.path().join("data"))).unwrap();
