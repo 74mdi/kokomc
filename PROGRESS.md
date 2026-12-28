@@ -29,3 +29,20 @@ by a narrower field rather than created by it.
 943 is not automatically the target for settings. The other three pages end at 943 because their column
 ends there; settings' column has to be measured from its own layout once the wrapper is shared, then
 compared.
+
+## Open question: can a capacity-cancelled job stop colouring the run? (0.1.106)
+
+0.1.106 removes the last place that read build-macos's job conclusion - the retry job now asks the
+release page whether the pair is there, and the run summary reads the same asset list - and sets
+`continue-on-error: true` on build-macos.
+
+That flag is a hypothesis under test, not a settled decision. A capacity cancellation cannot be
+triggered on demand, only observed, so there is no fixture and no probe for it: the next real miss is
+the experiment.
+
+- If that run goes green, the flag works for cancelled jobs and it stays.
+- If it stays red, revert the flag and keep the trigger change. The honest answer is then that
+  GitHub's run conclusion cannot be moved, and the summary line is what a reader goes by.
+
+Evidence of the behaviour so far, each one a cancelled job with everything else green: 0.1.102's
+samples 2 and 3, and 0.1.104's tag run, all concluded failure at the run level.
