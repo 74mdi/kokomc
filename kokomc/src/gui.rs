@@ -4859,7 +4859,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             srv_set_up_enabled(running, eula, version.as_str())
         });
         w.on_geyser_enabled(|ready, kind| srv_geyser_enabled(ready, kind.as_str()));
-        w.on_start_enabled(|running, ready| srv_start_enabled(running, ready));
+        w.on_start_enabled(srv_start_enabled);
         w.on_srv_hint_for(|running, eula, ready, kind, version, newest| {
             srv_hint(
                 running,

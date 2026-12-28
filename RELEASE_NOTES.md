@@ -1,3 +1,21 @@
+## 0.1.99
+0.1.98 fixed the line above the server buttons and left the button itself saying something else.
+With the EULA ticked and the version field empty, set up was still pressable, the line said it needed
+a version, and pressing it raised the "enter a Minecraft version" toast: the same fault the line was
+fixed to remove, one element to the right. set up is now muted until it has both the version and the
+EULA, so the button and the line agree about what is missing.
+The enabled state of set up, geyser and start now comes from the same Rust the line comes from, so
+the two cannot drift apart, and a test walks every state asserting they agree: a muted button is
+always the one the line names, and the line never names a step whose button is already live.
+The three things 0.1.98 left unproven are now proved on its released binary: the version field fills
+itself with 26.4.1 from the cached list and the notes read "newest release in your cached version
+list: 26.4.1." with nothing to press; with the field cleared the notes and the line both offer newest
+and name 26.4.1; and pressing set up with the EULA ticked and no version raised the toast that
+0.1.99 turns into a muted button.
+What I have not run: the light theme, whose colours come from tokens rather than from a frame; geyser
+pressed on a running Paper server, where my presses landed on coordinates the page had already moved
+out from under; and the Java install's in-progress state.
+
 ## 0.1.98
 Two notes on the server page in one day told you to do something the page had already done: "type a
 version such as 1.21.8" beside a field that held one, then "press newest to use it" about the version

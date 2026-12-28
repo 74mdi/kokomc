@@ -1715,7 +1715,10 @@ fn every_button_agrees_with_the_line_under_it() {
                                     );
                                 }
                             }
-                            if !running && ready && !geyser {
+                            // geyser is explained only when nothing more urgent holds the page: a
+                            // line names the gate a person meets first, so with set up muted on the
+                            // version or the EULA, the kind of server waits its turn.
+                            if !running && ready && !geyser && set_up {
                                 assert!(
                                     line.contains("geyser is for Paper"),
                                     "geyser is muted and the line does not say why: {at}"
