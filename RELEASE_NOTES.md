@@ -1,3 +1,21 @@
+## 0.1.102
+A release run that missed its macOS build went red even though everything that mattered passed: the
+macOS job never got a runner, so it was cancelled, and a cancelled job colours the whole run. That cost
+a green run about half the time for an artifact the page already says is pending. The run summary now
+tells the two apart. A cancelled macOS job costs a line; a macOS job that ran and failed still fails
+the run, because a green run through a real macOS compile error would be a check that cannot fail.
+The job that asks for a macOS build now reacts to the release itself - if the page carries no macOS
+asset - rather than to a job's conclusion, and it asks three times twenty minutes apart instead of
+twice a minute apart. Clustered attempts sample one window: 0.1.100's two were dispatched sixty seconds
+apart and both were cancelled at exactly fifteen minutes. It also reads why the last attempt missed and
+will not spend the attempts on a build that ran and failed, because those attempts are for capacity,
+not for defects.
+What I have not run: this release changes the release pipeline, so its proof is the next tag run's own
+log rather than a frame - if the macOS build is missed again the run should stay green and say so, and
+if it is broken the run should be red. The settings column work (one shared row, one right edge) is
+the next release. Still unproven from earlier: geyser pressed on a running Paper server, the Java
+install's in-progress state, a bedrock pads tab with a controller, and the light theme.
+
 ## 0.1.101
 On the settings page the heading "new instances" sat on the same line as the dark theme toggle, with
 nothing between them but horizontal space, so at a glance the pair read as one row: a toggle and a
