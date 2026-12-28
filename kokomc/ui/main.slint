@@ -2505,7 +2505,15 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } KButton { 
                                         spacing: 2px;
                                         horizontal-stretch: 1;
                                         alignment: center;
-                                        Text { text: r.title + "   " + r.downloads; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-base; overflow: elide; }
+                                        // The title and the download count on one line, but in
+                                        // two elements: joined into one string the elision took the
+                                        // count with it, and a long Technic name printed "7.7M dow...".
+                                        // The count keeps its own width; only the title gives way.
+                                        HorizontalLayout {
+                                            spacing: Tokens.s3;
+                                            Text { text: r.title; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-base; overflow: elide; horizontal-stretch: 1; vertical-alignment: center; }
+                                            Text { text: r.downloads; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-base; vertical-alignment: center; }
+                                        }
                                         Text { text: r.desc; color: Tokens.ink3; font-family: Tokens.font; font-size: Tokens.t-sm; overflow: elide; }
                                     }
                                     KButton { text: "details"; tab-pressed(shift) => { if (!shift && i == root.browse-results.length - 1 && !dsel.enabled) { izip.focus-button(); return true; } false } clicked => { root.browse-info(i); } }
