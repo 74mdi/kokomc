@@ -1,3 +1,20 @@
+## 0.1.101
+On the settings page the heading "new instances" sat on the same line as the dark theme toggle, with
+nothing between them but horizontal space, so at a glance the pair read as one row: a toggle and a
+note about it. The heading now has air above it and starts below the first toggle's line, so the
+nearest thing to it is the block it names.
+Two changes to the release pipeline, both from 0.1.100. Its flatpak job sat for thirty-five minutes on
+the flathub install step that takes about a minute on a good day, and the release job waits on that
+job, so one mirror's bad afternoon held the release. That job now has a twenty minute timeout.
+macOS: the job that asks for a macOS build when the tag run got no runner used to wait for the release
+job as well, which meant a stuck packaging job also stranded the macOS pair - two unrelated problems
+becoming one. It now waits only on the macOS build it reacts to, and waits for the release page to
+exist itself before asking.
+What I have not run: the settings heading is checked in a dev build frame, not yet in the released
+binary; the light theme, whose colours come from tokens rather than from a frame; geyser pressed on a
+running Paper server, where my presses landed on coordinates the page had already moved out from
+under; and the Java install's in-progress state.
+
 ## 0.1.100
 set up writes the server jar and the version into the folder of the server that already has the name in
 the field. With a server set up on 1.21.8 and the page filling the version field with 26.4.1, pressing
