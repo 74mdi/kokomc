@@ -310,8 +310,9 @@ jobs:
     # When no macOS runner is handed out, the tag run publishes without the macOS pair and
     # macos-asset is skipped, because it waits for build-macos. This asks the macos workflow for one
     # more attempt at the same tag; that workflow builds the pair and attaches it to the same release
-    # page, so the miss heals without anyone watching it. It asks once: a second attempt that is also
-    # cancelled is left alone, and no release that shipped before this job existed is retro-fitted.
+    # page, so the miss heals without anyone watching it. It asks twice, because one attempt was
+    # cancelled twice in a row on 0.1.97: two runs are two places in the queue, and whichever gets a
+    # runner attaches the pair. No release that shipped before this job existed is retro-fitted.
     if: |
       always() && github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
       && needs.release.result == 'success' && needs.build-macos.result != 'success'
@@ -325,9 +326,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
         run: |
-          echo "build-macos=${{ needs.build-macos.result }}: asking for one more attempt at $TAG"
-          gh workflow run macos.yml --repo "$GITHUB_REPOSITORY" --ref "$TAG" -f tag="$TAG"
-          echo "dispatched; the macos run attaches the pair to the release page when it finishes"
+          echo "build-macos=${{ needs.build-macos.result }}: asking for two more attempts at $TAG"
+          # Two runs, not one: a cancelled macOS job never got a runner, so a second dispatch is a
+          # second place in the queue rather than a repeat of a build that already ran. The macos
+          # workflow uploads with --clobber and adds its SHA256SUMS line only when it is missing, so
+          # whichever run gets a runner finishes the pair and the other changes nothing.
+          for attempt in 1 2; do
+            gh workflow run macos.yml --repo "$GITHUB_REPOSITORY" --ref "$TAG" -f tag="$TAG"
+            echo "attempt $attempt dispatched; the macos run attaches the pair when it finishes"
+            sleep 60
+          done
 
   run-summary:
     # A red run should say why without an API call and a job record. This prints every job that did
