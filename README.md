@@ -16,6 +16,7 @@ Inspired by Prism Launcher.
 - Every GUI feature is also a command, and `--json` is available for scripting.
 
 The full list is in [docs/FEATURES.md](docs/FEATURES.md) and the code layout in [docs/LAYOUT.md](docs/LAYOUT.md).
+Measured before-and-after numbers for the window, page by page, are in [PROGRESS.md](PROGRESS.md).
 
 ## Download
 

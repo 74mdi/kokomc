@@ -1,0 +1,31 @@
+# PROGRESS
+
+Before-and-after numbers for the window, page by page. A number here is a measurement, not an
+impression: each one was taken twice by two independent means that agreed, and the means are named
+next to it. The point is that the next person changing a shared row or column has a "before" to check
+against instead of re-deriving what "aligned" meant on the day.
+
+## Form geometry, before the page-wrapper change (2026-12-28, tree 0.1.103)
+
+Window 980x630 at 0,0, screenshots 1280x800, content area starts at x=190, body content right edge 944
+on every page but settings. Means: a scanline colour change along the button's middle, and the bounding
+box of the differing pixels in the row band, cross-checked against a 4x nearest-neighbour zoom of the
+same edge.
+
+| page | row / action | right edge | column edge | note |
+| --- | --- | --- | --- | --- |
+| settings | memory, downloads, curseforge, microsoft `save` | 972 | 944 | 28 px past the body, against the scrollbar at 973-978 |
+| server | `open`, `newest` | 617 | 617 | the form column ends where the notes panel starts |
+| java | `install` | 943 | 944 | |
+| instances | `save`, `sync options` | 943 | 944 | |
+
+The settings page's page block is a bare Rectangle where every other page uses the shared page wrapper,
+so its body comes out about 28 px wider. Its rows also pin their buttons only where the row carries a
+trailing stretch spacer: at field-col 180 every row was wider than the column and all four saves were
+pushed to the same overflowing edge, which read as aligned. At field-col 152 the four rows showed their
+real state - 972, 952, 944, 943 - so the alignment was an overflow that happened to be uniform, revealed
+by a narrower field rather than created by it.
+
+943 is not automatically the target for settings. The other three pages end at 943 because their column
+ends there; settings' column has to be measured from its own layout once the wrapper is shared, then
+compared.
