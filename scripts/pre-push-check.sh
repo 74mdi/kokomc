@@ -98,8 +98,10 @@ for where in . "${TMPDIR:-/tmp}"; do
     exit 2
   fi
 done
-echo "== run summary macOS verdict (fixtures, no runner)"
-scripts/run-summary-macos-test.sh
+echo "== macOS verdict (fixtures, no runner)"
+scripts/macos-verdict-test.sh
+echo "== every file a workflow names is in the tree, and its job checks the tree out"
+python3 scripts/check-workflow-refs.py
 echo "== cargo test"
 cargo test --workspace
 # A debug test build is about 3 GB and this check refuses to start below 3 GB free, so leaving it

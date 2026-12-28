@@ -29,8 +29,10 @@ jobs:
         run: scripts/audit-files.sh
       - name: Icon glyph must be centred in every size
         run: pip install pillow && python3 scripts/check-icon.py
-      - name: Run-summary macOS verdict, one fixture per word
-        run: scripts/run-summary-macos-test.sh
+      - name: macOS verdict, one fixture per word and per set of samples
+        run: scripts/macos-verdict-test.sh
+      - name: Every file a workflow names exists, and every job that runs one checks the tree out
+        run: python3 scripts/check-workflow-refs.py
 
   test:
     # Pinned: ubuntu-latest moved to 26.04, which no longer carries the X11 and font dev
@@ -335,6 +337,7 @@ jobs:
     permissions:
       actions: write
     steps:
+      - uses: actions/checkout@v4
       - name: ask the macos workflow for spaced attempts at this tag
         env:
           GH_TOKEN: ${{ github.token }}
@@ -366,13 +369,12 @@ jobs:
           if [ -n "$last" ]; then
             why=$(gh run view "$last" --repo "$GITHUB_REPOSITORY" --json jobs \
                     --jq '[.jobs[].conclusion] | join(",")' 2>/dev/null || true)
-            echo "last macos run $last: jobs=$why"
-            case "$why" in
-              *failure*)
-                echo "the last attempt ran and failed, so this is a build defect rather than a missing runner: not spending the attempts on it"
-                exit 1
-                ;;
-            esac
+            echo "last macos run $last"
+            # The same script the run summary uses answers this, from the same words and in the same
+            # order: a success first, then a failure as a defect, then everything else as the
+            # capacity miss these attempts exist for. It reads job conclusions, not the run's: a job
+            # no runner ever acquired makes its run conclude failure while nothing was built.
+            scripts/macos-verdict.sh --jobs "$why"
           fi
 
           for attempt in 1 2 3; do
@@ -389,27 +391,29 @@ jobs:
     #
     # It can now fail, and that is deliberate: a macOS build that RAN and failed is a defect, and a
     # run that stayed green through it would be a check that cannot fail. The macOS verdict lives in
-    # scripts/run-summary-macos.sh so it can be tested against fixtures instead of a runner.
+    # scripts/macos-verdict.sh so it can be tested against fixtures instead of a runner.
     if: always() && github.event_name == 'push'
     needs: [audit, test, launch-e2e, build-linux, build-windows, build-macos, linux-packages, flatpak, windows-installer, release, macos-asset, macos-retry]
     runs-on: ubuntu-latest
     steps:
-      - name: say which jobs failed or were cancelled
+      # A job that runs a file from the tree has to check the tree out. This one did not, and
+      # 0.1.103's run died with exit 127 on a script that was never in the workspace.
+      - uses: actions/checkout@v4
+      - name: the macOS verdict decides, then name any other job that did not succeed
         env:
           NEEDS: ${{ toJSON(needs) }}
         run: |
+          # The verdict runs first, and its line is the one to read. The listing after it names any
+          # other job that did not succeed and prints nothing when none did: a log that says "every
+          # job succeeded" before a step that then fails is worse than a log that says nothing,
+          # because the reader who stops at the first line believes the wrong one.
+          verdict=0
+          echo "$NEEDS" | scripts/macos-verdict.sh --needs || verdict=$?
           bad=$(echo "$NEEDS" | jq -r 'to_entries | map(select(.value.result != "success" and .value.result != "skipped") | "\(.key)=\(.value.result)") | join(", ")')
-          if [ -z "$bad" ]; then
-            echo "run summary: every job succeeded or was skipped"
-          else
+          if [ -n "$bad" ]; then
             echo "run summary: $bad"
             case "$bad" in
               *cancelled*|*abandoned*) echo "run summary: a cancelled or abandoned job never finished, so its artifact was not built - read its annotation before assuming a test failed" ;;
             esac
           fi
-          # The macOS verdict is its own script so it can be proved without a macOS runner:
-          # scripts/run-summary-macos-test.sh feeds it one fixture per word. The words are the point.
-          # A job cancelled before it got a runner reports "abandoned", not "cancelled" - that is
-          # what the capacity-cancelled macOS job reported on 2026-12-28 in run 52359062384, so a
-          # check keyed only on "cancelled" would have called the case it exists for a defect.
-          echo "$NEEDS" | scripts/run-summary-macos.sh
+          exit $verdict

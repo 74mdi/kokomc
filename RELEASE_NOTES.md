@@ -1,3 +1,28 @@
+## 0.1.104
+0.1.103's run was red for a reason that has nothing to do with any build: its run-summary job called a
+script it had never checked out, so the step died with exit 127 after every build had already passed.
+The job now checks the tree out, and a new check reads the workflows and fails when a file they name is
+missing, or when a job runs one without checking the tree out - so this class is caught before the push
+rather than by a red tag. That is the gap a fixture suite cannot cover: the logic was proved and the
+wiring was never proved at all.
+The macOS verdict moved into one script called by both the run summary and the retry job. Two places
+computing the same verdict from the same words drift, and the day they disagree is a red run nobody can
+explain.
+The order inside it changed too. Success is asked first: a build that succeeded proves this commit
+builds on macOS, and a later sample failing on the same commit is a flaky run or a different runner
+image, neither of which should colour a release whose macOS asset exists. Only when nothing succeeded
+does a failure mean a defect, and a set of samples that all missed for capacity stays green with the
+absent asset named. The samples' job conclusions are what get read, not their runs': a job no runner
+ever acquired makes its run conclude failure while nothing was built, which is what happened to
+0.1.102's second and third samples.
+The "every job succeeded or was skipped" line is gone. It printed before the step that then failed, and
+a log that says a thing succeeded and then says it did not is worse than a log that says nothing: the
+reader who stops at the first line believes the wrong one.
+What I have not run: this release is pipeline only, so its proof is the next tag run's log - and for
+this fix specifically, that the run-summary step prints a verdict line instead of exiting 127. Still
+unproven from earlier: the absent-macOS-asset path end to end, geyser pressed on a running Paper
+server, the Java install's in-progress state, a bedrock pads tab with a controller, and the light theme.
+
 ## 0.1.103
 The macOS verdict in the release summary was broken in a way that looked like a working check: it read
 a job's result with `.build-macos.result`, and a hyphenated key is a jq syntax error, so the comparison
