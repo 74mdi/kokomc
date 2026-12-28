@@ -1,3 +1,22 @@
+## 0.1.103
+The macOS verdict in the release summary was broken in a way that looked like a working check: it read
+a job's result with `.build-macos.result`, and a hyphenated key is a jq syntax error, so the comparison
+never ran and every tag run went red whatever the builds did. 0.1.102's tag run was red for that reason
+alone while the release itself published normally, which makes it a red that teaches people to ignore
+the column. The verdict is now a script with its own tests: nine cases, one per word a job can come
+back with, and they run in a second instead of waiting for a macOS runner to be denied.
+One of those words was new to us. A job cancelled before it ever got a runner reports "abandoned", not
+"cancelled": that is what the capacity-missed macOS job said on run 52359062384. A check that knew only
+"cancelled" would have called the exact case it exists for a defect on macOS, so both words are handled,
+and a word nobody has taught the script colours the run red rather than passing quietly.
+What I have not run: this release changes the release pipeline, so its proof is the next tag run's own
+log - if the macOS build is missed again the run should stay green and say which of the two happened,
+and if a macOS build runs and fails the run should be red. The settings and server form geometry is not
+in this release: measuring it showed the settings page's body is 28 pixels wider than the other pages'
+and that its rows pin their buttons only where the row carries a trailing spacer, so it needs a layout
+change rather than a number. Still unproven from earlier: geyser pressed on a running Paper server, the
+Java install's in-progress state, a bedrock pads tab with a controller, and the light theme.
+
 ## 0.1.102
 A release run that missed its macOS build went red even though everything that mattered passed: the
 macOS job never got a runner, so it was cancelled, and a cancelled job colours the whole run. That cost
