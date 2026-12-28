@@ -14,7 +14,9 @@
 set -uo pipefail
 
 tag=${1:-}
-[ -n "$tag" ] || { echo "usage: $0 TAG" >&2; exit 2; }
+dry=0
+if [ "$tag" = "--dry-run" ]; then dry=1; tag=${2:-}; fi
+[ -n "$tag" ] || { echo "usage: $0 [--dry-run] TAG" >&2; exit 2; }
 repo=${GITHUB_REPOSITORY:?GITHUB_REPOSITORY is not set}
 
 PENDING='The macOS arm64 build is pending: no runner has been handed out for it yet, and there is no date on it.'
@@ -55,6 +57,11 @@ trim "$work/body.md" > "$work/a.md"
 trim "$work/new.md" > "$work/b.md"
 if cmp -s "$work/a.md" "$work/b.md"; then
   echo "the page already says it, nothing to edit"
+  exit 0
+fi
+if [ "$dry" = 1 ]; then
+  echo "would edit the page for $tag; the sentence it would carry is:"
+  printf '%s\n' "$line"
   exit 0
 fi
 gh release edit "$tag" --repo "$repo" --notes-file "$work/new.md"
