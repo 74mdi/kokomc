@@ -1,3 +1,17 @@
+## 0.1.96
+The local server page's notes column told you to "type a version such as 1.21.8" while 1.21.8 was
+already in the field and the server it belonged to was running. A line that asks for what you have
+already given teaches you to stop reading the column, and that column is where the page explains
+itself. What it says about the version list now depends on whether a version is set: with none, it
+still says how to get the list; with one, it says only that the list is not cached, so newest has
+nothing to pick from.
+0.1.95 went out without a macOS build: its build-macos job queued for sixteen minutes without a
+runner and was cancelled as the release published, so the page carried thirteen assets instead of
+fifteen. The delayed sweep gets one attempt at it, an hour after publish, and that is the only one.
+What I have not run: the light theme, whose colours come from tokens rather than from a frame; and
+this note on a window narrow enough for the two-column server page to fold into one, where the same
+component is used with the version field beside it.
+
 ## 0.1.95
 The content browser drew each hit's title and its download count as one elided line, so a long name
 took the count down with it: Technic's Cobbleverse pack read "7.7M dow..." where every other row read
