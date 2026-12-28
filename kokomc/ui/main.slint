@@ -523,7 +523,10 @@ component ServerNotes inherits VerticalLayout {
                         // field, next to a running server. What is true about the list depends on
                         // whether a version is set: with one set, the only thing left to say is that
                         // newest has nothing to pick from.
-                        Label { text: root.srv-newest-ver != "" ? "newest release in your cached version list: " + root.srv-newest-ver + ". press newest to use it." : root.srv-mc != "" ? "no version list cached yet, so newest has nothing to pick: launch any instance once and kokomc fetches the list." : "no version list cached yet: type a version such as 1.21.8, or launch any instance once and kokomc fetches the list."; wrap: word-wrap; }
+                        // The page fills the field with this same version when the field is empty,
+                        // so "press newest to use it" was an instruction to do what had already been
+                        // done. With the field holding it the line states the fact and asks nothing.
+                        Label { text: root.srv-newest-ver != "" ? (root.srv-mc == root.srv-newest-ver ? "newest release in your cached version list: " + root.srv-newest-ver + "." : "newest release in your cached version list: " + root.srv-newest-ver + ". press newest to use it.") : root.srv-mc != "" ? "no version list cached yet, so newest has nothing to pick: launch any instance once and kokomc fetches the list." : "no version list cached yet: type a version such as 1.21.8, or launch any instance once and kokomc fetches the list."; wrap: word-wrap; }
                         if root.java-line != "": Label { text: root.java-line; wrap: word-wrap; }
                         Label { text: root.srv-status; wrap: word-wrap; }
 }
