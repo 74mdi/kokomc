@@ -2071,9 +2071,20 @@ fn check_detail(name: &str, mem: &str, java: &str) -> Result<Option<u32>, &'stat
 }
 
 /// What the server page says about its muted buttons. Each line names the gate holding them
-/// right now, so a running server comes before the EULA: ticking the EULA would not light set
-/// up while one runs, and a line that names the wrong gate is worse than no line.
-pub fn srv_hint(running: bool, eula: bool, ready: bool, kind: &str) -> String {
+/// right now, in the order set up checks them: a running server comes before everything, then the
+/// version, then the EULA, because pressing set up with an empty version only raises "enter a
+/// Minecraft version". A line that names a step already done is the same fault in the other
+/// direction, so newest is offered only for an empty field that has something to pick from.
+pub fn srv_hint(
+    running: bool,
+    eula: bool,
+    ready: bool,
+    kind: &str,
+    version: &str,
+    newest: &str,
+) -> String {
+    let version = version.trim();
+    let newest = newest.trim();
     if running {
         // geyser only writes plugins/, which the server reads when it starts, so it stays live while
         // the server runs and this line says when it takes effect. set up replaces the jar under a
@@ -2085,8 +2096,17 @@ pub fn srv_hint(running: bool, eula: bool, ready: bool, kind: &str) -> String {
             line.push_str(" geyser can be added now; it applies on the next start.");
         }
         line
+    } else if version.is_empty() {
+        // set up checks the version before the EULA, so this is the first gate a person meets, and
+        // the field it wants is the one above the buttons.
+        if newest.is_empty() {
+            "set up needs a Minecraft version first: type one in the minecraft version field."
+                .to_string()
+        } else {
+            format!("set up needs a Minecraft version first: press newest to use {newest}, or type one.")
+        }
     } else if !eula {
-        "set up checks the Minecraft EULA first: tick accept the Minecraft EULA, then press set up."
+        "set up will not run without the Minecraft EULA: tick accept the Minecraft EULA, then press set up."
             .to_string()
     } else if !ready {
         "geyser and start unlock once a server exists here: press set up.".to_string()
@@ -4815,8 +4835,16 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             )
             .into()
         });
-        w.on_srv_hint_for(|running, eula, ready, kind| {
-            srv_hint(running, eula, ready, kind.as_str()).into()
+        w.on_srv_hint_for(|running, eula, ready, kind, version, newest| {
+            srv_hint(
+                running,
+                eula,
+                ready,
+                kind.as_str(),
+                version.as_str(),
+                newest.as_str(),
+            )
+            .into()
         });
         w.on_srv_setup(move || {
             let Some(w) = weak.upgrade() else { return };

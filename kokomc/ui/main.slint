@@ -464,7 +464,9 @@ component ServerSetup inherits VerticalLayout {
                             }
                             Rectangle { y: parent.height - 1px; height: 1px; background: Tokens.line; }
                         }
-                        if root.srv-list.length == 0: Label { text: "nothing set up yet. Name one below, pick a version, then press set up."; wrap: word-wrap; }
+                        // The page fills the version field from the cached list, so "pick a version" was advice to do
+                        // what had already been done. It appears only while the field is empty.
+                        if root.srv-list.length == 0: Label { text: root.srv-mc != "" ? "nothing set up yet. Name one below, then press set up." : "nothing set up yet. Name one below, pick a version, then press set up."; wrap: word-wrap; }
                         // Each field says what it is: one caption over the row made a person work out
                         // which box was the name and which the version.
                         HorizontalLayout {
@@ -1024,7 +1026,9 @@ export component AppWindow inherits Window {
     // What the server page says about its muted buttons. The order is the point: the line
     // names the gate holding the buttons now, so a running server is said before the EULA,
     // because ticking the EULA would not light set up while a server runs.
-    pure callback srv-hint-for(bool, bool, bool, string) -> string;
+    // ...and the version in the field and the newest cached release, so a line can name the
+    // version gate and offer newest only when the field is empty and there is something to pick.
+    pure callback srv-hint-for(bool, bool, bool, string, string, string) -> string;
     // What the server page says about the Java the version in its field needs, given the Java
     // this machine has (-1 when it could not be read).
     pure callback srv-java-note-for(string, int) -> string;
@@ -1033,7 +1037,7 @@ export component AppWindow inherits Window {
     property <string> srv-java-note: root.srv-java-note-for(root.srv-mc, root.java-installed);
     // The Java the running server actually started on, taken from the child's own line.
     in-out property <string> srv-java-used;
-    property <string> srv-hint: root.srv-hint-for(root.srv-running, root.srv-eula, root.srv-ready, root.srv-kind);
+    property <string> srv-hint: root.srv-hint-for(root.srv-running, root.srv-eula, root.srv-ready, root.srv-kind, root.srv-mc, root.srv-newest-ver);
     callback check-update-now();
     callback apply-update();
     callback setting-changed(string, bool);

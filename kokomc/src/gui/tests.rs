@@ -1495,7 +1495,7 @@ fn starting_a_server_without_the_eula_says_so() {
 // must not mention the EULA at all. This is the check that would have caught the wrong order.
 #[test]
 fn the_server_page_names_the_gate_holding_the_buttons() {
-    let run = super::srv_hint(true, false, true, "paper");
+    let run = super::srv_hint(true, false, true, "paper", "1.21.8", "");
     assert!(run.contains("running"), "{run}");
     assert!(run.contains("stop"), "it must say where to stop it: {run}");
     assert!(
@@ -1513,23 +1513,44 @@ fn the_server_page_names_the_gate_holding_the_buttons() {
         "it has to say when geyser takes effect: {run}"
     );
     // ...and only on a Paper server, because that is the only kind geyser installs into.
-    let vanilla_run = super::srv_hint(true, true, true, "vanilla");
+    let vanilla_run = super::srv_hint(true, true, true, "vanilla", "1.21.8", "");
     assert!(
         !vanilla_run.contains("geyser can be added"),
         "a vanilla server cannot take geyser, running or not: {vanilla_run}"
     );
 
-    let eula = super::srv_hint(false, false, true, "paper");
+    let eula = super::srv_hint(false, false, true, "paper", "1.21.8", "");
     assert!(eula.contains("EULA") && eula.contains("set up"), "{eula}");
 
-    let ready = super::srv_hint(false, true, false, "paper");
+    let ready = super::srv_hint(false, true, false, "paper", "1.21.8", "");
     assert!(ready.contains("press set up"), "{ready}");
 
-    let kind = super::srv_hint(false, true, true, "vanilla");
+    let kind = super::srv_hint(false, true, true, "vanilla", "1.21.8", "");
     assert_eq!(kind, "geyser is for Paper servers; this one is vanilla.");
 
     // The one state with nothing muted says nothing.
-    assert_eq!(super::srv_hint(false, true, true, "paper"), "");
+    assert_eq!(
+        super::srv_hint(false, true, true, "paper", "1.21.8", ""),
+        ""
+    );
+
+    // set up checks the version before it checks the EULA, so an empty field is the first gate a
+    // person meets there, and a line sending them to set up would only raise a toast.
+    let nover = super::srv_hint(false, false, false, "paper", "", "");
+    assert!(nover.contains("needs a Minecraft version"), "{nover}");
+    assert!(
+        !nover.contains("press set up"),
+        "set up would only raise a toast with an empty version: {nover}"
+    );
+    assert!(
+        !nover.contains("newest"),
+        "newest is muted with no cached list, so it cannot be offered: {nover}"
+    );
+
+    // With a cached list an empty field means somebody cleared it, so newest is a real way to fill
+    // it and the line names the version it would use.
+    let newest = super::srv_hint(false, false, false, "paper", "  ", "26.4.1");
+    assert!(newest.contains("press newest to use 26.4.1"), "{newest}");
 
     // Every state that mutes a button has a line: a muted button with no line is the dead end.
     for &(running, eula, ready, kind) in &[
@@ -1540,9 +1561,89 @@ fn the_server_page_names_the_gate_holding_the_buttons() {
         (false, true, true, "vanilla"),
     ] {
         assert!(
-            !super::srv_hint(running, eula, ready, kind).is_empty(),
+            !super::srv_hint(running, eula, ready, kind, "1.21.8", "").is_empty(),
             "a muted button with no line: {running} {eula} {ready} {kind}"
         );
+    }
+}
+
+// A line under a button row is an instruction, and an instruction to do something already done is
+// the defect that cost two releases in one day: "type a version" beside a filled field, then
+// "press newest" about the version the page had just filled in itself. This walks every state the
+// page can be in and holds each line to the state it appears in: if the line names a step, the
+// state that makes that step necessary has to be the state on screen.
+#[test]
+fn a_hint_only_names_a_step_that_is_still_missing() {
+    for &running in &[false, true] {
+        for &eula in &[false, true] {
+            for &ready in &[false, true] {
+                for kind in ["paper", "vanilla"] {
+                    for version in ["", "1.21.8"] {
+                        for newest in ["", "26.4.1"] {
+                            let line = super::srv_hint(running, eula, ready, kind, version, newest);
+                            let at = format!(
+                                "running={running} eula={eula} ready={ready} kind={kind} \
+                                 version={version:?} newest={newest:?}: {line}"
+                            );
+                            // Asking for a version is only necessary while the field is empty.
+                            if line.contains("needs a Minecraft version") {
+                                assert!(
+                                    version.is_empty(),
+                                    "it asks for a version the field already holds: {at}"
+                                );
+                            }
+                            // newest can only fill an empty field, and only from a cached list, and
+                            // it has to name the version it would put there.
+                            if line.contains("press newest") {
+                                assert!(
+                                    version.is_empty(),
+                                    "newest offered for a field that already holds a version: {at}"
+                                );
+                                assert!(
+                                    !newest.is_empty(),
+                                    "newest offered with nothing to pick from: {at}"
+                                );
+                                assert!(
+                                    line.contains(newest),
+                                    "it must name the version newest would use: {at}"
+                                );
+                            }
+                            // set up checks the version first and is muted while a server runs, so
+                            // no line may send a person to it in either of those states.
+                            if line.contains("press set up") {
+                                assert!(!running, "set up is muted while a server runs: {at}");
+                                assert!(
+                                    !version.is_empty(),
+                                    "set up would only raise a toast here: {at}"
+                                );
+                            }
+                            if line.contains("tick accept") {
+                                assert!(!eula, "it asks for a tick already there: {at}");
+                            }
+                            if line.contains("press stop") {
+                                assert!(running, "it says stop with nothing running: {at}");
+                            }
+                            if line.contains("geyser can be added now") {
+                                assert!(
+                                    running && ready && kind == "paper",
+                                    "geyser offered in a state that cannot take it: {at}"
+                                );
+                            }
+                            if line.contains("geyser is for Paper") {
+                                assert!(
+                                    kind != "paper"
+                                        && !running
+                                        && ready
+                                        && eula
+                                        && !version.is_empty(),
+                                    "the kind line in a state it does not describe: {at}"
+                                );
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
