@@ -1,3 +1,18 @@
+## 0.1.106
+The retry job's trigger was the last place that read the macOS job's conclusion. It now asks the
+release page whether the pair is there, which is the same question the run summary and the page
+sentence already ask, so a capacity miss and a build defect no longer look the same from there.
+With nothing reading that conclusion, build-macos carries continue-on-error, and the run is meant to
+stay green when GitHub hands out no macOS runner. That flag is a hypothesis under test rather than a
+settled decision: a capacity cancellation cannot be triggered on demand, so the next real miss is the
+experiment. If that run is green the flag stays; if it is still red the flag comes out and the trigger
+change stays, and the honest answer is that the run conclusion cannot be moved.
+What I have not run: this release is pipeline only, and the flag's effect is unproven until a tag run
+actually misses a macOS runner - which is what its notes say it is waiting for. Still unproven from
+earlier: the settings and server form geometry (before-numbers in PROGRESS.md), geyser pressed on a
+running Paper server, the Java install's in-progress state, a bedrock pads tab with a controller, and
+the light theme.
+
 ## 0.1.105
 Two places decided things about the macOS asset without looking at the asset. The release page said
 nothing at all when the pair was missing, which reads as nothing being missing; and the run summary
