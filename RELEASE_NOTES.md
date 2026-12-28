@@ -1,3 +1,12 @@
+## 0.1.94
+A page jump from the palette landed on the page with whatever sheet was open still sitting on top of
+it, so "go to settings" with the new-instance form open showed a settings page hidden behind the
+form, and Escape then took the form away instead of the page. A page jump now shuts the sheets and
+the details pane before it switches.
+What I have not run: the light theme, whose colours still come from the same tokens rather than from
+a frame; and a jump taken from the content browser, which goes through the same close and the same
+test.
+
 ## 0.1.93
 The content browser stopped at its first ten hits: a search that matched thousands showed ten rows
 and a count, with nothing on screen saying the list went on. "more" asks for the next ten and
