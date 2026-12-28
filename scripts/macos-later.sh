@@ -22,14 +22,16 @@ DRY_RUN=${DRY_RUN:-0}
 die() { echo "$*" >&2; exit 1; }
 [ -n "$REPO" ] || die "no repository: set GITHUB_REPOSITORY or REPO"
 
+# The list call carries the tag and when it published; whether the page has the pair is a second
+# call per release, because `gh release list` has no assets field - the first live run of this
+# script died on exactly that ("Unknown JSON field: assets"), which is why the assets are read from
+# the release itself.
 releases=$("$GH" release list --repo "$REPO" --limit 20 \
-  --json tagName,publishedAt,assets \
-  --jq '.[] | [.tagName, .publishedAt, ([.assets[].name | select(contains("macos"))] | length)] | @tsv')
+  --json tagName,publishedAt --jq '.[] | [.tagName, .publishedAt] | @tsv')
 
 asked=0
-while IFS=$'\t' read -r tag published macos_assets; do
+while IFS=$'\t' read -r tag published; do
   [ -n "${tag:-}" ] || continue
-  [ "${macos_assets:-0}" = "0" ] || continue
   age=$(( (NOW - $(date -u -d "$published" +%s)) / 60 ))
   if [ "$age" -lt "$MIN_AGE_MINUTES" ]; then
     echo "$tag: published $age minutes ago, too soon to ask again"
@@ -37,6 +39,12 @@ while IFS=$'\t' read -r tag published macos_assets; do
   fi
   if [ "$age" -gt $(( MAX_AGE_HOURS * 60 )) ]; then
     echo "$tag: published $age minutes ago, older than this job touches"
+    continue
+  fi
+  macos_assets=$("$GH" release view "$tag" --repo "$REPO" --json assets \
+    --jq '[.assets[].name | select(contains("macos"))] | length')
+  if [ "${macos_assets:-0}" != "0" ]; then
+    echo "$tag: the page already carries the pair"
     continue
   fi
   statuses=$("$GH" run list --repo "$REPO" --workflow macos.yml --limit 50 \

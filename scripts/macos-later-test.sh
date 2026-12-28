@@ -11,7 +11,10 @@ mkdir -p "$tmp/bin"
 cat > "$tmp/bin/gh" <<'STUB'
 #!/usr/bin/env bash
 case "$1 $2" in
-  "release list") cat "$FIXTURES/releases.tsv" ;;
+  "release list") cut -f1,2 "$FIXTURES/releases.tsv" ;;
+  "release view")
+    grep -E "^$3	" "$FIXTURES/releases.tsv" | cut -f3 ;;
+  "workflow run") echo "dispatched $*" >> "$FIXTURES/dispatched.log" ;;
   "run list")
     tag=$(printf '%s' "$*" | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1)
     grep -E "^${tag}	" "$FIXTURES/runs.tsv" 2>/dev/null | cut -f2- | tr ' ' '\n' | grep -v '^$' || true
