@@ -727,6 +727,16 @@ fn srv_refresh(w: &AppWindow, root: &std::path::Path) {
     };
     let rows: Vec<Row> = servers.iter().map(row).collect();
     w.set_srv_ready(servers.iter().any(|e| e.name == name));
+    // The version the server with this name is already on, empty when the name is free. set up writes
+    // into that folder, so this is what tells a replacement from a new server.
+    w.set_srv_same_name_mc(
+        servers
+            .iter()
+            .find(|e| e.name == name)
+            .map(|e| e.mc.clone())
+            .unwrap_or_default()
+            .into(),
+    );
     // The toggle mirrors the disk: an accepted EULA is a fact, and a name with no server
     // behind it must never look accepted, or set up would write eula.txt for the user.
     w.set_srv_eula(servers.iter().any(|e| e.name == name && e.eula));
@@ -2080,11 +2090,19 @@ pub fn srv_hint(
     eula: bool,
     ready: bool,
     kind: &str,
+    name: &str,
     version: &str,
     newest: &str,
+    existing: &str,
 ) -> String {
     let version = version.trim();
     let newest = newest.trim();
+    let existing = existing.trim();
+    let name = if name.trim().is_empty() {
+        "local"
+    } else {
+        name.trim()
+    };
     if running {
         // geyser only writes plugins/, which the server reads when it starts, so it stays live while
         // the server runs and this line says when it takes effect. set up replaces the jar under a
@@ -2108,6 +2126,13 @@ pub fn srv_hint(
     } else if !eula {
         "set up will not run without the Minecraft EULA: tick accept the Minecraft EULA, then press set up."
             .to_string()
+    } else if !existing.is_empty() && existing != version {
+        // set up writes the jar and the version into the folder of the server that already has this
+        // name, so on another version it replaces that server in place. The world stays and the older
+        // version cannot open it again, which is the part a person cannot undo.
+        format!(
+            "set up would replace the {name} server, which is on {existing}, with {version}. the world stays, and {existing} cannot open it again once {version} has. change the name to set up a second server, or put {existing} back."
+        )
     } else if !ready {
         "geyser and start unlock once a server exists here: press set up.".to_string()
     } else if kind != "paper" {
@@ -2121,8 +2146,12 @@ pub fn srv_hint(
 /// missing, so the button is muted for exactly the states that line names: a version in the field,
 /// the EULA, and a server that is not already running. A button that stays pressable with nothing
 /// to do is the same fault as a line that asks for what is already done, one element to the right.
-pub fn srv_set_up_enabled(running: bool, eula: bool, version: &str) -> bool {
-    !running && eula && !version.trim().is_empty()
+pub fn srv_set_up_enabled(running: bool, eula: bool, version: &str, existing: &str) -> bool {
+    let version = version.trim();
+    let existing = existing.trim();
+    // ...and not when the name in the field already has a server on another version: set up writes
+    // into that folder and would replace it in place, which the line below says in full.
+    !running && eula && !version.is_empty() && (existing.is_empty() || existing == version)
 }
 
 /// geyser writes plugins/ for a server that exists and is Paper, and takes effect on its next
@@ -4855,22 +4884,26 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             )
             .into()
         });
-        w.on_set_up_enabled(|running, eula, version| {
-            srv_set_up_enabled(running, eula, version.as_str())
+        w.on_set_up_enabled(|running, eula, version, existing| {
+            srv_set_up_enabled(running, eula, version.as_str(), existing.as_str())
         });
         w.on_geyser_enabled(|ready, kind| srv_geyser_enabled(ready, kind.as_str()));
         w.on_start_enabled(srv_start_enabled);
-        w.on_srv_hint_for(|running, eula, ready, kind, version, newest| {
-            srv_hint(
-                running,
-                eula,
-                ready,
-                kind.as_str(),
-                version.as_str(),
-                newest.as_str(),
-            )
-            .into()
-        });
+        w.on_srv_hint_for(
+            |running, eula, ready, kind, name, version, newest, existing| {
+                srv_hint(
+                    running,
+                    eula,
+                    ready,
+                    kind.as_str(),
+                    name.as_str(),
+                    version.as_str(),
+                    newest.as_str(),
+                    existing.as_str(),
+                )
+                .into()
+            },
+        );
         w.on_srv_setup(move || {
             let Some(w) = weak.upgrade() else { return };
             let Some(n) = valid(&w) else { return };

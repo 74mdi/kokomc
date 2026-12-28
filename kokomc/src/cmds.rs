@@ -704,9 +704,16 @@ pub(crate) async fn local_server(
             kind,
             mc,
             accept_eula,
+            replace,
         } => {
             let kind = ls::Kind::parse(&kind).ok_or("kind is vanilla, paper or fabric")?;
             let dir = dir_of(&name)?;
+            // set up writes into an existing server's folder, so on another version it replaces that
+            // server in place. The rule lives here, not only in the page's muted button: a script or
+            // any other caller gets the same refusal.
+            if let Some(why) = ls::replace_refusal(&name, &ls::read_mc(&dir), &mc, replace) {
+                return Err(why.into());
+            }
             let d = downloader(settings)?;
             let jar = ls::resolve(&d, &ls::Endpoints::default(), kind, &mc).await?;
             ls::install(&d, &dir, &jar).await?;

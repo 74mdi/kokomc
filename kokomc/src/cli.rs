@@ -825,6 +825,10 @@ pub(crate) enum LocalServerCmd {
         /// Say you accept the Minecraft EULA (https://aka.ms/MinecraftEULA). kokomc never does this for you.
         #[arg(long)]
         accept_eula: bool,
+        /// Replace a server that is already set up on another version. Without this, set up refuses:
+        /// the world stays, and the older version cannot open it again once the newer one has.
+        #[arg(long)]
+        replace: bool,
     },
     /// Start the server in this terminal. Press Ctrl+C or type `stop` to end it.
     Run {

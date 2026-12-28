@@ -537,7 +537,11 @@ component ServerNotes inherits VerticalLayout {
                         // The page fills the field with this same version when the field is empty,
                         // so "press newest to use it" was an instruction to do what had already been
                         // done. With the field holding it the line states the fact and asks nothing.
-                        Label { text: root.srv-newest-ver != "" ? (root.srv-mc == root.srv-newest-ver ? "newest release in your cached version list: " + root.srv-newest-ver + "." : "newest release in your cached version list: " + root.srv-newest-ver + ". press newest to use it.") : root.srv-mc != "" ? "no version list cached yet, so newest has nothing to pick: launch any instance once and kokomc fetches the list." : "no version list cached yet: type a version such as 1.21.8, or launch any instance once and kokomc fetches the list."; wrap: word-wrap; }
+                        // The notes column says what is true; the line under the buttons says what to
+                        // do. A note that carried an instruction ("press newest to use it", "type a
+                        // version such as 1.21.8") was the same advice twice in one screen, and it
+                        // went stale the moment the field held that version.
+                        Label { text: root.srv-newest-ver != "" ? "newest release in your cached version list: " + root.srv-newest-ver + "." : "no version list cached yet."; wrap: word-wrap; }
                         if root.java-line != "": Label { text: root.java-line; wrap: word-wrap; }
                         Label { text: root.srv-status; wrap: word-wrap; }
 }
@@ -724,6 +728,9 @@ export component AppWindow inherits Window {
     callback log-share-upload();
     in-out property <string> srv-name: "local";
     in-out property <string> srv-mc: "";
+    // The version of the server whose name is in the name field, empty when no server has it. The
+    // page reads it to tell setting up a new server from replacing one that is already there.
+    in-out property <string> srv-same-name-mc: "";
     // Version suggestions under whichever version box is being typed in: 1 new instance sheet,
     // 2 instance page, 3 server page. Filled from the cached Mojang version list.
     in-out property <[Row]> ver-hits;
@@ -1037,10 +1044,10 @@ export component AppWindow inherits Window {
     // because ticking the EULA would not light set up while a server runs.
     // ...and the version in the field and the newest cached release, so a line can name the
     // version gate and offer newest only when the field is empty and there is something to pick.
-    pure callback srv-hint-for(bool, bool, bool, string, string, string) -> string;
+    pure callback srv-hint-for(bool, bool, bool, string, string, string, string, string) -> string;
     // Whether each button can do anything from this state, asked of the same Rust the line above
     // comes from, so a button and the line can never disagree about what is missing.
-    pure callback set-up-enabled(bool, bool, string) -> bool;
+    pure callback set-up-enabled(bool, bool, string, string) -> bool;
     pure callback geyser-enabled(bool, string) -> bool;
     pure callback start-enabled(bool, bool) -> bool;
     // What the server page says about the Java the version in its field needs, given the Java
@@ -1051,8 +1058,8 @@ export component AppWindow inherits Window {
     property <string> srv-java-note: root.srv-java-note-for(root.srv-mc, root.java-installed);
     // The Java the running server actually started on, taken from the child's own line.
     in-out property <string> srv-java-used;
-    property <string> srv-hint: root.srv-hint-for(root.srv-running, root.srv-eula, root.srv-ready, root.srv-kind, root.srv-mc, root.srv-newest-ver);
-    property <bool> set-up-live: root.set-up-enabled(root.srv-running, root.srv-eula, root.srv-mc);
+    property <string> srv-hint: root.srv-hint-for(root.srv-running, root.srv-eula, root.srv-ready, root.srv-kind, root.srv-name, root.srv-mc, root.srv-newest-ver, root.srv-same-name-mc);
+    property <bool> set-up-live: root.set-up-enabled(root.srv-running, root.srv-eula, root.srv-mc, root.srv-same-name-mc);
     property <bool> geyser-live: root.geyser-enabled(root.srv-ready, root.srv-kind);
     property <bool> start-live: root.start-enabled(root.srv-running, root.srv-ready);
     callback check-update-now();

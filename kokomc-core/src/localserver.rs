@@ -186,6 +186,21 @@ pub fn read_mc(dir: &Path) -> String {
         .to_string()
 }
 
+/// Why set up will not write over a server that is already on another version, or `None` when it
+/// may. set up installs the jar and the version into the same folder, so on a different version it
+/// replaces that server in place: the world stays, and a world the newer version has opened cannot
+/// be opened by the older one again. That is why it takes `--replace` to do it.
+pub fn replace_refusal(name: &str, existing: &str, mc: &str, replace: bool) -> Option<String> {
+    let existing = existing.trim();
+    let mc = mc.trim();
+    if replace || existing.is_empty() || mc.is_empty() || existing == mc {
+        return None;
+    }
+    Some(format!(
+        "server {name} is already set up on {existing}: set up would replace it with {mc}. the world stays, and {existing} cannot open it again once {mc} has. re-run with --replace to replace it, or use another name for a second server"
+    ))
+}
+
 pub fn write_mc(dir: &Path, mc: &str) -> Result<(), CoreError> {
     std::fs::write(dir.join(MC_FILE), format!("{mc}\n"))?;
     Ok(())
@@ -249,6 +264,39 @@ pub fn run_args(max_mem_mb: u32) -> Vec<String> {
         "server.jar".into(),
         "nogui".into(),
     ]
+}
+
+#[cfg(test)]
+mod replace_tests {
+    use super::replace_refusal;
+
+    // set up writes into the folder of the server that already has the name, so on another version it
+    // replaces that server in place. The refusal is what keeps a script or a stale window from doing
+    // that by accident, so it is tested here rather than only through the page's muted button.
+    #[test]
+    fn set_up_refuses_to_replace_a_server_on_another_version() {
+        let why = replace_refusal("local", "1.21.8", "26.4.1", false).expect("it must refuse");
+        assert!(why.contains("local"), "{why}");
+        assert!(why.contains("1.21.8") && why.contains("26.4.1"), "{why}");
+        assert!(
+            why.contains("--replace"),
+            "it must say how to do it anyway: {why}"
+        );
+        assert!(
+            why.contains("cannot open it again"),
+            "it must say the world cannot go back: {why}"
+        );
+
+        // Asked for, the same replacement goes ahead.
+        assert!(replace_refusal("local", "1.21.8", "26.4.1", true).is_none());
+        // The same version is a repair, not a replacement.
+        assert!(replace_refusal("local", "1.21.8", "1.21.8", false).is_none());
+        // A free name is a new server.
+        assert!(replace_refusal("local", "", "26.4.1", false).is_none());
+        // Whitespace from a file or a field does not change any of that.
+        assert!(replace_refusal("local", " 1.21.8 ", " 26.4.1 ", false).is_some());
+        assert!(replace_refusal("local", " 1.21.8 ", " 1.21.8 ", false).is_none());
+    }
 }
 
 #[cfg(test)]

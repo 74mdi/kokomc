@@ -1490,12 +1490,17 @@ fn starting_a_server_without_the_eula_says_so() {
     );
 }
 
+// The line as it reads when the name in the field has no server behind it, which is most states.
+fn hint(running: bool, eula: bool, ready: bool, kind: &str, version: &str, newest: &str) -> String {
+    super::srv_hint(running, eula, ready, kind, "local", version, newest, "")
+}
+
 // The line under the server buttons has to name the gate actually holding them. With a server
 // running, ticking the EULA would not light set up, so the running line has to come first and
 // must not mention the EULA at all. This is the check that would have caught the wrong order.
 #[test]
 fn the_server_page_names_the_gate_holding_the_buttons() {
-    let run = super::srv_hint(true, false, true, "paper", "1.21.8", "");
+    let run = hint(true, false, true, "paper", "1.21.8", "");
     assert!(run.contains("running"), "{run}");
     assert!(run.contains("stop"), "it must say where to stop it: {run}");
     assert!(
@@ -1513,30 +1518,27 @@ fn the_server_page_names_the_gate_holding_the_buttons() {
         "it has to say when geyser takes effect: {run}"
     );
     // ...and only on a Paper server, because that is the only kind geyser installs into.
-    let vanilla_run = super::srv_hint(true, true, true, "vanilla", "1.21.8", "");
+    let vanilla_run = hint(true, true, true, "vanilla", "1.21.8", "");
     assert!(
         !vanilla_run.contains("geyser can be added"),
         "a vanilla server cannot take geyser, running or not: {vanilla_run}"
     );
 
-    let eula = super::srv_hint(false, false, true, "paper", "1.21.8", "");
+    let eula = hint(false, false, true, "paper", "1.21.8", "");
     assert!(eula.contains("EULA") && eula.contains("set up"), "{eula}");
 
-    let ready = super::srv_hint(false, true, false, "paper", "1.21.8", "");
+    let ready = hint(false, true, false, "paper", "1.21.8", "");
     assert!(ready.contains("press set up"), "{ready}");
 
-    let kind = super::srv_hint(false, true, true, "vanilla", "1.21.8", "");
+    let kind = hint(false, true, true, "vanilla", "1.21.8", "");
     assert_eq!(kind, "geyser is for Paper servers; this one is vanilla.");
 
     // The one state with nothing muted says nothing.
-    assert_eq!(
-        super::srv_hint(false, true, true, "paper", "1.21.8", ""),
-        ""
-    );
+    assert_eq!(hint(false, true, true, "paper", "1.21.8", ""), "");
 
     // set up checks the version before it checks the EULA, so an empty field is the first gate a
     // person meets there, and a line sending them to set up would only raise a toast.
-    let nover = super::srv_hint(false, false, false, "paper", "", "");
+    let nover = hint(false, false, false, "paper", "", "");
     assert!(nover.contains("needs a Minecraft version"), "{nover}");
     assert!(
         !nover.contains("press set up"),
@@ -1549,8 +1551,33 @@ fn the_server_page_names_the_gate_holding_the_buttons() {
 
     // With a cached list an empty field means somebody cleared it, so newest is a real way to fill
     // it and the line names the version it would use.
-    let newest = super::srv_hint(false, false, false, "paper", "  ", "26.4.1");
+    let newest = hint(false, false, false, "paper", "  ", "26.4.1");
     assert!(newest.contains("press newest to use 26.4.1"), "{newest}");
+
+    // A name that already has a server on another version is a replacement, not a new server, and
+    // the line has to say what that costs: the world stays and the older version cannot open it
+    // again. It also has to name both versions and both ways out.
+    let replace = super::srv_hint(
+        false, true, true, "paper", "local", "26.4.1", "26.4.1", "1.21.8",
+    );
+    assert!(
+        replace.contains("would replace the local server"),
+        "{replace}"
+    );
+    assert!(
+        replace.contains("1.21.8") && replace.contains("26.4.1"),
+        "{replace}"
+    );
+    assert!(replace.contains("cannot open it again"), "{replace}");
+    assert!(
+        replace.contains("another name") || replace.contains("change the name"),
+        "{replace}"
+    );
+    // The same version is a repair, not a replacement: nothing to warn about.
+    let repair = super::srv_hint(
+        false, true, true, "paper", "local", "1.21.8", "1.21.8", "1.21.8",
+    );
+    assert!(!repair.contains("would replace"), "{repair}");
 
     // Every state that mutes a button has a line: a muted button with no line is the dead end.
     for &(running, eula, ready, kind) in &[
@@ -1561,7 +1588,7 @@ fn the_server_page_names_the_gate_holding_the_buttons() {
         (false, true, true, "vanilla"),
     ] {
         assert!(
-            !super::srv_hint(running, eula, ready, kind, "1.21.8", "").is_empty(),
+            !hint(running, eula, ready, kind, "1.21.8", "").is_empty(),
             "a muted button with no line: {running} {eula} {ready} {kind}"
         );
     }
@@ -1580,64 +1607,84 @@ fn a_hint_only_names_a_step_that_is_still_missing() {
                 for kind in ["paper", "vanilla"] {
                     for version in ["", "1.21.8"] {
                         for newest in ["", "26.4.1"] {
-                            let line = super::srv_hint(running, eula, ready, kind, version, newest);
-                            let at = format!(
-                                "running={running} eula={eula} ready={ready} kind={kind} \
-                                 version={version:?} newest={newest:?}: {line}"
-                            );
-                            // Asking for a version is only necessary while the field is empty.
-                            if line.contains("needs a Minecraft version") {
-                                assert!(
-                                    version.is_empty(),
-                                    "it asks for a version the field already holds: {at}"
+                            for existing in ["", "1.21.8"] {
+                                let line = super::srv_hint(
+                                    running, eula, ready, kind, "local", version, newest, existing,
                                 );
-                            }
-                            // newest can only fill an empty field, and only from a cached list, and
-                            // it has to name the version it would put there.
-                            if line.contains("press newest") {
-                                assert!(
-                                    version.is_empty(),
-                                    "newest offered for a field that already holds a version: {at}"
+                                let at = format!(
+                                    "running={running} eula={eula} ready={ready} kind={kind} \
+                                     version={version:?} newest={newest:?} existing={existing:?}: {line}"
                                 );
-                                assert!(
-                                    !newest.is_empty(),
-                                    "newest offered with nothing to pick from: {at}"
-                                );
-                                assert!(
-                                    line.contains(newest),
-                                    "it must name the version newest would use: {at}"
-                                );
-                            }
-                            // set up checks the version first and is muted while a server runs, so
-                            // no line may send a person to it in either of those states.
-                            if line.contains("press set up") {
-                                assert!(!running, "set up is muted while a server runs: {at}");
-                                assert!(
-                                    !version.is_empty(),
-                                    "set up would only raise a toast here: {at}"
-                                );
-                            }
-                            if line.contains("tick accept") {
-                                assert!(!eula, "it asks for a tick already there: {at}");
-                            }
-                            if line.contains("press stop") {
-                                assert!(running, "it says stop with nothing running: {at}");
-                            }
-                            if line.contains("geyser can be added now") {
-                                assert!(
-                                    running && ready && kind == "paper",
-                                    "geyser offered in a state that cannot take it: {at}"
-                                );
-                            }
-                            if line.contains("geyser is for Paper") {
-                                assert!(
-                                    kind != "paper"
-                                        && !running
-                                        && ready
-                                        && eula
-                                        && !version.is_empty(),
-                                    "the kind line in a state it does not describe: {at}"
-                                );
+                                // Asking for a version is only necessary while the field is empty.
+                                if line.contains("needs a Minecraft version") {
+                                    assert!(
+                                        version.is_empty(),
+                                        "it asks for a version the field already holds: {at}"
+                                    );
+                                }
+                                // newest can only fill an empty field, and only from a cached list,
+                                // and it has to name the version it would put there.
+                                if line.contains("press newest") {
+                                    assert!(
+                                        version.is_empty(),
+                                        "newest offered for a field that already holds a version: {at}"
+                                    );
+                                    assert!(
+                                        !newest.is_empty(),
+                                        "newest offered with nothing to pick from: {at}"
+                                    );
+                                    assert!(
+                                        line.contains(newest),
+                                        "it must name the version newest would use: {at}"
+                                    );
+                                }
+                                // A replacement warning is only necessary when there is a server on
+                                // another version, and it has to carry the part that cannot be undone.
+                                if line.contains("would replace") {
+                                    assert!(
+                                        !running && eula && !version.is_empty(),
+                                        "a replacement warned about in a state that cannot replace: {at}"
+                                    );
+                                    assert!(
+                                        !existing.is_empty() && existing != version,
+                                        "a replacement warned about with nothing to replace: {at}"
+                                    );
+                                    assert!(
+                                        line.contains("cannot open it again"),
+                                        "it must say the world cannot go back: {at}"
+                                    );
+                                }
+                                // set up checks the version first and is muted while a server runs,
+                                // so no line may send a person to it in either of those states.
+                                if line.contains("press set up") {
+                                    assert!(!running, "set up is muted while a server runs: {at}");
+                                    assert!(
+                                        !version.is_empty(),
+                                        "set up would only raise a toast here: {at}"
+                                    );
+                                }
+                                if line.contains("tick accept") {
+                                    assert!(!eula, "it asks for a tick already there: {at}");
+                                }
+                                if line.contains("press stop") {
+                                    assert!(running, "it says stop with nothing running: {at}");
+                                }
+                                if line.contains("geyser can be added now") {
+                                    assert!(
+                                        running && ready && kind == "paper",
+                                        "geyser offered in a state that cannot take it: {at}"
+                                    );
+                                }
+                                if line.contains("geyser is for Paper") {
+                                    assert!(
+                                        kind != "paper"
+                                            && !running
+                                            && ready
+                                            && eula
+                                            && !version.is_empty(),
+                                        "the kind line in a state it does not describe: {at}"
+                                    );
+                                }
                             }
                         }
                     }
@@ -1659,83 +1706,101 @@ fn every_button_agrees_with_the_line_under_it() {
                 for kind in ["paper", "vanilla"] {
                     for version in ["", "1.21.8"] {
                         for newest in ["", "26.4.1"] {
-                            let line = super::srv_hint(running, eula, ready, kind, version, newest);
-                            let set_up = super::srv_set_up_enabled(running, eula, version);
-                            let geyser = super::srv_geyser_enabled(ready, kind);
-                            let start = super::srv_start_enabled(running, ready);
-                            let at = format!(
-                                "running={running} eula={eula} ready={ready} kind={kind} \
-                                 version={version:?} newest={newest:?}: {line}"
-                            );
+                            for existing in ["", "1.21.8"] {
+                                let line = super::srv_hint(
+                                    running, eula, ready, kind, "local", version, newest, existing,
+                                );
+                                let set_up =
+                                    super::srv_set_up_enabled(running, eula, version, existing);
+                                let geyser = super::srv_geyser_enabled(ready, kind);
+                                let start = super::srv_start_enabled(running, ready);
+                                let at = format!(
+                                    "running={running} eula={eula} ready={ready} kind={kind} \
+                                     version={version:?} newest={newest:?} existing={existing:?}: {line}"
+                                );
 
-                            // set up is live only when it has both of the things it checks.
-                            assert_eq!(
-                                set_up,
-                                !running && eula && !version.trim().is_empty(),
-                                "set up is live in a state it cannot act in: {at}"
-                            );
-                            // ...and while it is muted, the line has to name what is missing.
-                            if !set_up && !running {
-                                if version.trim().is_empty() {
-                                    assert!(
-                                        line.contains("needs a Minecraft version"),
-                                        "set up is muted and the line does not say why: {at}"
-                                    );
-                                } else {
-                                    assert!(
-                                        line.contains("EULA"),
-                                        "set up is muted on the EULA and the line does not say so: {at}"
-                                    );
-                                }
-                            }
-                            if set_up {
-                                assert!(
-                                    !line.contains("needs a Minecraft version")
-                                        && !line.contains("tick accept"),
-                                    "the line asks for what is already there: {at}"
-                                );
-                            }
-                            if running {
-                                assert!(!set_up, "set up is live while a server runs: {at}");
-                                assert!(
-                                    line.contains("set up is muted"),
-                                    "the line does not say set up is muted: {at}"
-                                );
-                                assert!(start, "start has to be live as stop: {at}");
-                            }
-                            if !running && !ready {
-                                assert!(
-                                    !start && !geyser,
-                                    "start or geyser live with no server: {at}"
-                                );
-                                if !version.trim().is_empty() {
-                                    assert!(
-                                        line.contains("press set up"),
-                                        "the line does not name set up as the way to a server: {at}"
-                                    );
-                                }
-                            }
-                            // geyser is explained only when nothing more urgent holds the page: a
-                            // line names the gate a person meets first, so with set up muted on the
-                            // version or the EULA, the kind of server waits its turn.
-                            if !running && ready && !geyser && set_up {
-                                assert!(
-                                    line.contains("geyser is for Paper"),
-                                    "geyser is muted and the line does not say why: {at}"
-                                );
-                            }
-                            if geyser {
-                                assert!(
-                                    !line.contains("geyser is for Paper"),
-                                    "the line explains a mute that is not there: {at}"
-                                );
-                            }
-                            // A state with every button live says nothing at all.
-                            if set_up && geyser && start && !running {
+                                // set up is live only when it has everything it checks.
                                 assert_eq!(
-                                    line, "",
-                                    "nothing is muted, so there is nothing to say: {at}"
+                                    set_up,
+                                    !running
+                                        && eula
+                                        && !version.trim().is_empty()
+                                        && (existing.trim().is_empty()
+                                            || existing.trim() == version.trim()),
+                                    "set up is live in a state it cannot act in: {at}"
                                 );
+                                // ...and while it is muted, the line has to name what is missing.
+                                if !set_up && !running {
+                                    if version.trim().is_empty() {
+                                        assert!(
+                                            line.contains("needs a Minecraft version"),
+                                            "set up is muted and the line does not say why: {at}"
+                                        );
+                                    } else if !existing.trim().is_empty()
+                                        && existing.trim() != version.trim()
+                                    {
+                                        assert!(
+                                            line.contains("would replace"),
+                                            "set up is muted on a replacement the line does not name: {at}"
+                                        );
+                                    } else {
+                                        assert!(
+                                            line.contains("EULA"),
+                                            "set up is muted on the EULA and the line does not say so: {at}"
+                                        );
+                                    }
+                                }
+                                if set_up {
+                                    assert!(
+                                        !line.contains("needs a Minecraft version")
+                                            && !line.contains("tick accept")
+                                            && !line.contains("would replace"),
+                                        "the line asks for what is already there: {at}"
+                                    );
+                                }
+                                if running {
+                                    assert!(!set_up, "set up is live while a server runs: {at}");
+                                    assert!(
+                                        line.contains("set up is muted"),
+                                        "the line does not say set up is muted: {at}"
+                                    );
+                                    assert!(start, "start has to be live as stop: {at}");
+                                }
+                                if !running && !ready {
+                                    assert!(
+                                        !start && !geyser,
+                                        "start or geyser live with no server: {at}"
+                                    );
+                                    if !version.trim().is_empty() {
+                                        assert!(
+                                            line.contains("press set up"),
+                                            "the line does not name set up as the way to a server: {at}"
+                                        );
+                                    }
+                                }
+                                // geyser is explained only when nothing more urgent holds the page: a
+                                // line names the gate a person meets first, so with set up muted on
+                                // the version, the EULA or a replacement, the kind of server waits
+                                // its turn.
+                                if !running && ready && !geyser && set_up {
+                                    assert!(
+                                        line.contains("geyser is for Paper"),
+                                        "geyser is muted and the line does not say why: {at}"
+                                    );
+                                }
+                                if geyser {
+                                    assert!(
+                                        !line.contains("geyser is for Paper"),
+                                        "the line explains a mute that is not there: {at}"
+                                    );
+                                }
+                                // A state with every button live says nothing at all.
+                                if set_up && geyser && start && !running {
+                                    assert_eq!(
+                                        line, "",
+                                        "nothing is muted, so there is nothing to say: {at}"
+                                    );
+                                }
                             }
                         }
                     }
