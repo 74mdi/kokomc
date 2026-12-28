@@ -63,6 +63,6 @@ jobs:
           lines=$(wc -l < sums/SHA256SUMS.txt)
           echo "SHA256SUMS.txt: $lines lines for $payloads payloads"
           test "$lines" -eq "$payloads"
-          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json body -q .body > body.md
-          printf '\nThe macOS arm64 build joined this release at %s, on the second attempt the tag run asked for.\n' "$(date -u +'%Y-%m-%d %H:%M UTC')" >> body.md
-          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --notes-file body.md
+          # One writer for the page's macOS sentence, generated from the release's own asset list:
+          # this run has just attached the pair, so the line says it joined rather than pending.
+          scripts/release-macos-line.sh "$TAG"

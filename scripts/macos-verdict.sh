@@ -17,7 +17,12 @@
 # neither is a reason to colour a release whose macOS asset exists. Only when nothing succeeded does
 # a failure mean a defect.
 #
-#   --needs        read a run's needs object (toJSON(needs)) on stdin: build-macos and macos-retry
+#   --needs --assets LIST
+#                  read a run's needs object (toJSON(needs)) on stdin, and the release's own asset
+#                  names. The asset list is what decides whether the pair is on the page: macos-retry
+#                  succeeds when it dispatches samples, not when one builds anything, so its
+#                  conclusion alone would claim a pair that may not exist - which is exactly what
+#                  0.1.104's run would have said.
 #   --jobs LIST    read a comma-separated list of job conclusions, as the retry job gets from gh
 #
 # Exit 0: green - either the pair was built, or nothing was ever handed a runner.
@@ -38,25 +43,42 @@ decide() {
 
 case "$1" in
   --needs)
+    shift
+    assets=""
+    while [ $# -gt 0 ]; do
+      case "$1" in
+        --assets) assets=${2:-}; shift 2 ;;
+        *) echo "run summary: unknown argument $1" >&2; exit 2 ;;
+      esac
+    done
+    # Fail closed: the asset list is the only thing that proves the pair exists, and a caller that
+    # forgets it would otherwise get a verdict from job words alone - the bug this replaces.
+    if [ -z "${assets-}" ]; then
+      echo "run summary: the release asset list was not passed (--assets) - the verdict cannot say whether the pair is on the page"
+      exit 1
+    fi
     needs=$(cat)
     macos=$(printf '%s' "$needs" | jq -r '.["build-macos"].result // "absent"')
     retry=$(printf '%s' "$needs" | jq -r '.["macos-retry"].result // "absent"')
     echo "run summary: build-macos=$macos, macos-retry=$retry"
     case "$macos" in
-      skipped) echo "run summary: build-macos was skipped, no macOS asset was asked for"; exit 0 ;;
-      absent)  echo "run summary: this run has no build-macos job"; exit 0 ;;
-      success|failure|cancelled|abandoned) ;;
+      success|failure|cancelled|abandoned|skipped|absent) ;;
       *) echo "run summary: build-macos=$macos is a word this script does not know - teach it before trusting this run"; exit 1 ;;
     esac
     case "$retry" in
       success|failure|cancelled|abandoned|skipped|absent) ;;
       *) echo "run summary: macos-retry=$retry is a word this script does not know - teach it before trusting this run"; exit 1 ;;
     esac
-    case "$(decide "$macos" "$retry")" in
-      built)    echo "run summary: a macOS build succeeded, the pair is on the page"; exit 0 ;;
-      defect)   echo "run summary: a macOS build ran and failed - a defect on macOS, not a missing runner"; exit 1 ;;
-      capacity) echo "run summary: no macOS runner on the first attempt ($macos) and no retry sample built the pair (macos-retry=$retry) - the macOS asset is absent, nothing failed to build"; exit 0 ;;
+    case "$assets" in
+      *macos-arm64*)
+        echo "run summary: the macOS pair is on the release page"; exit 0 ;;
     esac
+    # No pair on the page. A build that ran and failed is a defect; anything else is capacity.
+    if [ "$macos" = "failure" ] || [ "$retry" = "failure" ]; then
+      echo "run summary: a macOS build ran and failed - a defect on macOS, not a missing runner"; exit 1
+    fi
+    echo "run summary: no macOS runner was handed out (build-macos=$macos, macos-retry=$retry) - the macOS asset is absent, nothing failed to build"
+    exit 0
     ;;
   --jobs)
     [ $# -ge 2 ] || usage

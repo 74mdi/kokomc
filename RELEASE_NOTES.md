@@ -1,3 +1,20 @@
+## 0.1.105
+Two places decided things about the macOS asset without looking at the asset. The release page said
+nothing at all when the pair was missing, which reads as nothing being missing; and the run summary
+decided the pair existed from the retry job's conclusion, which is success when that job dispatches
+samples, not when one of them builds anything - so 0.1.104's own run would have reported a pair that
+was not on the page. Both now read the release's own asset list. Present means the page says the build
+joined the release; absent means it says the build is pending with no date on it. One script writes
+that sentence for the tag run, for the macOS asset job and for a later sample that lands, so a rerun
+cannot leave both sentences behind, and the verdict can no longer disagree with the page.
+The verdict also fails closed: a caller that does not pass the asset list gets a red with a sentence
+saying why, instead of a guess from job words.
+What I have not run: this release is pipeline only and its proof is its own tag run's log and release
+page - with macOS capacity still short, the page should carry the pending sentence and the summary
+should say the asset is absent while staying green. Still unproven from earlier: the settings and
+server form geometry (the before-numbers are in PROGRESS.md), geyser pressed on a running Paper server,
+the Java install's in-progress state, a bedrock pads tab with a controller, and the light theme.
+
 ## 0.1.104
 0.1.103's run was red for a reason that has nothing to do with any build: its run-summary job called a
 script it had never checked out, so the step died with exit 127 after every build had already passed.

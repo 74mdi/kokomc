@@ -102,6 +102,8 @@ echo "== macOS verdict (fixtures, no runner)"
 scripts/macos-verdict-test.sh
 echo "== every file a workflow names is in the tree, and its job checks the tree out"
 python3 scripts/check-workflow-refs.py
+echo "== the release page macOS sentence follows the asset list"
+scripts/release-macos-line-test.sh
 echo "== cargo test"
 cargo test --workspace
 # A debug test build is about 3 GB and this check refuses to start below 3 GB free, so leaving it

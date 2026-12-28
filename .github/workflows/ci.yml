@@ -33,6 +33,8 @@ jobs:
         run: scripts/macos-verdict-test.sh
       - name: Every file a workflow names exists, and every job that runs one checks the tree out
         run: python3 scripts/check-workflow-refs.py
+      - name: The release page's macOS sentence follows the release's asset list
+        run: scripts/release-macos-line-test.sh
 
   test:
     # Pinned: ubuntu-latest moved to 26.04, which no longer carries the X11 and font dev
@@ -280,6 +282,7 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           name: kokomc-macos-arm64
@@ -311,9 +314,10 @@ jobs:
           lines=$(wc -l < sums/SHA256SUMS.txt)
           echo "SHA256SUMS.txt: $lines lines for $payloads payloads"
           test "$lines" -eq "$payloads"
-          gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --json body -q .body > body.md
-          printf '\nThe macOS arm64 build joined this release at %s, when GitHub handed out a runner.\n' "$(date -u +'%Y-%m-%d %H:%M UTC')" >> body.md
-          gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --notes-file body.md
+          # The page's macOS sentence is generated from the asset list, by the same script the tag
+          # run's summary and a later macos.yml sample call: present means the joined line, absent
+          # means pending with no date. One writer, so a rerun cannot leave both sentences behind.
+          scripts/release-macos-line.sh "$GITHUB_REF_NAME"
 
   macos-retry:
     # When no macOS runner is handed out, the tag run publishes without the macOS pair. This asks the
@@ -402,13 +406,26 @@ jobs:
       - name: the macOS verdict decides, then name any other job that did not succeed
         env:
           NEEDS: ${{ toJSON(needs) }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           # The verdict runs first, and its line is the one to read. The listing after it names any
           # other job that did not succeed and prints nothing when none did: a log that says "every
           # job succeeded" before a step that then fails is worse than a log that says nothing,
           # because the reader who stops at the first line believes the wrong one.
+          if [ "${GITHUB_REF#refs/tags/}" = "$GITHUB_REF" ]; then
+            echo "run summary: not a tag push, there is no release page to check"
+            exit 0
+          fi
+          # The release's own asset list is what says whether the pair is on the page. The retry job
+          # succeeds when it dispatches samples, not when one builds anything, so job words alone
+          # would claim a pair that is not there - which is what 0.1.104's run would have said.
+          assets=$(gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --json assets \
+                     --jq '[.assets[].name] | join(",")') || {
+            echo "run summary: could not read the release page for $GITHUB_REF_NAME, so the macOS verdict cannot be given"; exit 1; }
           verdict=0
-          echo "$NEEDS" | scripts/macos-verdict.sh --needs || verdict=$?
+          echo "$NEEDS" | scripts/macos-verdict.sh --needs --assets "$assets" || verdict=$?
+          # One writer for the page's macOS sentence, generated from the same list.
+          scripts/release-macos-line.sh "$GITHUB_REF_NAME" || verdict=$?
           bad=$(echo "$NEEDS" | jq -r 'to_entries | map(select(.value.result != "success" and .value.result != "skipped") | "\(.key)=\(.value.result)") | join(", ")')
           if [ -n "$bad" ]; then
             echo "run summary: $bad"
