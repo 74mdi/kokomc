@@ -2080,78 +2080,50 @@ fn check_detail(name: &str, mem: &str, java: &str) -> Result<Option<u32>, &'stat
     Ok(max_mem)
 }
 
-/// What the server page says about its muted buttons. Each line names the gate holding them
-/// right now, in the order set up checks them: a running server comes before everything, then the
-/// version, then the EULA, because pressing set up with an empty version only raises "enter a
-/// Minecraft version". A line that names a step already done is the same fault in the other
-/// direction, so newest is offered only for an empty field that has something to pick from.
-pub fn srv_hint(
-    running: bool,
-    eula: bool,
-    ready: bool,
-    kind: &str,
-    name: &str,
-    version: &str,
-    newest: &str,
-    existing: &str,
-) -> String {
-    let version = version.trim();
-    let newest = newest.trim();
-    let existing = existing.trim();
-    let name = if name.trim().is_empty() {
-        "local"
-    } else {
-        name.trim()
-    };
-    if running {
-        // geyser only writes plugins/, which the server reads when it starts, so it stays live while
-        // the server runs and this line says when it takes effect. set up replaces the jar under a
-        // running server, so that one waits for stop.
-        let mut line =
-            "a server is running here, so set up is muted: press stop in the row above first."
-                .to_string();
-        if ready && kind == "paper" {
-            line.push_str(" geyser can be added now; it applies on the next start.");
-        }
-        line
-    } else if version.is_empty() {
-        // set up checks the version before the EULA, so this is the first gate a person meets, and
-        // the field it wants is the one above the buttons.
-        if newest.is_empty() {
-            "set up needs a Minecraft version first: type one in the minecraft version field."
-                .to_string()
+/// The state the server page writes its line and its button states from. One struct rather than a
+/// long argument list: a state walk reads as a state this way, and a new fact about the page gets a
+/// field instead of a longer call.
+#[derive(Clone, Copy)]
+pub struct ServerState<'a> {
+    pub running: bool,
+    pub eula: bool,
+    pub ready: bool,
+    pub kind: &'a str,
+    pub name: &'a str,
+    pub version: &'a str,
+    pub newest: &'a str,
+    /// The version the server with this name is already on, empty when the name is free.
+    pub existing: &'a str,
+}
+
+impl ServerState<'_> {
+    fn version(&self) -> &str {
+        self.version.trim()
+    }
+    fn newest(&self) -> &str {
+        self.newest.trim()
+    }
+    fn existing(&self) -> &str {
+        self.existing.trim()
+    }
+    fn name(&self) -> &str {
+        if self.name.trim().is_empty() {
+            "local"
         } else {
-            format!("set up needs a Minecraft version first: press newest to use {newest}, or type one.")
+            self.name.trim()
         }
-    } else if !eula {
-        "set up will not run without the Minecraft EULA: tick accept the Minecraft EULA, then press set up."
-            .to_string()
-    } else if !existing.is_empty() && existing != version {
-        // set up writes the jar and the version into the folder of the server that already has this
-        // name, so on another version it replaces that server in place. The world stays and the older
-        // version cannot open it again, which is the part a person cannot undo.
-        format!(
-            "set up would replace the {name} server, which is on {existing}, with {version}. the world stays, and {existing} cannot open it again once {version} has. change the name to set up a second server, or put {existing} back."
-        )
-    } else if !ready {
-        "geyser and start unlock once a server exists here: press set up.".to_string()
-    } else if kind != "paper" {
-        format!("geyser is for Paper servers; this one is {kind}.")
-    } else {
-        String::new()
     }
 }
 
 /// Whether set up can do anything from this state. The line under the buttons names the gate it is
 /// missing, so the button is muted for exactly the states that line names: a version in the field,
-/// the EULA, and a server that is not already running. A button that stays pressable with nothing
-/// to do is the same fault as a line that asks for what is already done, one element to the right.
-pub fn srv_set_up_enabled(running: bool, eula: bool, version: &str, existing: &str) -> bool {
-    let version = version.trim();
-    let existing = existing.trim();
-    // ...and not when the name in the field already has a server on another version: set up writes
-    // into that folder and would replace it in place, which the line below says in full.
-    !running && eula && !version.is_empty() && (existing.is_empty() || existing == version)
+/// the EULA, a server that is not already running, and no server on another version behind the name
+/// in the field, because set up writes into that folder and would replace it in place.
+pub fn srv_set_up_enabled(st: ServerState<'_>) -> bool {
+    !st.running
+        && st.eula
+        && !st.version().is_empty()
+        && (st.existing().is_empty() || st.existing() == st.version())
 }
 
 /// geyser writes plugins/ for a server that exists and is Paper, and takes effect on its next
@@ -2164,6 +2136,57 @@ pub fn srv_geyser_enabled(ready: bool, kind: &str) -> bool {
 /// is live in either of those states and muted only when there is nothing to run yet.
 pub fn srv_start_enabled(running: bool, ready: bool) -> bool {
     running || ready
+}
+
+/// What the server page says about its muted buttons. Each line names the gate holding them right
+/// now, in the order set up checks them: a running server comes before everything, then the
+/// version, then the EULA, then a replacement the person did not ask for. A line that names a step
+/// already done is the same fault in the other direction, so newest is offered only for an empty
+/// field that has something to pick from.
+pub fn srv_hint(st: ServerState<'_>) -> String {
+    let version = st.version();
+    let newest = st.newest();
+    let existing = st.existing();
+    let name = st.name();
+    if st.running {
+        // geyser only writes plugins/, which the server reads when it starts, so it stays live while
+        // the server runs and this line says when it takes effect. set up replaces the jar under a
+        // running server, so that one waits for stop.
+        let mut line =
+            "a server is running here, so set up is muted: press stop in the row above first."
+                .to_string();
+        if st.ready && st.kind == "paper" {
+            line.push_str(" geyser can be added now; it applies on the next start.");
+        }
+        line
+    } else if version.is_empty() {
+        // set up checks the version before the EULA, so this is the first gate a person meets, and
+        // the field it wants is the one above the buttons.
+        if newest.is_empty() {
+            "set up needs a Minecraft version first: type one in the minecraft version field."
+                .to_string()
+        } else {
+            format!(
+                "set up needs a Minecraft version first: press newest to use {newest}, or type one."
+            )
+        }
+    } else if !st.eula {
+        "set up will not run without the Minecraft EULA: tick accept the Minecraft EULA, then press set up."
+            .to_string()
+    } else if !existing.is_empty() && existing != version {
+        // set up writes the jar and the version into the folder of the server that already has this
+        // name, so on another version it replaces that server in place. The world stays and the older
+        // version cannot open it again, which is the part a person cannot undo.
+        format!(
+            "set up would replace the {name} server, which is on {existing}, with {version}. the world stays, and {existing} cannot open it again once {version} has. change the name to set up a second server, or put {existing} back."
+        )
+    } else if !st.ready {
+        "geyser and start unlock once a server exists here: press set up.".to_string()
+    } else if st.kind != "paper" {
+        format!("geyser is for Paper servers; this one is {}.", st.kind)
+    } else {
+        String::new()
+    }
 }
 
 /// What the server page says about Java for the version in its field. Quiet when the version will
@@ -4885,22 +4908,31 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             .into()
         });
         w.on_set_up_enabled(|running, eula, version, existing| {
-            srv_set_up_enabled(running, eula, version.as_str(), existing.as_str())
+            srv_set_up_enabled(ServerState {
+                running,
+                eula,
+                ready: false,
+                kind: "",
+                name: "",
+                version: version.as_str(),
+                newest: "",
+                existing: existing.as_str(),
+            })
         });
         w.on_geyser_enabled(|ready, kind| srv_geyser_enabled(ready, kind.as_str()));
         w.on_start_enabled(srv_start_enabled);
         w.on_srv_hint_for(
             |running, eula, ready, kind, name, version, newest, existing| {
-                srv_hint(
+                srv_hint(ServerState {
                     running,
                     eula,
                     ready,
-                    kind.as_str(),
-                    name.as_str(),
-                    version.as_str(),
-                    newest.as_str(),
-                    existing.as_str(),
-                )
+                    kind: kind.as_str(),
+                    name: name.as_str(),
+                    version: version.as_str(),
+                    newest: newest.as_str(),
+                    existing: existing.as_str(),
+                })
                 .into()
             },
         );

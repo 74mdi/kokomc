@@ -1490,9 +1490,27 @@ fn starting_a_server_without_the_eula_says_so() {
     );
 }
 
-// The line as it reads when the name in the field has no server behind it, which is most states.
-fn hint(running: bool, eula: bool, ready: bool, kind: &str, version: &str, newest: &str) -> String {
-    super::srv_hint(running, eula, ready, kind, "local", version, newest, "")
+// One server-page state, with the name in the field free and no server behind it unless a test
+// says otherwise. The walks below read as states this way rather than as argument lists.
+fn st<'a>(
+    running: bool,
+    eula: bool,
+    ready: bool,
+    kind: &'a str,
+    version: &'a str,
+    newest: &'a str,
+    existing: &'a str,
+) -> super::ServerState<'a> {
+    super::ServerState {
+        running,
+        eula,
+        ready,
+        kind,
+        name: "local",
+        version,
+        newest,
+        existing,
+    }
 }
 
 // The line under the server buttons has to name the gate actually holding them. With a server
@@ -1500,7 +1518,7 @@ fn hint(running: bool, eula: bool, ready: bool, kind: &str, version: &str, newes
 // must not mention the EULA at all. This is the check that would have caught the wrong order.
 #[test]
 fn the_server_page_names_the_gate_holding_the_buttons() {
-    let run = hint(true, false, true, "paper", "1.21.8", "");
+    let run = super::srv_hint(st(true, false, true, "paper", "1.21.8", "", ""));
     assert!(run.contains("running"), "{run}");
     assert!(run.contains("stop"), "it must say where to stop it: {run}");
     assert!(
@@ -1518,27 +1536,30 @@ fn the_server_page_names_the_gate_holding_the_buttons() {
         "it has to say when geyser takes effect: {run}"
     );
     // ...and only on a Paper server, because that is the only kind geyser installs into.
-    let vanilla_run = hint(true, true, true, "vanilla", "1.21.8", "");
+    let vanilla_run = super::srv_hint(st(true, true, true, "vanilla", "1.21.8", "", ""));
     assert!(
         !vanilla_run.contains("geyser can be added"),
         "a vanilla server cannot take geyser, running or not: {vanilla_run}"
     );
 
-    let eula = hint(false, false, true, "paper", "1.21.8", "");
+    let eula = super::srv_hint(st(false, false, true, "paper", "1.21.8", "", ""));
     assert!(eula.contains("EULA") && eula.contains("set up"), "{eula}");
 
-    let ready = hint(false, true, false, "paper", "1.21.8", "");
+    let ready = super::srv_hint(st(false, true, false, "paper", "1.21.8", "", ""));
     assert!(ready.contains("press set up"), "{ready}");
 
-    let kind = hint(false, true, true, "vanilla", "1.21.8", "");
+    let kind = super::srv_hint(st(false, true, true, "vanilla", "1.21.8", "", ""));
     assert_eq!(kind, "geyser is for Paper servers; this one is vanilla.");
 
     // The one state with nothing muted says nothing.
-    assert_eq!(hint(false, true, true, "paper", "1.21.8", ""), "");
+    assert_eq!(
+        super::srv_hint(st(false, true, true, "paper", "1.21.8", "", "")),
+        ""
+    );
 
     // set up checks the version before it checks the EULA, so an empty field is the first gate a
     // person meets there, and a line sending them to set up would only raise a toast.
-    let nover = hint(false, false, false, "paper", "", "");
+    let nover = super::srv_hint(st(false, false, false, "paper", "", "", ""));
     assert!(nover.contains("needs a Minecraft version"), "{nover}");
     assert!(
         !nover.contains("press set up"),
@@ -1551,15 +1572,13 @@ fn the_server_page_names_the_gate_holding_the_buttons() {
 
     // With a cached list an empty field means somebody cleared it, so newest is a real way to fill
     // it and the line names the version it would use.
-    let newest = hint(false, false, false, "paper", "  ", "26.4.1");
+    let newest = super::srv_hint(st(false, false, false, "paper", "  ", "26.4.1", ""));
     assert!(newest.contains("press newest to use 26.4.1"), "{newest}");
 
     // A name that already has a server on another version is a replacement, not a new server, and
     // the line has to say what that costs: the world stays and the older version cannot open it
     // again. It also has to name both versions and both ways out.
-    let replace = super::srv_hint(
-        false, true, true, "paper", "local", "26.4.1", "26.4.1", "1.21.8",
-    );
+    let replace = super::srv_hint(st(false, true, true, "paper", "26.4.1", "26.4.1", "1.21.8"));
     assert!(
         replace.contains("would replace the local server"),
         "{replace}"
@@ -1574,9 +1593,7 @@ fn the_server_page_names_the_gate_holding_the_buttons() {
         "{replace}"
     );
     // The same version is a repair, not a replacement: nothing to warn about.
-    let repair = super::srv_hint(
-        false, true, true, "paper", "local", "1.21.8", "1.21.8", "1.21.8",
-    );
+    let repair = super::srv_hint(st(false, true, true, "paper", "1.21.8", "1.21.8", "1.21.8"));
     assert!(!repair.contains("would replace"), "{repair}");
 
     // Every state that mutes a button has a line: a muted button with no line is the dead end.
@@ -1588,7 +1605,7 @@ fn the_server_page_names_the_gate_holding_the_buttons() {
         (false, true, true, "vanilla"),
     ] {
         assert!(
-            !hint(running, eula, ready, kind, "1.21.8", "").is_empty(),
+            !super::srv_hint(st(running, eula, ready, kind, "1.21.8", "", "")).is_empty(),
             "a muted button with no line: {running} {eula} {ready} {kind}"
         );
     }
@@ -1608,9 +1625,9 @@ fn a_hint_only_names_a_step_that_is_still_missing() {
                     for version in ["", "1.21.8"] {
                         for newest in ["", "26.4.1"] {
                             for existing in ["", "1.21.8"] {
-                                let line = super::srv_hint(
-                                    running, eula, ready, kind, "local", version, newest, existing,
-                                );
+                                let line = super::srv_hint(st(
+                                    running, eula, ready, kind, version, newest, existing,
+                                ));
                                 let at = format!(
                                     "running={running} eula={eula} ready={ready} kind={kind} \
                                      version={version:?} newest={newest:?} existing={existing:?}: {line}"
@@ -1707,11 +1724,12 @@ fn every_button_agrees_with_the_line_under_it() {
                     for version in ["", "1.21.8"] {
                         for newest in ["", "26.4.1"] {
                             for existing in ["", "1.21.8"] {
-                                let line = super::srv_hint(
-                                    running, eula, ready, kind, "local", version, newest, existing,
-                                );
-                                let set_up =
-                                    super::srv_set_up_enabled(running, eula, version, existing);
+                                let line = super::srv_hint(st(
+                                    running, eula, ready, kind, version, newest, existing,
+                                ));
+                                let set_up = super::srv_set_up_enabled(st(
+                                    running, eula, false, "paper", version, "", existing,
+                                ));
                                 let geyser = super::srv_geyser_enabled(ready, kind);
                                 let start = super::srv_start_enabled(running, ready);
                                 let at = format!(
