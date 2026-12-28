@@ -1,3 +1,21 @@
+## 0.1.92
+
+The delayed macOS sweep reads the release, not a field that does not exist.
+
+- **Its first live run failed before it decided anything.** 0.1.91 shipped a half-hourly sweep that asks for one
+  more macOS attempt an hour after a release publishes. The first real run died on `gh release list --json
+  assets` with "Unknown JSON field: assets", so the sweep had never looked at a single release. It now lists
+  tags and publish times, and asks each release itself for its assets, which is where the asset names live.
+- Nothing else about the decision changed: published an hour to six hours ago, no macOS asset on the page,
+  exactly one attempt for that tag, nothing still queued or running, and one ask per tag.
+
+Proven by the live run: the sweep was dispatched by hand once to test it (that is this workflow, not the macos
+workflow) and its log shows the failure above, which is what this release fixes; and by the decision test,
+still fifteen cases, now written against the two calls the script really makes.
+
+What I have not run: a sweep that finds an eligible release whose dispatched attempt then gets a runner, so the
+healing itself is still unproven. 0.1.90 keeps its 13 assets until that happens.
+
 ## 0.1.91
 
 A refused macOS runner gets one more try, an hour later.
