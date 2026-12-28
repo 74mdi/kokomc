@@ -1,3 +1,12 @@
+## 0.1.95
+The content browser drew each hit's title and its download count as one elided line, so a long name
+took the count down with it: Technic's Cobbleverse pack read "7.7M dow..." where every other row read
+a whole number. The two are now separate elements on the same line, and only the title gives way, so
+the count is always whole.
+What I have not run: the light theme, whose colours come from tokens rather than from a frame; and a
+window narrow enough to leave the title no room, where the count should still hold and the title
+elide to nothing.
+
 ## 0.1.94
 A page jump from the palette landed on the page with whatever sheet was open still sitting on top of
 it, so "go to settings" with the new-instance form open showed a settings page hidden behind the
