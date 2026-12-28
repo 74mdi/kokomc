@@ -98,6 +98,8 @@ for where in . "${TMPDIR:-/tmp}"; do
     exit 2
   fi
 done
+echo "== run summary macOS verdict (fixtures, no runner)"
+scripts/run-summary-macos-test.sh
 echo "== cargo test"
 cargo test --workspace
 # A debug test build is about 3 GB and this check refuses to start below 3 GB free, so leaving it

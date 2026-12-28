@@ -29,6 +29,8 @@ jobs:
         run: scripts/audit-files.sh
       - name: Icon glyph must be centred in every size
         run: pip install pillow && python3 scripts/check-icon.py
+      - name: Run-summary macOS verdict, one fixture per word
+        run: scripts/run-summary-macos-test.sh
 
   test:
     # Pinned: ubuntu-latest moved to 26.04, which no longer carries the X11 and font dev
@@ -381,10 +383,13 @@ jobs:
 
   run-summary:
     # A red run should say why without an API call and a job record. This prints every job that did
-    # not succeed, by name and result, so "main went red" reads as "build-macos=cancelled" rather
+    # not succeed, by name and result, so "main went red" reads as "build-macos=abandoned" rather
     # than as a test failure - which is what it was on 2026-12-18, when build-macos could not get a
-    # macOS runner and a cancelled job coloured three runs red while every test passed. It is a
-    # sentence in the log, not a gate: nothing here can fail the run.
+    # macOS runner and a cancelled job coloured three runs red while every test passed.
+    #
+    # It can now fail, and that is deliberate: a macOS build that RAN and failed is a defect, and a
+    # run that stayed green through it would be a check that cannot fail. The macOS verdict lives in
+    # scripts/run-summary-macos.sh so it can be tested against fixtures instead of a runner.
     if: always() && github.event_name == 'push'
     needs: [audit, test, launch-e2e, build-linux, build-windows, build-macos, linux-packages, flatpak, windows-installer, release, macos-asset, macos-retry]
     runs-on: ubuntu-latest
@@ -399,17 +404,12 @@ jobs:
           else
             echo "run summary: $bad"
             case "$bad" in
-              *cancelled*) echo "run summary: a cancelled job never ran, so its artifact was not built - read its annotation before assuming a test failed" ;;
+              *cancelled*|*abandoned*) echo "run summary: a cancelled or abandoned job never finished, so its artifact was not built - read its annotation before assuming a test failed" ;;
             esac
           fi
-          # A cancelled macOS job never got a runner, and the release still publishes without the
-          # pair: that costs an artifact and a line, not the run. A macOS job that RAN and failed is a
-          # defect, and a run that stayed green through it would be a check that cannot fail. So the
-          # two are told apart here, and only the second colours the run red.
-          macos=$(echo "$NEEDS" | jq -r '.build-macos.result')
-          retry=$(echo "$NEEDS" | jq -r '.macos-retry.result')
-          echo "run summary: build-macos=$macos, macos-retry=$retry"
-          if [ "$macos" = "failure" ]; then
-            echo "run summary: build-macos ran and failed - a defect on macOS, not a missing runner"
-            exit 1
-          fi
+          # The macOS verdict is its own script so it can be proved without a macOS runner:
+          # scripts/run-summary-macos-test.sh feeds it one fixture per word. The words are the point.
+          # A job cancelled before it got a runner reports "abandoned", not "cancelled" - that is
+          # what the capacity-cancelled macOS job reported on 2026-12-28 in run 52359062384, so a
+          # check keyed only on "cancelled" would have called the case it exists for a defect.
+          echo "$NEEDS" | scripts/run-summary-macos.sh
