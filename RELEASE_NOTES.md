@@ -1,3 +1,24 @@
+## 0.1.100
+set up writes the server jar and the version into the folder of the server that already has the name in
+the field. With a server set up on 1.21.8 and the page filling the version field with 26.4.1, pressing
+set up therefore replaced that server in place: same folder, same world, a version file rewritten, and
+a world 26.4.1 has opened cannot be opened by 1.21.8 again. The page said none of it.
+The rule now lives in the command. kokomc local-server setup refuses to replace a server that is
+already on another version unless it is passed --replace, so a script or any other caller gets the
+same refusal instead of only the page being careful. The page follows that rule: set up is muted when
+the name in the field already has a server on a different version, and the line says what pressing it
+would do, that the world cannot go back, and the two ways out - another name for a second server, or
+the old version back in the field. Setting up the same version again is a repair, and stays live.
+The notes column now says only what is true, "newest release in your cached version list: 26.4.1." or
+"no version list cached yet.", and the line under the buttons carries the action. The instruction in
+the notes was the same advice twice in one screen, and it went stale the moment the field held that
+version.
+What I have not run: the replacement refusal pressed by hand on a released binary - the rule and the
+page state are both tested, but the frame of the muted button with the warning under it is not taken
+yet; the light theme, whose colours come from tokens rather than from a frame; geyser pressed on a
+running Paper server, where my presses landed on coordinates the page had already moved out from
+under; and the Java install's in-progress state.
+
 ## 0.1.99
 0.1.98 fixed the line above the server buttons and left the button itself saying something else.
 With the EULA ticked and the version field empty, set up was still pressable, the line said it needed
