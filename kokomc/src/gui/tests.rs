@@ -600,12 +600,39 @@ fn a_full_page_offers_more_and_a_short_one_does_not() {
 }
 
 #[test]
+/// A page jump from the palette lands on the page itself: the new-instance sheet that was open
+/// when the palette ran used to stay on top of the page the person had just asked for.
+fn a_palette_page_jump_closes_the_open_sheet() {
+    let (_d, w) = window();
+    w.invoke_create_instance("Survival".into(), "1.21.1".into(), "vanilla".into());
+    w.set_new_open(true);
+    assert!(w.get_new_open());
+    w.invoke_palette_query("settings".into());
+    let items: Vec<String> = w
+        .get_palette_items()
+        .iter()
+        .map(|s| s.to_string())
+        .collect();
+    let idx = items
+        .iter()
+        .position(|s| s == "go to settings")
+        .expect("settings is offered");
+    w.invoke_palette_run(idx as i32);
+    assert_eq!(w.get_page(), 2);
+    assert!(
+        !w.get_new_open(),
+        "the sheet stayed over the page it jumped to"
+    );
+}
+
+#[test]
 fn gui_suite() {
     // The window tests run under this one #[test] because the headless platform is set up once
     // per process; a window test with its own #[test] tries the real backend and dies without a
     // display.
     a_failed_import_keeps_its_row_and_removes_only_its_own_folder();
     a_full_page_offers_more_and_a_short_one_does_not();
+    a_palette_page_jump_closes_the_open_sheet();
     a_failed_row_survives_the_next_job();
     a_failed_row_survives_a_job_into_the_same_instance();
     a_failed_row_offers_retry_only_when_it_kept_its_job();

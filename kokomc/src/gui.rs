@@ -3851,6 +3851,18 @@ fn palette_entries(layout: &Layout, q: &str) -> Vec<String> {
 // One page of the content browser. The sheet walks the next page from the count it shows.
 const BROWSE_PAGE: u32 = 10;
 
+/// Shut every sheet and the details pane: a page jump lands on the page itself, not under a sheet
+/// that was open when the palette ran.
+fn close_sheets(w: &AppWindow) {
+    w.set_new_open(false);
+    w.set_pal_open(false);
+    w.set_browse_open(false);
+    w.set_update_open(false);
+    w.set_crash_open(false);
+    w.set_pick_open(false);
+    w.set_detail_title("".into());
+}
+
 /// Which page of results to ask for: where it starts and how long it is.
 #[derive(Clone, Copy)]
 struct Paging {
@@ -5116,15 +5128,25 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                 return;
             };
             let _ = items;
+            // A page jump lands on the page. The sheet that was open when the palette ran used to
+            // stay on top of it, so the page the person asked for was hidden behind a form.
+            let page = match cmd.as_str() {
+                "go to instances" => Some(0),
+                "go to accounts" => Some(1),
+                "go to java" => Some(5),
+                "go to bedrock" => Some(6),
+                "go to activity" => Some(7),
+                "go to server" => Some(8),
+                "go to settings" => Some(2),
+                "go to about" => Some(3),
+                _ => None,
+            };
+            if let Some(p) = page {
+                close_sheets(&w);
+                w.set_page(p);
+                return;
+            }
             match cmd.as_str() {
-                "go to instances" => w.set_page(0),
-                "go to accounts" => w.set_page(1),
-                "go to java" => w.set_page(5),
-                "go to bedrock" => w.set_page(6),
-                "go to activity" => w.set_page(7),
-                "go to server" => w.set_page(8),
-                "go to settings" => w.set_page(2),
-                "go to about" => w.set_page(3),
                 "new instance" => w.set_new_open(true),
                 // The second press of a delete, shown in the palette's own list: the page's rule is
                 // two presses at least 700ms apart, and this is the second one.
