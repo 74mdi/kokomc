@@ -8,6 +8,9 @@ wiring was never proved at all.
 The macOS verdict moved into one script called by both the run summary and the retry job. Two places
 computing the same verdict from the same words drift, and the day they disagree is a red run nobody can
 explain.
+An earlier reading of this called the retry job's fault a run-conclusion mistake. It read job
+conclusions all along, and a capacity miss reports its job as cancelled, so what was wrong was the
+duplication and not what the retry job read.
 The order inside it changed too. Success is asked first: a build that succeeded proves this commit
 builds on macOS, and a later sample failing on the same commit is a flaky run or a different runner
 image, neither of which should colour a release whose macOS asset exists. Only when nothing succeeded
