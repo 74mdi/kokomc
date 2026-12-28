@@ -150,6 +150,11 @@ jobs:
     # Pinned: the flatpak recipe builds against freedesktop 23.08, and the flatpak
     # packages are not on the newer ubuntu-latest image (0.0.70's tag build failed there).
     runs-on: ubuntu-24.04
+    # The flathub install this job starts with can hang: on 0.1.100 it sat for 35 minutes on a step
+    # that takes about a minute on a good day (2m08s on 0.1.99, 1m31s on 0.1.98), and the release job
+    # waits on this one. Twenty minutes is generous for a slow but working install and short enough
+    # that a bad mirror costs minutes instead of an evening.
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -315,8 +320,11 @@ jobs:
     # runner attaches the pair. No release that shipped before this job existed is retro-fitted.
     if: |
       always() && github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
-      && needs.release.result == 'success' && needs.build-macos.result != 'success'
-    needs: [build-macos, release]
+      && needs.build-macos.result != 'success'
+    # Only the job whose result this one reacts to. It waits for the release page itself inside the
+    # step below, because depending on the release job meant that a stuck packaging job (flatpak on
+    # 0.1.100) also stranded the macOS pair, which has nothing to do with it.
+    needs: [build-macos]
     runs-on: ubuntu-latest
     permissions:
       actions: write
@@ -327,6 +335,18 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           echo "build-macos=${{ needs.build-macos.result }}: asking for two more attempts at $TAG"
+          # The release page may not exist yet: this job no longer waits for the release job, so it
+          # waits here instead, for up to twenty minutes, before asking for the pair. A release that
+          # never appears fails the step rather than leaving a dispatch nobody can attach to.
+          for i in $(seq 1 40); do
+            if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+              echo "release $TAG is up"
+              break
+            fi
+            echo "waiting for release $TAG to exist ($i/40)"
+            sleep 30
+          done
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null
           # Two runs, not one: a cancelled macOS job never got a runner, so a second dispatch is a
           # second place in the queue rather than a repeat of a build that already ran. The macos
           # workflow uploads with --clobber and adds its SHA256SUMS line only when it is missing, so

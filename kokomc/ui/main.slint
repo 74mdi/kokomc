@@ -312,6 +312,13 @@ component SettingsRight inherits VerticalLayout {
                                 spacing: Tokens.s2;
                                 alignment: start;
                                 horizontal-stretch: 1;
+                        // A heading belongs to the column under it, and a heading that sits on the same
+                        // line as a control in the other column reads as a note for that control: at
+                        // 1x, "dark theme [toggle] new instances" reads as one row. The space above it
+                        // puts it below the first toggle's line, so the nearest thing to it is its own
+                        // content. The test afterwards: a heading is closer to what it names than to
+                        // anything else on its line.
+                        Rectangle { height: Tokens.s6; }
                         Caption { text: "new instances"; height: 24px; }
                         HorizontalLayout {
                             height: 36px;
