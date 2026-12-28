@@ -502,9 +502,13 @@ component ServerSetup inherits VerticalLayout {
                             // the server runs, because it only writes plugins/ and the plugin loads on the
                             // next start: muting it would make a person stop a server they are playing on
                             // just to add Bedrock, and say nothing about why.
-                            KButton { text: "set up"; primary: !root.srv-running && root.srv-eula && !root.srv-ready; enabled: !root.srv-running; clicked => { root.srv-setup(); } }
-                            KButton { text: "geyser"; enabled: root.srv-ready && root.srv-kind == "paper"; clicked => { root.srv-geyser(); } }
-                            KButton { text: root.srv-running ? "stop" : "start"; primary: root.srv-running || (root.srv-eula && root.srv-ready); enabled: root.srv-running || root.srv-ready; clicked => { if (root.srv-running) { root.srv-stop(); } else { root.srv-start(); } } }
+                            // Muted until it has what it needs, which is what the line below names: a version in
+                            // the field and the EULA ticked. Until 0.1.99 it stayed pressable with an
+                            // empty field and only raised a toast, so the button offered the step the
+                            // line said was missing.
+                            KButton { text: "set up"; primary: !root.srv-ready && root.set-up-live; enabled: root.set-up-live; clicked => { root.srv-setup(); } }
+                            KButton { text: "geyser"; enabled: root.geyser-live; clicked => { root.srv-geyser(); } }
+                            KButton { text: root.srv-running ? "stop" : "start"; primary: root.srv-running || (root.srv-eula && root.srv-ready); enabled: root.start-live; clicked => { if (root.srv-running) { root.srv-stop(); } else { root.srv-start(); } } }
                         }
                         // A muted button has to say what would light it up, or the page is a dead end
                         // with better manners. One line, and the order in it is the point: it names the
@@ -1029,6 +1033,11 @@ export component AppWindow inherits Window {
     // ...and the version in the field and the newest cached release, so a line can name the
     // version gate and offer newest only when the field is empty and there is something to pick.
     pure callback srv-hint-for(bool, bool, bool, string, string, string) -> string;
+    // Whether each button can do anything from this state, asked of the same Rust the line above
+    // comes from, so a button and the line can never disagree about what is missing.
+    pure callback set-up-enabled(bool, bool, string) -> bool;
+    pure callback geyser-enabled(bool, string) -> bool;
+    pure callback start-enabled(bool, bool) -> bool;
     // What the server page says about the Java the version in its field needs, given the Java
     // this machine has (-1 when it could not be read).
     pure callback srv-java-note-for(string, int) -> string;
@@ -1038,6 +1047,9 @@ export component AppWindow inherits Window {
     // The Java the running server actually started on, taken from the child's own line.
     in-out property <string> srv-java-used;
     property <string> srv-hint: root.srv-hint-for(root.srv-running, root.srv-eula, root.srv-ready, root.srv-kind, root.srv-mc, root.srv-newest-ver);
+    property <bool> set-up-live: root.set-up-enabled(root.srv-running, root.srv-eula, root.srv-mc);
+    property <bool> geyser-live: root.geyser-enabled(root.srv-ready, root.srv-kind);
+    property <bool> start-live: root.start-enabled(root.srv-running, root.srv-ready);
     callback check-update-now();
     callback apply-update();
     callback setting-changed(string, bool);

@@ -1647,6 +1647,101 @@ fn a_hint_only_names_a_step_that_is_still_missing() {
     }
 }
 
+// The line and the buttons under it are one control surface. A muted button has to be the one the
+// line names, and the line may not name a step whose button is already live. 0.1.98 fixed the line
+// and left set up pressable with an empty version, so the page said "needs a version" above a
+// button that raised a toast: the same fault, one element to the right.
+#[test]
+fn every_button_agrees_with_the_line_under_it() {
+    for &running in &[false, true] {
+        for &eula in &[false, true] {
+            for &ready in &[false, true] {
+                for kind in ["paper", "vanilla"] {
+                    for version in ["", "1.21.8"] {
+                        for newest in ["", "26.4.1"] {
+                            let line = super::srv_hint(running, eula, ready, kind, version, newest);
+                            let set_up = super::srv_set_up_enabled(running, eula, version);
+                            let geyser = super::srv_geyser_enabled(ready, kind);
+                            let start = super::srv_start_enabled(running, ready);
+                            let at = format!(
+                                "running={running} eula={eula} ready={ready} kind={kind} \
+                                 version={version:?} newest={newest:?}: {line}"
+                            );
+
+                            // set up is live only when it has both of the things it checks.
+                            assert_eq!(
+                                set_up,
+                                !running && eula && !version.trim().is_empty(),
+                                "set up is live in a state it cannot act in: {at}"
+                            );
+                            // ...and while it is muted, the line has to name what is missing.
+                            if !set_up && !running {
+                                if version.trim().is_empty() {
+                                    assert!(
+                                        line.contains("needs a Minecraft version"),
+                                        "set up is muted and the line does not say why: {at}"
+                                    );
+                                } else {
+                                    assert!(
+                                        line.contains("EULA"),
+                                        "set up is muted on the EULA and the line does not say so: {at}"
+                                    );
+                                }
+                            }
+                            if set_up {
+                                assert!(
+                                    !line.contains("needs a Minecraft version")
+                                        && !line.contains("tick accept"),
+                                    "the line asks for what is already there: {at}"
+                                );
+                            }
+                            if running {
+                                assert!(!set_up, "set up is live while a server runs: {at}");
+                                assert!(
+                                    line.contains("set up is muted"),
+                                    "the line does not say set up is muted: {at}"
+                                );
+                                assert!(start, "start has to be live as stop: {at}");
+                            }
+                            if !running && !ready {
+                                assert!(
+                                    !start && !geyser,
+                                    "start or geyser live with no server: {at}"
+                                );
+                                if !version.trim().is_empty() {
+                                    assert!(
+                                        line.contains("press set up"),
+                                        "the line does not name set up as the way to a server: {at}"
+                                    );
+                                }
+                            }
+                            if !running && ready && !geyser {
+                                assert!(
+                                    line.contains("geyser is for Paper"),
+                                    "geyser is muted and the line does not say why: {at}"
+                                );
+                            }
+                            if geyser {
+                                assert!(
+                                    !line.contains("geyser is for Paper"),
+                                    "the line explains a mute that is not there: {at}"
+                                );
+                            }
+                            // A state with every button live says nothing at all.
+                            if set_up && geyser && start && !running {
+                                assert_eq!(
+                                    line, "",
+                                    "nothing is muted, so there is nothing to say: {at}"
+                                );
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 // Cancelling an install has to say what happened to what it was building, and it must never
 // decide that from a difference between two directory listings: an instance somebody made while
 // the install ran would be in that difference. Only the id the importer itself printed may be

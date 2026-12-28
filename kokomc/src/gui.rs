@@ -2117,6 +2117,26 @@ pub fn srv_hint(
     }
 }
 
+/// Whether set up can do anything from this state. The line under the buttons names the gate it is
+/// missing, so the button is muted for exactly the states that line names: a version in the field,
+/// the EULA, and a server that is not already running. A button that stays pressable with nothing
+/// to do is the same fault as a line that asks for what is already done, one element to the right.
+pub fn srv_set_up_enabled(running: bool, eula: bool, version: &str) -> bool {
+    !running && eula && !version.trim().is_empty()
+}
+
+/// geyser writes plugins/ for a server that exists and is Paper, and takes effect on its next
+/// start, so it stays live while one runs.
+pub fn srv_geyser_enabled(ready: bool, kind: &str) -> bool {
+    ready && kind == "paper"
+}
+
+/// start runs a server that exists, and stop stops the one that is running: the same button, so it
+/// is live in either of those states and muted only when there is nothing to run yet.
+pub fn srv_start_enabled(running: bool, ready: bool) -> bool {
+    running || ready
+}
+
 /// What the server page says about Java for the version in its field. Quiet when the version will
 /// run on the Java installed here; otherwise it names the requirement and where the shortfall is.
 /// `installed` is `None` when the java binary could not be read and `required` is `None` when the
@@ -4835,6 +4855,11 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             )
             .into()
         });
+        w.on_set_up_enabled(|running, eula, version| {
+            srv_set_up_enabled(running, eula, version.as_str())
+        });
+        w.on_geyser_enabled(|ready, kind| srv_geyser_enabled(ready, kind.as_str()));
+        w.on_start_enabled(|running, ready| srv_start_enabled(running, ready));
         w.on_srv_hint_for(|running, eula, ready, kind, version, newest| {
             srv_hint(
                 running,
