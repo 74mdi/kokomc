@@ -312,32 +312,33 @@ jobs:
           gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --notes-file body.md
 
   macos-retry:
-    # When no macOS runner is handed out, the tag run publishes without the macOS pair and
-    # macos-asset is skipped, because it waits for build-macos. This asks the macos workflow for one
-    # more attempt at the same tag; that workflow builds the pair and attaches it to the same release
-    # page, so the miss heals without anyone watching it. It asks twice, because one attempt was
-    # cancelled twice in a row on 0.1.97: two runs are two places in the queue, and whichever gets a
-    # runner attaches the pair. No release that shipped before this job existed is retro-fitted.
+    # When no macOS runner is handed out, the tag run publishes without the macOS pair. This asks the
+    # macos workflow for more attempts at the same tag; that workflow builds the pair and attaches it
+    # to the same release page, so the miss heals without anyone watching it.
+    #
+    # It depends only on build-macos, not on the release job: on 0.1.100 a stuck flatpak job held the
+    # release, and waiting on the release meant a packaging problem also stranded the macOS pair. It
+    # waits for the release page itself inside the step instead.
+    #
+    # It asks three times, twenty minutes apart. Two attempts sixty seconds apart sample one window:
+    # 0.1.100's two were dispatched at 17:32:26 and 17:33:27 and both were cancelled at exactly
+    # fifteen minutes, which is a runner that never came. Spacing is the point; the count is secondary.
     if: |
       always() && github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
       && needs.build-macos.result != 'success'
-    # Only the job whose result this one reacts to. It waits for the release page itself inside the
-    # step below, because depending on the release job meant that a stuck packaging job (flatpak on
-    # 0.1.100) also stranded the macOS pair, which has nothing to do with it.
     needs: [build-macos]
     runs-on: ubuntu-latest
+    # The wait for the release page plus two twenty-minute gaps.
+    timeout-minutes: 90
     permissions:
       actions: write
     steps:
-      - name: ask the macos workflow for one more attempt at this tag
+      - name: ask the macos workflow for spaced attempts at this tag
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
         run: |
-          echo "build-macos=${{ needs.build-macos.result }}: asking for two more attempts at $TAG"
-          # The release page may not exist yet: this job no longer waits for the release job, so it
-          # waits here instead, for up to twenty minutes, before asking for the pair. A release that
-          # never appears fails the step rather than leaving a dispatch nobody can attach to.
+          echo "build-macos=${{ needs.build-macos.result }}"
           for i in $(seq 1 40); do
             if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
               echo "release $TAG is up"
@@ -347,14 +348,35 @@ jobs:
             sleep 30
           done
           gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null
-          # Two runs, not one: a cancelled macOS job never got a runner, so a second dispatch is a
-          # second place in the queue rather than a repeat of a build that already ran. The macos
-          # workflow uploads with --clobber and adds its SHA256SUMS line only when it is missing, so
-          # whichever run gets a runner finishes the pair and the other changes nothing.
-          for attempt in 1 2; do
+
+          # What matters is whether the page has a macOS asset, not what a job concluded.
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets \
+               --jq '.assets[].name' | grep -q 'macos-arm64'; then
+            echo "the release already carries a macOS asset: nothing to ask for"
+            exit 0
+          fi
+
+          # Why did the last attempt miss? A cancelled job never got a runner, and that is what these
+          # attempts are for. A job that ran and failed is a defect: asking twice more would spend the
+          # window on the same broken build and leave the page saying pending either way.
+          last=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow macos.yml --branch "$TAG" \
+                   --limit 1 --json databaseId --jq '.[0].databaseId' 2>/dev/null || true)
+          if [ -n "$last" ]; then
+            why=$(gh run view "$last" --repo "$GITHUB_REPOSITORY" --json jobs \
+                    --jq '[.jobs[].conclusion] | join(",")' 2>/dev/null || true)
+            echo "last macos run $last: jobs=$why"
+            case "$why" in
+              *failure*)
+                echo "the last attempt ran and failed, so this is a build defect rather than a missing runner: not spending the attempts on it"
+                exit 1
+                ;;
+            esac
+          fi
+
+          for attempt in 1 2 3; do
             gh workflow run macos.yml --repo "$GITHUB_REPOSITORY" --ref "$TAG" -f tag="$TAG"
-            echo "attempt $attempt dispatched; the macos run attaches the pair when it finishes"
-            sleep 60
+            echo "sample $attempt of 3 dispatched; it attaches the pair if it gets a runner"
+            if [ "$attempt" != 3 ]; then sleep 1200; fi
           done
 
   run-summary:
@@ -379,4 +401,15 @@ jobs:
             case "$bad" in
               *cancelled*) echo "run summary: a cancelled job never ran, so its artifact was not built - read its annotation before assuming a test failed" ;;
             esac
+          fi
+          # A cancelled macOS job never got a runner, and the release still publishes without the
+          # pair: that costs an artifact and a line, not the run. A macOS job that RAN and failed is a
+          # defect, and a run that stayed green through it would be a check that cannot fail. So the
+          # two are told apart here, and only the second colours the run red.
+          macos=$(echo "$NEEDS" | jq -r '.build-macos.result')
+          retry=$(echo "$NEEDS" | jq -r '.macos-retry.result')
+          echo "run summary: build-macos=$macos, macos-retry=$retry"
+          if [ "$macos" = "failure" ]; then
+            echo "run summary: build-macos ran and failed - a defect on macOS, not a missing runner"
+            exit 1
           fi
