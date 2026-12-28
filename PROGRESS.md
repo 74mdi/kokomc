@@ -46,3 +46,21 @@ the experiment.
 
 Evidence of the behaviour so far, each one a cancelled job with everything else green: 0.1.102's
 samples 2 and 3, and 0.1.104's tag run, all concluded failure at the run level.
+
+## How this repo proves a release-path change without touching a published page
+
+A change to anything that reads or writes a release page cannot be proved by a fixture alone and must
+not be proved by editing a page people are using. The standing procedure, about a minute:
+
+1. Create a **draft** release with a body that carries the state you want to start from, and attach a
+   small file named like the asset the code looks for (for the macOS sentence, a file named
+   `kokomc-<version>-macos-arm64.tar.gz`).
+2. Run the script against that tag for real - not `--dry-run`. Dry-run proves the branch is reachable;
+   running it proves the branch works.
+3. Read the body back and check the sentence it now carries.
+4. Delete the draft, then confirm no tag ref was created and the release list is back to the real
+   releases.
+
+Done that way on 2026-12-28 for `scripts/release-macos-line.sh`: a draft carrying the pending
+sentence and a macOS-shaped asset was rewritten to the joined sentence, the draft was deleted, and the
+release list came back clean.

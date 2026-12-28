@@ -10,7 +10,12 @@
 # run's summary, the macos-asset job on a first-attempt success, and macos.yml when a later sample
 # lands. One writer, so a rerun cannot leave two sentences behind.
 #
-# Usage: scripts/release-macos-line.sh TAG      (needs GH_TOKEN and GITHUB_REPOSITORY)
+# Usage: scripts/release-macos-line.sh [--dry-run] TAG    (needs GH_TOKEN and GITHUB_REPOSITORY)
+#
+# Proving a change here without touching a published page: create a draft release whose body carries
+# the state you want to start from, attach a small file named like the asset this looks for, run this
+# script against that tag for real (not --dry-run), read the body back, then delete the draft and
+# check no tag ref was created. The full procedure is in PROGRESS.md.
 set -uo pipefail
 
 tag=${1:-}
