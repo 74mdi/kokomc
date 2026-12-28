@@ -590,12 +590,22 @@ fn a_failed_row_offers_retry_only_when_it_kept_its_job() {
 // as its own `#[test]`: a window test written separately passes when run alone and dies with
 // "Could not initialize backend" when the test harness runs it beside this one. The gate catches it
 // and a local run of that single test does not, which is the worst way to find out.
+/// The content browser asks for the next page only while the last one came back full, so a
+/// short page is the end of the list rather than a reason to ask again for nothing.
+fn a_full_page_offers_more_and_a_short_one_does_not() {
+    assert!(page_is_full(10));
+    assert!(page_is_full(11));
+    assert!(!page_is_full(9));
+    assert!(!page_is_full(0));
+}
+
 #[test]
 fn gui_suite() {
     // The window tests run under this one #[test] because the headless platform is set up once
     // per process; a window test with its own #[test] tries the real backend and dies without a
     // display.
     a_failed_import_keeps_its_row_and_removes_only_its_own_folder();
+    a_full_page_offers_more_and_a_short_one_does_not();
     a_failed_row_survives_the_next_job();
     a_failed_row_survives_a_job_into_the_same_instance();
     a_failed_row_offers_retry_only_when_it_kept_its_job();

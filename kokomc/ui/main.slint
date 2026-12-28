@@ -850,12 +850,15 @@ export component AppWindow inherits Window {
     // Whether anything in the list is ticked, so "install selected" cannot look ready with an
     // empty selection.
     in-out property <bool> browse-any: false;
+    // The last page came back full, so there may be another one.
+    in-out property <bool> browse-more: false;
     in-out property <string> detail-title: "";
     in property <[Row]> detail-lines: [];
     callback browse-search(string);
     callback browse-toggle(int);
     callback browse-info(int);
     callback browse-download();
+    callback browse-next();
     // A typed pack code (FTB id or Modrinth slug) installs as its own instance.
     callback pack-from-code(string);
     callback import-zip();
@@ -2543,6 +2546,9 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } KButton { 
                 HorizontalLayout {
                     spacing: Tokens.s2;
                     dsel := KButton { text: root.browse-kind == 3 ? "install selected" : "download selected"; primary: true; enabled: root.browse-any; tab-pressed(shift) => { if (!shift) { izip.focus-button(); return true; } false } clicked => { root.browse-download(); } }
+                    // The list stopped at ten hits with nothing on screen saying the search had
+                    // more. This asks for the next ten and stays quiet once a page comes back short.
+                    KButton { text: "more"; enabled: root.browse-more && !root.browse-busy; clicked => { root.browse-next(); } }
                     // While an install runs the count is up beside the bar, so this row keeps
                     // only buttons and the space between them.
                     // When Technic's list is open beside the search results, this count has to say

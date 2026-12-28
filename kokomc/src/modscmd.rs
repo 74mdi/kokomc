@@ -293,6 +293,8 @@ pub(crate) async fn mods(layout: &Layout, settings: &Settings, cmd: ModsCmd) -> 
             mc,
             loader,
             kind,
+            limit,
+            offset,
             json,
         } => {
             if !["mod", "resourcepack", "shader", "modpack"].contains(&kind.as_str()) {
@@ -307,7 +309,10 @@ pub(crate) async fn mods(layout: &Layout, settings: &Settings, cmd: ModsCmd) -> 
             } else {
                 None
             };
-            let r = m.search(&query, &kind, lf, mc.as_deref(), 0, 10).await?;
+            let limit = limit.clamp(1, 50);
+            let r = m
+                .search(&query, &kind, lf, mc.as_deref(), offset, limit)
+                .await?;
             if json {
                 println!(
                     "{}",

@@ -754,6 +754,12 @@ pub(crate) enum ModsCmd {
         /// What to look for: mod (default), resourcepack, shader or modpack.
         #[arg(long, default_value = "mod")]
         kind: String,
+        /// How many results to ask for (1-50, default 10).
+        #[arg(long, default_value_t = 10)]
+        limit: u32,
+        /// How many results to skip: the offset the next page starts at.
+        #[arg(long, default_value_t = 0)]
+        offset: u32,
         #[arg(long)]
         json: bool,
     },

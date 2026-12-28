@@ -3848,6 +3848,21 @@ fn palette_entries(layout: &Layout, q: &str) -> Vec<String> {
 /// The name of the tab at `i`, mirroring the Tab order in ui/main.slint (overview, mods, worlds,
 /// logs, shots, packs, options, pads). A tour step asserts the name rather than the number, so a
 /// reordered tab shows up as a wrong name in a failing step instead of a silently different screen.
+// One page of the content browser. The sheet walks the next page from the count it shows.
+const BROWSE_PAGE: u32 = 10;
+
+/// Which page of results to ask for: where it starts and how long it is.
+#[derive(Clone, Copy)]
+struct Paging {
+    offset: u32,
+    limit: u32,
+}
+
+/// Whether a page of hits came back full, which is the only sign there may be another one.
+fn page_is_full(got: usize) -> bool {
+    got as u32 >= BROWSE_PAGE
+}
+
 fn tab_name(i: i32) -> &'static str {
     match i {
         0 => "overview",
@@ -5897,6 +5912,28 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             _ => "mod",
         }
     }
+    /// The rows the sheet shows for one page of hits, icons included.
+    fn browse_rows(
+        hits: &[serde_json::Value],
+        icons: &[Option<std::path::PathBuf>],
+    ) -> Vec<BrowseRow> {
+        hits.iter()
+            .enumerate()
+            .map(|(n, h)| BrowseRow {
+                slug: h["slug"].as_str().unwrap_or("").into(),
+                title: h["title"].as_str().unwrap_or("").into(),
+                desc: h["description"].as_str().unwrap_or("").into(),
+                downloads: fmt_downloads(h["downloads"].as_u64().unwrap_or(0)).into(),
+                selected: false,
+                icon: icons
+                    .get(n)
+                    .and_then(|p| p.as_ref())
+                    .map(|p| cached_image(p))
+                    .unwrap_or_default(),
+            })
+            .collect()
+    }
+
     fn cli_search(
         exe: &std::path::Path,
         root: &std::path::Path,
@@ -5904,6 +5941,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
         kind: &str,
         loader: Option<&str>,
         mc: Option<&str>,
+        page: Paging,
     ) -> Result<Vec<serde_json::Value>, String> {
         let mut cmd = kokomc_core::platform::with_no_window(std::process::Command::new(exe));
         cmd.arg("--data-dir")
@@ -5920,6 +5958,8 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
         if let Some(v) = mc {
             cmd.arg("--mc").arg(v);
         }
+        cmd.arg("--offset").arg(page.offset.to_string());
+        cmd.arg("--limit").arg(page.limit.to_string());
         let out = cmd.output().map_err(|e| e.to_string())?;
         if !out.status.success() {
             return Err(cli_reason(&String::from_utf8_lossy(&out.stderr)));
@@ -6046,6 +6086,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             // name the person had typed.
             w.set_browse_query(q.as_str().into());
             w.set_browse_status("searching...".into());
+            w.set_browse_more(false);
             let kind = kind_name(w.get_browse_kind()).to_string();
             let exe = match std::env::current_exe() {
                 Ok(e) => e,
@@ -6059,7 +6100,18 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                 .unwrap_or((None, None));
             let weak2 = w.as_weak();
             std::thread::spawn(move || {
-                let mut r = cli_search(&exe, &root, &q, &kind, loader.as_deref(), mc.as_deref());
+                let mut r = cli_search(
+                    &exe,
+                    &root,
+                    &q,
+                    &kind,
+                    loader.as_deref(),
+                    mc.as_deref(),
+                    Paging {
+                        offset: 0,
+                        limit: BROWSE_PAGE,
+                    },
+                );
                 // Modpack searches also list FTB packs; a failed FTB lookup just adds nothing.
                 if kind == "modpack" && !q.trim().is_empty() {
                     let out =
@@ -6084,23 +6136,8 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                 let _ = weak2.upgrade_in_event_loop(move |w| match r {
                     Ok(hits) => {
                         let icons = icons.unwrap_or_default();
-                        let rows: Vec<BrowseRow> = hits
-                            .iter()
-                            .enumerate()
-                            .map(|(n, h)| BrowseRow {
-                                slug: h["slug"].as_str().unwrap_or("").into(),
-                                title: h["title"].as_str().unwrap_or("").into(),
-                                desc: h["description"].as_str().unwrap_or("").into(),
-                                downloads: fmt_downloads(h["downloads"].as_u64().unwrap_or(0))
-                                    .into(),
-                                selected: false,
-                                icon: icons
-                                    .get(n)
-                                    .and_then(|p| p.as_ref())
-                                    .map(|p| cached_image(p))
-                                    .unwrap_or_default(),
-                            })
-                            .collect();
+                        let rows = browse_rows(&hits, &icons);
+                        let more = page_is_full(rows.len());
                         w.set_browse_status(
                             format!(
                                 "{} result{}",
@@ -6111,6 +6148,69 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                         );
                         w.set_browse_results(ModelRc::from(Rc::new(VecModel::from(rows))));
                         w.set_browse_any(false);
+                        w.set_browse_more(more);
+                    }
+                    Err(e) => w.set_browse_status(e.into()),
+                });
+            });
+        });
+    }
+    {
+        // The next page: the sheet showed its first ten hits and said nothing about the rest.
+        // This starts where the rows on screen end. Packs from FTB come with the first page only,
+        // because that list has no offset of its own.
+        let weak = w.as_weak();
+        let layout = layout.clone();
+        let cur = cur_for_save.clone();
+        w.on_browse_next(move || {
+            let Some(w) = weak.upgrade() else { return };
+            if w.get_browse_busy() {
+                return;
+            }
+            let shown = w.get_browse_results().row_count() as u32;
+            let q = w.get_browse_query().to_string();
+            let kind = kind_name(w.get_browse_kind()).to_string();
+            let exe = match std::env::current_exe() {
+                Ok(e) => e,
+                Err(_) => return,
+            };
+            let root = layout.root().to_path_buf();
+            let (loader, mc) = Instance::load(&layout.instances().join(cur.borrow().as_str()))
+                .map(|i| search_filter(&i.config))
+                .unwrap_or((None, None));
+            w.set_browse_more(false);
+            w.set_browse_status("searching...".into());
+            let weak2 = w.as_weak();
+            std::thread::spawn(move || {
+                let r = cli_search(
+                    &exe,
+                    &root,
+                    &q,
+                    &kind,
+                    loader.as_deref(),
+                    mc.as_deref(),
+                    Paging {
+                        offset: shown,
+                        limit: BROWSE_PAGE,
+                    },
+                );
+                let icons = r.as_ref().ok().map(|hits| cache_project_icons(&root, hits));
+                let _ = weak2.upgrade_in_event_loop(move |w| match r {
+                    Ok(hits) => {
+                        let icons = icons.unwrap_or_default();
+                        let more = page_is_full(hits.len());
+                        let rows = browse_rows(&hits, &icons);
+                        let model = w.get_browse_results();
+                        if let Some(m) = model.as_any().downcast_ref::<VecModel<BrowseRow>>() {
+                            for row in rows {
+                                m.push(row);
+                            }
+                        }
+                        let total = w.get_browse_results().row_count();
+                        w.set_browse_status(
+                            format!("{} result{}", total, if total == 1 { "" } else { "s" }).into(),
+                        );
+                        w.set_browse_more(more);
                     }
                     Err(e) => w.set_browse_status(e.into()),
                 });
