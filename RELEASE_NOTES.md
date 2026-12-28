@@ -1,3 +1,15 @@
+## 0.1.97
+A correction to the 0.1.96 notes: 0.1.95's macOS build did land, at 08:51Z, twenty minutes before those
+notes were written. The retry sweep delivered it, and the line saying the release went out without one
+was already stale when it was written.
+The local server page fills the version field with the newest release from the cached version list when
+the field is empty, and then the notes column told you to press newest to use the version it had just
+put there. With the field already holding it the line now states it and asks nothing; the instruction
+stays for the case it was written for, where the field holds something else.
+What I have not run: the light theme, whose colours come from tokens rather than from a frame; and
+geyser pressed on a running Paper server, where my two presses landed on coordinates the page had
+already moved out from under, so that button is unproven rather than broken.
+
 ## 0.1.96
 The local server page's notes column told you to "type a version such as 1.21.8" while 1.21.8 was
 already in the field and the server it belonged to was running. A line that asks for what you have
