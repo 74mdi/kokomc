@@ -1,3 +1,23 @@
+## 0.1.98
+Two notes on the server page in one day told you to do something the page had already done: "type a
+version such as 1.21.8" beside a field that held one, then "press newest to use it" about the version
+the page had just filled in itself. Fixing them one at a time was treating the symptom, so this
+release sweeps the app for the shape: a line that names a step without first checking whether it is
+already done. The line under the server buttons was the last of them. With an empty version field it
+now names that gate, because set up checks the version before it checks the EULA and pressing it
+there only raised "enter a Minecraft version"; it offers newest only when the field is empty and
+newest has something to pick from; and "nothing set up yet" stops asking you to pick a version the
+page has already picked.
+A test now holds those lines to the state they appear in: for every combination of running, EULA,
+server present, kind, version and cached newest, a line may only name a step that is still missing.
+The next batch cannot quietly write another one.
+0.1.97's macOS pair is still not on its page. The retry sweep asked twice and got no runner either
+time, so this release's tag run asks for two macOS attempts itself, in one job, instead of relying on
+someone re-dispatching it later.
+What I have not run: the light theme, whose colours come from tokens rather than from a frame;
+geyser pressed on a running Paper server, where my presses landed on coordinates the page had
+already moved out from under; and the Java install's in-progress state.
+
 ## 0.1.97
 A correction to the 0.1.96 notes: 0.1.95's macOS build did land, at 08:51Z, twenty minutes before those
 notes were written. The retry sweep delivered it, and the line saying the release went out without one
