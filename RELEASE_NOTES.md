@@ -1,3 +1,15 @@
+## 0.1.117
+The java page kept "the version is a number, like 21" under the version field after a valid number had
+been typed into it: nothing cleared the line when the text changed, so it sat there contradicting the
+field until install was pressed again. It clears as soon as the field changes now.
+The install itself was checked on this machine from the released 0.1.116: pressing install with 25 showed
+"installing..." with the button disabled, and about ten seconds later the row "temurin-25, unused,
+200.1 MB" and the line "installed temurin 25".
+What I have not run: the clear is a window-side change with no unit test over it, so it is proved by a
+frame of the java page at 760 px only. Still unproven from earlier: a bedrock pads tab with a controller
+(this machine has no js device), geyser on a server the window itself started, and a Bedrock client
+connecting on 19132.
+
 ## 0.1.116
 Pressing geyser on a Paper server that was already running left the window saying only "kokomc did not
 start the server or open any port", because the last line of the geyser result is the whole answer the
