@@ -461,7 +461,9 @@ component ServerSetup inherits VerticalLayout {
     in-out property <[Row]> ver-hits;
     in-out property <int> ver-sel;
     callback srv-open(string);
-    callback srv-refresh();
+    // true only when a person's own edit is what asked for the refresh, so the page can show a
+    // line that edit brought up; arriving on the page or a job finishing passes false.
+    callback srv-refresh(bool);
     callback srv-setup();
     callback srv-use-newest();
     callback srv-geyser();
@@ -493,7 +495,7 @@ component ServerSetup inherits VerticalLayout {
                         HorizontalLayout {
                             spacing: Tokens.s3;
                             Text { text: "name"; color: Tokens.ink3; font-family: Tokens.font; font-size: Tokens.t-sm; vertical-alignment: center; width: 120px; horizontal-alignment: right; }
-                            KInput { text <=> root.srv-name; placeholder-text: "server name"; horizontal-stretch: 1; edited(t) => { root.srv-refresh(); } accepted => { if (!root.srv-running) { root.srv-setup(); } } }
+                            KInput { text <=> root.srv-name; placeholder-text: "server name"; horizontal-stretch: 1; edited(t) => { root.srv-refresh(true); } accepted => { if (!root.srv-running) { root.srv-setup(); } } }
                         }
                         HorizontalLayout {
                             spacing: Tokens.s3;
@@ -729,7 +731,7 @@ export component AppWindow inherits Window {
     in property <[Row]> backup-rows: [];
     callback refresh-total();
     in property <string> total-played: "";
-    changed page => { if (self.page == 7) { self.refresh-total(); } if (self.page == 8) { self.srv-refresh(); } }
+    changed page => { if (self.page == 7) { self.refresh-total(); } if (self.page == 8) { self.srv-refresh(false); } }
     // Enter in the version field and the apply button share one confirmation: the first press
     // arms it, the second one saves. Editing the version, picking another loader or opening
     // another instance disarms it, so a stale arm can never confirm a change nobody asked for.
@@ -802,6 +804,9 @@ export component AppWindow inherits Window {
     in-out property <bool> srv-eula: false;
     in-out property <string> srv-status: "";
     in-out property <string> srv-elsewhere: "";
+    // Set when a pick, a press or an edit of the name is what made the port line appear, so the
+    // page can bring that line into view. A refresh leaves it alone.
+    in-out property <bool> srv-reveal-now: false;
     in-out property <string> bd-path: "";
     in-out property <string> bd-label: "";
     in-out property <string> bd-status: "";
@@ -859,7 +864,9 @@ export component AppWindow inherits Window {
     in-out property <bool> srv-running: false;
     in property <[Row]> srv-list: [];
     in-out property <bool> srv-ready: false;
-    callback srv-refresh();
+    // true only when a person's own edit is what asked for the refresh, so the page can show a
+    // line that edit brought up; arriving on the page or a job finishing passes false.
+    callback srv-refresh(bool);
     callback srv-open(string);
     callback srv-setup();
     callback srv-use-newest();
@@ -1551,7 +1558,11 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } Rectangle 
             PageSlot {
                 shown: root.page == 8;
                 changed height => { root.pageheight(8, self.height); }
+                // A pick or a press that brings the port line up asks the page to show it. The page
+                // moves only then, never on a refresh, and only as far as the line needs: it sits at
+                // the end of the form, so the buttons stay in view above it.
                 sc8 := PageScroll { height: parent.height; content-height: body8.preferred-height;
+                    reveal-now <=> root.srv-reveal-now;
                     body8 := VerticalLayout {
                     width: sc8.width - Form.scroll-reserve;
                     padding: Tokens.s5;
@@ -1581,7 +1592,7 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } Rectangle 
                             ver-hits <=> root.ver-hits;
                             ver-sel <=> root.ver-sel;
                             srv-open(n) => { root.srv-open(n); }
-                            srv-refresh() => { root.srv-refresh(); }
+                            srv-refresh(reveal) => { root.srv-refresh(reveal); }
                             srv-setup() => { root.srv-setup(); }
                             srv-use-newest() => { root.srv-use-newest(); }
                             srv-geyser() => { root.srv-geyser(); }
@@ -1621,7 +1632,7 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } Rectangle 
                             ver-hits <=> root.ver-hits;
                             ver-sel <=> root.ver-sel;
                             srv-open(n) => { root.srv-open(n); }
-                            srv-refresh() => { root.srv-refresh(); }
+                            srv-refresh(reveal) => { root.srv-refresh(reveal); }
                             srv-setup() => { root.srv-setup(); }
                             srv-use-newest() => { root.srv-use-newest(); }
                             srv-geyser() => { root.srv-geyser(); }

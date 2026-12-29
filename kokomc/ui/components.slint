@@ -395,4 +395,15 @@ export component ScrollBar inherits Rectangle {
 // the window drew its last row over the footer.
 export component PageScroll inherits Flickable {
     content-width: self.width - Form.scroll-reserve;
+    // A page whose last line only appears after a pick or a press asks for it here. The ask comes
+    // from the Rust side one frame after the line is set, so the height below already includes it:
+    // the page moves only as far as showing the last line takes, and what sits above it stays in
+    // view. A refresh never asks, so a page someone is reading keeps the place they scrolled to.
+    in-out property <bool> reveal-now: false;
+    changed reveal-now => {
+        if (self.reveal-now) {
+            self.content-y = self.content-height > self.height ? self.height - self.content-height : 0px;
+            self.reveal-now = false;
+        }
+    }
 }

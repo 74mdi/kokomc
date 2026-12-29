@@ -717,17 +717,60 @@ mod newest_release_tests {
 /// without the first one's pid. This runs on every refresh and on every selection: the page draws
 /// before a name is chosen, so a probe that only ran on refresh never saw the server the person
 /// picked, and 0.1.118 shipped that way.
-fn srv_probe_elsewhere(w: &AppWindow, root: &std::path::Path, name: &str) {
-    let up = kokomc_core::localserver::already_up(&root.join("servers").join(name));
-    w.set_srv_elsewhere(
-        up.map(|p| {
+fn srv_elsewhere_text(root: &std::path::Path, name: &str) -> String {
+    kokomc_core::localserver::already_up(&root.join("servers").join(name))
+        .map(|p| {
             format!(
                 "port {p}, which {name} is set to use, is already answering. this window did not start that server, so it cannot stop it: stop it where it was started. start here would fail on the port."
             )
         })
         .unwrap_or_default()
-        .into(),
-    );
+}
+
+fn srv_probe_elsewhere(w: &AppWindow, root: &std::path::Path, name: &str) {
+    w.set_srv_elsewhere(srv_elsewhere_text(root, name).into());
+}
+
+/// Whether the page should move to the port line it is about to draw.
+///
+/// Only a line a person's own pick or press brought up moves the page: a refresh draws the page
+/// someone is already reading and has to leave it where they put it, so srv_refresh never calls
+/// srv_reveal and this only has to answer whether there is a line to show.
+fn reveal_wanted(now: &str) -> bool {
+    !now.is_empty()
+}
+
+/// Ask the page to bring the port line into view. Called from the pick, the press and an edit of
+/// the name, never from a refresh.
+///
+/// The ask is one frame late on purpose: the page's height has to include the line before the
+/// offset is worked out, and a property set in the same turn as the line still measures the page
+/// without it, which scrolled nowhere.
+fn srv_reveal(w: &AppWindow) {
+    if !reveal_wanted(&w.get_srv_elsewhere()) {
+        return;
+    }
+    let weak = w.as_weak();
+    slint::Timer::single_shot(std::time::Duration::from_millis(60), move || {
+        if let Some(w) = weak.upgrade() {
+            w.set_srv_reveal_now(true);
+        }
+    });
+}
+
+#[cfg(test)]
+mod reveal_tests {
+    use super::reveal_wanted;
+
+    #[test]
+    fn the_page_moves_only_when_there_is_a_line_to_show() {
+        // a pick or a press that brings the line up: the page has to show it
+        assert!(reveal_wanted(
+            "port 25571, which alpha is set to use, is already answering."
+        ));
+        // a pick of a server whose port is free: nothing to show, so nothing moves
+        assert!(!reveal_wanted(""));
+    }
 }
 
 fn srv_refresh(w: &AppWindow, root: &std::path::Path) {
@@ -5032,6 +5075,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                 );
                 w.set_srv_elsewhere(line.clone().into());
                 w.set_srv_status(line.into());
+                srv_reveal(&w);
                 return;
             }
             let args = vec!["run".to_string(), n];
@@ -5051,9 +5095,14 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
         });
         let weak = w.as_weak();
         let layout2 = layout.clone();
-        w.on_srv_refresh(move || {
+        w.on_srv_refresh(move |reveal| {
             let Some(w) = weak.upgrade() else { return };
             srv_refresh(&w, layout2.root());
+            // Only an edit of the name field asks for this. Arriving on the page passes false, so a
+            // person who has just scrolled the page keeps the place they scrolled to.
+            if reveal {
+                srv_reveal(&w);
+            }
         });
         let weak = w.as_weak();
         let layout2 = layout.clone();
@@ -5077,6 +5126,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             w.set_srv_eula(e.eula);
             w.set_srv_ready(true);
             srv_probe_elsewhere(&w, root, &e.name);
+            srv_reveal(&w);
             w.set_srv_status(
                 if e.eula {
                     format!("{} is set up. press start to run it.", e.name)
