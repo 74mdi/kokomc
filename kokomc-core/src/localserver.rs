@@ -417,6 +417,73 @@ pub fn already_up(dir: &Path) -> Option<u16> {
         .map(|_| port)
 }
 
+/// What this machine can say about who is holding a server's world lock.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WorldLock {
+    /// No process has the lock file open, so no server is using this world.
+    Free,
+    /// A process has it open, which is a server that is up, whatever its port says.
+    Held,
+    /// This platform cannot tell. Said out loud rather than answered `Free`, because a page that
+    /// claims nothing is running when it cannot know is how the press that dies on the world lock
+    /// stayed unexplained on Windows.
+    Unknown,
+}
+
+/// Whether a process is holding this server's world lock, as far as this platform can say.
+///
+/// A server that is up but has not opened its port yet holds `world/session.lock` and nothing else a
+/// second process can see, so `already_up` answers no and the page offers start. Asking for the lock
+/// would be the direct test, but taking it, even for an instant, is the one thing that could make a
+/// real server fail to start, so this only looks. On Linux a held lock is the file being open, and
+/// /proc/<pid>/fd shows that. Elsewhere it answers `Unknown`, and the server's own failure text is
+/// what the page repeats instead.
+pub fn world_lock(dir: &Path) -> WorldLock {
+    #[cfg(target_os = "linux")]
+    {
+        let Ok(want) = std::fs::canonicalize(dir.join("world").join("session.lock")) else {
+            return WorldLock::Free;
+        };
+        let Ok(procs) = std::fs::read_dir("/proc") else {
+            return WorldLock::Unknown;
+        };
+        for e in procs.flatten() {
+            let name = e.file_name();
+            let Some(name) = name.to_str() else { continue };
+            if !name.bytes().all(|b| b.is_ascii_digit()) {
+                continue;
+            }
+            let Ok(fds) = std::fs::read_dir(format!("/proc/{name}/fd")) else {
+                continue;
+            };
+            for fd in fds.flatten() {
+                if std::fs::read_link(fd.path()).is_ok_and(|t| t == want) {
+                    return WorldLock::Held;
+                }
+            }
+        }
+        WorldLock::Free
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        let _ = dir;
+        WorldLock::Unknown
+    }
+}
+
+/// Whether a server's own failure text says the world was already in use.
+///
+/// This is the portable half of the answer: the JVM says one of these when a second server touches a
+/// world a first one holds, and the words are the same on every platform.
+pub fn world_lock_failure(text: &str) -> bool {
+    let t = text.to_ascii_lowercase();
+    t.contains("session.lock")
+        || t.contains("failed to access world")
+        || t.contains("world is already in use")
+        || t.contains("overlappingfilelock")
+        || t.contains("locked by another")
+}
+
 #[cfg(test)]
 mod port_tests {
     use super::*;
@@ -455,6 +522,47 @@ mod port_tests {
         );
         drop(l);
         let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_held_world_lock_reads_as_held_and_an_absent_one_does_not() {
+        let d = std::env::temp_dir().join(format!("kokomc-lock-{}", std::process::id()));
+        std::fs::create_dir_all(d.join("world")).unwrap();
+        assert_eq!(
+            world_lock(&d),
+            WorldLock::Free,
+            "no lock file means no server has it"
+        );
+        let f = std::fs::File::create(d.join("world").join("session.lock")).unwrap();
+        assert_eq!(
+            world_lock(&d),
+            WorldLock::Held,
+            "an open lock file means a server has it"
+        );
+        drop(f);
+        assert_eq!(
+            world_lock(&d),
+            WorldLock::Free,
+            "closed again means nobody has it"
+        );
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn the_servers_own_words_for_a_held_world_are_recognised() {
+        for line in [
+            "java.lang.IllegalStateException: Failed to access world 'world'",
+            "java.io.IOException: Failed to access level session.lock",
+            "The world is already in use by another process",
+            "java.nio.channels.OverlappingFileLockException",
+        ] {
+            assert!(world_lock_failure(line), "should be recognised: {line}");
+        }
+        assert!(!world_lock_failure("Address already in use: bind"));
+        assert!(!world_lock_failure(
+            "java.lang.OutOfMemoryError: Java heap space"
+        ));
     }
 
     #[test]

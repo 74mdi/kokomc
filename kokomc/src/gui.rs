@@ -718,17 +718,68 @@ mod newest_release_tests {
 /// before a name is chosen, so a probe that only ran on refresh never saw the server the person
 /// picked, and 0.1.118 shipped that way.
 fn srv_elsewhere_text(root: &std::path::Path, name: &str) -> String {
-    kokomc_core::localserver::already_up(&root.join("servers").join(name))
-        .map(|p| {
-            format!(
-                "port {p}, which {name} is set to use, is already answering. this window did not start that server, so it cannot stop it: stop it where it was started. start here would fail on the port."
-            )
-        })
-        .unwrap_or_default()
+    let dir = root.join("servers").join(name);
+    if let Some(p) = kokomc_core::localserver::already_up(&dir) {
+        return format!(
+            "port {p}, which {name} is set to use, is already answering. this window did not start that server, so it cannot stop it: stop it where it was started. start here would fail on the port."
+        );
+    }
+    // Up but not listening yet. The process holds the world from the moment it starts and opens its
+    // port later, so the port probe says no while a start from here would still die on the world
+    // lock. The lock is the earlier of the two signals and the one worth showing.
+    if kokomc_core::localserver::world_lock(&dir) == kokomc_core::localserver::WorldLock::Held {
+        return srv_world_busy_text(name, kokomc_core::localserver::server_port(&dir));
+    }
+    String::new()
+}
+
+/// What the page says when a server is using the world but has not answered on its port yet.
+fn srv_world_busy_text(name: &str, port: u16) -> String {
+    format!(
+        "a server for {name} is using this world right now but is not answering on port {port} yet: it is still starting, or it is running somewhere this window cannot see. start here would fail on the world lock, so wait for it to open the port, or stop it where it runs."
+    )
 }
 
 fn srv_probe_elsewhere(w: &AppWindow, root: &std::path::Path, name: &str) {
     w.set_srv_elsewhere(srv_elsewhere_text(root, name).into());
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used, clippy::expect_used)]
+mod srv_busy_tests {
+    use super::srv_elsewhere_text;
+
+    /// A server that is up but has not opened its port yet holds the world, and the page has to say
+    /// so before the port probe can: this is the press that used to die on the world lock.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_server_holding_the_world_is_named_before_its_port_opens() {
+        let root = std::env::temp_dir().join(format!("kokomc-busy-{}", std::process::id()));
+        let dir = root.join("servers").join("alpha");
+        std::fs::create_dir_all(dir.join("world")).expect("fixture world folder");
+        std::fs::write(dir.join("server.properties"), "server-port=25599\n")
+            .expect("fixture server.properties");
+        assert_eq!(
+            srv_elsewhere_text(&root, "alpha"),
+            "",
+            "nothing running, so nothing to say"
+        );
+        let held = std::fs::File::create(dir.join("world").join("session.lock"))
+            .expect("fixture session.lock");
+        let line = srv_elsewhere_text(&root, "alpha");
+        assert!(
+            line.contains("is using this world right now"),
+            "the page has to name the world, not the port: {line}"
+        );
+        assert!(line.contains("25599"), "and the port it will open: {line}");
+        drop(held);
+        assert_eq!(
+            srv_elsewhere_text(&root, "alpha"),
+            "",
+            "the lock is free again, so the page goes quiet"
+        );
+        let _ = std::fs::remove_dir_all(&root);
+    }
 }
 
 /// Whether the page should move to the port line it is about to draw.
@@ -918,6 +969,8 @@ fn srv_spawn(
         // version run here" is worth asking again.
         kick_java_probe(w.as_weak(), root.clone());
     }
+    // The failure text names the server it was about, and the thread below owns everything else.
+    let name_for_fail = args.get(1).cloned().unwrap_or_default();
     std::thread::spawn(move || {
         let mut cmd = kokomc_core::platform::with_no_window(std::process::Command::new(&exe));
         cmd.arg("--data-dir")
@@ -980,8 +1033,18 @@ fn srv_spawn(
             *g = None;
         }
         let errtxt = err_t.join().unwrap_or_default();
+        // The world lock is the failure this page could not explain on a platform it cannot probe:
+        // the server's own words say it, so the page repeats them instead of a bare failure line.
+        let held_world = !ok
+            && kokomc_core::localserver::world_lock_failure(&format!("{last}\n{errtxt}"))
+            && kokomc_core::localserver::already_up(&root.join("servers").join(&name_for_fail))
+                .is_none();
         let msg = if ok {
             format!("done: {last}")
+        } else if held_world {
+            format!(
+                "a server for {name_for_fail} is already using this world: it holds the world lock, so this start could not take it. stop it where it runs, then start here."
+            )
         } else {
             let e = errtxt.lines().last().unwrap_or("").trim();
             let e = e.strip_prefix("error: ").unwrap_or(e).to_string();
@@ -5143,6 +5206,30 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             let args = vec!["geyser".to_string(), n];
             srv_spawn(&w, layout2.root().to_path_buf(), args, false, slot2.clone());
         });
+        // The world lock can be taken or released while this page is on screen: the server someone
+        // started finishes starting, or it stops. Without a repeat the sentence a person is reading
+        // outlives the fact, and start stays refused for a server that is already gone. Only the
+        // probe runs on this tick, so nothing on the page moves under anyone's cursor.
+        {
+            let weak = w.as_weak();
+            let layout3 = layout.clone();
+            let tick = std::rc::Rc::new(slint::Timer::default());
+            let keep = tick.clone();
+            tick.start(
+                slint::TimerMode::Repeated,
+                std::time::Duration::from_secs(2),
+                move || {
+                    let _ = &keep;
+                    let Some(w) = weak.upgrade() else { return };
+                    // page 8 is the server page in main.slint's sidebar.
+                    if w.get_page() != 8 {
+                        return;
+                    }
+                    let name = w.get_srv_name().trim().to_string();
+                    srv_probe_elsewhere(&w, layout3.root(), &name);
+                },
+            );
+        }
         let weak = w.as_weak();
         let layout2 = layout.clone();
         let slot2 = slot.clone();
@@ -5171,6 +5258,23 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                 );
                 w.set_srv_elsewhere(line.clone().into());
                 w.set_srv_status(line.into());
+                srv_reveal(&w);
+                return;
+            }
+            if kokomc_core::localserver::world_lock(&dir)
+                == kokomc_core::localserver::WorldLock::Held
+            {
+                // The page already carries the state; this line answers the press itself, so the two
+                // are not the same sentence printed twice.
+                w.set_srv_elsewhere(
+                    srv_world_busy_text(&n, kokomc_core::localserver::server_port(&dir)).into(),
+                );
+                w.set_srv_status(
+                    format!(
+                        "start refused: a server for {n} is already using this world, so it holds the world lock. stop it where it runs, then start here."
+                    )
+                    .into(),
+                );
                 srv_reveal(&w);
                 return;
             }
