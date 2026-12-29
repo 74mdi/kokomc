@@ -1,3 +1,27 @@
+## 0.1.125
+The new-instance sheet took any well formed version string, including one no release ever had, and
+nothing said so: the instance appeared real, play and download files both offered, and the mistake
+only surfaced two presses later. The sheet now checks the version list it has cached as create is
+pressed. A version the list does not carry holds create and keeps both fields, and says which version,
+which list, and the date that list was written, with two ways out: refresh the list, or use the version
+anyway.
+Refresh says it is fetching while it fetches and holds create until it answers, because the sheet is
+mid-answer rather than because the version is bad. A refresh that fails says so in the note's place and
+leaves the anyway control working. A refresh that succeeds either clears the note because the version
+is now in the list, or brings the note back carrying the new date. With no cached list at all, nothing
+is refused: create behaves as it always did.
+The instance page says the same thing in the same words, so the two screens agree. Play refuses on a
+version the list does not carry before the launch prepares anything, rather than letting the launch
+work and fail, and download files reports the same fact instead of the backend's bare "version not
+found". The page's line stays where it is while dialogs open over it, and it clears the moment the
+version is changed to one the list carries: a standing failure that survives the fix tells the person a
+fault that is no longer true. The play button stays enabled and refuses by sentence, which is how this
+page reports every refusal.
+What I have not run: a real network outage. The failed-refresh frame is a fetch pointed at a dead local
+proxy, which is a real failed fetch and a real sentence, but not a pulled cable. No real version was
+downloaded in these frames; the instances in them are on a version no release has, which is the point.
+The Windows path is unrun: the sheet, the page and every frame here are Linux, and the cached-list
+check reads a file on disk, so nothing platform-specific is exercised.
 ## 0.1.124
 The server page only asked whether the port answers. A server that has started but has not opened its
 port yet holds the world and answers nothing, so the page stayed quiet and offered start, and the
