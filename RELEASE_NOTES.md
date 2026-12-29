@@ -1,3 +1,17 @@
+## 0.1.116
+Pressing geyser on a Paper server that was already running left the window saying only "kokomc did not
+start the server or open any port", because the last line of the geyser result is the whole answer the
+window shows. That line now says the plugins are in plugins/, that the server needs a restart to load
+them, and that Bedrock players connect on UDP 19132. The part that is true, that kokomc opened no port,
+stays.
+Checked against a real Paper server, 1.21.1 build 133, with the server process already running: the
+button put Geyser-Spigot.jar (54,188,563 bytes) and floodgate-spigot.jar (11,561,378 bytes) into
+plugins/, and the window showed the new line. Both jars are hash-checked against the SHA-256 the Geyser
+API publishes as they download, so a corrupt or swapped file fails instead of landing.
+What I have not run: geyser on a server the window started itself (this one was started from the command
+line), a Bedrock client actually connecting on 19132, and the bedrock pads tab with a controller
+attached (this machine has no js device and no uinput module, so the pad path is unit-tested only).
+
 ## 0.1.115
 A confirmation box used the same fill, the same 1 px border and the same radius as a button, and in the
 light theme its fill is darker than the page rather than lighter, so a message read as a filled button
