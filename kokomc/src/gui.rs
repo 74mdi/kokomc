@@ -5404,6 +5404,15 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                 // cache months ago, so the press fetches the list and says what it is doing.
                 w.set_srv_newest_busy(true);
                 w.set_srv_newest_note("fetching the version list to find the newest release...".into());
+                // A suggestion list left open over the page belongs to what was typed, and this
+                // press replaces that with a version nobody typed: keeping it up put two
+                // different newest releases on screen at once, one in the field and one in the
+                // list, and the list is the one a person clicks.
+                if w.get_ver_for() == 3 {
+                    let none: Vec<Row> = Vec::new();
+                    w.set_ver_hits(ModelRc::from(Rc::new(VecModel::from(none))));
+                    w.set_ver_sel(-1);
+                }
                 let cached = w.get_srv_newest_ver().to_string();
                 let weak2 = w.as_weak();
                 let layout3 = (*layout_newest).clone();
