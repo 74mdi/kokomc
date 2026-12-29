@@ -1,3 +1,17 @@
+## 0.1.112
+0.1.111 said the memory row splits its slack between its two number fields in one column. It did not.
+At 760 px the two fields are still 56 px and 195 px, the same as 0.1.110 to the pixel, because a
+`width:` binding on a field wins over `horizontal-stretch`: the stretch flag never had a say, so the
+second field took the whole slack. Both fields now carry `preferred-width` and can grow.
+Measured at 760 px: the two fields are 125 px each, and the save button is unchanged at 71 px ending
+on the column edge at 723 px.
+The two-column page is unchanged: at 980 px the same row has the same six edges as 0.1.111, fields of
+55 px and 59 px and the save 71 px wide.
+What I have not run: the memory row is checked at 760 px and at 980 px, not at every width between,
+and the bedrock instance page's rename row still has not been framed. Still unproven from earlier:
+geyser pressed on a running Paper server, the Java install's in-progress state, a bedrock pads tab with
+a controller, and the light theme.
+
 ## 0.1.111
 In the one-column settings page a row is the width of the page, so the slack that a two-column row
 never has all went into one field: the memory row's second box was 217 px for a four-digit number.
