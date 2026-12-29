@@ -114,6 +114,10 @@ export component NavItem inherits Rectangle {
 // on the same two x positions on every row, so a label never drifts toward its own control.
 export global Form {
     out property <length> label-col: 132px;
+    // The label cell for a row whose control is a group of tabs. Those labels are short ("jvm
+    // preset", "on game launch") and the tabs are wide, so the full label column pushed the row
+    // past the page edge: measured, the settings rows ended 20 px beyond the content box.
+    out property <length> tab-label-col: 112px;
     // The left settings column and the column beside it are sized from this one number, so the two
     // cannot drift apart when one of them changes.
     out property <length> left-col: 340px;

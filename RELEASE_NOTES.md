@@ -1,3 +1,23 @@
+## 0.1.109
+The settings page's save buttons did not end on one edge. Two rows were right and two were wrong in
+opposite directions: the memory row's two number fields were fixed-width with a spacer after them, so
+the row ran 20 px past the column and its save with it, and the downloads row had the same shape but
+its save sat short of the edge with a gap after it. A row now gives its field the width the row has
+left over and lets the button follow it, which is what the curseforge and microsoft rows already did.
+The two rows whose control is a group of tabs - jvm preset and on game launch - were what set the
+column's width in the first place, so their label cell is its own measure, 112 px rather than the full
+132, and the column now fits the page. The java page's install row had the same fixed-field-and-spacer
+shape and got the same fix.
+Measured after the change, with the button's right border followed by the page background as the edge:
+the four settings saves, the java install, and the instances save, play and sync options all end at the
+same x. The server page is different on purpose - its form column ends where the notes panel starts -
+and its rows end on that column's edge.
+What I have not run: the settings page has not been checked at the narrow width, where it switches to
+one column, and the server page's labels are still left-aligned while every other page's sit in a
+right-aligned label column - that is the next piece of this work, not something this release claims.
+Still unproven from earlier: geyser pressed on a running Paper server, the Java install's in-progress
+state, a bedrock pads tab with a controller, and the light theme.
+
 ## 0.1.108
 The continue-on-error question is answered, and the answer is no. 0.1.107's run had its macOS build
 cancelled for want of a runner with the flag set, the retry job and the summary both green, and the run

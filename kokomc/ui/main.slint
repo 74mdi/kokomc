@@ -324,16 +324,18 @@ component SettingsRight inherits VerticalLayout {
                             height: 36px;
                             spacing: Tokens.s3;
                             Label { text: "memory MB"; vertical-alignment: center; width: Form.label-col; horizontal-alignment: right; }
-                            min-edit := KInput { width: 64px; text <=> root.def-min-mem; input-type: number; accepted => { root.setting-num-changed("default_min_mem_mb", root.def-min-mem.to-float()); } }
+                            min-edit := KInput { width: 56px; text <=> root.def-min-mem; input-type: number; accepted => { root.setting-num-changed("default_min_mem_mb", root.def-min-mem.to-float()); } }
                             Label { text: "to"; vertical-alignment: center; }
-                            max-edit := KInput { width: 72px; text <=> root.def-max-mem; input-type: number; accepted => { root.setting-num-changed("default_max_mem_mb", root.def-max-mem.to-float()); } }
+                            // The field stretches and the save follows it, so the row fills the
+                            // column and the button lands on the column edge. With a fixed field and
+                            // a spacer after it this row ended 4 px short of the rows below it.
+                            max-edit := KInput { horizontal-stretch: 1; text <=> root.def-max-mem; input-type: number; accepted => { root.setting-num-changed("default_max_mem_mb", root.def-max-mem.to-float()); } }
                             KButton { width: 72px; text: "save"; clicked => { root.setting-num-changed("default_min_mem_mb", root.def-min-mem.to-float()); root.setting-num-changed("default_max_mem_mb", root.def-max-mem.to-float()); } }
-                            Rectangle { horizontal-stretch: 1; }
                         }
                         HorizontalLayout {
                             height: 36px;
                             spacing: Tokens.s2;
-                            Label { text: "jvm preset"; vertical-alignment: center; width: Form.label-col; horizontal-alignment: right; }
+                            Label { text: "jvm preset"; vertical-alignment: center; width: Form.tab-label-col; horizontal-alignment: right; }
                             Tab { text: "vanilla"; active: root.jvm-preset == 0; clicked => { root.jvm-preset = 0; root.setting-str-changed("jvm_preset", "vanilla"); } }
                             Tab { text: "performance"; active: root.jvm-preset == 1; clicked => { root.jvm-preset = 1; root.setting-str-changed("jvm_preset", "performance"); } }
                             Tab { text: "modded"; active: root.jvm-preset == 2; clicked => { root.jvm-preset = 2; root.setting-str-changed("jvm_preset", "modded"); } }
@@ -341,7 +343,7 @@ component SettingsRight inherits VerticalLayout {
                         HorizontalLayout {
                             height: 36px;
                             spacing: Tokens.s2;
-                            Label { text: "on game launch"; vertical-alignment: center; width: Form.label-col; horizontal-alignment: right; }
+                            Label { text: "on game launch"; vertical-alignment: center; width: Form.tab-label-col; horizontal-alignment: right; }
                             Tab { text: "keep open"; active: root.launch-behavior == 0; clicked => { root.launch-behavior = 0; root.setting-str-changed("on_game_launch", "keep"); } }
                             Tab { text: "minimize"; active: root.launch-behavior == 1; clicked => { root.launch-behavior = 1; root.setting-str-changed("on_game_launch", "minimize"); } }
                             Tab { text: "close"; active: root.launch-behavior == 2; clicked => { root.launch-behavior = 2; root.setting-str-changed("on_game_launch", "close"); } }
@@ -350,9 +352,11 @@ component SettingsRight inherits VerticalLayout {
                             height: 36px;
                             spacing: Tokens.s3;
                             Label { text: "downloads at once"; vertical-alignment: center; width: Form.label-col; horizontal-alignment: right; }
-                            KInput { width: 56px; text <=> root.dl-concurrency; input-type: number; accepted => { root.setting-num-changed("download_concurrency", root.dl-concurrency.to-float()); } }
+                            // Same shape as the rows below: the field takes what the row has left
+                            // over and the save follows it onto the column edge. With a fixed field
+                            // and a trailing spacer this save sat short of every other one.
+                            KInput { horizontal-stretch: 1; text <=> root.dl-concurrency; input-type: number; accepted => { root.setting-num-changed("download_concurrency", root.dl-concurrency.to-float()); } }
                             KButton { width: 72px; text: "save"; clicked => { root.setting-num-changed("download_concurrency", root.dl-concurrency.to-float()); } }
-                            Rectangle { horizontal-stretch: 1; }
                         }
                         HorizontalLayout {
                             height: 36px;
@@ -1458,9 +1462,8 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } KButton { 
                         spacing: Tokens.s2;
                         Tab { text: "temurin"; active: root.java-vendor == "temurin"; clicked => { root.java-vendor = "temurin"; } }
                         Tab { text: "zulu"; active: root.java-vendor == "zulu"; clicked => { root.java-vendor = "zulu"; } }
-                        KInput { text <=> root.java-major; placeholder-text: "major version, like 21"; width: 200px; accepted => { root.java-status = "installing..."; root.java-install(root.java-vendor, root.java-major); } }
+                        KInput { text <=> root.java-major; placeholder-text: "major version, like 21"; horizontal-stretch: 1; accepted => { root.java-status = "installing..."; root.java-install(root.java-vendor, root.java-major); } }
                         KButton { text: "install"; primary: true; clicked => { root.java-status = "installing..."; root.java-install(root.java-vendor, root.java-major); } }
-                        Rectangle { horizontal-stretch: 1; }
                     }
                     Label { text: root.java-status; wrap: word-wrap; }
                 }
@@ -1836,13 +1839,12 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } KButton { 
                 ScrollBar { x: sc1.width - 7px; y: 0px; seen: sc1.height; whole: sc1.content-height; offset: -sc1.content-y; }
             }
             // settings
-            Rectangle {
-                x: root.page == 2 ? 0px : -Tokens.rise;
+            // The shared page wrapper, like every other page: this one was a bare Rectangle that
+            // copied the wrapper's animation by hand, and a page that builds its own frame is a page
+            // that can disagree with the others about where its content ends.
+            PageSlot {
+                shown: root.page == 2;
                 changed height => { root.pageheight(2, self.height); }
-                opacity: root.page == 2 ? 1 : 0;
-                visible: self.opacity > 0.01;
-                animate x { duration: Tokens.d-ui; easing: Tokens.e-out; }
-                animate opacity { duration: Tokens.d-ui; easing: Tokens.e-out; }
                 sc2 := PageScroll { height: parent.height; content-height: body2.preferred-height;
                 body2 := VerticalLayout {
                     width: sc2.width - Form.scroll-reserve;
