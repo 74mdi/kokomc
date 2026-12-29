@@ -328,12 +328,12 @@ component SettingsRight inherits VerticalLayout {
                             height: 36px;
                             spacing: Tokens.s3;
                             Label { text: "memory MB"; vertical-alignment: center; width: Form.label-col; horizontal-alignment: right; }
-                            min-edit := KInput { width: 56px; horizontal-stretch: root.compact ? 1 : 0; text <=> root.def-min-mem; input-type: number; accepted => { root.setting-num-changed("default_min_mem_mb", root.def-min-mem.to-float()); } }
+                            min-edit := KInput { preferred-width: 56px; horizontal-stretch: root.compact ? 1 : 0; text <=> root.def-min-mem; input-type: number; accepted => { root.setting-num-changed("default_min_mem_mb", root.def-min-mem.to-float()); } }
                             Label { text: "to"; vertical-alignment: center; }
                             // The field stretches and the save follows it, so the row fills the
                             // column and the button lands on the column edge. With a fixed field and
                             // a spacer after it this row ended 4 px short of the rows below it.
-                            max-edit := KInput { horizontal-stretch: 1; text <=> root.def-max-mem; input-type: number; accepted => { root.setting-num-changed("default_max_mem_mb", root.def-max-mem.to-float()); } }
+                            max-edit := KInput { preferred-width: 56px; horizontal-stretch: 1; text <=> root.def-max-mem; input-type: number; accepted => { root.setting-num-changed("default_max_mem_mb", root.def-max-mem.to-float()); } }
                             KButton { width: 72px; text: "save"; clicked => { root.setting-num-changed("default_min_mem_mb", root.def-min-mem.to-float()); root.setting-num-changed("default_max_mem_mb", root.def-max-mem.to-float()); } }
                         }
                         HorizontalLayout {
