@@ -846,8 +846,6 @@ fn version_unknown_note(mc: &str, date: Option<String>) -> String {
 
 #[cfg(test)]
 #[allow(clippy::unwrap_used, clippy::expect_used)]
-#[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used)]
 mod settings_number_tests {
     use super::*;
 
@@ -867,8 +865,10 @@ mod settings_number_tests {
             ("default_max_mem_mb", 16.0, 512),
             ("default_min_mem_mb", 99999.0, 4096),
         ] {
-            let mut s = Settings::default();
-            s.default_max_mem_mb = 4096;
+            let mut s = Settings {
+                default_max_mem_mb: 4096,
+                ..Settings::default()
+            };
             let (handled, note) = num_setting_apply(key, typed, &mut s);
             assert!(handled, "{key}");
             assert!(note.is_some(), "{key} was corrected and must say so");
@@ -892,10 +892,12 @@ mod settings_number_tests {
 
     #[test]
     fn a_stored_number_out_of_range_is_fixed_on_load_and_said_out_loud() {
-        let mut s = Settings::default();
-        s.download_concurrency = 0;
-        s.default_max_mem_mb = 64;
-        s.default_min_mem_mb = 4096;
+        let mut s = Settings {
+            download_concurrency: 0,
+            default_max_mem_mb: 64,
+            default_min_mem_mb: 4096,
+            ..Settings::default()
+        };
         let note = settings_range_fix(&mut s).expect("out of range values are reported");
         assert_eq!(s.download_concurrency, 1);
         assert_eq!(s.default_max_mem_mb, 512);
@@ -934,8 +936,10 @@ mod settings_number_tests {
 
     #[test]
     fn a_memory_row_pushes_the_other_end_of_the_range() {
-        let mut s = Settings::default();
-        s.default_max_mem_mb = 4096;
+        let mut s = Settings {
+            default_max_mem_mb: 4096,
+            ..Settings::default()
+        };
         let (_, note) = num_setting_apply("default_min_mem_mb", 999.0, &mut s);
         assert_eq!(s.default_min_mem_mb, 999);
         assert!(note.is_none(), "999 is inside 128 to 4096");
@@ -955,6 +959,8 @@ mod settings_number_tests {
     }
 }
 
+#[cfg(test)]
+#[allow(clippy::unwrap_used, clippy::expect_used)]
 mod newest_release_tests {
     use super::cached_newest_release;
 
