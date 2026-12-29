@@ -456,6 +456,10 @@ component ServerSetup inherits VerticalLayout {
     in property <bool> start-live;
     in property <string> srv-java-note;
     in property <string> srv-newest-ver;
+    // "newest" means the newest now: the press fetches, so the control says it is fetching and
+    // the note under it says what came back.
+    in property <bool> srv-newest-busy;
+    in property <string> srv-newest-note;
     in-out property <string> srv-kind;
     in property <int> ver-for;
     in-out property <[Row]> ver-hits;
@@ -501,7 +505,7 @@ component ServerSetup inherits VerticalLayout {
                             spacing: Tokens.s3;
                             Text { text: "minecraft version"; color: Tokens.ink3; font-family: Tokens.font; font-size: Tokens.t-sm; vertical-alignment: center; width: 120px; horizontal-alignment: right; }
                             KInput { text <=> root.srv-mc; edited(t) => { root.version-query(t, 3); } placeholder-text: "1.21.8, or leave it empty"; horizontal-stretch: 1; key-pressed(e) => { root.ver-key(e, 3) } accepted => { if (!root.ver-pick(3)) { if (!root.srv-running) { root.srv-setup(); } } } }
-                            KButton { text: "newest"; enabled: root.srv-newest-ver != ""; clicked => { root.srv-use-newest(); } }
+                            KButton { text: root.srv-newest-busy ? "fetching" : "newest"; enabled: !root.srv-newest-busy; clicked => { root.srv-use-newest(); } }
                         }
                         HorizontalLayout {
                             spacing: Tokens.s3;
@@ -542,6 +546,7 @@ component ServerSetup inherits VerticalLayout {
 
 component ServerNotes inherits VerticalLayout {
     in property <string> srv-newest-ver;
+    in property <string> srv-newest-note;
     in property <string> srv-mc;
     in property <string> srv-status;
     in property <string> java-line;
@@ -560,7 +565,7 @@ component ServerNotes inherits VerticalLayout {
                         // do. A note that carried an instruction ("press newest to use it", "type a
                         // version such as 1.21.8") was the same advice twice in one screen, and it
                         // went stale the moment the field held that version.
-                        Label { text: root.srv-newest-ver != "" ? "newest release in your cached version list: " + root.srv-newest-ver + "." : "no version list cached yet."; wrap: word-wrap; }
+                        Label { text: root.srv-newest-note != "" ? root.srv-newest-note : (root.srv-newest-ver != "" ? "newest release in your cached version list: " + root.srv-newest-ver + "." : "no version list cached yet."); wrap: word-wrap; }
                         if root.java-line != "": Label { text: root.java-line; wrap: word-wrap; }
                         Label { text: root.srv-status; wrap: word-wrap; }
 }
@@ -812,6 +817,8 @@ export component AppWindow inherits Window {
     }
     // newest release from the cached Mojang manifest, empty when nothing is cached yet
     in property <string> srv-newest-ver: "";
+    in-out property <bool> srv-newest-busy: false;
+    in-out property <string> srv-newest-note: "";
     in-out property <string> srv-kind: "paper";
     in-out property <bool> srv-eula: false;
     in-out property <string> srv-status: "";
@@ -1602,6 +1609,8 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } Rectangle 
                             start-live: root.start-live;
                             srv-java-note: root.srv-java-note;
                             srv-newest-ver: root.srv-newest-ver;
+                            srv-newest-busy: root.srv-newest-busy;
+                            srv-newest-note: root.srv-newest-note;
                             srv-kind <=> root.srv-kind;
                             ver-for: root.ver-for;
                             ver-hits <=> root.ver-hits;
@@ -1620,6 +1629,7 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } Rectangle 
                         ServerNotes {
                             width: 270px;
                             srv-newest-ver: root.srv-newest-ver;
+                            srv-newest-note: root.srv-newest-note;
                             srv-mc: root.srv-mc;
                             srv-status: root.srv-status;
                             java-line: root.srv-java-used;
@@ -1642,6 +1652,8 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } Rectangle 
                             start-live: root.start-live;
                             srv-java-note: root.srv-java-note;
                             srv-newest-ver: root.srv-newest-ver;
+                            srv-newest-busy: root.srv-newest-busy;
+                            srv-newest-note: root.srv-newest-note;
                             srv-kind <=> root.srv-kind;
                             ver-for: root.ver-for;
                             ver-hits <=> root.ver-hits;
@@ -1659,6 +1671,7 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } Rectangle 
                         }
                         ServerNotes {
                             srv-newest-ver: root.srv-newest-ver;
+                            srv-newest-note: root.srv-newest-note;
                             srv-mc: root.srv-mc;
                             srv-status: root.srv-status;
                             java-line: root.srv-java-used;

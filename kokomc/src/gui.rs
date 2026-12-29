@@ -670,6 +670,21 @@ fn show_hits(
 }
 
 /// The newest release in the cached Mojang manifest, if the launcher ever fetched it.
+/// What "newest" says when the fetch it makes comes back empty-handed: the version it was about to
+/// use is still the one from the old list, and the sentence says which list and when it was written.
+fn newest_failed_note(cached: &str, date: Option<String>) -> String {
+    let cached = cached.trim();
+    match (cached.is_empty(), date) {
+        (false, Some(d)) => format!(
+            "the list could not be refreshed, so the newest here is still {cached} from the list cached on {d}. type a version instead if you know the one you want."
+        ),
+        (false, None) => format!(
+            "the list could not be refreshed, so the newest here is still {cached}, from a list whose date this machine cannot read. type a version instead if you know the one you want."
+        ),
+        (true, _) => "the list could not be refreshed and this machine has no cached list, so there is no newest to offer. type a version such as 1.21.8.".to_string(),
+    }
+}
+
 fn cached_newest_release(cache: &std::path::Path) -> Option<String> {
     let text = std::fs::read_to_string(cache.join("version_manifest.json")).ok()?;
     let m = kokomc_core::meta::mojang::Manifest::parse(&text).ok()?;
@@ -818,6 +833,18 @@ mod newest_release_tests {
         }
         assert!(dl.ends_with("press download files again."));
         assert!(play.ends_with("press play again."));
+    }
+
+    #[test]
+    fn the_newest_note_says_what_it_still_has_and_when_that_list_was_written() {
+        let with_date = super::newest_failed_note("1.21.8", Some("12 December 2025".into()));
+        assert!(with_date.contains("still 1.21.8"));
+        assert!(with_date.contains("cached on 12 December 2025"));
+        let no_date = super::newest_failed_note("1.21.8", None);
+        assert!(no_date.contains("cannot read"));
+        let empty = super::newest_failed_note("", Some("12 December 2025".into()));
+        assert!(empty.contains("no cached list"));
+        assert!(empty.contains("type a version such as 1.21.8"));
     }
 
     #[test]
@@ -5367,17 +5394,48 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
         let slot2 = slot.clone();
         {
             let weak = weak.clone();
+            let layout_newest = layout2.clone();
             w.on_srv_use_newest(move || {
                 let Some(w) = weak.upgrade() else { return };
-                let v = w.get_srv_newest_ver().to_string();
-                if v.is_empty() {
-                    toast(
-                        &w,
-                        "no version list cached yet: type a version such as 1.21.8",
-                    );
+                if w.get_srv_newest_busy() {
                     return;
                 }
-                w.set_srv_mc(v.into());
+                // "newest" has to mean the newest now, not the newest this machine happened to
+                // cache months ago, so the press fetches the list and says what it is doing.
+                w.set_srv_newest_busy(true);
+                w.set_srv_newest_note("fetching the version list to find the newest release...".into());
+                let cached = w.get_srv_newest_ver().to_string();
+                let weak2 = w.as_weak();
+                let layout3 = (*layout_newest).clone();
+                std::thread::spawn(move || {
+                    let conc = Settings::load(&layout3.settings_file())
+                        .unwrap_or_default()
+                        .download_concurrency;
+                    let res = fetch_manifest(layout3.root(), conc);
+                    let date = cached_list_date(&layout3.cache());
+                    let _ = weak2.upgrade_in_event_loop(move |w| {
+                        w.set_srv_newest_busy(false);
+                        match res {
+                            Some(m) => {
+                                let v = m.latest.release.trim().to_string();
+                                if v.is_empty() {
+                                    w.set_srv_newest_note(
+                                        "the list came back without a newest release, so the version here is unchanged. type a version such as 1.21.8.".into(),
+                                    );
+                                    return;
+                                }
+                                w.set_srv_newest_ver(v.as_str().into());
+                                w.set_srv_mc(v.as_str().into());
+                                w.set_srv_newest_note(
+                                    format!("the list was refreshed: newest release is {v}.").into(),
+                                );
+                            }
+                            None => w.set_srv_newest_note(
+                                newest_failed_note(&cached, date).into(),
+                            ),
+                        }
+                    });
+                });
             });
         }
         w.on_srv_java_note_for(|version, installed| {
