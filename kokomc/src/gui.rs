@@ -594,9 +594,9 @@ fn hit_rows(hits: Vec<(String, &'static str)>) -> Vec<Row> {
 
 /// The page's note when the download stopped because the instance's version is not in the
 /// version list at all: nothing can install on it, and the way out is the version field above.
-fn version_missing_page_note(id: &str, mc: &str) -> String {
+fn version_missing_page_note(opening: &str, mc: &str, then: &str) -> String {
     format!(
-        "the download for {id} did not finish: {mc} is not in the version list, so nothing can install on it. change the version above to one the list carries, then press download files again."
+        "{opening}: {mc} is not in the version list, so nothing can install on it. change the version above to one the list carries, then {then}."
     )
 }
 
@@ -800,6 +800,24 @@ mod newest_release_tests {
             no_date.contains("no date"),
             "a list with no date says so instead of inventing one: {no_date}"
         );
+    }
+
+    #[test]
+    fn the_download_line_and_the_play_line_name_the_same_fact() {
+        let dl = super::version_missing_page_note(
+            "the download for held did not finish",
+            "9.99.99",
+            "press download files again",
+        );
+        let play =
+            super::version_missing_page_note("held did not start", "9.99.99", "press play again");
+        for line in [&dl, &play] {
+            assert!(line.contains("9.99.99 is not in the version list"));
+            assert!(line.contains("nothing can install on it"));
+            assert!(line.contains("change the version above to one the list carries"));
+        }
+        assert!(dl.ends_with("press download files again."));
+        assert!(play.ends_with("press play again."));
     }
 
     #[test]
@@ -3387,7 +3405,11 @@ fn start_download(
                         let mc = Instance::load(&layout2.instances().join(&id2))
                             .map(|i| i.config.mc_version)
                             .unwrap_or_default();
-                        version_missing_page_note(&id2, &mc)
+                        version_missing_page_note(
+                            &format!("the download for {id2} did not finish"),
+                            &mc,
+                            "press download files again",
+                        )
                     } else if why.is_empty() {
                         format!("the download for {id2} did not finish")
                     } else {
@@ -4976,6 +4998,16 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                     Ok(()) => {
                         refresh(&w, &layout, "");
                         detail(&w, &layout, &id);
+                        // The standing line named the version that was just replaced, so it does
+                        // not stay behind claiming a fault the change removed.
+                        if w.get_d_dl()
+                            .to_string()
+                            .contains("is not in the version list")
+                            && cached_has_version(&layout.cache(), &i.config.mc_version)
+                                != Some(false)
+                        {
+                            w.set_d_dl("".into());
+                        }
                         toast(
                             &w,
                             if same {
@@ -7486,6 +7518,24 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                     &w,
                     &format!("queued {id}: it starts when the current game stops, {waiting} waiting"),
                 );
+            }
+            // An instance on a version the list does not carry cannot start at all, whatever the
+            // account or the files say, so the page says so here - before the launch prepares
+            // anything, and in the same words the new-instance sheet uses.
+            if let Ok(inst) = Instance::load(&layout.instances().join(id.as_str())) {
+                if inst.config.edition != kokomc_core::instance::Edition::Bedrock
+                    && cached_has_version(&layout.cache(), &inst.config.mc_version) == Some(false)
+                {
+                    w.set_d_dl(
+                        version_missing_page_note(
+                            &format!("{id} did not start"),
+                            &inst.config.mc_version,
+                            "press play again",
+                        )
+                        .into(),
+                    );
+                    return;
+                }
             }
             {
                 let s = Settings::load(&layout.settings_file()).unwrap_or_default();
