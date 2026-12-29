@@ -1,3 +1,20 @@
+## 0.1.127
+The settings page's number rows kept the number you typed while the app saved a different one. Each
+row clamps before saving - downloads at once to 1 to 32, the smallest memory to between 128 MB and the
+largest, the largest to at least 512 MB - and nothing put the clamped number back into the box. Typing
+0 and pressing save left the box reading 0, the toast saying "saved", and the file on disk saying
+download_concurrency = 1: the page and the app disagreed about the setting until the next restart, when
+the box quietly read 1 with no word about why it changed.
+A save now puts the saved number in the box, and when that is not what was typed the toast names the
+range and the number: "downloads at once is 1 to 32, saved 1".
+The same rule now runs on load. Nothing clamped what was stored, so a settings file edited by hand or
+written by an older build could hold 0 and hand 0 to the downloader while the box showed 0. A stored
+number its own row will not hold is brought into range at startup, written back, and said out loud
+once: "downloads at once was stored as 0, and the row keeps 1 to 32, so it is 1 now".
+What I have not run: the round-trip test is new and calls a function that did not exist before this
+change, so it cannot be run against the old build; the evidence that the old build was wrong is a frame
+from the shipped 0.1.126 and the settings file it wrote. The frames are one display. Only the downloads
+row was driven in a window; the two memory rows go through the same function and the same tests.
 ## 0.1.126
 The server page's newest button did not fetch anything. The page read the version list cached when it
 opened, kept the newest release from that list, and the button copied it into the version field. On a
