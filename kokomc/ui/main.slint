@@ -1193,7 +1193,10 @@ export component AppWindow inherits Window {
                 NavItem { text: "settings"; active: root.page == 2; clicked => { root.page = 2; } }
                 NavItem { text: "about"; active: root.page == 3; clicked => { root.page = 3; } }
                 Rectangle { vertical-stretch: 1; }
-                Rectangle { height: 28px; Label { x: Tokens.s4; text: "v" + root.version; vertical-alignment: center; } }
+                // The version stays inside the rail: a long one (a dev build carries the commit and -dirty)
+                // ran past the rail and printed on top of "account:" in the footer, with no gap at all.
+                // It elides here instead, so the footer always starts where the rail ends.
+                Rectangle { height: 28px; Label { x: Tokens.s4; width: parent.width - 2 * Tokens.s4; overflow: elide; text: "v" + root.version; vertical-alignment: center; } }
             }
         }
         Rectangle { width: 1px; background: Tokens.line; }
