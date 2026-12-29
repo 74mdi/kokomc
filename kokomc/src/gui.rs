@@ -5076,7 +5076,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             }
             w.set_srv_eula(e.eula);
             w.set_srv_ready(true);
-            srv_probe_elsewhere(&w, &root, &e.name);
+            srv_probe_elsewhere(&w, root, &e.name);
             w.set_srv_status(
                 if e.eula {
                     format!("{} is set up. press start to run it.", e.name)

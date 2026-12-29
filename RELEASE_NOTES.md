@@ -1,4 +1,24 @@
+## 0.1.119
+0.1.118 added a line to the server page for a server that is already answering, and the line never
+appeared: the probe ran when the page refreshed, which happens before a server is chosen, and not when
+one is picked. It runs on the pick now. The wording is narrower than it was as well: the page names the
+port and says something is answering on it, which is what the check can see, instead of claiming that
+the server it names is the one running. Two servers left on the same port would have made the old
+sentence false.
+Proved with a Paper server started from a shell on port 25571 and a second server left stopped: the
+running one shows "port 25571, which alpha is set to use, is already answering. this window did not
+start that server, so it cannot stop it: stop it where it was started. start here would fail on the
+port." The stopped one shows no line, and the same start button it had before.
+What I have not run: the line from a released binary (the frame is a tree build, footer
+v0.1.118-dev+947b77c), and a server that is up but has not opened its port yet, which is still
+generating its world and reads as not up. Still unproven from earlier: a bedrock pads tab with a
+controller (no js device on this machine), geyser on a server the window itself started, and a Bedrock
+client connecting on 19132.
+
 ## 0.1.118
+Correction: this release does not have that line. The probe ran when the page refreshed, which
+happens before a server is picked, so picking one never probed it. 0.1.119 is the release that
+does it. The binary is unchanged; this note is wrong for it and says so.
 The server page only knew about a server it had started itself. A server started from a terminal looked
 stopped: the page offered start, and the press died on the world lock with nothing on the page to explain
 it. The page now checks the port the server's own server.properties names (25565 when there is none) and,
