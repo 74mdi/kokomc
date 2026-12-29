@@ -1,3 +1,19 @@
+## 0.1.126
+The server page's newest button did not fetch anything. The page read the version list cached when it
+opened, kept the newest release from that list, and the button copied it into the version field. On a
+machine whose cache was written months ago, pressing newest handed back a release that had been newest
+back then, and the only thing on screen that said so was the line under the notes: "newest release in
+your cached version list". The button's own name promised the current one.
+The press now fetches the list. The button says "fetching" and is disabled while it does, so a second
+press cannot start a second fetch. A good fetch sets the newest value and the version field and says
+"the list was refreshed: newest release is X." A failed fetch says the newest here is still the cached
+one, names it, and names the date that list was written, taken from the cache file itself; with no
+cached list at all it says there is no newest to offer and to type a version.
+Pressing newest also closes the version suggestion list when one is open. The list held the matches for whatever was last typed, and the press put a version in the field that nobody typed, so the page could show two different newest releases at once, one in the field and an older one in the list under it.
+What I have not run: the failed-fetch branch has a test and the same shape as the sheet's, which was
+driven against a dead proxy, but this page's own failure sentence is not photographed. The frames are
+one display. No server was set up or started; the page in both frames is the set-up form with the
+fixture's server folder.
 ## 0.1.125
 The new-instance sheet took any well formed version string, including one no release ever had, and
 nothing said so: the instance appeared real, play and download files both offered, and the mistake
