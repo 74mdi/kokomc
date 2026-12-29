@@ -1466,7 +1466,7 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } Rectangle 
                         spacing: Tokens.s2;
                         Tab { text: "temurin"; active: root.java-vendor == "temurin"; clicked => { root.java-vendor = "temurin"; } }
                         Tab { text: "zulu"; active: root.java-vendor == "zulu"; clicked => { root.java-vendor = "zulu"; } }
-                        KInput { text <=> root.java-major; placeholder-text: "major version, like 21"; horizontal-stretch: 1; accepted => { root.java-status = "installing..."; root.java-install(root.java-vendor, root.java-major); } }
+                        KInput { text <=> root.java-major; placeholder-text: "major version, like 21"; horizontal-stretch: 1; edited(text) => { if (root.java-status == "the version is a number, like 21") { root.java-status = ""; } } accepted => { root.java-status = "installing..."; root.java-install(root.java-vendor, root.java-major); } }
                         KButton { text: "install"; primary: true; clicked => { root.java-status = "installing..."; root.java-install(root.java-vendor, root.java-major); } }
                     }
                     Label { text: root.java-status; wrap: word-wrap; }
