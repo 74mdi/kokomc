@@ -672,6 +672,87 @@ fn show_hits(
 /// The newest release in the cached Mojang manifest, if the launcher ever fetched it.
 /// What "newest" says when the fetch it makes comes back empty-handed: the version it was about to
 /// use is still the one from the old list, and the sentence says which list and when it was written.
+/// Apply one of the settings page's number rows, and say what was kept when the box asked for
+/// something the row will not hold. Each of these rows has a floor and some have a ceiling, and the
+/// handler used to save the clamped number while the box kept showing the typed one, so the page
+/// said 0 while the app held 1. Returns whether the key is one of these rows, and the sentence for
+/// the toast when the saved number is not the typed one.
+/// Bring a stored number that its own row will not hold back into range, and say what moved. The
+/// rows clamp what is typed; nothing clamped what is stored, so a file edited by hand or written by
+/// an older build could leave downloads at 0 while the box showed 0 and the downloader got 0.
+fn settings_range_fix(s: &mut Settings) -> Option<String> {
+    let mut parts: Vec<String> = Vec::new();
+    if !(1..=32).contains(&s.download_concurrency) {
+        let was = s.download_concurrency;
+        s.download_concurrency = s.download_concurrency.clamp(1, 32);
+        parts.push(format!(
+            "downloads at once was stored as {was}, and the row keeps 1 to 32, so it is {} now",
+            s.download_concurrency
+        ));
+    }
+    if s.default_max_mem_mb < 512 {
+        let was = s.default_max_mem_mb;
+        s.default_max_mem_mb = 512;
+        parts.push(format!(
+            "the largest memory was stored as {was} MB, and the row keeps 512 MB and up, so it is 512 now"
+        ));
+    }
+    if s.default_min_mem_mb < 128 || s.default_min_mem_mb > s.default_max_mem_mb {
+        let was = s.default_min_mem_mb;
+        s.default_min_mem_mb = s.default_min_mem_mb.clamp(128, s.default_max_mem_mb);
+        parts.push(format!(
+            "the smallest memory was stored as {was} MB, and the row keeps 128 MB to {}, so it is {} now",
+            s.default_max_mem_mb, s.default_min_mem_mb
+        ));
+    }
+    if parts.is_empty() {
+        None
+    } else {
+        Some(format!("{}.", parts.join("; ")))
+    }
+}
+
+fn num_setting_apply(key: &str, typed: f32, s: &mut Settings) -> (bool, Option<String>) {
+    let n = typed.max(0.0) as u32;
+    match key {
+        "default_min_mem_mb" => {
+            s.default_min_mem_mb = n.clamp(128, s.default_max_mem_mb.max(128));
+            let kept = s.default_min_mem_mb;
+            (
+                true,
+                (kept != n).then(|| {
+                    format!(
+                        "the smallest memory is 128 to {} MB, saved {kept}",
+                        s.default_max_mem_mb
+                    )
+                }),
+            )
+        }
+        "default_max_mem_mb" => {
+            s.default_max_mem_mb = n.max(s.default_min_mem_mb).max(512);
+            let kept = s.default_max_mem_mb;
+            (
+                true,
+                (kept != n).then(|| {
+                    format!(
+                        "the largest memory is {} MB and up, saved {kept}",
+                        s.default_min_mem_mb.max(512)
+                    )
+                }),
+            )
+        }
+        "download_concurrency" => {
+            s.download_concurrency = (n as usize).clamp(1, 32);
+            let kept = s.download_concurrency;
+            (
+                true,
+                (kept as u32 != n).then(|| format!("downloads at once is 1 to 32, saved {kept}")),
+            )
+        }
+        _ => (false, None),
+    }
+}
+
 fn newest_failed_note(cached: &str, date: Option<String>) -> String {
     let cached = cached.trim();
     match (cached.is_empty(), date) {
@@ -765,6 +846,115 @@ fn version_unknown_note(mc: &str, date: Option<String>) -> String {
 
 #[cfg(test)]
 #[allow(clippy::unwrap_used, clippy::expect_used)]
+#[cfg(test)]
+#[allow(clippy::unwrap_used, clippy::expect_used)]
+mod settings_number_tests {
+    use super::*;
+
+    fn tmp_dir(tag: &str) -> std::path::PathBuf {
+        let d = std::env::temp_dir().join(format!("kokomc-numtest-{tag}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).expect("temp dir");
+        d
+    }
+
+    #[test]
+    fn every_row_saves_what_it_puts_in_the_box() {
+        let dir = tmp_dir("rows");
+        let path = dir.join("settings.toml");
+        for (key, typed, want) in [
+            ("download_concurrency", 0.0, 1usize),
+            ("default_max_mem_mb", 16.0, 512),
+            ("default_min_mem_mb", 99999.0, 4096),
+        ] {
+            let mut s = Settings::default();
+            s.default_max_mem_mb = 4096;
+            let (handled, note) = num_setting_apply(key, typed, &mut s);
+            assert!(handled, "{key}");
+            assert!(note.is_some(), "{key} was corrected and must say so");
+            let box_text = match key {
+                "download_concurrency" => s.download_concurrency.to_string(),
+                "default_min_mem_mb" => s.default_min_mem_mb.to_string(),
+                _ => s.default_max_mem_mb.to_string(),
+            };
+            s.save(&path).expect("save");
+            let back = Settings::load(&path).expect("load");
+            let on_disk = match key {
+                "download_concurrency" => back.download_concurrency,
+                "default_min_mem_mb" => back.default_min_mem_mb as usize,
+                _ => back.default_max_mem_mb as usize,
+            };
+            assert_eq!(box_text, on_disk.to_string(), "{key}: box and file agree");
+            assert_eq!(on_disk, want, "{key}: the row keeps the stored number");
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_stored_number_out_of_range_is_fixed_on_load_and_said_out_loud() {
+        let mut s = Settings::default();
+        s.download_concurrency = 0;
+        s.default_max_mem_mb = 64;
+        s.default_min_mem_mb = 4096;
+        let note = settings_range_fix(&mut s).expect("out of range values are reported");
+        assert_eq!(s.download_concurrency, 1);
+        assert_eq!(s.default_max_mem_mb, 512);
+        assert_eq!(s.default_min_mem_mb, 512);
+        assert!(note.contains("downloads at once was stored as 0"), "{note}");
+        assert!(
+            note.contains("the largest memory was stored as 64 MB"),
+            "{note}"
+        );
+        let mut ok = Settings::default();
+        assert!(
+            settings_range_fix(&mut ok).is_none(),
+            "a sane file says nothing"
+        );
+    }
+
+    #[test]
+    fn a_number_the_row_will_not_hold_is_saved_and_named_in_the_box() {
+        let mut s = Settings::default();
+        let (handled, note) = num_setting_apply("download_concurrency", 0.0, &mut s);
+        assert!(handled);
+        assert_eq!(s.download_concurrency, 1);
+        let note = note.expect("a corrected number says so");
+        assert!(note.contains("saved 1"), "{note}");
+        assert!(note.contains("1 to 32"), "{note}");
+    }
+
+    #[test]
+    fn a_number_the_row_holds_is_saved_without_a_sentence() {
+        let mut s = Settings::default();
+        let (handled, note) = num_setting_apply("download_concurrency", 8.0, &mut s);
+        assert!(handled);
+        assert_eq!(s.download_concurrency, 8);
+        assert!(note.is_none());
+    }
+
+    #[test]
+    fn a_memory_row_pushes_the_other_end_of_the_range() {
+        let mut s = Settings::default();
+        s.default_max_mem_mb = 4096;
+        let (_, note) = num_setting_apply("default_min_mem_mb", 999.0, &mut s);
+        assert_eq!(s.default_min_mem_mb, 999);
+        assert!(note.is_none(), "999 is inside 128 to 4096");
+        let (_, note) = num_setting_apply("default_min_mem_mb", 99999.0, &mut s);
+        assert_eq!(s.default_min_mem_mb, 4096);
+        assert!(note.expect("corrected").contains("saved 4096"));
+    }
+
+    #[test]
+    fn an_unknown_key_is_not_handled_and_changes_nothing() {
+        let mut s = Settings::default();
+        let before = s.clone();
+        let (handled, note) = num_setting_apply("not_a_setting", 5.0, &mut s);
+        assert!(!handled);
+        assert!(note.is_none());
+        assert!(s == before);
+    }
+}
+
 mod newest_release_tests {
     use super::cached_newest_release;
 
@@ -4583,7 +4773,7 @@ pub fn run(layout: Layout) -> Result<(), String> {
 /// Build the window and wire every callback. Split from `run` so tests can drive it headless.
 pub fn build(layout: Layout) -> Result<AppWindow, String> {
     let layout = Rc::new(layout);
-    let settings = Settings::load(&layout.settings_file()).unwrap_or_default();
+    let mut settings = Settings::load(&layout.settings_file()).unwrap_or_default();
     let t_new = std::time::Instant::now();
     let w = AppWindow::new().map_err(|e| e.to_string())?;
     if std::env::var_os("KOKOMC_TIMING").is_some() {
@@ -4680,6 +4870,13 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                 pending.clone(),
             );
         });
+    }
+    // A stored number outside what its row keeps is read as-is by everything that uses it, so it is
+    // brought into range here and said out loud: a number that changes between sessions without a
+    // word is the same fault as a box that shows a number other than the one that was saved.
+    if let Some(note) = settings_range_fix(&mut settings) {
+        let _ = settings.save(&layout.settings_file());
+        toast(&w, note.as_str());
     }
     w.set_def_min_mem(settings.default_min_mem_mb.to_string().into());
     w.set_def_max_mem(settings.default_max_mem_mb.to_string().into());
@@ -8012,24 +8209,22 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             let path = layout.settings_file();
             let mut s = Settings::load(&path).unwrap_or_default();
             let before = s.clone();
-            let n = value.max(0.0) as u32;
-            match key.as_str() {
-                "default_min_mem_mb" => {
-                    s.default_min_mem_mb = n.clamp(128, s.default_max_mem_mb.max(128))
-                }
-                "default_max_mem_mb" => s.default_max_mem_mb = n.max(s.default_min_mem_mb).max(512),
-                "download_concurrency" => s.download_concurrency = (n as usize).clamp(1, 32),
-                _ => return,
+            let (handled, note) = num_setting_apply(key.as_str(), value, &mut s);
+            if !handled {
+                return;
             }
             let _ = s.save(&path);
-            toast(
-                &w,
-                if s == before {
-                    "nothing changed"
-                } else {
-                    "saved"
-                },
-            );
+            // The box shows what was saved, not what was typed: a row left reading 0 while
+            // downloads run at 1 is the page telling the person something the app does not do.
+            w.set_def_min_mem(s.default_min_mem_mb.to_string().into());
+            w.set_def_max_mem(s.default_max_mem_mb.to_string().into());
+            w.set_dl_concurrency(s.download_concurrency.to_string().into());
+            let line = match note {
+                Some(t) => t,
+                None if s == before => "nothing changed".to_string(),
+                None => "saved".to_string(),
+            };
+            toast(&w, line.as_str());
         });
     }
     {
