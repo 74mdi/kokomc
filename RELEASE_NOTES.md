@@ -1,3 +1,22 @@
+## 0.1.113
+The row that renames an instance said "rename and memory" on a bedrock instance, which has no memory
+field: the field was conditional on the edition and the heading was not. The heading follows the same
+condition now, at every width.
+Below 900 px that row puts the name on one line and the rest on the next. On a bedrock instance the
+rest was a save button alone in the line, so it took the whole line: 518 px wide at 760 px. The row
+now ends with a spacer before the save, so the button keeps its own width and sits on the column edge.
+A java instance had the same fault in a smaller form - its save started right after the MB label and
+was 200 px wide - so it is fixed by the same line.
+Measured at 760 px and at 980 px on both editions, before on the 0.1.112 binary and after on the built
+tree: at 980 px nothing moved, the bedrock save still runs 880 to 943 and the java save 882 to 943; at
+760 px both saves now run 660 to 723, 63 px wide, where bedrock had 518 px and java 200 px.
+The switch between the two layouts is checked either side of it: at 899 px the name takes the row and
+the save sits under it, 799 to 862, and at 901 px they share a line, the name to 792 and the save 801
+to 864. The button is 63 px wide on both sides of the switch.
+What I have not run: the row is checked at 760, 899, 901 and 980 px, and the bedrock page's other tabs
+are still unframed. Still unproven from earlier: geyser pressed on a running Paper server, the Java
+install's in-progress state, a bedrock pads tab with a controller, and the light theme.
+
 ## 0.1.112
 0.1.111 said the memory row splits its slack between its two number fields in one column. It did not.
 At 760 px the two fields are still 56 px and 195 px, the same as 0.1.110 to the pixel, because a
