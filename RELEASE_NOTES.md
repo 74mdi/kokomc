@@ -1,3 +1,23 @@
+## 0.1.124
+The server page only asked whether the port answers. A server that has started but has not opened its
+port yet holds the world and answers nothing, so the page stayed quiet and offered start, and the
+press died on the world lock with no sentence on the page explaining it.
+The page now names that server: a server for the chosen name is using this world right now but is not
+answering on its port yet, so it is still starting or it is running where this window cannot see it.
+Start is not disabled. Pressing it while a server holds the world refuses with its own sentence,
+start refused: a server for that name is already using this world, so it holds the world lock, and
+nothing is spawned. The line is re-probed while the page is open, so when the server stops the
+sentence goes away on its own and start works again.
+The world lock is read on Linux from the lock file being held open by a process, and only looked at,
+never taken: taking it, even for an instant, is the one thing that could make a real server fail to
+start. Where the platform cannot say, the page stays quiet and the server's own words are what gets
+repeated: a start that fails on the world lock now says a server is already using this world instead
+of a bare failure line.
+What I have not run: a real Minecraft server, on any platform. Both frames are a fixture with a held
+world/session.lock and nothing listening on the port. The Windows path is the failure-text half, which
+is tested as text and not run on Windows, so what a Windows start says after a world-lock failure is
+unproven by anything but that test.
+
 ## 0.1.123
 The version in the rail's bottom corner had no width of its own, so a long one printed straight over
 the footer: a dev build reads "v0.1.122-dev+fc74e0d-dirty" and at 760 px it ran into "account: Koko"
