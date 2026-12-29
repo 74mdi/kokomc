@@ -1,3 +1,11 @@
+## 0.1.123
+The version in the rail's bottom corner had no width of its own, so a long one printed straight over
+the footer: a dev build reads "v0.1.122-dev+fc74e0d-dirty" and at 760 px it ran into "account: Koko"
+with no gap between them. It now elides inside the rail, so the footer always starts where the rail
+ends, whatever the version string is.
+What I have not run: a version long enough to elide at a width wider than 760, where the rail is the
+same 180 px and the footer has more room than it needs.
+
 ## 0.1.122
 The window opened at the size the layout is designed for, 980x640, whatever the display was. On a
 screen narrower than that the right side of the first screen was off the display: on an 820 px screen
