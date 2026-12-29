@@ -998,6 +998,62 @@ fn srv_spawn(
     });
 }
 
+/// What this app opens at when nothing has been saved: the size its layout is designed for.
+const FIRST_W: f32 = 980.0;
+const FIRST_H: f32 = 640.0;
+
+/// The first size of the window: what the app prefers, cut down to the display when the display is
+/// smaller, so no control opens off the screen.
+fn first_size(want: (f32, f32), avail: Option<(f32, f32)>) -> (f32, f32) {
+    match avail {
+        Some((aw, ah)) => (want.0.min(aw), want.1.min(ah)),
+        None => want,
+    }
+}
+
+/// The display the window is on, in logical pixels, when the backend can say.
+fn screen_size(w: &AppWindow) -> Option<(f32, f32)> {
+    use slint::winit_030::WinitWindowAccessor;
+    let mut out = None;
+    let _ = w.window().with_winit_window(|ww| {
+        let m = ww
+            .current_monitor()
+            .or_else(|| ww.available_monitors().next());
+        if let Some(m) = m {
+            let size = m.size();
+            let scale = m.scale_factor() as f32;
+            out = Some((size.width as f32 / scale, size.height as f32 / scale));
+        }
+    });
+    out
+}
+
+#[cfg(test)]
+mod first_size_tests {
+    use super::first_size;
+
+    #[test]
+    fn a_window_never_opens_wider_than_the_display() {
+        // a small display cuts the window down: this is the 820 px screen the button fell off
+        assert_eq!(
+            first_size((980.0, 640.0), Some((820.0, 700.0))),
+            (820.0, 640.0)
+        );
+        // a display with room leaves the preferred size alone
+        assert_eq!(
+            first_size((980.0, 640.0), Some((1920.0, 1080.0))),
+            (980.0, 640.0)
+        );
+        // a short display cuts the height, not the width
+        assert_eq!(
+            first_size((980.0, 640.0), Some((1920.0, 600.0))),
+            (980.0, 600.0)
+        );
+        // when the backend cannot name the display the window keeps what the app asked for
+        assert_eq!(first_size((980.0, 640.0), None), (980.0, 640.0));
+    }
+}
+
 /// The line a press gets when a server job is already in flight, naming the job that is running.
 fn srv_busy(arg: &str) -> String {
     let job = match arg {
@@ -4124,12 +4180,30 @@ pub fn run(layout: Layout) -> Result<(), String> {
     {
         let s = Settings::load(&settings_path).unwrap_or_default();
         let was_max = s.window_max;
-        if s.window_w >= 640 && s.window_h >= 480 {
-            w.window().set_size(slint::LogicalSize::new(
-                s.window_w as f32,
-                s.window_h as f32,
-            ));
-        }
+        let want = if s.window_w >= 640 && s.window_h >= 480 {
+            (s.window_w as f32, s.window_h as f32)
+        } else {
+            (FIRST_W, FIRST_H)
+        };
+        // A window that opens wider than the display puts a control off the screen with no way to
+        // reach it: on an 820 px display the first screen lost its right edge and the new instance
+        // button with it. The first size is the smaller of what the app prefers and what the screen
+        // has. Slint's Window does not report the display; the winit backend it already runs on
+        // does, through the same accessor the window drag uses.
+        let (w_px, h_px) = first_size(want, screen_size(&w));
+        w.window().set_size(slint::LogicalSize::new(w_px, h_px));
+        // The window is not on a monitor at the instant it is shown, so the size above is the
+        // app's own. A moment later the backend can name the display, and a window that would not
+        // fit is cut down then. Same short timer the maximize flag needs, and for the same reason.
+        let weak = w.as_weak();
+        slint::Timer::single_shot(std::time::Duration::from_millis(250), move || {
+            let Some(w) = weak.upgrade() else { return };
+            let Some(avail) = screen_size(&w) else { return };
+            let (cw, ch) = first_size(want, Some(avail));
+            if cw < want.0 || ch < want.1 {
+                w.window().set_size(slint::LogicalSize::new(cw, ch));
+            }
+        });
         if was_max {
             let weak = w.as_weak();
             slint::Timer::single_shot(std::time::Duration::from_millis(120), move || {
@@ -4141,6 +4215,28 @@ pub fn run(layout: Layout) -> Result<(), String> {
     }
     if std::env::var_os("KOKOMC_TIMING").is_some() {
         eprintln!("timing: shown {} ms", t0.elapsed().as_millis());
+    }
+    // The display is only readable from inside the window's own work. A timer fires in the event
+    // loop but is handed no monitor, and the same call from the setup path is handed none either;
+    // the layout pass is, the way the title-bar drag is. So the first layout change is where the
+    // window is cut down to the display it actually opened on, and the timer stays as a fallback
+    // for a backend that never runs it.
+    {
+        let weak = w.as_weak();
+        let done = std::rc::Rc::new(std::cell::Cell::new(false));
+        w.on_areaheight(move |_h| {
+            if done.replace(true) {
+                return;
+            }
+            let Some(w) = weak.upgrade() else { return };
+            let cur = w.window().size();
+            let want = (cur.width as f32, cur.height as f32);
+            let Some(avail) = screen_size(&w) else { return };
+            let (cw, ch) = first_size(want, Some(avail));
+            if cw < want.0 || ch < want.1 {
+                w.window().set_size(slint::LogicalSize::new(cw, ch));
+            }
+        });
     }
     w.run().map_err(|e| e.to_string())
 }
