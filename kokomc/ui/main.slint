@@ -1960,7 +1960,12 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } Rectangle 
                                 VerticalLayout {
                                     spacing: Tokens.s2;
                                     alignment: center;
-                                    Heading { text: "kokomc " + root.version; overflow: elide; }
+                                    // The version used to share the title line and was cut by the
+                                    // elide at every width under 980, and a width threshold would only
+                                    // move the cut as the version string grows: "0.1.113-dirty" needs
+                                    // more room than "0.1.9" does. It gets its own line at every width.
+                                    Heading { text: "kokomc"; overflow: elide; }
+                                    Label { text: root.version; }
                                     Body { text: "Inspired by Prism Launcher."; }
                                     Label { text: "kokomc is the small rewrite of Koko Launcher. MIT licensed."; wrap: word-wrap; }
                                 }
