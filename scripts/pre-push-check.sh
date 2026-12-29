@@ -62,11 +62,48 @@ reclaim() {
     fi
   done
 }
+# Test binaries from earlier gate runs are the fastest growing thing in the build dir: one per run,
+# 125 to 215 MB each, and dead weight the moment a newer one is linked. The newest two stay, because a
+# comparison run wants the one before it, and nothing a process is running or mapping is touched.
+busy_file() {
+  _busy=$1
+  for _p in /proc/[0-9]*/exe; do
+    if [ "$(readlink -f "$_p" 2>/dev/null)" = "$_busy" ]; then return 0; fi
+  done
+  for _p in /proc/[0-9]*/maps; do
+    if grep -qF -- "$_busy" "$_p" 2>/dev/null; then return 0; fi
+  done
+  return 1
+}
+
+reclaim_test_binaries() {
+  _deps="$build_dir/debug/deps"
+  if [ ! -d "$_deps" ]; then return 0; fi
+  _rank=0
+  for _bin in $(ls -1t "$_deps"/kokomc-* 2>/dev/null | grep -v '\.'); do
+    _rank=$((_rank + 1))
+    _mb=$(du -h "$_bin" 2>/dev/null | cut -f1)
+    if [ "$_rank" -le 2 ]; then
+      echo "== kept the test binary $_bin ($_mb, one of the newest two)"
+      continue
+    fi
+    if busy_file "$_bin"; then
+      echo "== kept the test binary $_bin ($_mb, a process is using it)"
+      continue
+    fi
+    rm -f "$_bin" && echo "== cleared the superseded test binary $_bin ($_mb)"
+  done
+}
+
 # Where the build actually writes. The reserve used to be measured against the source tree, which
 # was right while target/ sat inside it: since the output moved to CARGO_TARGET_DIR the tree grows
 # by a few megabytes and the volume the build fills is somewhere else. A reserve that measures the
 # wrong directory can only fail one way - it refuses a build that would have been fine.
 build_dir=${CARGO_TARGET_DIR:-.}
+# Clear the dead weight before measuring it: this check refused at 3071 MB against a 3072 MB need
+# while five superseded test binaries sat in the build dir, and clearing them by hand is not a fix
+# for the next run.
+reclaim_test_binaries
 for where in "$build_dir" "${TMPDIR:-/tmp}"; do
   free_kb=$(df -Pk "$where" 2>/dev/null | awk 'NR==2 {print $4}')
   [ -n "${free_kb:-}" ] || continue
