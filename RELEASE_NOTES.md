@@ -1,3 +1,18 @@
+## 0.1.115
+A confirmation box used the same fill, the same 1 px border and the same radius as a button, and in the
+light theme its fill is darker than the page rather than lighter, so a message read as a filled button
+sitting in the middle of the settings page. It carries a 3 px accent bar on its left edge now, a shape
+no button in this app has, in either theme, and the text starts 4 px further right to clear it.
+The fill and the border were proved to be the button's before the change, by sampling the captured
+pixels and matching them to the token values: the page is #f5f5f4 and the box #ecebe9 in the light
+theme, which are Tokens.surface and Tokens.surface2, and the box is #242423 in the dark theme, the same
+token. The capture path is not a guess: those are the exact token values, in the exact places the
+source says they go.
+What I have not run: the confirmation is checked on the settings page at 760 px in both themes, not on
+other pages or at other widths, and the light theme is otherwise unaudited. Still unproven from
+earlier: geyser pressed on a running Paper server, the Java install's in-progress state, and a bedrock
+pads tab with a controller.
+
 ## 0.1.114
 The about page's title carried the version, and beside the logo it stopped fitting well before the
 smallest window: at 980 px it read "kokomc 0.1.112-dirty", and from 941 px down the version was cut to
