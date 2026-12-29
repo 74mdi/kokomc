@@ -6023,7 +6023,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                     match res {
                         None => w.set_new_mc_note(
                             format!(
-                                "the list could not be refreshed, so it is still the one from before. the note above still stands, and use {mc} anyway still works."
+                                "the list could not be refreshed, so it is still the one from before. {mc} is still not in it, so an instance on it could not install. use {mc} anyway still works."
                             )
                             .into(),
                         ),
