@@ -442,10 +442,24 @@ jobs:
           NEEDS: ${{ toJSON(needs) }}
           GH_TOKEN: ${{ github.token }}
         run: |
-          # The verdict runs first, and its line is the one to read. The listing after it names any
-          # other job that did not succeed and prints nothing when none did: a log that says "every
-          # job succeeded" before a step that then fails is worse than a log that says nothing,
-          # because the reader who stops at the first line believes the wrong one.
+          # The listing comes first, on every push, because a reader looking at a red run for ten
+          # seconds should learn whether the code broke or a machine did not arrive. It used to sit
+          # after the tag-only early exit, so a main-branch run that went red because no macOS runner
+          # was handed out printed nothing about why and read like a broken build.
+          failed=$(echo "$NEEDS" | jq -r '[to_entries[] | select(.value.result == "failure" or .value.result == "timed_out" or .value.result == "startup_failure") | "\(.key)=\(.value.result)"] | join(", ")')
+          starved=$(echo "$NEEDS" | jq -r '[to_entries[] | select(.value.result == "cancelled" or .value.result == "abandoned") | "\(.key)=\(.value.result)"] | join(", ")')
+          ran=$(echo "$NEEDS" | jq -r '[to_entries[] | select(.value.result != "skipped" and .value.result != "cancelled")] | length')
+          if [ -n "$failed" ]; then
+            echo "run summary: $failed ran and failed - that is a defect, read its log"
+          fi
+          if [ -n "$starved" ]; then
+            echo "run summary: $starved never got a runner, so nothing was built and no test failed - that is capacity, not a defect"
+          fi
+          if [ "$ran" -eq 0 ]; then
+            echo "run summary: no job in this run actually ran - every one was skipped or cancelled - so a green tick here would mean nothing"
+            exit 1
+          fi
+          # From here the macOS verdict, which reads the release page and so applies to a tag push.
           if [ "${GITHUB_REF#refs/tags/}" = "$GITHUB_REF" ]; then
             echo "run summary: not a tag push, there is no release page to check"
             exit 0
@@ -460,11 +474,4 @@ jobs:
           echo "$NEEDS" | scripts/macos-verdict.sh --needs --assets "$assets" || verdict=$?
           # One writer for the page's macOS sentence, generated from the same list.
           scripts/release-macos-line.sh "$GITHUB_REF_NAME" || verdict=$?
-          bad=$(echo "$NEEDS" | jq -r 'to_entries | map(select(.value.result != "success" and .value.result != "skipped") | "\(.key)=\(.value.result)") | join(", ")')
-          if [ -n "$bad" ]; then
-            echo "run summary: $bad"
-            case "$bad" in
-              *cancelled*|*abandoned*) echo "run summary: a cancelled or abandoned job never finished, so its artifact was not built - read its annotation before assuming a test failed" ;;
-            esac
-          fi
           exit $verdict
