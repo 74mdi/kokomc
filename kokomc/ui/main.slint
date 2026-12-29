@@ -1516,7 +1516,7 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } Rectangle 
                                 alignment: start;
                                 HorizontalLayout {
                                     spacing: Tokens.s2;
-                                    KInput { text <=> root.bd-path; horizontal-stretch: 1; placeholder-text: "path to your .apk"; accepted => { root.bd-status = "importing..."; root.bedrock-import(root.bd-path, root.bd-label); } }
+                                    KInput { text <=> root.bd-path; horizontal-stretch: 1; placeholder-text: "path to .apk"; accepted => { root.bd-status = "importing..."; root.bedrock-import(root.bd-path, root.bd-label); } }
                                     bd-browse := KButton { text: "browse"; clicked => { root.pick-open-at(root.bd-path); } }
                                 }
                                 HorizontalLayout {
