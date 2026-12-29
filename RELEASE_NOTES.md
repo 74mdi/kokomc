@@ -1,3 +1,16 @@
+## 0.1.114
+The about page's title carried the version, and beside the logo it stopped fitting well before the
+smallest window: at 980 px it read "kokomc 0.1.112-dirty", and from 941 px down the version was cut to
+"kokomc 0.1.11..." and at 860 px to "kokomc 0.1...", where the logo is still the large one. The version
+has its own line under the title now, at every width, so the title is never cut and nothing about the
+line depends on how long the version string happens to be.
+Measured at 980, 941, 900, 820 and 760 px on the built tree: the title reads "kokomc" and the version
+sits whole under it at all five.
+What I have not run: the about page is checked at those five widths only. The light theme is framed but
+not audited: in light the settings page's save confirmation is a grey box that reads like a button,
+which is the next thing to look at. Still unproven from earlier: geyser pressed on a running Paper
+server, the Java install's in-progress state, and a bedrock pads tab with a controller.
+
 ## 0.1.113
 The row that renames an instance said "rename and memory" on a bedrock instance, which has no memory
 field: the field was conditional on the edition and the heading was not. The heading follows the same
