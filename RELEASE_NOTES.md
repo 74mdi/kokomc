@@ -1,3 +1,16 @@
+## 0.1.110
+The server page's three labels - name, minecraft version, kind - sat hard against the left of their
+cell while every other page right-aligns its labels against the field they belong to, so the page read
+as a different form from the rest. They are right-aligned now. The cell stays 120 px rather than the
+132 the other pages use, because the server page shares its width with the notes panel and a wider
+label cell would push the rows into it.
+The narrow settings page is checked this time rather than assumed: at 780 px the page is one column,
+and the four saves there - memory, downloads, curseforge, microsoft - all end on the same edge.
+What I have not run: the narrow page was checked at 780 px only, not at the 760 px minimum, and the
+bedrock instance page shares the rename row with the java page and was not framed. Still unproven from
+earlier: geyser pressed on a running Paper server, the Java install's in-progress state, a bedrock pads
+tab with a controller, and the light theme.
+
 ## 0.1.109
 The settings page's save buttons did not end on one edge. Two rows were right and two were wrong in
 opposite directions: the memory row's two number fields were fixed-width with a spacer after them, so

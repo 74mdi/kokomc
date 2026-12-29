@@ -487,18 +487,18 @@ component ServerSetup inherits VerticalLayout {
                         // which box was the name and which the version.
                         HorizontalLayout {
                             spacing: Tokens.s3;
-                            Text { text: "name"; color: Tokens.ink3; font-family: Tokens.font; font-size: Tokens.t-sm; vertical-alignment: center; width: 120px; }
+                            Text { text: "name"; color: Tokens.ink3; font-family: Tokens.font; font-size: Tokens.t-sm; vertical-alignment: center; width: 120px; horizontal-alignment: right; }
                             KInput { text <=> root.srv-name; placeholder-text: "server name"; horizontal-stretch: 1; edited(t) => { root.srv-refresh(); } accepted => { if (!root.srv-running) { root.srv-setup(); } } }
                         }
                         HorizontalLayout {
                             spacing: Tokens.s3;
-                            Text { text: "minecraft version"; color: Tokens.ink3; font-family: Tokens.font; font-size: Tokens.t-sm; vertical-alignment: center; width: 120px; }
+                            Text { text: "minecraft version"; color: Tokens.ink3; font-family: Tokens.font; font-size: Tokens.t-sm; vertical-alignment: center; width: 120px; horizontal-alignment: right; }
                             KInput { text <=> root.srv-mc; edited(t) => { root.version-query(t, 3); } placeholder-text: "1.21.8, or leave it empty"; horizontal-stretch: 1; key-pressed(e) => { root.ver-key(e, 3) } accepted => { if (!root.ver-pick(3)) { if (!root.srv-running) { root.srv-setup(); } } } }
                             KButton { text: "newest"; enabled: root.srv-newest-ver != ""; clicked => { root.srv-use-newest(); } }
                         }
                         HorizontalLayout {
                             spacing: Tokens.s3;
-                            Text { text: "kind"; color: Tokens.ink3; font-family: Tokens.font; font-size: Tokens.t-sm; vertical-alignment: center; width: 120px; }
+                            Text { text: "kind"; color: Tokens.ink3; font-family: Tokens.font; font-size: Tokens.t-sm; vertical-alignment: center; width: 120px; horizontal-alignment: right; }
                             KButton { text: root.srv-kind; clicked => { root.srv-kind = root.srv-kind == "paper" ? "vanilla" : root.srv-kind == "vanilla" ? "fabric" : "paper"; } }
                             Text { text: "click to switch"; color: Tokens.ink3; font-family: Tokens.font; font-size: Tokens.t-sm; vertical-alignment: center; }
                             Rectangle { horizontal-stretch: 1; }
