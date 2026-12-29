@@ -425,11 +425,19 @@ mod port_tests {
     fn the_port_comes_from_the_properties_file() {
         let d = std::env::temp_dir().join(format!("kokomc-port-{}", std::process::id()));
         std::fs::create_dir_all(&d).unwrap();
-        assert_eq!(server_port(&d), 25565, "no properties file means the default");
+        assert_eq!(
+            server_port(&d),
+            25565,
+            "no properties file means the default"
+        );
         std::fs::write(d.join("server.properties"), "motd=hi\nserver-port=25566\n").unwrap();
         assert_eq!(server_port(&d), 25566);
         std::fs::write(d.join("server.properties"), "server-port=not a port\n").unwrap();
-        assert_eq!(server_port(&d), 25565, "a broken line falls back to the default");
+        assert_eq!(
+            server_port(&d),
+            25565,
+            "a broken line falls back to the default"
+        );
         let _ = std::fs::remove_dir_all(&d);
     }
 
@@ -440,7 +448,11 @@ mod port_tests {
         let l = std::net::TcpListener::bind(("127.0.0.1", 0)).unwrap();
         let port = l.local_addr().unwrap().port();
         std::fs::write(d.join("server.properties"), format!("server-port={port}\n")).unwrap();
-        assert_eq!(already_up(&d), Some(port), "a listener on that port means it is up");
+        assert_eq!(
+            already_up(&d),
+            Some(port),
+            "a listener on that port means it is up"
+        );
         drop(l);
         let _ = std::fs::remove_dir_all(&d);
     }

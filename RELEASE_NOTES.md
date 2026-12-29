@@ -1,3 +1,19 @@
+## 0.1.118
+The server page only knew about a server it had started itself. A server started from a terminal looked
+stopped: the page offered start, and the press died on the world lock with nothing on the page to explain
+it. The page now checks the port the server's own server.properties names (25565 when there is none) and,
+when something is answering there, says so under the buttons and says it again if start is pressed: this
+window did not start it, so stop it where it was started. The button stays where it is; it is the line
+that changes, because a hidden button would leave the same dead end with less to read.
+The check reads the port from server.properties and opens a TCP connection to 127.0.0.1 on it with a
+250 ms limit, so a firewall or a slow accept cannot hang the page. Three tests cover it: the port comes
+from the file, a listener on that port reads as up, and a port nothing is on reads as not up.
+What I have not run: the line on the page is checked against a running server only after this release
+builds, and only on this machine. A server that is up but not answering on TCP (still generating its
+world) reads as not up, and a firewall that drops the local connection would do the same. Still unproven
+from earlier: a bedrock pads tab with a controller (no js device on this machine), geyser on a server the
+window itself started, and a Bedrock client connecting on 19132.
+
 ## 0.1.117
 The java page kept "the version is a number, like 21" under the version field after a valid number had
 been typed into it: nothing cleared the line when the text changed, so it sat there contradicting the
