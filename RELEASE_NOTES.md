@@ -1,3 +1,17 @@
+## 0.1.111
+In the one-column settings page a row is the width of the page, so the slack that a two-column row
+never has all went into one field: the memory row's second box was 217 px for a four-digit number.
+That row now splits the slack between its two number fields when the page is in one column, and keeps
+the wide second field when it is in two. The four saves still end on one edge at 760 px, which was the
+thing to check after narrowing a field: narrowing one hands width to whatever is beside it.
+The gate's disk reserve now measures the directory the build writes to instead of the source tree. It
+was written when the build output sat inside the tree; since the output can be pointed elsewhere with
+CARGO_TARGET_DIR, a reserve against the tree refuses builds that would have been fine. Same numbers,
+measured in the place they describe.
+What I have not run: the compact memory row is checked at 760 px only; the bedrock instance page's
+rename row still has not been framed. Still unproven from earlier: geyser pressed on a running Paper
+server, the Java install's in-progress state, a bedrock pads tab with a controller, and the light theme.
+
 ## 0.1.110
 The server page's three labels - name, minecraft version, kind - sat hard against the left of their
 cell while every other page right-aligns its labels against the field they belong to, so the page read

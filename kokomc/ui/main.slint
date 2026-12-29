@@ -295,6 +295,10 @@ component SettingsLeft inherits VerticalLayout {
 }
 
 component SettingsRight inherits VerticalLayout {
+    // True in the one-column layout below 900px. The rows are the same rows, but a row that is the
+    // width of the page has slack a two-column row never has, and one field swallowing all of it put
+    // a four-digit number in a 217px box. In compact mode the two memory fields share that slack.
+    in property <bool> compact: false;
     in-out property <string> cf-key;
     in-out property <bool> cf-key-shown;
     in-out property <string> def-max-mem;
@@ -324,7 +328,7 @@ component SettingsRight inherits VerticalLayout {
                             height: 36px;
                             spacing: Tokens.s3;
                             Label { text: "memory MB"; vertical-alignment: center; width: Form.label-col; horizontal-alignment: right; }
-                            min-edit := KInput { width: 56px; text <=> root.def-min-mem; input-type: number; accepted => { root.setting-num-changed("default_min_mem_mb", root.def-min-mem.to-float()); } }
+                            min-edit := KInput { width: 56px; horizontal-stretch: root.compact ? 1 : 0; text <=> root.def-min-mem; input-type: number; accepted => { root.setting-num-changed("default_min_mem_mb", root.def-min-mem.to-float()); } }
                             Label { text: "to"; vertical-alignment: center; }
                             // The field stretches and the save follows it, so the row fills the
                             // column and the button lands on the column edge. With a fixed field and
@@ -1903,6 +1907,7 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } KButton { 
                             setting-str-changed(a, b) => { root.setting-str-changed(a, b); }
                         }
                         SettingsRight {
+                            compact: true;
                             width: sc2.width - 12px - 2 * Tokens.s5;
                             cf-key <=> root.cf-key;
                             cf-key-shown <=> root.cf-key-shown;

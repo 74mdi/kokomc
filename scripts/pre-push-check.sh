@@ -62,7 +62,12 @@ reclaim() {
     fi
   done
 }
-for where in . "${TMPDIR:-/tmp}"; do
+# Where the build actually writes. The reserve used to be measured against the source tree, which
+# was right while target/ sat inside it: since the output moved to CARGO_TARGET_DIR the tree grows
+# by a few megabytes and the volume the build fills is somewhere else. A reserve that measures the
+# wrong directory can only fail one way - it refuses a build that would have been fine.
+build_dir=${CARGO_TARGET_DIR:-.}
+for where in "$build_dir" "${TMPDIR:-/tmp}"; do
   free_kb=$(df -Pk "$where" 2>/dev/null | awk 'NR==2 {print $4}')
   [ -n "${free_kb:-}" ] || continue
   if [ "$free_kb" -lt "$want_kb" ]; then
@@ -90,7 +95,7 @@ echo "== cargo clippy -D warnings"
 cargo clippy --workspace --all-targets -- -D warnings
 # Linking the test binaries is where a build that grew past the disk fails, and it fails as a
 # linker crash rather than as a sentence. Check the room again right before it.
-for where in . "${TMPDIR:-/tmp}"; do
+for where in "$build_dir" "${TMPDIR:-/tmp}"; do
   free_kb=$(df -Pk "$where" 2>/dev/null | awk 'NR==2 {print $4}')
   [ -n "${free_kb:-}" ] || continue
   if [ "$free_kb" -lt $((2 * 1024 * 1024)) ]; then
