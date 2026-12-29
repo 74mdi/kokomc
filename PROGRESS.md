@@ -66,3 +66,20 @@ not be proved by editing a page people are using. The standing procedure, about 
 Done that way on 2026-12-28 for `scripts/release-macos-line.sh`: a draft carrying the pending
 sentence and a macOS-shaped asset was rewritten to the joined sentence, the draft was deleted, and the
 release list came back clean.
+
+## The port line's scroll, and the one case it is not proven against (2026-12-29)
+
+0.1.121 moves the server page to the port line when a pick, a press or an edit of the name brings that
+line up, and leaves the page alone on every refresh. The scroll goes just far enough to show the line
+whole, so the buttons stay in view above it.
+
+The job-finish refresh is proven only on a page that had already shrunk back to fitting the window. In
+that frame a geyser job ran to the end and the page did not move, but with nothing left to scroll a
+yank would have been zero, so the frame is not proof against a page that overflows at the instant the
+job finishes. No job on that page can produce that state: set up turns the hint into a ready server,
+geyser replaces the hint with its own status, and start leaves the line where it is, so every job
+changes the content that makes the page overflow. The same refresh path is exercised on an
+overflowing page by the arrival frame, where the reveal is suppressed and the page does not jump to
+the line.
+
+Keep this note with the release until a page state whose height does not depend on the job exists.
