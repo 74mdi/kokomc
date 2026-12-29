@@ -1,3 +1,17 @@
+## 0.1.121
+The port line on the server page sat at the end of the form, below the fold at 760 px: typing a name
+whose port something else already holds showed the line half cut at the window edge, so the one
+sentence that said start would fail was the sentence out of sight. The page now moves to it, just far
+enough to show it whole, so the buttons stay in view above it.
+Only a pick, a press or an edit of the name moves the page. Arriving on the page, or a job finishing,
+refreshes it and leaves the place a person scrolled to alone.
+Proved with a name on port 25565 held by a server this window did not start: before, the line was cut
+at the bottom edge; after typing, the page moved 62 px and the line reads to "the port." with the
+buttons still above it. Arriving on the page again did not move it.
+What I have not run: a job finishing while the page is scrolled somewhere the person chose, the line
+in the narrow (under 900 px) layout, and a pick that both shows the line and overflows the page, which
+did not come up because picking a server clears the hint that makes the page that tall.
+
 ## 0.1.120
 The bedrock import field asked for "path to your .apk" and showed "path to your .a...", because the hint
 is longer than the box and the box ends in an ellipsis: the one word that said what to type was the part
