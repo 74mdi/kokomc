@@ -710,6 +710,26 @@ mod newest_release_tests {
     }
 }
 
+/// Say on the page when a server for this name is already answering.
+///
+/// A server started outside this window holds the port and the world lock, so start would fail with
+/// nothing on the page to explain it. The port is the part of that state a second process can check
+/// without the first one's pid. This runs on every refresh and on every selection: the page draws
+/// before a name is chosen, so a probe that only ran on refresh never saw the server the person
+/// picked, and 0.1.118 shipped that way.
+fn srv_probe_elsewhere(w: &AppWindow, root: &std::path::Path, name: &str) {
+    let up = kokomc_core::localserver::already_up(&root.join("servers").join(name));
+    w.set_srv_elsewhere(
+        up.map(|p| {
+            format!(
+                "port {p}, which {name} is set to use, is already answering. this window did not start that server, so it cannot stop it: stop it where it was started. start here would fail on the port."
+            )
+        })
+        .unwrap_or_default()
+        .into(),
+    );
+}
+
 fn srv_refresh(w: &AppWindow, root: &std::path::Path) {
     use kokomc_core::localserver as ls;
     let servers = ls::list(&root.join("servers"));
@@ -727,23 +747,7 @@ fn srv_refresh(w: &AppWindow, root: &std::path::Path) {
     };
     let rows: Vec<Row> = servers.iter().map(row).collect();
     w.set_srv_ready(servers.iter().any(|e| e.name == name));
-    // A server started outside this window still holds the port and the world lock, so start would
-    // fail on the lock with nothing on the page to explain it. The port is the part of that state a
-    // second process can check without the first one's pid.
-    let up = if w.get_srv_ready() {
-        ls::already_up(&root.join("servers").join(&name))
-    } else {
-        None
-    };
-    w.set_srv_elsewhere(
-        up.map(|p| {
-            format!(
-                "a server for {name} is already answering on port {p}. this window did not start it, so it cannot stop it: stop it where it was started. start here would fail on the world lock."
-            )
-        })
-        .unwrap_or_default()
-        .into(),
-    );
+    srv_probe_elsewhere(w, root, &name);
     // The version the server with this name is already on, empty when the name is free. set up writes
     // into that folder, so this is what tells a replacement from a new server.
     w.set_srv_same_name_mc(
@@ -5072,6 +5076,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             }
             w.set_srv_eula(e.eula);
             w.set_srv_ready(true);
+            srv_probe_elsewhere(&w, &root, &e.name);
             w.set_srv_status(
                 if e.eula {
                     format!("{} is set up. press start to run it.", e.name)
