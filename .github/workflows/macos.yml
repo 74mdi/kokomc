@@ -16,7 +16,9 @@ env:
 
 jobs:
   macos:
-    runs-on: macos-latest
+    # macos-15, not macos-latest: a moving image behind "latest" is not a gate. Same reason as
+    # build-macos in ci.yml.
+    runs-on: macos-15
     permissions:
       contents: write
     steps:

@@ -111,7 +111,11 @@ jobs:
 
   build-macos:
     needs: [audit, test]
-    runs-on: macos-latest
+    # macos-15, not macos-latest: the image behind "latest" moves when GitHub rolls it, and a
+    # gate that changes meaning on someone else's schedule is not a gate. 0.1.122's tag run and
+    # the main-branch run beside it both asked for macos-latest; one job was handed a runner and
+    # built, the other was abandoned after fifteen minutes with no runner at all.
+    runs-on: macos-15
     # ANSWERED, 2026-12-29: continue-on-error does NOT keep a capacity-cancelled job from colouring
     # the run. 0.1.107's run had build-macos cancelled with this flag set, macos-retry and
     # run-summary both green, and the run still concluded failure. The flag was removed for 0.1.108
