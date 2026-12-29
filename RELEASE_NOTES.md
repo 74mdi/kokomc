@@ -1,3 +1,11 @@
+## 0.1.122
+The window opened at the size the layout is designed for, 980x640, whatever the display was. On a
+screen narrower than that the right side of the first screen was off the display: on an 820 px screen
+the filter box was cut and the new instance button sat past the edge, with no way to reach it.
+The first size is now the smaller of 980x640 and the display, so the whole first screen is on screen.
+What I have not run: a display narrower than the window's 760 px minimum width, where the window
+still cannot fit, and a display that changes while the window is open.
+
 ## 0.1.121
 The port line on the server page sat at the end of the form, below the fold at 760 px: typing a name
 whose port something else already holds showed the line half cut at the window edge, so the one
