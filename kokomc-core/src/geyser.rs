@@ -55,11 +55,25 @@ pub const NOTES: &str = "Geyser and Floodgate were added to plugins/.\n\
 3. Floodgate lets Bedrock players join without a Java account. Bedrock names get a prefix (default \".\").\n\
 4. Online-mode servers need Floodgate; do not turn online-mode off to make Bedrock work.\n\
 A jar already in plugins/ that matches the published SHA-256 is left as it is, so its date may not change.\n\
-kokomc did not start the server or open any port.";
+Geyser and Floodgate are in plugins/. restart the server so they load and write their config, then Bedrock players connect on UDP 19132. kokomc did not open any port.";
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // The launcher window shows the last line of NOTES as its whole answer to pressing geyser, so
+    // that line has to say what to do next. A disclaimer there leaves the user with "nothing was
+    // started" and no idea that the server needs a restart or that Bedrock uses 19132.
+    #[test]
+    fn the_last_line_says_what_to_do_next() {
+        let last = NOTES.lines().last().unwrap_or_default();
+        assert!(last.contains("restart the server"), "last line: {last}");
+        assert!(last.contains("19132"), "last line: {last}");
+        assert!(
+            !last.contains("did not start the server"),
+            "the last line must not be the disclaimer: {last}"
+        );
+    }
 
     #[test]
     fn picks_the_platform_and_hash() {
