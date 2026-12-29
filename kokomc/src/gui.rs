@@ -592,6 +592,14 @@ fn hit_rows(hits: Vec<(String, &'static str)>) -> Vec<Row> {
         .collect()
 }
 
+/// The page's note when the download stopped because the instance's version is not in the
+/// version list at all: nothing can install on it, and the way out is the version field above.
+fn version_missing_page_note(id: &str, mc: &str) -> String {
+    format!(
+        "the download for {id} did not finish: {mc} is not in the version list, so nothing can install on it. change the version above to one the list carries, then press download files again."
+    )
+}
+
 /// Fetch the version list once and keep it in the cache, so the version boxes have something to
 /// suggest even when the launcher has never downloaded a game.
 fn fetch_manifest(
@@ -673,6 +681,73 @@ fn cached_newest_release(cache: &std::path::Path) -> Option<String> {
     }
 }
 
+/// Whether the cached Mojang manifest lists this version.
+///
+/// `None` means there is no cached list, which is a first run with no network: creating an instance
+/// has to work there too, so that case is never a refusal. `Some(false)` means the list is here and
+/// does not carry the version, and an instance on a version that is not in the list cannot install.
+fn cached_has_version(cache: &std::path::Path, mc: &str) -> Option<bool> {
+    let text = std::fs::read_to_string(cache.join("version_manifest.json")).ok()?;
+    let m = kokomc_core::meta::mojang::Manifest::parse(&text).ok()?;
+    Some(m.versions.iter().any(|v| v.id == mc))
+}
+
+/// The civil date for a count of days since 1970-01-01, UTC.
+fn civil_from_days(z: i64) -> (i64, u32, u32) {
+    let z = z + 719_468;
+    let era = if z >= 0 { z } else { z - 146_096 } / 146_097;
+    let doe = (z - era * 146_097) as u64;
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let y = yoe as i64 + era * 400;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = (doy - (153 * mp + 2) / 5 + 1) as u32;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 } as u32;
+    (if m <= 2 { y + 1 } else { y }, m, d)
+}
+
+/// The date on the cached version list, read from the cache file itself.
+///
+/// `None` when the file is not there or cannot say, and the note then says the list carries no date.
+/// A note that invents a date would be worse than one that admits it has none.
+fn cached_list_date(cache: &std::path::Path) -> Option<String> {
+    const MONTHS: [&str; 12] = [
+        "January",
+        "February",
+        "March",
+        "April",
+        "May",
+        "June",
+        "July",
+        "August",
+        "September",
+        "October",
+        "November",
+        "December",
+    ];
+    let meta = std::fs::metadata(cache.join("version_manifest.json")).ok()?;
+    let secs = meta
+        .modified()
+        .ok()?
+        .duration_since(std::time::UNIX_EPOCH)
+        .ok()?
+        .as_secs() as i64;
+    let (y, m, d) = civil_from_days(secs.div_euclid(86_400));
+    Some(format!("{} {} {}", d, MONTHS[(m as usize - 1).min(11)], y))
+}
+
+/// What the sheet says when a typed version is not in the cached list: the problem, how old the list
+/// is, and both ways out.
+fn version_unknown_note(mc: &str, date: Option<String>) -> String {
+    let when = match date {
+        Some(d) => format!("this machine cached on {d}"),
+        None => "this machine cached, and that file carries no date".to_string(),
+    };
+    format!(
+        "{mc} is not in the version list {when}, so an instance on it could not install. refresh the list, or use {mc} anyway."
+    )
+}
+
 #[cfg(test)]
 #[allow(clippy::unwrap_used, clippy::expect_used)]
 mod newest_release_tests {
@@ -683,6 +758,73 @@ mod newest_release_tests {
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("scratch dir");
         dir
+    }
+
+    #[test]
+    fn a_version_the_list_does_not_carry_is_not_allowed() {
+        let dir = scratch("hasver");
+        std::fs::write(
+            dir.join("version_manifest.json"),
+            r#"{"latest":{"release":"1.21.4","snapshot":"24w44a"},
+                "versions":[
+                  {"id":"1.21.4","type":"release","url":"u","sha1":"s","releaseTime":"2024-12-03T10:12:57+00:00"},
+                  {"id":"1.20.1","type":"release","url":"u","sha1":"s","releaseTime":"2023-06-12T13:25:51+00:00"}
+                ]}"#,
+        )
+        .expect("manifest");
+        assert_eq!(super::cached_has_version(&dir, "1.21.4"), Some(true));
+        assert_eq!(
+            super::cached_has_version(&dir, "9.99.99"),
+            Some(false),
+            "a version the list does not carry can never install"
+        );
+        let empty = scratch("hasver-none");
+        assert_eq!(
+            super::cached_has_version(&empty, "1.21.4"),
+            None,
+            "no cached list means no refusal, so a first run offline still works"
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+        let _ = std::fs::remove_dir_all(&empty);
+    }
+
+    #[test]
+    fn the_note_names_the_version_the_list_and_the_way_out() {
+        let with_date = super::version_unknown_note("9.99.99", Some("12 December 2025".into()));
+        assert!(with_date.contains("9.99.99"), "{with_date}");
+        assert!(with_date.contains("12 December 2025"), "{with_date}");
+        assert!(with_date.contains("refresh the list"), "{with_date}");
+        assert!(with_date.contains("use 9.99.99 anyway"), "{with_date}");
+        let no_date = super::version_unknown_note("9.99.99", None);
+        assert!(
+            no_date.contains("no date"),
+            "a list with no date says so instead of inventing one: {no_date}"
+        );
+    }
+
+    #[test]
+    fn the_cached_list_date_is_the_files_own() {
+        let dir = scratch("listdate");
+        assert_eq!(
+            super::cached_list_date(&dir),
+            None,
+            "no file, no date, and the note says so"
+        );
+        let f = dir.join("version_manifest.json");
+        std::fs::write(&f, "{}").expect("cache file");
+        let got = super::cached_list_date(&dir).expect("a date from a file that exists");
+        assert!(
+            got.split(' ').count() == 3 && got.ends_with(char::is_numeric),
+            "day month year: {got}"
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn days_since_the_epoch_land_on_the_right_civil_dates() {
+        assert_eq!(super::civil_from_days(0), (1970, 1, 1));
+        assert_eq!(super::civil_from_days(19_000), (2022, 1, 8));
+        assert_eq!(super::civil_from_days(20_000), (2024, 10, 4));
     }
 
     #[test]
@@ -3238,7 +3380,15 @@ fn start_download(
                     *job2.borrow_mut() = None;
                     w.set_d_dl_running(false);
                     let why = last_line.lock().map(|t| t.clone()).unwrap_or_default();
-                    let said = if why.is_empty() {
+                    // A version that is not in the list at all is not a download that went wrong:
+                    // nothing could ever install on it, so the page says the same thing the sheet
+                    // says, with the way out, instead of passing on "version 9.99.99 not found".
+                    let said = if why.contains("version") && why.contains("not found") {
+                        let mc = Instance::load(&layout2.instances().join(&id2))
+                            .map(|i| i.config.mc_version)
+                            .unwrap_or_default();
+                        version_missing_page_note(&id2, &mc)
+                    } else if why.is_empty() {
                         format!("the download for {id2} did not finish")
                     } else {
                         format!(
@@ -3958,6 +4108,83 @@ fn server_folder_name(name: &str) -> Option<String> {
         return None;
     }
     Some(n.to_string())
+}
+
+/// The loader word for the sheet's loader index, the same mapping the sheet itself uses.
+fn loader_word(n: i32) -> String {
+    match n {
+        1 => "fabric",
+        2 => "quilt",
+        3 => "forge",
+        4 => "neoforge",
+        5 => "liteloader",
+        6 => "bedrock",
+        _ => "vanilla",
+    }
+    .to_string()
+}
+
+/// Create the instance the sheet describes.
+///
+/// `bypass` is the "use it anyway" path: it skips the version check the person has already been shown.
+/// A version the cached list does not carry is not created here: the sheet says so, holds create, and
+/// offers the two ways out, so nobody ends up with a folder that can never run. With no cached list
+/// nothing is refused, because a first run with no network still has to be able to make an instance.
+fn sheet_create(
+    w: &AppWindow,
+    layout: &Layout,
+    name: String,
+    mc: String,
+    loader: String,
+    bypass: bool,
+) {
+    let mc_typed = mc.trim().to_string();
+    if !bypass && loader != "bedrock" && !mc_typed.is_empty() {
+        if let Some(false) = cached_has_version(&layout.cache(), &mc_typed) {
+            w.set_new_mc_note(
+                version_unknown_note(&mc_typed, cached_list_date(&layout.cache())).into(),
+            );
+            w.set_new_mc_hold(true);
+            w.set_new_anyway_label(format!("use {mc_typed} anyway").into());
+            return;
+        }
+    }
+    w.set_new_mc_note("".into());
+    w.set_new_mc_hold(false);
+    let layout = (*layout).clone();
+    let before: std::collections::BTreeSet<String> = instance_ids(&layout).into_iter().collect();
+    let close = move |w: &AppWindow| {
+        w.set_new_open(false);
+        w.set_new_name("".into());
+        w.set_new_mc("".into());
+        w.set_new_loader(0);
+        w.set_new_mc_note("".into());
+        w.set_new_mc_hold(false);
+    };
+    if loader == "bedrock" || (loader == "vanilla" && !mc.trim().is_empty()) {
+        match create_guarded(&layout, &name, &mc, &loader) {
+            Ok(label) => {
+                toast(w, &format!("created {label}"));
+                open_new_instance(w, layout.root(), &before);
+                close(w);
+            }
+            Err(e) => toast(w, &format!("could not create: {e}")),
+        }
+        return;
+    }
+    toast(w, "creating instance");
+    let weak = w.as_weak();
+    std::thread::spawn(move || {
+        let res = create_guarded(&layout, &name, &mc, &loader);
+        let _ = weak.upgrade_in_event_loop(move |w| match res {
+            Ok(label) => {
+                toast(&w, &format!("created {label}"));
+                open_new_instance(&w, layout.root(), &before);
+                close(&w);
+            }
+            Err(e) => toast(&w, &format!("could not create: {e}")),
+        });
+    });
 }
 
 fn create_guarded(layout: &Layout, name: &str, mc: &str, loader: &str) -> Result<String, String> {
@@ -5707,6 +5934,85 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                 w.set_new_name_note("".into());
             }
             w.set_new_name_taken(taken);
+        });
+    }
+    {
+        // The sheet's create, its two ways out, and the refresh that gives the note a new date.
+        let weak = w.as_weak();
+        let layout = layout.clone();
+        w.on_new_create(move |name, mc, loader| {
+            let Some(w) = weak.upgrade() else { return };
+            sheet_create(
+                &w,
+                &layout,
+                name.to_string(),
+                mc.to_string(),
+                loader.to_string(),
+                false,
+            );
+        });
+    }
+    {
+        let weak = w.as_weak();
+        let layout = layout.clone();
+        w.on_new_mc_anyway(move || {
+            let Some(w) = weak.upgrade() else { return };
+            let (name, mc, loader) = (
+                w.get_new_name().trim().to_string(),
+                w.get_new_mc().trim().to_string(),
+                loader_word(w.get_new_loader()),
+            );
+            sheet_create(&w, &layout, name, mc, loader, true);
+        });
+    }
+    {
+        let weak = w.as_weak();
+        let layout = layout.clone();
+        w.on_new_mc_refresh(move || {
+            let Some(w) = weak.upgrade() else { return };
+            let (name, mc, loader) = (
+                w.get_new_name().trim().to_string(),
+                w.get_new_mc().trim().to_string(),
+                loader_word(w.get_new_loader()),
+            );
+            if mc.is_empty() {
+                return;
+            }
+            w.set_new_mc_busy(true);
+            let weak2 = w.as_weak();
+            let layout2 = (*layout).clone();
+            let conc = Settings::load(&layout2.settings_file())
+                .unwrap_or_default()
+                .download_concurrency;
+            std::thread::spawn(move || {
+                let res = fetch_manifest(layout2.root(), conc);
+                let _ = weak2.upgrade_in_event_loop(move |w| {
+                    w.set_new_mc_busy(false);
+                    match res {
+                        None => w.set_new_mc_note(
+                            format!(
+                                "the list could not be refreshed, so it is still the one from before. the note above still stands, and use {mc} anyway still works."
+                            )
+                            .into(),
+                        ),
+                        Some(m) => {
+                            show_hits(&w, &m, &mc, 1);
+                            if !m.versions.iter().any(|v| v.id == mc) {
+                                w.set_new_mc_note(
+                                    version_unknown_note(&mc, cached_list_date(&layout2.cache()))
+                                        .into(),
+                                );
+                                w.set_new_mc_hold(true);
+                                w.set_new_anyway_label(format!("use {mc} anyway").into());
+                            } else {
+                                w.set_new_mc_note("".into());
+                                w.set_new_mc_hold(false);
+                                sheet_create(&w, &layout2, name, mc, loader, true);
+                            }
+                        }
+                    }
+                });
+            });
         });
     }
     {

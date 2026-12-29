@@ -763,6 +763,18 @@ export component AppWindow inherits Window {
     in-out property <string> new-name-note: "";
     in property <bool> new-name-taken: false;
     callback new-name-hint(string);
+    // The new instance sheet's version check. A typed version that is not in the list this machine
+    // cached can never install, so the sheet says so, holds create, and offers the two ways out:
+    // refresh the list, or use the typed version anyway. No cached list at all means no note and no
+    // hold, because a first run with no network still has to be able to make an instance.
+    in-out property <string> new-mc-note: "";
+    in-out property <bool> new-mc-hold: false;
+    in property <bool> new-mc-busy: false;
+    in property <string> new-anyway-label: "";
+    in-out property <string> new-name: "";
+    callback new-create(string, string, string);
+    callback new-mc-anyway();
+    callback new-mc-refresh();
     callback version-query(string, int);
 
     // Put the highlighted suggestion into the box it belongs to. False when there is nothing to pick.
@@ -2153,9 +2165,15 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } Rectangle 
                 // Shift+Tab back from it wraps to the last button. The two zero-height FocusScopes
                 // this used to sit on were in the tab chain but their focus-gained never moved the
                 // cursor, so Tab at the end of the sheet did nothing at all.
-                nm := KInput { placeholder-text: "name"; key-pressed(e) => { if (e.text == Key.Tab && e.modifiers.shift) { cn.focus-button(); return accept; } reject } edited(t) => { root.new-name-hint(t); } accepted => { if (nm.text != "") { root.create-instance(nm.text, mcv.text, root.new-loader == 1 ? "fabric" : root.new-loader == 2 ? "quilt" : root.new-loader == 3 ? "forge" : root.new-loader == 4 ? "neoforge" : root.new-loader == 5 ? "liteloader" : root.new-loader == 6 ? "bedrock" : "vanilla"); root.new-open = false; nm.text = ""; mcv.text = ""; root.new-loader = 0; } } }
+                nm := KInput { text <=> root.new-name; placeholder-text: "name"; key-pressed(e) => { if (e.text == Key.Tab && e.modifiers.shift) { cn.focus-button(); return accept; } reject } edited(t) => { root.new-name-hint(t); } accepted => { if (nm.text != "") { root.new-create(nm.text, mcv.text, root.new-loader == 1 ? "fabric" : root.new-loader == 2 ? "quilt" : root.new-loader == 3 ? "forge" : root.new-loader == 4 ? "neoforge" : root.new-loader == 5 ? "liteloader" : root.new-loader == 6 ? "bedrock" : "vanilla"); } } }
                 if root.new-name-note != "": Label { text: root.new-name-note; wrap: word-wrap; }
                 mcv := KInput { text <=> root.new-mc; edited(t) => { root.version-query(t, 1); } enabled: root.new-loader != 6; placeholder-text: root.new-loader == 6 ? "not used for Bedrock" : "Minecraft version (empty = newest release)"; key-pressed(e) => { root.ver-key(e, 1) } accepted => { if (!root.ver-pick(1)) { nm.accepted(); } } }
+                if root.new-mc-note != "": Label { text: root.new-mc-note; wrap: word-wrap; }
+                if root.new-mc-hold: HorizontalLayout {
+                    spacing: Tokens.s2;
+                    KButton { text: root.new-mc-busy ? "fetching the list..." : "refresh the list"; enabled: !root.new-mc-busy; clicked => { root.new-mc-refresh(); } }
+                    KButton { text: root.new-anyway-label; enabled: !root.new-mc-busy; clicked => { root.new-mc-anyway(); } }
+                }
                 Label { text: "loader"; }
                 HorizontalLayout {
                     Tab { text: "vanilla"; active: root.new-loader == 0; clicked => { root.new-loader = 0; } }
@@ -2178,16 +2196,15 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } Rectangle 
                 HorizontalLayout {
                     spacing: Tokens.s2;
                     alignment: end;
-                    cn := KButton { text: "cancel"; tab-pressed(shift) => { if (!shift) { nm.focus(); return true; } false } clicked => { root.new-open = false; } }
+                    cn := KButton { text: "cancel"; tab-pressed(shift) => { if (!shift) { nm.focus(); return true; } false } clicked => { root.new-open = false; root.new-mc-note = ""; root.new-mc-hold = false; } }
                     KButton {
                         text: "create";
                         primary: true;
                         tab-pressed(shift) => { if (!shift) { nm.focus(); return true; } false }
-                        enabled: nm.text != "" && !root.new-name-taken;
+                        enabled: nm.text != "" && !root.new-name-taken && !root.new-mc-hold && !root.new-mc-busy;
                         focusable: nm.text != "";
                         clicked => {
-                            root.create-instance(nm.text, mcv.text, root.new-loader == 1 ? "fabric" : root.new-loader == 2 ? "quilt" : root.new-loader == 3 ? "forge" : root.new-loader == 4 ? "neoforge" : root.new-loader == 5 ? "liteloader" : root.new-loader == 6 ? "bedrock" : "vanilla");
-                            root.new-open = false; nm.text = ""; mcv.text = ""; root.new-loader = 0;
+                            root.new-create(nm.text, mcv.text, root.new-loader == 1 ? "fabric" : root.new-loader == 2 ? "quilt" : root.new-loader == 3 ? "forge" : root.new-loader == 4 ? "neoforge" : root.new-loader == 5 ? "liteloader" : root.new-loader == 6 ? "bedrock" : "vanilla");
                         }
                     }
                 }
