@@ -1,3 +1,17 @@
+## 0.1.107
+The retry job could ask for macOS samples on a release that already had the pair. It started as soon as
+the macOS build finished and then waited for the release page to appear, so it could look at the page
+in the seconds between the release being created and the macOS asset being uploaded: on 0.1.106 the
+page appeared at 23:55:48 and the pair landed at 23:56:23. It now waits for the job that uploads the
+asset as well as for the build, so the page it reads is finished. That matters more than it looks,
+because those samples are the scarce macOS runner minutes the whole retry exists to spend carefully.
+What I have not run: this release is pipeline only, and its proof is the next tag run that has a
+macOS build - the retry job should reach the page after the pair is on it and say there is nothing to
+ask for, rather than dispatching. Still unproven from earlier: the continue-on-error hypothesis for a
+capacity-cancelled build (0.1.106's run got a runner, so the experiment did not run), the settings and
+server form geometry (before-numbers in PROGRESS.md), geyser pressed on a running Paper server, the
+Java install's in-progress state, a bedrock pads tab with a controller, and the light theme.
+
 ## 0.1.106
 The retry job's trigger was the last place that read the macOS job's conclusion. It now asks the
 release page whether the pair is there, which is the same question the run summary and the page

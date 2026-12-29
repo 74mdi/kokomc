@@ -355,9 +355,15 @@ jobs:
     # whether the page carries a pair and to leave when it does. Keying it on the job result made a
     # capacity miss and a build defect look the same from here, and it was the last place reading
     # that conclusion - which is what lets build-macos carry continue-on-error.
+    # It waits for the macOS asset job as well as the build. Asking only after build-macos let this
+    # job reach the release page in the seconds between the release being created and macos-asset
+    # uploading the pair - on 0.1.106 it started at 23:45, the page appeared at 23:55:48 and the
+    # pair landed at 23:56:23, so the check could see an empty page and spend three samples on a
+    # release that already had what it was asking for. Waiting on macos-asset removes the race: that
+    # job either uploaded the pair or was skipped because there was none.
     if: |
       always() && github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
-    needs: [build-macos]
+    needs: [build-macos, macos-asset]
     runs-on: ubuntu-latest
     # The wait for the release page plus two twenty-minute gaps.
     timeout-minutes: 90
