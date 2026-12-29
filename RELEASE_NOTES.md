@@ -1,3 +1,10 @@
+## 0.1.120
+The bedrock import field asked for "path to your .apk" and showed "path to your .a...", because the hint
+is longer than the box and the box ends in an ellipsis: the one word that said what to type was the part
+that got cut. It reads "path to .apk" now, which fits.
+What I have not run: the hint at widths other than 760 px, where the field is at its narrowest, and the
+import itself, which this does not touch.
+
 ## 0.1.119
 0.1.118 added a line to the server page for a server that is already answering, and the line never
 appeared: the probe ran when the page refreshed, which happens before a server is chosen, and not when
