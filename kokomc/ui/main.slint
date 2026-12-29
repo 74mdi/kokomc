@@ -448,6 +448,7 @@ component ServerSetup inherits VerticalLayout {
     in property <bool> srv-running;
     in property <bool> srv-ready;
     in property <string> srv-hint;
+    in property <string> srv-elsewhere;
     // Whether each button can act from this state, computed at the page root from the same Rust the
     // line comes from, so a button and the line cannot disagree about what is missing.
     in property <bool> set-up-live;
@@ -534,6 +535,7 @@ component ServerSetup inherits VerticalLayout {
                         // with better manners. One line, and the order in it is the point: it names the
                         // gate holding the buttons now, so a running server is said before the EULA.
                         if root.srv-hint != "": Label { text: root.srv-hint; wrap: word-wrap; }
+                        if root.srv-elsewhere != "": Label { text: root.srv-elsewhere; wrap: word-wrap; }
 }
 
 component ServerNotes inherits VerticalLayout {
@@ -799,6 +801,7 @@ export component AppWindow inherits Window {
     in-out property <string> srv-kind: "paper";
     in-out property <bool> srv-eula: false;
     in-out property <string> srv-status: "";
+    in-out property <string> srv-elsewhere: "";
     in-out property <string> bd-path: "";
     in-out property <string> bd-label: "";
     in-out property <string> bd-status: "";
@@ -1567,6 +1570,7 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } Rectangle 
                             srv-running: root.srv-running;
                             srv-ready: root.srv-ready;
                             srv-hint: root.srv-hint;
+                            srv-elsewhere: root.srv-elsewhere;
                             set-up-live: root.set-up-live;
                             geyser-live: root.geyser-live;
                             start-live: root.start-live;
@@ -1606,6 +1610,7 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } Rectangle 
                             srv-running: root.srv-running;
                             srv-ready: root.srv-ready;
                             srv-hint: root.srv-hint;
+                            srv-elsewhere: root.srv-elsewhere;
                             set-up-live: root.set-up-live;
                             geyser-live: root.geyser-live;
                             start-live: root.start-live;

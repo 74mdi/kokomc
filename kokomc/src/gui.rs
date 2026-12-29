@@ -727,6 +727,23 @@ fn srv_refresh(w: &AppWindow, root: &std::path::Path) {
     };
     let rows: Vec<Row> = servers.iter().map(row).collect();
     w.set_srv_ready(servers.iter().any(|e| e.name == name));
+    // A server started outside this window still holds the port and the world lock, so start would
+    // fail on the lock with nothing on the page to explain it. The port is the part of that state a
+    // second process can check without the first one's pid.
+    let up = if w.get_srv_ready() {
+        ls::already_up(&root.join("servers").join(&name))
+    } else {
+        None
+    };
+    w.set_srv_elsewhere(
+        up.map(|p| {
+            format!(
+                "a server for {name} is already answering on port {p}. this window did not start it, so it cannot stop it: stop it where it was started. start here would fail on the world lock."
+            )
+        })
+        .unwrap_or_default()
+        .into(),
+    );
     // The version the server with this name is already on, empty when the name is free. set up writes
     // into that folder, so this is what tells a replacement from a new server.
     w.set_srv_same_name_mc(
@@ -5003,6 +5020,14 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                     )
                     .into(),
                 );
+                return;
+            }
+            if let Some(port) = kokomc_core::localserver::already_up(&dir) {
+                let line = format!(
+                    "a server for {n} is already answering on port {port}. this window did not start it, so it cannot stop it: stop it where it was started."
+                );
+                w.set_srv_elsewhere(line.clone().into());
+                w.set_srv_status(line.into());
                 return;
             }
             let args = vec!["run".to_string(), n];

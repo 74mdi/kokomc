@@ -391,3 +391,71 @@ mod java_major_tests {
         assert_eq!(super::server_java_major("24w14a"), None);
     }
 }
+
+/// The TCP port a set-up server listens on, from its `server.properties`, or Minecraft's default.
+pub fn server_port(dir: &Path) -> u16 {
+    std::fs::read_to_string(dir.join("server.properties"))
+        .ok()
+        .and_then(|t| {
+            t.lines()
+                .find_map(|l| l.trim().strip_prefix("server-port="))
+                .and_then(|v| v.trim().parse::<u16>().ok())
+        })
+        .unwrap_or(25565)
+}
+
+/// The port a server for this folder is already answering on, or `None` when nothing does.
+///
+/// The window only knows about a server it started itself, so a server someone started in a terminal
+/// looked like it was not running: the page offered start, and the press died on the world lock. The
+/// port is the one piece of that state a second process can check without the first one's pid.
+pub fn already_up(dir: &Path) -> Option<u16> {
+    let port = server_port(dir);
+    let addr = std::net::SocketAddr::from(([127, 0, 0, 1], port));
+    std::net::TcpStream::connect_timeout(&addr, std::time::Duration::from_millis(250))
+        .ok()
+        .map(|_| port)
+}
+
+#[cfg(test)]
+mod port_tests {
+    use super::*;
+
+    #[test]
+    fn the_port_comes_from_the_properties_file() {
+        let d = std::env::temp_dir().join(format!("kokomc-port-{}", std::process::id()));
+        std::fs::create_dir_all(&d).unwrap();
+        assert_eq!(server_port(&d), 25565, "no properties file means the default");
+        std::fs::write(d.join("server.properties"), "motd=hi\nserver-port=25566\n").unwrap();
+        assert_eq!(server_port(&d), 25566);
+        std::fs::write(d.join("server.properties"), "server-port=not a port\n").unwrap();
+        assert_eq!(server_port(&d), 25565, "a broken line falls back to the default");
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn a_listening_port_reads_as_already_up() {
+        let d = std::env::temp_dir().join(format!("kokomc-up-{}", std::process::id()));
+        std::fs::create_dir_all(&d).unwrap();
+        let l = std::net::TcpListener::bind(("127.0.0.1", 0)).unwrap();
+        let port = l.local_addr().unwrap().port();
+        std::fs::write(d.join("server.properties"), format!("server-port={port}\n")).unwrap();
+        assert_eq!(already_up(&d), Some(port), "a listener on that port means it is up");
+        drop(l);
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn a_closed_port_reads_as_not_up() {
+        let d = std::env::temp_dir().join(format!("kokomc-down-{}", std::process::id()));
+        std::fs::create_dir_all(&d).unwrap();
+        // a port nothing is on: bind it, take the number, let it go
+        let port = {
+            let l = std::net::TcpListener::bind(("127.0.0.1", 0)).unwrap();
+            l.local_addr().unwrap().port()
+        };
+        std::fs::write(d.join("server.properties"), format!("server-port={port}\n")).unwrap();
+        assert_eq!(already_up(&d), None);
+        let _ = std::fs::remove_dir_all(&d);
+    }
+}
