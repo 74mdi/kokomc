@@ -30,7 +30,7 @@ by a narrower field rather than created by it.
 ends there; settings' column has to be measured from its own layout once the wrapper is shared, then
 compared.
 
-## Open question: can a capacity-cancelled job stop colouring the run? (0.1.106)
+## Answered: a capacity-cancelled job still colours the run (asked in 0.1.106, answered in 0.1.108)
 
 0.1.106 removes the last place that read build-macos's job conclusion - the retry job now asks the
 release page whether the pair is there, and the run summary reads the same asset list - and sets
@@ -40,9 +40,11 @@ That flag is a hypothesis under test, not a settled decision. A capacity cancell
 triggered on demand, only observed, so there is no fixture and no probe for it: the next real miss is
 the experiment.
 
-- If that run goes green, the flag works for cancelled jobs and it stays.
-- If it stays red, revert the flag and keep the trigger change. The honest answer is then that
-  GitHub's run conclusion cannot be moved, and the summary line is what a reader goes by.
+**The answer, 2026-12-29:** the flag does not work for this case. 0.1.107's run had build-macos
+cancelled with continue-on-error set, macos-retry and run-summary both green, and the run still
+concluded failure. The flag was removed in 0.1.108 and the trigger change stays. So a missed macOS
+runner costs a red run, and the run summary line is what a reader goes by: it names the cancelled job
+and the absent asset, and the release page says the build is pending with no date.
 
 Evidence of the behaviour so far, each one a cancelled job with everything else green: 0.1.102's
 samples 2 and 3, and 0.1.104's tag run, all concluded failure at the run level.

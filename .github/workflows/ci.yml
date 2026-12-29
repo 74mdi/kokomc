@@ -112,18 +112,11 @@ jobs:
   build-macos:
     needs: [audit, test]
     runs-on: macos-latest
-    # HYPOTHESIS UNDER TEST, not a settled decision. Nothing downstream reads this job's conclusion
-    # any more: the retry job asks the release page whether the pair is there, and the run summary
-    # reads the same asset list. So a job that never got a runner has no reason to colour the run,
-    # and this flag is meant to stop it doing so.
-    # What it is being tested against: a capacity cancellation cannot be triggered on demand, only
-    # observed, so there is no fixture and no probe for it - the next real miss is the experiment.
-    # If that run goes green, the flag works for cancelled jobs and it stays. If it stays red, revert
-    # the flag and keep the trigger change; the honest answer is then that GitHub's run conclusion
-    # cannot be moved and the summary line is what a reader has to go by.
-    # Evidence of the behaviour so far, all of it a cancelled job with everything else green:
-    # 0.1.102's samples 2 and 3, and 0.1.104's tag run, both concluded failure at the run level.
-    continue-on-error: true
+    # ANSWERED, 2026-12-29: continue-on-error does NOT keep a capacity-cancelled job from colouring
+    # the run. 0.1.107's run had build-macos cancelled with this flag set, macos-retry and
+    # run-summary both green, and the run still concluded failure. The flag was removed for 0.1.108
+    # and the trigger change that let it be tried stays. So a missed macOS runner costs a red run,
+    # and the summary line is what a reader goes by: it names the cancelled job and the absent asset.
     steps:
       - uses: actions/checkout@v4
       - run: cargo build --release -p kokomc
@@ -411,6 +404,14 @@ jobs:
           fi
 
           for attempt in 1 2 3; do
+            # Ask again before each sample: a sample takes up to fifteen minutes to give up, and on
+            # 0.1.107 the pair arrived at 01:38 while sample 3 went out at 01:40 - one sample spent
+            # on a release that already had what it was asking for.
+            if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets \
+                 --jq '.assets[].name' | grep -q 'macos-arm64'; then
+              echo "the release carries a macOS asset now: no more samples"
+              exit 0
+            fi
             gh workflow run macos.yml --repo "$GITHUB_REPOSITORY" --ref "$TAG" -f tag="$TAG"
             echo "sample $attempt of 3 dispatched; it attaches the pair if it gets a runner"
             if [ "$attempt" != 3 ]; then sleep 1200; fi

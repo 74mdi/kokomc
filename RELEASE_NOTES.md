@@ -1,3 +1,21 @@
+## 0.1.108
+The continue-on-error question is answered, and the answer is no. 0.1.107's run had its macOS build
+cancelled for want of a runner with the flag set, the retry job and the summary both green, and the run
+still concluded failure. So the flag comes out and the trigger change stays: a missed macOS runner
+costs a red run, and the two things that say what happened are the summary line, which names the
+cancelled job and the absent asset, and the release page, which says the build is pending with no date.
+The retry job also asks the release page again before each sample it sends. On 0.1.107 the pair arrived
+at 01:38 and the third sample went out at 01:40, so one sample was spent on a release that already had
+what it was asking for. A sample takes up to fifteen minutes to give up, and the page can change in
+that time.
+What I have not run: this release is pipeline only, and the check to look for is the retry job's log -
+it should stop with "the release carries a macOS asset now: no more samples" rather than sending a
+third one after the pair lands. The other direction, a run where the pair is already on the page when
+the retry starts, is still unproven: 0.1.106 and 0.1.107 both had no pair at that moment. Still
+unproven from earlier: the settings and server form geometry (before-numbers in PROGRESS.md), geyser
+pressed on a running Paper server, the Java install's in-progress state, a bedrock pads tab with a
+controller, and the light theme.
+
 ## 0.1.107
 The retry job could ask for macOS samples on a release that already had the pair. It started as soon as
 the macOS build finished and then waited for the release page to appear, so it could look at the page
