@@ -1,3 +1,14 @@
+## 0.1.143
+The third tab of the same read. The logs tab is drawn from the newest log file when the page opens,
+so the first launch after that left the tab saying "no log yet. It appears after the first launch."
+with the share button drawn disabled, while the log was on disk. Measured on 0.1.142 by writing a log
+into the folder behind the open tab: six seconds later the tab still said it had none.
+The pass that keeps the worlds and shots tabs honest now covers the log too: when a different log file
+becomes the newest one, the tab redraws from it and the share button comes alive with it.
+What I have not run: a log growing while the game runs does not redraw the tab; this follows the file
+appearing, not its tail. I did not launch a real game to watch its log arrive; the frame writes the
+file behind the open tab, which is the same read. The test drives the tab through the testing backend
+and fails on the tree without this change.
 ## 0.1.142
 The same read as 0.1.141, on the tab next to it. The shots tab is drawn from the screenshots folder
 when the page opens, and nothing looked at that folder again: a screenshot taken with F2 during a
