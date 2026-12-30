@@ -104,12 +104,39 @@ pub fn snapshot(inst: &Instance) -> Result<PathBuf, CoreError> {
     Ok(out)
 }
 
-/// Snapshot, download the new files, then remove the old ones. Returns the snapshot path.
+/// What an applied update left behind.
+pub struct Applied {
+    /// The snapshot taken before anything changed, for `restore`.
+    pub snapshot: PathBuf,
+    /// Old files that could not be removed. Both versions of a mod sitting in `mods` is what stops
+    /// the game from starting, so the caller has to say these out loud rather than report success.
+    pub left_behind: Vec<String>,
+}
+
+/// Remove the old files whose names an update replaced. A file that cannot be removed is named,
+/// not swallowed: the update itself worked, but the folder now holds two versions of that mod.
+pub fn remove_replaced(updates: &[Update]) -> Vec<String> {
+    let mut left = Vec::new();
+    for u in updates {
+        // A new file with the same name has already replaced the old one.
+        if u.old_name == u.new.filename {
+            continue;
+        }
+        match fs::remove_file(&u.old_path) {
+            Ok(()) => {}
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+            Err(_) => left.push(u.old_name.clone()),
+        }
+    }
+    left
+}
+
+/// Snapshot, download the new files, then remove the old ones.
 pub async fn apply(
     inst: &Instance,
     dl: &crate::download::Downloader,
     updates: &[Update],
-) -> Result<PathBuf, CoreError> {
+) -> Result<Applied, CoreError> {
     let snap = snapshot(inst)?;
     let jobs = updates
         .iter()
@@ -118,13 +145,10 @@ pub async fn apply(
     dl.run(jobs, None)
         .await
         .map_err(|e| CoreError::Invalid(e.to_string()))?;
-    for u in updates {
-        // A new file with the same name has already replaced the old one.
-        if u.old_name != u.new.filename {
-            let _ = fs::remove_file(&u.old_path);
-        }
-    }
-    Ok(snap)
+    Ok(Applied {
+        snapshot: snap,
+        left_behind: remove_replaced(updates),
+    })
 }
 
 /// Newest snapshot, if any.
@@ -253,6 +277,45 @@ mod tests {
             .collect();
         assert!(leftovers.is_empty(), "staging left behind: {leftovers:?}");
         format!("{err}|{a}")
+    }
+
+    fn update_for(old: &Path, old_name: &str, new_name: &str) -> Update {
+        Update {
+            old_path: old.to_path_buf(),
+            old_name: old_name.to_string(),
+            new_version: "2.0".into(),
+            new: Planned {
+                project_id: "p".into(),
+                version_id: "v".into(),
+                filename: new_name.to_string(),
+                url: String::new(),
+                sha1: String::new(),
+                sha512: String::new(),
+                is_dependency: false,
+                size: 0,
+            },
+        }
+    }
+
+    #[test]
+    fn a_replaced_file_that_cannot_be_removed_is_named() {
+        let d = tempfile::tempdir().unwrap();
+        let gone = d.path().join("old-1.0.jar");
+        fs::write(&gone, b"old").unwrap();
+        // A folder where the old jar should be: removing it as a file fails, which is the case a
+        // locked or read-only mods folder produces in the wild.
+        let stuck = d.path().join("stuck-1.0.jar");
+        fs::create_dir_all(&stuck).unwrap();
+        let ups = vec![
+            update_for(&gone, "old-1.0.jar", "old-2.0.jar"),
+            update_for(&stuck, "stuck-1.0.jar", "stuck-2.0.jar"),
+            // Same name: the download replaced it in place, nothing to remove.
+            update_for(&d.path().join("same.jar"), "same.jar", "same.jar"),
+        ];
+        let left = remove_replaced(&ups);
+        assert_eq!(left, vec!["stuck-1.0.jar".to_string()]);
+        assert!(!gone.exists(), "the file that could be removed is gone");
+        assert!(stuck.is_dir(), "the one that could not is still there");
     }
 
     #[test]

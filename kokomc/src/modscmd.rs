@@ -28,12 +28,21 @@ pub(crate) async fn mods(layout: &Layout, settings: &Settings, cmd: ModsCmd) -> 
                 println!("{}  ->  {} ({})", u.old_name, u.new.filename, u.new_version);
             }
             if apply && !ups.is_empty() {
-                let snap = kokomc_core::modupdate::apply(&inst, &dl, &ups).await?;
+                let done = kokomc_core::modupdate::apply(&inst, &dl, &ups).await?;
                 println!(
                     "updated {}. Undo with: kokomc mods undo {instance} (snapshot {})",
                     ups.len(),
-                    snap.display()
+                    done.snapshot.display()
                 );
+                if !done.left_behind.is_empty() {
+                    println!(
+                        "{} could not be removed and {} still in mods: {}. Two files for one mod is \
+what stops the game from starting, so delete the old one by hand.",
+                        done.left_behind.len(),
+                        if done.left_behind.len() == 1 { "is" } else { "are" },
+                        done.left_behind.join(", ")
+                    );
+                }
             } else if !ups.is_empty() {
                 println!("dry run, nothing changed. Run again with --apply.");
             }
