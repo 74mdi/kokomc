@@ -2684,3 +2684,31 @@ fn overview_row(w: &AppWindow, key: &str) -> String {
         .map(|r| r.b.to_string())
         .unwrap_or_default()
 }
+
+#[test]
+fn a_screenshot_that_lands_behind_the_page_shows_up() {
+    let (dir, w) = window();
+    let layout = Layout::new(dir.path().join("data"));
+    super::create_instance(&layout, "Probe", "1.21.1", "vanilla").unwrap();
+    let inst = Instance::list(&layout.instances())
+        .into_iter()
+        .flatten()
+        .next()
+        .unwrap();
+    let id = inst.id.clone();
+    let folder = inst.game_dir().join("screenshots");
+    std::fs::create_dir_all(&folder).unwrap();
+    w.invoke_open_instance(id.as_str().into());
+    w.set_page(4);
+    w.set_tab(4);
+    advance(100);
+    assert_eq!(w.get_d_shots().row_count(), 0);
+
+    // A screenshot the game took during a session lands in the folder while the page is open. The
+    // tab kept saying "no screenshots yet" until the page was rebuilt.
+    image::RgbImage::from_pixel(8, 8, image::Rgb([40, 90, 160]))
+        .save(folder.join("2026-12-30_18.40.00.png"))
+        .unwrap();
+    advance(2500);
+    assert_eq!(w.get_d_shots().row_count(), 1);
+}

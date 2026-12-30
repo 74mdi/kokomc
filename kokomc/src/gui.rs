@@ -462,6 +462,12 @@ thread_local! {
     static PACK_WORLD: std::cell::RefCell<String> = const { std::cell::RefCell::new(String::new()) };
 }
 
+thread_local! {
+    /// The screenshots the shots tab is showing, by file name. Slint holds decoded images, not
+    /// paths, so the page keeps the names to tell whether the folder has moved on.
+    static SHOWN_SHOTS: std::cell::RefCell<Vec<String>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
 /// The selected world folder, falling back to the first world. Empty when there are none.
 fn pack_world(ws: &[kokomc_core::bedrock_worlds::BWorld]) -> String {
     PACK_WORLD.with(|c| {
@@ -2789,6 +2795,40 @@ fn refresh_worlds(w: &AppWindow, i: &Instance) {
     );
 }
 
+/// The screenshots the shots tab shows: the newest twelve. Bedrock keeps them elsewhere and the
+/// tab draws none.
+fn shot_files(i: &Instance) -> Vec<kokomc_core::worlds::Screenshot> {
+    if i.is_bedrock() {
+        return Vec::new();
+    }
+    kokomc_core::worlds::list_screenshots(i)
+        .into_iter()
+        .take(12)
+        .collect()
+}
+
+fn shot_name(p: &std::path::Path) -> String {
+    p.file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default()
+}
+
+/// The screenshot file names the shots tab would draw now.
+fn shot_names(i: &Instance) -> Vec<String> {
+    shot_files(i).iter().map(|s| shot_name(&s.path)).collect()
+}
+
+/// Draw the shots tab from the folder and remember which files are on screen.
+fn draw_shots(w: &AppWindow, i: &Instance) {
+    let files = shot_files(i);
+    SHOWN_SHOTS.with(|c| *c.borrow_mut() = files.iter().map(|s| shot_name(&s.path)).collect());
+    let shots: Vec<slint::Image> = files
+        .into_iter()
+        .filter_map(|s| slint::Image::load_from_path(&s.path).ok())
+        .collect();
+    w.set_d_shots(ModelRc::from(Rc::new(VecModel::from(shots))));
+}
+
 fn instance_ids(layout: &Layout) -> Vec<String> {
     Instance::list(&layout.instances())
         .into_iter()
@@ -4530,16 +4570,7 @@ fn detail_with(w: &AppWindow, layout: &Layout, id: &str, mods_filter: String) {
         w.set_d_bd_nogame(builds.is_empty());
         w.set_d_bd_builds(ModelRc::from(Rc::new(VecModel::from(builds))));
     }
-    let shots: Vec<slint::Image> = if bedrock {
-        Vec::new()
-    } else {
-        kokomc_core::worlds::list_screenshots(&i)
-            .into_iter()
-            .take(12)
-            .filter_map(|s| slint::Image::load_from_path(&s.path).ok())
-            .collect()
-    };
-    w.set_d_shots(ModelRc::from(Rc::new(VecModel::from(shots))));
+    draw_shots(w, &i);
     let log = kokomc_core::logs::list_logs(&i)
         .first()
         .and_then(|l| kokomc_core::logs::read_log_tail(&l.path, 64_000, 200).ok())
@@ -5186,11 +5217,12 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
         );
     }
 
-    // The worlds tab and the overview's world count are drawn when the page opens, and nothing
-    // redrew them: a world the game saved during a session left the tab reading "no worlds yet",
-    // and a folder deleted in a file manager left the overview counting it. The page reported a
-    // result it had not looked at since. This compares the folders on disk with the rows on screen
-    // and redraws only those rows, so nothing typed into the page moves.
+    // The worlds tab, the shots tab and the overview's world count are drawn when the page opens,
+    // and nothing redrew them: a world the game saved during a session left the tab reading "no
+    // worlds yet", a screenshot it took left the shots tab saying to take one, and a folder deleted
+    // in a file manager left the overview counting it. The page reported a result it had not looked
+    // at since. This compares the folders on disk with the rows on screen and redraws only those
+    // rows, so nothing typed into the page moves.
     {
         let weak = w.as_weak();
         let layout_tick = layout.clone();
@@ -5217,8 +5249,12 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                 let stale_worlds = shown_world_folders(&w) != world_folders(&i);
                 let stale_played =
                     overview_value(&w, "played").as_deref() != Some(played_now.as_str());
+                let stale_shots = SHOWN_SHOTS.with(|c| c.borrow().clone()) != shot_names(&i);
                 if stale_worlds || stale_played {
                     refresh_worlds(&w, &i);
+                }
+                if stale_shots {
+                    draw_shots(&w, &i);
                 }
             },
         );
