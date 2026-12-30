@@ -1,3 +1,18 @@
+## 0.1.134
+Installing a Bedrock pack deleted the copy that was already there and then wrote the new files into its
+place. A write that failed halfway left the folder holding part of the new pack, with the version the
+person had before it gone, and the only message was "could not install the pack".
+Measured rather than reasoned: on the 0.1.133 code, installing a pack over an installed one with a
+second entry that cannot be created returns an error and the folder is left holding the new file where
+the old one was.
+Packs are now written beside the pack folder and moved into place only once every file is down, with the
+old folder renamed aside first so a failed move puts it back. A file that holds more than one pack no
+longer stops at the first failure either: the ones that landed are named, and so are the ones that did
+not.
+What I have not run: no frame. A pack file that fails partway cannot be produced from the window, and a
+successful install looks like any other. The proof is a test that installs a pack, then installs a
+broken one over it, and asserts the failure is named, the old file is still there byte for byte, and no
+staging folder is left - plus the old-behaviour measurement above.
 ## 0.1.133
 Applying a loadout switched the mods one file at a time and stopped at the first one it could not
 rename, with a single line: "could not apply the loadout: ...". Every mod before that file had already
