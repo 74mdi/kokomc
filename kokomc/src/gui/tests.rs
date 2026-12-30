@@ -68,6 +68,25 @@ fn window() -> (tempfile::TempDir, AppWindow) {
     (dir, w)
 }
 
+/// A row for a folder that is gone is a promise the window cannot keep. The list drew "5 instances"
+/// with a live play button for an instance deleted outside the app, and only refreshed when the
+/// press failed. Measured against 0.1.136 before the tick existed.
+fn a_row_for_a_deleted_folder_goes_away_by_itself() {
+    let (d, w) = window();
+    w.set_page(0);
+    w.invoke_create_instance("Gone".into(), "1.21.1".into(), "vanilla".into());
+    assert_eq!(w.get_instances().row_count(), 1);
+    // creating opens the instance's own page, so come back to the list before watching it
+    w.set_page(0);
+    std::fs::remove_dir_all(d.path().join("data").join("instances").join("gone")).unwrap();
+    advance(2500);
+    assert_eq!(
+        w.get_instances().row_count(),
+        0,
+        "the row outlived the folder it points at"
+    );
+}
+
 fn first_run_shows_for_empty_data_dir() {
     let (_d, w) = window();
     assert!(w.get_first_run());
@@ -663,6 +682,7 @@ fn gui_suite() {
     a_failed_row_survives_the_next_job();
     a_failed_row_survives_a_job_into_the_same_instance();
     a_failed_row_offers_retry_only_when_it_kept_its_job();
+    a_row_for_a_deleted_folder_goes_away_by_itself();
     first_run_shows_for_empty_data_dir();
     creating_an_instance_opens_it();
     flow_offline_account_then_instance_then_palette();

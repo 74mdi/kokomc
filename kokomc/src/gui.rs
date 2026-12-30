@@ -2673,6 +2673,21 @@ fn open_new_instance(
 /// a row click lands. The new instance sheet closes on create, so leaving the window on the page
 /// it started from made a toast the only sign anything had happened, and the toast is gone before
 /// the next look. A pack install already opens what it added; a hand-made instance does too now.
+/// The ids the window is currently drawing, so a tick can tell whether the folders on disk still
+/// match what is on screen.
+fn shown_instance_ids(w: &AppWindow) -> Vec<String> {
+    w.get_instances()
+        .as_any()
+        .downcast_ref::<VecModel<InstanceRow>>()
+        .map(|m| {
+            (0..m.row_count())
+                .filter_map(|i| m.row_data(i))
+                .map(|r| r.id.to_string())
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
 fn instance_ids(layout: &Layout) -> Vec<String> {
     Instance::list(&layout.instances())
         .into_iter()
@@ -5042,6 +5057,32 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             .unwrap_or_else(|| "no account".into());
         w.set_home_sub(instances_label(n).into());
         w.set_home_account(acct.clone().into());
+    }
+    // The list is drawn from the folders on disk when the window opens, and redrawn when the app
+    // itself changes something. A folder deleted from a file manager, or made by another tool, left
+    // its row behind: the window said "5 instances" and offered play for something that was no
+    // longer there, until the press failed with "no instance named test". This compares the two
+    // and redraws only when they differ, so nothing moves under anyone's cursor.
+    {
+        let weak = w.as_weak();
+        let layout_tick = layout.clone();
+        let tick = std::rc::Rc::new(slint::Timer::default());
+        let keep = tick.clone();
+        tick.start(
+            slint::TimerMode::Repeated,
+            std::time::Duration::from_secs(2),
+            move || {
+                let _ = &keep;
+                let Some(w) = weak.upgrade() else { return };
+                // page 0 is the list; anywhere else the rows are not on screen
+                if w.get_page() != 0 {
+                    return;
+                }
+                if shown_instance_ids(&w) != instance_ids(&layout_tick) {
+                    set_instance_list(&w, &layout_tick);
+                }
+            },
+        );
     }
     w.set_javas(ModelRc::from(Rc::new(VecModel::from(java_rows(&layout)))));
     // setup_done sticks across launches: skipping the wizard is forever.
