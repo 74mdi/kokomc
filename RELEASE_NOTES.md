@@ -1,3 +1,19 @@
+## 0.1.140
+A failure that has nothing to do with a missing file and a failure that is a missing file were written
+as the same kind of error, and the window puts "is not there" on the end of that kind. So asking the
+Java page for a runtime nobody published answered "no runtime published for this platform is not
+there" - a sentence that says the opposite of what happened. Measured on 0.1.139 by typing 99 into the
+version box and pressing install.
+The same shape sat in three other places: the Zulu lookup, twice, and a CurseForge mod that has no file
+for the game version. All four now raise a sentence instead of a subject, so the window reads "no
+runtime is published for this platform", which is what the code meant all along. Nothing else changed:
+a genuinely missing file still says "the 1.21.4 manifest is not there", because there the suffix is the
+whole point.
+What I have not run: the CurseForge one is the same one-line change but I did not drive that path to
+watch it. The Java page is the one I watched, from the empty box, through "abc", to the runtime that
+does not exist. The test holds the Adoptium lookup to the sentence with an empty answer from the API,
+which is the case I hit; it calls nothing that did not exist before, so it is red against 0.1.139, but
+the picture of the old words is the better evidence and it is the one I have.
 ## 0.1.139
 The window draws its own controls and words, and it labels them for a screen reader: every button
 carries its word, an instance row carries its name, a tab carries its title. None of it ever reached

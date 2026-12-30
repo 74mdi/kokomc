@@ -58,10 +58,9 @@ pub fn parse_zulu(json: &str) -> Result<Package, CoreError> {
         Ok(one) => vec![one],
         Err(_) => serde_json::from_str(json).map_err(bad)?,
     };
-    let z = items
-        .into_iter()
-        .next()
-        .ok_or_else(|| CoreError::Invalid("no Zulu runtime is published for this platform".into()))?;
+    let z = items.into_iter().next().ok_or_else(|| {
+        CoreError::Invalid("no Zulu runtime is published for this platform".into())
+    })?;
     Ok(Package {
         link: z.download_url,
         name: z.name,
