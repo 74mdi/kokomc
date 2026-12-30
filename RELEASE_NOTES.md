@@ -1,3 +1,41 @@
+## 0.1.130
+Duplicating an instance that ran into a file it could not read failed with a toast and left the
+half-made copy on disk. That copy carries a valid instance.cfg, so the next refresh of the list drew it
+as a real instance - "held copy" - with a Play button, a few files missing, and nothing on screen
+saying it was the wreck of a failed duplicate. The same shape sat in five more places: an import from
+Prism, an instance backup, a settings backup, the mods snapshot taken before a mod update, and the
+crash bundle export. Each built its folder or zip where the app looks for real results and left it
+there when the build stopped partway, so a list offered a backup that would not restore, or a snapshot
+that was the only way back from a mod update and would not open.
+There is now one rule in one place: build in a hidden staging path beside the destination, move it
+into place only once it is whole, remove the staging on any error. `restore_instance` already worked
+that way; the rest now use the same helper.
+The sweep found twelve places that create something and then fill it. Six are converted to the helper:
+duplicate, the Prism import, both backups, the mods snapshot, and the crash bundle. Five were already
+safe and are left alone: the restore path (staged), `Instance::save` (write then rename), forge's jar
+merge (writes `.part` then renames), the natives cache (removed and rebuilt at every launch, and a
+failure stops the launch instead of presenting it), and the server jar (fetched through the downloader,
+which verifies and renames). One is named rather than fixed, and it is the worst of them:
+`modupdate::restore` deletes the mods folder and then writes the snapshot back into it, so a failed
+write leaves the mods half restored with the original already gone. That is the only defect found
+tonight that destroys something the person cannot get back, and it gets the next batch, with a swap of
+folders rather than a staging path bolted on. If that swap turns out to be large, the safe half lands
+first: do not delete anything until the replacement is staged and checked.
+The gate caught a fourth instance of the family while this was being written: the download page could
+say "the download for X did not finish" with no reason, because the child's last line of stderr was
+still in the reader thread when the page settled on its answer. It now waits briefly for the reason.
+0.1.129 is in this release too: switching the active account took a name from the list and looked it
+up, and when the name was not there it saved an empty active account and moved on instead of refusing.
+No caller could reach it, but the function was wrong, so it refuses now and says why.
+What I have not run: the frames are one display, and the failure is produced by an unreadable file in a
+fixture data dir, not by a real damaged mod folder. The fixes are covered by tests that make the copy
+and the zip fail the same way and assert nothing is left - those tests call cleanup that did not exist
+before this change, so they cannot be run against the old build; the evidence the old build was wrong
+is the frame from the shipped 0.1.128 showing the failed duplicate and the half-copy in the list. The
+backup, snapshot and bundle halves are proved by their tests only: they cannot be photographed without
+a broken folder, and their lists are not in the frames. The account-switch refusal has no picture at
+all, because that path cannot be reached from the window; its proof is a test and the call-site
+reading.
 ## 0.1.129
 Switching the active account took a name from the accounts list and looked it up. When the name was
 not in the list it did not refuse: it saved an empty active account and moved on, so the launcher
