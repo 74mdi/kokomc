@@ -1,3 +1,15 @@
+## 0.1.128
+Adding an offline profile cleared the name box whether or not the profile was added. A name the
+launcher refuses - under three characters, over sixteen, a space, an accent, or one that already
+exists - came back as a toast saying what was wrong, with the box already empty, so the name had to be
+typed again. The new-instance sheet had the worse version of the same fault: it stepped forward to the
+next page on a profile that was never added, and the person found out later, when the instance had no
+account.
+The page now asks the add whether it worked. The box keeps what was typed when it did not, and the
+sheet stays on its step with the sentence under it.
+What I have not run: the frames are one display and they cover the accounts page only. The sheet's step
+is the same return value and is covered by reading the call site, not by a picture. No account was
+signed in; both frames are offline profiles in a fixture data dir.
 ## 0.1.127
 The settings page's number rows kept the number you typed while the app saved a different one. Each
 row clamps before saving - downloads at once to 1 to 32, the smallest memory to between 128 MB and the
