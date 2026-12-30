@@ -468,6 +468,12 @@ thread_local! {
     static SHOWN_SHOTS: std::cell::RefCell<Vec<String>> = const { std::cell::RefCell::new(Vec::new()) };
 }
 
+thread_local! {
+    /// The log file the logs tab is showing, by path, empty when it shows none. A session writes
+    /// the log, so the tab has to notice the file appearing after the page was drawn.
+    static SHOWN_LOG: std::cell::RefCell<String> = const { std::cell::RefCell::new(String::new()) };
+}
+
 /// The selected world folder, falling back to the first world. Empty when there are none.
 fn pack_world(ws: &[kokomc_core::bedrock_worlds::BWorld]) -> String {
     PACK_WORLD.with(|c| {
@@ -2795,6 +2801,31 @@ fn refresh_worlds(w: &AppWindow, i: &Instance) {
     );
 }
 
+/// The newest log the logs tab would show, by path, empty when there is none.
+fn newest_log(i: &Instance) -> String {
+    kokomc_core::logs::list_logs(i)
+        .first()
+        .map(|l| l.path.to_string_lossy().into_owned())
+        .unwrap_or_default()
+}
+
+/// Draw the logs tab from the newest log and remember which file it came from.
+fn draw_log(w: &AppWindow, i: &Instance) {
+    let newest = kokomc_core::logs::list_logs(i)
+        .first()
+        .map(|l| l.path.clone());
+    SHOWN_LOG.with(|c| {
+        *c.borrow_mut() = newest
+            .as_ref()
+            .map(|p| p.to_string_lossy().into_owned())
+            .unwrap_or_default()
+    });
+    let log = newest
+        .and_then(|p| kokomc_core::logs::read_log_tail(&p, 64_000, 200).ok())
+        .unwrap_or_default();
+    w.set_d_log(log.into());
+}
+
 /// The screenshots the shots tab shows: the newest twelve. Bedrock keeps them elsewhere and the
 /// tab draws none.
 fn shot_files(i: &Instance) -> Vec<kokomc_core::worlds::Screenshot> {
@@ -4571,11 +4602,7 @@ fn detail_with(w: &AppWindow, layout: &Layout, id: &str, mods_filter: String) {
         w.set_d_bd_builds(ModelRc::from(Rc::new(VecModel::from(builds))));
     }
     draw_shots(w, &i);
-    let log = kokomc_core::logs::list_logs(&i)
-        .first()
-        .and_then(|l| kokomc_core::logs::read_log_tail(&l.path, 64_000, 200).ok())
-        .unwrap_or_default();
-    w.set_d_log(log.into());
+    draw_log(w, &i);
 }
 
 /// Controllers as rows for the pads tab: name, a plain status, and device nodes plus
@@ -5217,7 +5244,8 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
         );
     }
 
-    // The worlds tab, the shots tab and the overview's world count are drawn when the page opens,
+    // The worlds tab, the shots tab, the logs tab and the overview's world count are drawn when the
+    // page opens,
     // and nothing redrew them: a world the game saved during a session left the tab reading "no
     // worlds yet", a screenshot it took left the shots tab saying to take one, and a folder deleted
     // in a file manager left the overview counting it. The page reported a result it had not looked
@@ -5250,11 +5278,15 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                 let stale_played =
                     overview_value(&w, "played").as_deref() != Some(played_now.as_str());
                 let stale_shots = SHOWN_SHOTS.with(|c| c.borrow().clone()) != shot_names(&i);
+                let stale_log = SHOWN_LOG.with(|c| c.borrow().clone()) != newest_log(&i);
                 if stale_worlds || stale_played {
                     refresh_worlds(&w, &i);
                 }
                 if stale_shots {
                     draw_shots(&w, &i);
+                }
+                if stale_log {
+                    draw_log(&w, &i);
                 }
             },
         );

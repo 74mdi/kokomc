@@ -2712,3 +2712,33 @@ fn a_screenshot_that_lands_behind_the_page_shows_up() {
     advance(2500);
     assert_eq!(w.get_d_shots().row_count(), 1);
 }
+
+#[test]
+fn a_log_that_lands_behind_the_page_is_drawn() {
+    let (dir, w) = window();
+    let layout = Layout::new(dir.path().join("data"));
+    super::create_instance(&layout, "Probe", "1.21.1", "vanilla").unwrap();
+    let inst = Instance::list(&layout.instances())
+        .into_iter()
+        .flatten()
+        .next()
+        .unwrap();
+    let id = inst.id.clone();
+    let folder = inst.game_dir().join("logs");
+    std::fs::create_dir_all(&folder).unwrap();
+    w.invoke_open_instance(id.as_str().into());
+    w.set_page(4);
+    w.set_tab(3);
+    advance(100);
+    assert_eq!(w.get_d_log().as_str(), "");
+
+    // The first launch writes the log while the page is open. The tab kept saying "no log yet"
+    // and the share button stayed disabled.
+    std::fs::write(
+        folder.join("latest.log"),
+        "[18:40:00] [main/INFO]: Setting user\n",
+    )
+    .unwrap();
+    advance(2500);
+    assert!(w.get_d_log().as_str().contains("Setting user"));
+}
