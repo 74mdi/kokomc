@@ -83,3 +83,15 @@ overflowing page by the arrival frame, where the reveal is suppressed and the pa
 the line.
 
 Keep this note with the release until a page state whose height does not depend on the job exists.
+
+## The dev tree and the disk reserve
+
+The gate refused twice on 2026-12-30 with 2566 MB and 3009 MB free against a 3072 MB reserve, both
+times because of the build tree rather than the code. The reserve is not the thing to shrink: it is
+sized so a build cannot die halfway through linking and take its artifacts with it. The cause was
+that only the gate built with debug information off - pre-push-check.sh exports
+CARGO_PROFILE_DEV_DEBUG=0 - while manual `cargo build` and `cargo test` runs kept it on and wrote test
+binaries of 125 to 215 MB each. `.cargo/config.toml` now carries `[profile.dev] debug = 0`, so every
+run matches the gate. Measured after the change: the debug tree for this workspace is about 4.6 GB
+with the release build inside it, against roughly 3 GB of free space on the root volume, which is
+enough for one tree and not for two profiles at once.

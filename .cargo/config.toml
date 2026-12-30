@@ -2,3 +2,11 @@
 # Visual C++ Redistributable (otherwise: "VCRUNTIME140.dll was not found").
 [target.'cfg(all(windows, target_env = "msvc"))']
 rustflags = ["-C", "target-feature=+crt-static"]
+
+# Debug information is what makes a dev tree enormous: with it on, one test binary of this workspace
+# is 125 to 215 MB, five of them plus their dependencies fill the volume the gate measures, and the
+# gate then refuses for disk. pre-push-check.sh has built with CARGO_PROFILE_DEV_DEBUG=0 for a long
+# time; this puts the same setting in the tree, so a manual cargo build or cargo test cannot leave
+# behind a tree the next gate run has to clear. It changes nothing in a release build.
+[profile.dev]
+debug = 0
