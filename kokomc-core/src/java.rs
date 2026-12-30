@@ -261,7 +261,9 @@ pub fn parse_adoptium(json: &str) -> Result<AdoptiumPackage, CoreError> {
         .into_iter()
         .next()
         .map(|a| a.binary.package)
-        .ok_or_else(|| CoreError::NotFound("no runtime published for this platform".into()))
+        // A sentence, not a subject: CoreError::NotFound adds "is not there" to what it is given,
+        // and this answer is about a runtime nobody published, not about a file that went missing.
+        .ok_or_else(|| CoreError::Invalid("no runtime is published for this platform".into()))
 }
 
 fn adoptium_os() -> &'static str {
@@ -354,6 +356,17 @@ pub fn unpack(archive: &Path, dest: &Path) -> Result<(), CoreError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// An answer with no runtime in it has to read as a sentence. Measured on 0.1.139: asking the
+    /// Java page for 99 answered "no runtime published for this platform is not there", because a
+    /// missing file's error adds those words to whatever it was handed.
+    #[test]
+    fn an_empty_answer_says_no_runtime_is_published() {
+        let e = parse_adoptium("[]").expect_err("an empty answer carries no runtime");
+        let said = e.message();
+        assert_eq!(said, "no runtime is published for this platform");
+        assert!(!said.contains("is not there"), "{said}");
+    }
 
     #[test]
     fn version_strings() {

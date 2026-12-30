@@ -61,7 +61,7 @@ pub fn parse_zulu(json: &str) -> Result<Package, CoreError> {
     let z = items
         .into_iter()
         .next()
-        .ok_or_else(|| CoreError::NotFound("no Zulu runtime published for this platform".into()))?;
+        .ok_or_else(|| CoreError::Invalid("no Zulu runtime is published for this platform".into()))?;
     Ok(Package {
         link: z.download_url,
         name: z.name,
@@ -142,7 +142,7 @@ async fn resolve(dl: &Downloader, vendor: Vendor, major: u32) -> Result<Package,
                 serde_json::from_str(&dl.get_text(&url).await.map_err(err)?)
                     .map_err(|e| CoreError::Config(e.to_string()))?;
             let uuid = list[0]["package_uuid"].as_str().ok_or_else(|| {
-                CoreError::NotFound("no Zulu runtime published for this platform".into())
+                CoreError::Invalid("no Zulu runtime is published for this platform".into())
             })?;
             parse_zulu(
                 &dl.get_text(&format!(

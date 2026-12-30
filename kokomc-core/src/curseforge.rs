@@ -254,7 +254,7 @@ impl CurseForge {
                 continue;
             }
             let file = pick_file(self.files(id, loader, mc).await?).ok_or_else(|| {
-                CoreError::NotFound(format!("no CurseForge file of mod {id} for {mc}"))
+                CoreError::Invalid(format!("CurseForge has no file for mod {id} on {mc}"))
             })?;
             let url = file.download_url.clone().ok_or_else(|| {
                 CoreError::Invalid(format!(
