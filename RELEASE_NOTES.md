@@ -1,3 +1,15 @@
+## 0.1.129
+Switching the active account took a name from the accounts list and looked it up. When the name was
+not in the list it did not refuse: it saved an empty active account and moved on, so the launcher
+would have ended up with no active profile and nothing on screen saying why. The page only ever passed
+a name it had just drawn, so nothing could reach that path today - which is a fact about today's
+callers, not a property of the function, and the next caller would have walked into it.
+The lookup now goes through the account list's own resolver, which answers with an error when the name
+matches nothing, and the page says "could not switch account: ..." instead of moving the selection.
+What I have not run: there is no picture for this one. The path cannot be reached from the window, so
+there is no before and no after to photograph. The proof is a test that switches to a name the list
+does not carry, asserts the refusal, and asserts the active account did not move, plus the reading of
+the one call site. That is stated rather than dressed up with a picture of an unrelated screen.
 ## 0.1.128
 Adding an offline profile cleared the name box whether or not the profile was added. A name the
 launcher refuses - under three characters, over sixteen, a space, an accent, or one that already
