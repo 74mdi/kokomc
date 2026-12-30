@@ -1357,6 +1357,33 @@ fn instances_label_filtered(shown: usize, total: usize) -> String {
     }
 }
 
+/// What to say after a sign-in child exits.
+///
+/// The exit code alone is not evidence that an account landed. The page used to say "signed in. That
+/// account is ready to use." whenever the child returned zero, even when the account list had gained
+/// nothing - a result reported that was never observed.
+fn login_message(ok: bool, last: &str, why: &str, before: usize, after: usize) -> String {
+    if ok {
+        if after <= before {
+            return format!(
+                "the sign-in finished but no account was added: the list still has {}. press sign in again, and check that the launcher is looking at the same data folder.",
+                kokomc_core::util::count(after, "account", "accounts")
+            );
+        }
+        return if last.trim().is_empty() {
+            "signed in. That account is ready to use.".to_string()
+        } else {
+            format!("{last}. That account is ready to use.")
+        };
+    }
+    if why.contains("client id") {
+        "sign-in needs a Microsoft client id. Paste one in settings, then press sign in again."
+            .to_string()
+    } else {
+        format!("sign-in did not finish: {why}")
+    }
+}
+
 fn account_rows(layout: &Layout) -> Vec<AccountRow> {
     let Ok(a) = Accounts::load(&layout.accounts_file()) else {
         return Vec::new();
@@ -8432,6 +8459,7 @@ part loadout and part not",
                 w.set_login_url("".into());
                 w.set_login_status("asking Microsoft for a code...".into());
                 std::thread::spawn(move || {
+                    let accounts_before = account_rows(&Layout::new(root.clone())).len();
                     let exe = match std::env::current_exe() {
                         Ok(exe) => exe,
                         Err(e) => {
@@ -8491,8 +8519,9 @@ part loadout and part not",
                                         .upgrade_in_event_loop(move |w| w.set_login_code(c.into()));
                                 }
                                 LoginLine::Other(t) => {
-                                    let _ = weak
-                                        .upgrade_in_event_loop(move |w| w.set_login_status(t.into()));
+                                    let _ = weak.upgrade_in_event_loop(move |w| {
+                                        w.set_login_status(t.into())
+                                    });
                                 }
                             }
                         }
@@ -8531,18 +8560,9 @@ part loadout and part not",
                     let e = errtxt.lines().last().unwrap_or("").trim();
                     let e = e.strip_prefix("error: ").unwrap_or(e).to_string();
                     let why = if e.is_empty() { last.clone() } else { e };
-                    let msg = if ok {
-                        if last.trim().is_empty() {
-                            "signed in. That account is ready to use.".to_string()
-                        } else {
-                            format!("{last}. That account is ready to use.")
-                        }
-                    } else if why.contains("client id") {
-                        "sign-in needs a Microsoft client id. Paste one in settings, then press sign in again."
-                            .to_string()
-                    } else {
-                        format!("sign-in did not finish: {why}")
-                    };
+                    let accounts_after = account_rows(&Layout::new(root.clone())).len();
+                    let msg = login_message(ok, &last, &why, accounts_before, accounts_after);
+                    let landed = ok && accounts_after > accounts_before;
                     let _ = weak.upgrade_in_event_loop(move |w| {
                         w.set_login_status(msg.into());
                         w.set_login_code("".into());
@@ -8556,8 +8576,10 @@ part loadout and part not",
                         {
                             m.set_vec(account_rows(&Layout::new(root)));
                         }
-                        if ok {
+                        if landed {
                             toast(&w, "signed in");
+                        } else if ok {
+                            toast(&w, "the sign-in finished but no account was added");
                         }
                     });
                 });

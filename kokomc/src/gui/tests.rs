@@ -201,6 +201,21 @@ fn unicode_instance_name_creates_cleanly() {
 // drop a runtime of its own there: tokio forbids dropping a runtime inside
 // another runtime's context, which was the user-reported create crash.
 #[test]
+fn a_sign_in_that_added_no_account_does_not_say_ready_to_use() {
+    let quiet = login_message(true, "", "", 1, 1);
+    assert!(quiet.contains("no account was added"), "{quiet}");
+    assert!(!quiet.contains("ready to use"), "{quiet}");
+    let grown = login_message(true, "", "", 1, 2);
+    assert!(grown.contains("ready to use"), "{grown}");
+    let said = login_message(true, "signed in as hamdi", "", 0, 1);
+    assert!(said.starts_with("signed in as hamdi."), "{said}");
+    let failed = login_message(false, "", "no internet", 1, 1);
+    assert_eq!(failed, "sign-in did not finish: no internet");
+    let no_id = login_message(false, "", "no client id set", 1, 1);
+    assert!(no_id.contains("needs a Microsoft client id"), "{no_id}");
+}
+
+#[test]
 fn vanilla_create_inside_tokio_context_does_not_panic() {
     let rt = tokio::runtime::Builder::new_current_thread()
         .enable_all()
