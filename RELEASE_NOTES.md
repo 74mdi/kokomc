@@ -1,3 +1,19 @@
+## 0.1.141
+An instance page is read off the folder when it opens, and nothing looked at that folder again. The
+worlds tab and the overview's world count therefore went on stating what used to be true: after a
+session the tab still read "no worlds yet" for a world the game had just saved, and with a world
+deleted behind an open page the tab still listed it and the overview still counted it. Measured on
+0.1.140 by deleting a world folder while the worlds tab was open: six seconds later the row was still
+drawn, and the overview still said "worlds 2" with one folder on disk.
+The page now compares the world folders on disk with the rows it drew, every two seconds while it is
+open, and redraws the worlds tab, the world count and the played time only when they differ. The
+played time was the same complaint on the same page: the line under the name still said "never played"
+after a session. Nothing else on the page is touched, so a half-typed rename and an armed delete
+survive the refresh.
+What I have not run: I did not play a session against a real game to watch a world arrive that way; the
+frames add and remove world folders behind an open page, which is the same read. The rename field and
+the armed delete were held across a refresh by hand, and the test drives the same page through the
+testing backend, red against the tree without the fix.
 ## 0.1.140
 A failure that has nothing to do with a missing file and a failure that is a missing file were written
 as the same kind of error, and the window puts "is not there" on the end of that kind. So asking the
