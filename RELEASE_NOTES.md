@@ -1,3 +1,32 @@
+## 0.1.144
+Three more places read a folder once when a page opened and never looked again, and one of my own
+fixes was doing too much work to look.
+The mods tab is drawn from the mods folder when the instance page opens, so a jar dropped in by hand
+or by another tool left the tab saying "no mods yet. get mods searches Modrinth; import zip adds a
+.jar or a pack." Measured on 0.1.142 by writing a jar into the folder behind the open tab: six
+seconds later the tab still said it had none.
+The java page is drawn from the runtimes kokomc installed when the window opens and again only when
+kokomc's own install finishes, so a runtime the command line removed stayed on the page as a row
+saying "unused". Measured on 0.1.143 by deleting a runtime directory behind the open page: the row
+was still drawn six seconds later.
+The activity page draws its recent list when the page is entered, so a launch from another window or
+from the command line did not appear while the page was open. Measured on 0.1.143: the list stayed
+empty after an instance's play time was written behind the page, and only filled when the page was
+left and entered again.
+All three now go through the same two-second pass as the worlds, shots and logs tabs: compare what is
+on disk with what is on screen, redraw only when they differ, and leave everything else on the page
+alone. The comparisons are name-only. The worlds check shipped in 0.1.141 called list_worlds every two
+seconds, and that walks every file of every world to add up its bytes, which is a whole tree read for a
+comparison that needs the names; it now reads the folder names and sizes nothing. The mods tab skips
+the comparison while a filter is typed, because then the rows on screen are deliberately a subset of
+the folder.
+What I have not run: I did not play a real session, so no world, screenshot, log or play time arrived
+from a real game; every frame writes the file behind the open page, which is the same read. The
+accounts page and the server page are unclassified, not clean: an accounts.json and a server folder I
+wrote behind them changed nothing even after leaving and re-entering the pages, so my fixtures did not
+qualify and I could not tell staleness from a rejected file. The delete-instance note and what the
+backup and world export flows say when they finish were not probed at all. Windows and macOS were not
+run.
 ## 0.1.143
 The third tab of the same read. The logs tab is drawn from the newest log file when the page opens,
 so the first launch after that left the tab saying "no log yet. It appears after the first launch."
