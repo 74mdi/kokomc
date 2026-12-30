@@ -1,3 +1,18 @@
+## 0.1.133
+Applying a loadout switched the mods one file at a time and stopped at the first one it could not
+rename, with a single line: "could not apply the loadout: ...". Every mod before that file had already
+been switched, so the mods folder came back part loadout and part not, and the message read as though
+nothing had happened at all.
+That is measured rather than reasoned: on the 0.1.132 code, with a first mod that switches and a second
+whose rename is refused, the call returns an error and the first mod has already been renamed.
+Applying now attempts every mod and names the ones that stayed: "loadout off: 3 mods changed, 1 could
+not be switched: z.jar. the folder is part loadout and part not". The loadouts file is also written
+whole or not at all now, like the other stores, so a half-written file cannot read back as no loadouts.
+What I have not run: no frame. The failure needs a mod file whose rename is refused, which cannot be
+produced from the window, and a successful apply looks like any other. The proof is a test that builds
+exactly that case - a folder sitting where the .disabled name would go - and asserts one mod switched,
+the blocked one is named, and both files are where they should be, plus the old-behaviour measurement
+above.
 ## 0.1.132
 Updating mods printed "updated 3" whether or not the old files could be removed. The removal was a
 best-effort call whose error was thrown away, so a mods folder that refused the delete - a locked file,
