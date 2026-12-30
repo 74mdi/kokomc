@@ -1,3 +1,17 @@
+## 0.1.139
+The window draws its own controls and words, and it labels them for a screen reader: every button
+carries its word, an instance row carries its name, a tab carries its title. None of it ever reached
+one, because the build left slint's accessibility support switched off. The labels were written,
+compiled and thrown away.
+This release switches it on. On Linux the binary now asks the session for the accessibility bus and
+joins it, which the previous build never did: with the app running there is one more connection on
+that bus than with it stopped, measured in separate sessions with the accessibility registry started
+fresh each time. The window is unchanged - same frame, same layout, nothing drawn differently.
+What I have not run: I could not read a control's name back over that bus, so this says the subsystem
+is compiled in and registering, not that a screen reader hears "play". There is no screen reader on
+the build machine, and Windows and macOS were not tested at all, where the same switch pulls in
+accesskit instead of atspi. The cost is visible: the development binary goes from 140 MB to 145.7 MB,
+and the tree now builds atspi and accesskit_unix on Linux and accesskit on Windows and macOS.
 ## 0.1.138
 The first screen of a new install asks for a player name, and a name it would not take left it silent.
 Measured on 0.1.136: typing "a b" and pressing next kept the text in the box, did not move to the next
