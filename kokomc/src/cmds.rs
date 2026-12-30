@@ -207,8 +207,15 @@ pub(crate) fn bedrock_pack_cmd(
             }
         }
         BedrockPackCmd::Install { instance, file } => {
-            for p in bp::install(&bedrock(&instance)?, &file)? {
+            let done = bp::install(&bedrock(&instance)?, &file)?;
+            for p in &done.packs {
                 println!("installed {} pack \"{}\" ({})", p.kind, p.name, p.uuid);
+            }
+            if !done.failed.is_empty() {
+                for (name, why) in &done.failed {
+                    println!("could not install \"{name}\": {why}");
+                }
+                return Err("some packs were not installed".into());
             }
         }
         BedrockPackCmd::Enable {

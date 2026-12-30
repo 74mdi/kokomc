@@ -184,7 +184,7 @@ fn collect(
 
 /// Install a .mcpack, .mcaddon or .zip into the instance's com.mojang folder. Returns what was
 /// installed. A pack with the same uuid and version is replaced.
-pub fn install(inst: &Instance, file: &Path) -> Result<Vec<PackInfo>, CoreError> {
+pub fn install(inst: &Instance, file: &Path) -> Result<Installed, CoreError> {
     let m = mojang_for(inst)
         .ok_or_else(|| CoreError::NotFound("the mcpelauncher data folder".into()))?;
     let mut found = Vec::new();
@@ -195,6 +195,7 @@ pub fn install(inst: &Instance, file: &Path) -> Result<Vec<PackInfo>, CoreError>
         ));
     }
     let mut done = Vec::new();
+    let mut failed: Vec<(String, String)> = Vec::new();
     for (mut info, files) in found {
         let name = format!(
             "{}-{}",
@@ -202,20 +203,62 @@ pub fn install(inst: &Instance, file: &Path) -> Result<Vec<PackInfo>, CoreError>
             info.uuid.chars().take(8).collect::<String>()
         );
         let dest = m.join(kind_dir(&info.kind)).join(name);
-        if dest.exists() {
-            fs::remove_dir_all(&dest)?;
+        if let Some(parent) = dest.parent() {
+            fs::create_dir_all(parent)?;
         }
-        for (n, b) in files {
-            let t = dest.join(&n);
-            if let Some(p) = t.parent() {
-                fs::create_dir_all(p)?;
+        // Written beside the pack and moved into place only once every file is down. The old
+        // version used to be deleted first and the new files written into its place, so a failure
+        // halfway left a pack that was neither the old one nor the new one, and the toast said
+        // "installed" either way.
+        let stage = crate::staging::stage_path(&dest, "pack");
+        let _ = fs::remove_dir_all(&stage);
+        let written = (|| -> Result<(), CoreError> {
+            fs::create_dir_all(&stage)?;
+            for (n, b) in &files {
+                let t = stage.join(n);
+                if let Some(p) = t.parent() {
+                    fs::create_dir_all(p)?;
+                }
+                fs::write(t, b)?;
             }
-            fs::write(t, b)?;
+            let aside = crate::staging::stage_path(&dest, "previous");
+            let _ = fs::remove_dir_all(&aside);
+            let had = dest.exists();
+            if had {
+                fs::rename(&dest, &aside)?;
+            }
+            if let Err(e) = fs::rename(&stage, &dest) {
+                if had {
+                    let _ = fs::rename(&aside, &dest);
+                }
+                return Err(e.into());
+            }
+            let _ = fs::remove_dir_all(&aside);
+            Ok(())
+        })();
+        match written {
+            Ok(()) => {
+                info.dir = dest;
+                done.push(info);
+            }
+            Err(e) => {
+                let _ = fs::remove_dir_all(&stage);
+                failed.push((info.name.clone(), e.to_string()));
+            }
         }
-        info.dir = dest;
-        done.push(info);
     }
-    Ok(done)
+    Ok(Installed {
+        packs: done,
+        failed,
+    })
+}
+
+/// What installing a pack file did: the packs that landed, and the ones that did not with the
+/// reason. A file can hold more than one pack, and one of them failing does not undo the others.
+#[derive(Debug)]
+pub struct Installed {
+    pub packs: Vec<PackInfo>,
+    pub failed: Vec<(String, String)>,
 }
 
 fn world_file(inst: &Instance, world: &str, kind: &str) -> Result<PathBuf, CoreError> {
@@ -373,6 +416,57 @@ mod tests {
     }
 
     #[test]
+    fn a_pack_that_cannot_be_written_leaves_the_old_version_in_place() {
+        let t = tempfile::tempdir().unwrap();
+        let i = inst(t.path());
+        let good = t.path().join("rp.mcpack");
+        zip_of(
+            &good,
+            &[
+                (
+                    "manifest.json",
+                    manifest("AAAAAAAA-1", "Cool Textures", "resources", None).into_bytes(),
+                ),
+                ("a.txt", b"old".to_vec()),
+            ],
+        );
+        let first = install(&i, &good).unwrap();
+        assert!(first.failed.is_empty(), "{:?}", first.failed);
+        let dir = first.packs[0].dir.clone();
+        assert!(dir.join("a.txt").is_file());
+
+        // The same pack id, but one entry cannot be created: "a.txt" as a file with "a.txt/b.txt"
+        // under it. The old install deleted the folder first, so this lost the pack that was there.
+        let bad = t.path().join("bad.mcpack");
+        zip_of(
+            &bad,
+            &[
+                (
+                    "manifest.json",
+                    manifest("AAAAAAAA-1", "Cool Textures", "resources", None).into_bytes(),
+                ),
+                ("a.txt", b"new".to_vec()),
+                ("a.txt/b.txt", b"b".to_vec()),
+            ],
+        );
+        let second = install(&i, &bad).unwrap();
+        assert!(second.packs.is_empty(), "nothing landed");
+        assert_eq!(second.failed.len(), 1);
+        assert_eq!(second.failed[0].0, "Cool Textures");
+        assert_eq!(
+            fs::read_to_string(dir.join("a.txt")).unwrap(),
+            "old",
+            "the pack that was there is still there"
+        );
+        let leftovers: Vec<String> = fs::read_dir(dir.parent().unwrap())
+            .unwrap()
+            .map(|e| e.unwrap().file_name().to_string_lossy().to_string())
+            .filter(|n| n.starts_with('.'))
+            .collect();
+        assert!(leftovers.is_empty(), "staging left behind: {leftovers:?}");
+    }
+
+    #[test]
     fn mcpack_and_mcaddon_install_enable_and_check() {
         let t = tempfile::tempdir().unwrap();
         let i = inst(t.path());
@@ -387,7 +481,7 @@ mod tests {
                 ("pack_icon.png", vec![1, 2]),
             ],
         );
-        let got = install(&i, &rp).unwrap();
+        let got = install(&i, &rp).unwrap().packs;
         assert_eq!(got.len(), 1);
         assert_eq!(got[0].kind, "resource");
         assert!(got[0].dir.join("pack_icon.png").is_file());
@@ -404,7 +498,7 @@ mod tests {
                 ("BP/entities/a.json", vec![0]),
             ],
         );
-        let got = install(&i, &ad).unwrap();
+        let got = install(&i, &ad).unwrap().packs;
         assert_eq!(got[0].kind, "behavior");
         assert!(got[0].dir.join("entities/a.json").is_file());
         assert!(check(&i).iter().any(|s| s.contains("missing dependency")));
@@ -449,7 +543,7 @@ mod tests {
         );
         let ad = t.path().join("n.mcaddon");
         zip_of(&ad, &[("Skins.mcpack", fs::read(&inner).unwrap())]);
-        let got = install(&i, &ad).unwrap();
+        let got = install(&i, &ad).unwrap().packs;
         assert_eq!(got[0].kind, "skin");
         assert!(set_enabled(&i, "w1", "eeeeeeee", true).is_err());
 

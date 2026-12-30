@@ -6618,9 +6618,26 @@ part loadout and part not",
                 return;
             };
             match kokomc_core::bedrock_packs::install(&i, std::path::Path::new(path.as_str())) {
-                Ok(ps) => {
-                    let names: Vec<&str> = ps.iter().map(|p| p.name.as_str()).collect();
-                    toast(&w, &format!("installed {}", names.join(", ")));
+                Ok(done) => {
+                    let names: Vec<&str> = done.packs.iter().map(|p| p.name.as_str()).collect();
+                    if done.failed.is_empty() {
+                        toast(&w, &format!("installed {}", names.join(", ")));
+                    } else {
+                        let bad: Vec<&str> = done.failed.iter().map(|(n, _)| n.as_str()).collect();
+                        toast(
+                            &w,
+                            &format!(
+                                "installed {}; {} could not be installed: {}",
+                                if names.is_empty() {
+                                    "nothing".to_string()
+                                } else {
+                                    names.join(", ")
+                                },
+                                kokomc_core::util::count(done.failed.len(), "pack", "packs"),
+                                bad.join(", ")
+                            ),
+                        );
+                    }
                     w.set_d_pack_path("".into());
                     detail(&w, &layout, &id);
                 }
