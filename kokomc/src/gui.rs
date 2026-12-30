@@ -5665,15 +5665,31 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                 return;
             };
             match kokomc_core::loadouts::apply(&i, name.trim()) {
-                Ok(n) => {
-                    toast(
-                        &w,
-                        &format!(
-                            "loadout {}: {} changed",
-                            name.trim(),
-                            kokomc_core::util::count(n, "mod", "mods")
-                        ),
-                    );
+                Ok(done) => {
+                    if done.failed.is_empty() {
+                        toast(
+                            &w,
+                            &format!(
+                                "loadout {}: {} changed",
+                                name.trim(),
+                                kokomc_core::util::count(done.changed, "mod", "mods")
+                            ),
+                        );
+                    } else {
+                        let names: Vec<&str> =
+                            done.failed.iter().map(|(n, _)| n.as_str()).collect();
+                        toast(
+                            &w,
+                            &format!(
+                                "loadout {}: {} changed, {} could not be switched: {}. the folder is \
+part loadout and part not",
+                                name.trim(),
+                                kokomc_core::util::count(done.changed, "mod", "mods"),
+                                kokomc_core::util::count(done.failed.len(), "mod", "mods"),
+                                names.join(", ")
+                            ),
+                        );
+                    }
                     detail(&w, &layout, &id);
                 }
                 Err(e) => toast(&w, &format!("could not apply the loadout: {e}")),

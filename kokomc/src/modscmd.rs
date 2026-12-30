@@ -151,11 +151,23 @@ what stops the game from starting, so delete the old one by hand.",
                     );
                 }
                 LoadoutCmd::Apply { name } => {
-                    let n = kokomc_core::loadouts::apply(&inst, &name)?;
+                    let done = kokomc_core::loadouts::apply(&inst, &name)?;
                     println!(
                         "applied loadout {name} ({} changed)",
-                        kokomc_core::util::count(n, "mod", "mods")
+                        kokomc_core::util::count(done.changed, "mod", "mods")
                     );
+                    if !done.failed.is_empty() {
+                        let names: Vec<&str> =
+                            done.failed.iter().map(|(n, _)| n.as_str()).collect();
+                        println!(
+                            "{} could not be switched and {} as {}: {}. The folder is part loadout \
+and part not.",
+                            kokomc_core::util::count(done.failed.len(), "mod", "mods"),
+                            if done.failed.len() == 1 { "is" } else { "are" },
+                            if done.failed.len() == 1 { "it was" } else { "they were" },
+                            names.join(", ")
+                        );
+                    }
                 }
                 LoadoutCmd::List => {
                     for name in kokomc_core::loadouts::list(&inst) {

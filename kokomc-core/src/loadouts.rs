@@ -25,8 +25,11 @@ fn read_store(inst: &Instance) -> BTreeMap<String, Loadout> {
 
 fn write_store(inst: &Instance, store: &BTreeMap<String, Loadout>) -> Result<(), CoreError> {
     let s = serde_json::to_string_pretty(store).map_err(|e| CoreError::Invalid(e.to_string()))?;
-    fs::write(store_file(inst), s)?;
-    Ok(())
+    // Written whole or not at all: a half-written file here would read back as no loadouts at all.
+    crate::staging::write_whole(&store_file(inst), |stage| {
+        fs::write(stage, &s)?;
+        Ok(())
+    })
 }
 
 pub fn list(inst: &Instance) -> Vec<String> {
@@ -53,14 +56,26 @@ pub fn save(inst: &Instance, name: &str) -> Result<usize, CoreError> {
     Ok(n)
 }
 
-/// Switch the mods folder to the named loadout. Mods added after the
-/// loadout was saved are left as they are. Returns how many mods changed.
-pub fn apply(inst: &Instance, name: &str) -> Result<usize, CoreError> {
+/// What switching to a loadout did.
+#[derive(Debug)]
+pub struct Applied {
+    /// How many mods were switched.
+    pub changed: usize,
+    /// Mods that could not be switched, with the reason. The folder is left part loadout and part
+    /// not, so the caller has to name these rather than report a plain failure.
+    pub failed: Vec<(String, String)>,
+}
+
+/// Switch the mods folder to the named loadout. Mods added after the loadout was saved are left as
+/// they are. Every mod is attempted: one file that cannot be renamed does not stop the rest, and the
+/// ones that stayed as they were are reported instead of being hidden behind one error.
+pub fn apply(inst: &Instance, name: &str) -> Result<Applied, CoreError> {
     let store = read_store(inst);
     let lo = store
         .get(name)
         .ok_or_else(|| CoreError::Invalid(format!("no loadout named {name}")))?;
     let mut changed = 0;
+    let mut failed: Vec<(String, String)> = Vec::new();
     for m in mods::list(&inst.mods_dir()) {
         let base = m
             .file_name
@@ -68,12 +83,14 @@ pub fn apply(inst: &Instance, name: &str) -> Result<usize, CoreError> {
             .unwrap_or(&m.file_name);
         if let Some(&want) = lo.mods.get(base) {
             if want != m.enabled {
-                mods::set_enabled(&m, want)?;
-                changed += 1;
+                match mods::set_enabled(&m, want) {
+                    Ok(_) => changed += 1,
+                    Err(e) => failed.push((base.to_string(), e.to_string())),
+                }
             }
         }
     }
-    Ok(changed)
+    Ok(Applied { changed, failed })
 }
 
 pub fn delete(inst: &Instance, name: &str) -> Result<bool, CoreError> {
@@ -106,6 +123,32 @@ mod tests {
     }
 
     #[test]
+    fn a_mod_that_cannot_be_switched_is_named_and_the_others_still_switch() {
+        let (_tmp, inst) = demo_instance();
+        let mods_dir = inst.mods_dir();
+        // a sorts before z, so a is switched before z is attempted: the folder is already part
+        // loadout when z refuses, which is the state the old code hid behind one error line.
+        fs::write(mods_dir.join("a.jar"), b"a").unwrap();
+        fs::write(mods_dir.join("z.jar"), b"z").unwrap();
+        save(&inst, "off").unwrap();
+        let mut store = read_store(&inst);
+        let lo = store.get_mut("off").unwrap();
+        lo.mods.insert("a.jar".into(), false);
+        lo.mods.insert("z.jar".into(), false);
+        write_store(&inst, &store).unwrap();
+        // A folder where z's .disabled name would go makes that rename fail.
+        fs::create_dir_all(mods_dir.join("z.jar.disabled")).unwrap();
+        fs::write(mods_dir.join("z.jar.disabled").join("hold"), b"x").unwrap();
+
+        let done = apply(&inst, "off").unwrap();
+        assert_eq!(done.changed, 1, "{:?}", done.failed);
+        assert_eq!(done.failed.len(), 1);
+        assert_eq!(done.failed[0].0, "z.jar");
+        assert!(mods_dir.join("a.jar.disabled").is_file(), "a switched");
+        assert!(mods_dir.join("z.jar").is_file(), "z stayed as it was");
+    }
+
+    #[test]
     fn save_apply_roundtrip() {
         let (_tmp, inst) = demo_instance();
         let mods_dir = inst.mods_dir();
@@ -119,7 +162,7 @@ mod tests {
             .unwrap();
         mods::set_enabled(&m, false).unwrap();
 
-        assert_eq!(apply(&inst, "all-on").unwrap(), 1);
+        assert_eq!(apply(&inst, "all-on").unwrap().changed, 1);
         let all: Vec<_> = mods::list(&mods_dir)
             .iter()
             .map(|m| (m.file_name.clone(), m.enabled))
