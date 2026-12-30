@@ -140,48 +140,165 @@ pub fn latest_snapshot(inst: &Instance) -> Option<PathBuf> {
 }
 
 /// Put the mods folder back exactly as the snapshot had it.
+///
+/// Each entry is streamed into a staging folder beside mods, and only once every entry is written
+/// does the swap happen: mods is renamed aside, staging takes its place, and the old folder is
+/// removed. A snapshot that fails partway - a cut zip, an entry that cannot be created - leaves the
+/// staging folder removed and mods exactly as it was. The old version wrote straight into mods after
+/// deleting it, so a failure there lost the files this is meant to bring back.
 pub fn restore(inst: &Instance, snap: &Path) -> Result<usize, CoreError> {
     let mut z = zip::ZipArchive::new(fs::File::open(snap)?)
         .map_err(|e| CoreError::Invalid(e.to_string()))?;
     let mods_dir = inst.mods_dir();
-    // Read everything first so a bad snapshot cannot leave the folder half cleared.
-    let mut files: Vec<(PathBuf, Vec<u8>)> = Vec::new();
-    for i in 0..z.len() {
-        let mut e = z
-            .by_index(i)
-            .map_err(|e| CoreError::Invalid(e.to_string()))?;
-        if e.is_dir() {
-            continue;
+    let parent = mods_dir.parent().ok_or_else(|| {
+        CoreError::Invalid(format!("{} has no folder above it", mods_dir.display()))
+    })?;
+    fs::create_dir_all(parent)?;
+    let stage = crate::staging::stage_path(&mods_dir, "restore");
+    let _ = fs::remove_dir_all(&stage);
+    fs::create_dir_all(&stage)?;
+
+    let written = (|| -> Result<usize, CoreError> {
+        let mut n = 0usize;
+        for i in 0..z.len() {
+            let mut e = z
+                .by_index(i)
+                .map_err(|e| CoreError::Invalid(e.to_string()))?;
+            if e.is_dir() {
+                continue;
+            }
+            let name = e.name().map(|c| c.into_owned()).unwrap_or_default();
+            let Some(rel) = name
+                .strip_prefix("mods/")
+                .and_then(crate::mrpack::safe_relative)
+            else {
+                continue;
+            };
+            let out = stage.join(rel);
+            if let Some(p) = out.parent() {
+                fs::create_dir_all(p)?;
+            }
+            let mut f = fs::File::create(&out)?;
+            std::io::copy(&mut e, &mut f)?;
+            n += 1;
         }
-        let name = e.name().map(|c| c.into_owned()).unwrap_or_default();
-        let Some(rel) = name
-            .strip_prefix("mods/")
-            .and_then(crate::mrpack::safe_relative)
-        else {
-            continue;
-        };
-        let mut buf = Vec::new();
-        e.read_to_end(&mut buf)?;
-        files.push((rel, buf));
-    }
-    if mods_dir.exists() {
-        fs::remove_dir_all(&mods_dir)?;
-    }
-    fs::create_dir_all(&mods_dir)?;
-    for (rel, data) in &files {
-        let out = mods_dir.join(rel);
-        if let Some(p) = out.parent() {
-            fs::create_dir_all(p)?;
+        Ok(n)
+    })();
+
+    let written = match written {
+        Ok(n) => n,
+        Err(e) => {
+            let _ = fs::remove_dir_all(&stage);
+            return Err(e);
         }
-        fs::write(out, data)?;
+    };
+
+    // Swap, never overwrite: the old folder is moved aside first, so a rename that fails can put it
+    // back and the person still has what they had before they asked for the restore.
+    let holding = crate::staging::stage_path(&mods_dir, "previous");
+    let _ = fs::remove_dir_all(&holding);
+    let had_mods = mods_dir.exists();
+    if had_mods {
+        fs::rename(&mods_dir, &holding)?;
     }
-    Ok(files.len())
+    if let Err(e) = fs::rename(&stage, &mods_dir) {
+        let _ = fs::remove_dir_all(&stage);
+        if had_mods {
+            let _ = fs::rename(&holding, &mods_dir);
+        }
+        return Err(e.into());
+    }
+    let _ = fs::remove_dir_all(&holding);
+    Ok(written)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::instance::{InstanceConfig, Loader, LoaderKind};
+
+    fn made(name: &str) -> Instance {
+        let t = tempfile::tempdir().unwrap();
+        let cfg = InstanceConfig::new(
+            name,
+            "1.21.4",
+            Loader {
+                kind: LoaderKind::Fabric,
+                version: "0.16.0".into(),
+            },
+        );
+        Instance::create(t.path(), cfg).unwrap()
+    }
+
+    fn zip_with(path: &Path, entries: &[(&str, &[u8])]) {
+        use std::io::Write;
+        let mut z = zip::ZipWriter::new(fs::File::create(path).unwrap());
+        let opts = zip::write::SimpleFileOptions::default()
+            .compression_method(zip::CompressionMethod::Deflated);
+        for (name, data) in entries {
+            z.start_file(*name, opts).unwrap();
+            z.write_all(data).unwrap();
+        }
+        z.finish().unwrap();
+    }
+
+    fn mods_after_failed_restore(inst: &Instance, snap: &Path) -> String {
+        let err = restore(inst, snap).expect_err("this snapshot cannot be written back");
+        let a =
+            fs::read_to_string(inst.mods_dir().join("a.jar")).expect("the original is still there");
+        let leftovers: Vec<String> = fs::read_dir(inst.dir.clone())
+            .unwrap()
+            .map(|e| e.unwrap().file_name().to_string_lossy().to_string())
+            .filter(|n| n.starts_with('.'))
+            .collect();
+        assert!(leftovers.is_empty(), "staging left behind: {leftovers:?}");
+        format!("{err}|{a}")
+    }
+
+    #[test]
+    fn a_snapshot_that_cannot_be_written_back_leaves_the_mods_folder_alone() {
+        let inst = made("held");
+        fs::create_dir_all(inst.mods_dir()).unwrap();
+        fs::write(inst.mods_dir().join("a.jar"), b"original a").unwrap();
+        fs::write(inst.mods_dir().join("keep.jar"), b"keep me").unwrap();
+        // "a.jar" as a file and "a.jar/b.jar" under it: the second entry cannot be created once the
+        // first is there, so the write-back stops after the folder would have been cleared.
+        let snap = inst.dir.join("collide.zip");
+        zip_with(
+            &snap,
+            &[("mods/a.jar", b"new a"), ("mods/a.jar/b.jar", b"b")],
+        );
+        let out = mods_after_failed_restore(&inst, &snap);
+        assert!(out.ends_with("|original a"), "{out}");
+        assert_eq!(
+            fs::read_to_string(inst.mods_dir().join("keep.jar")).unwrap(),
+            "keep me"
+        );
+    }
+
+    #[test]
+    fn a_cut_snapshot_leaves_the_mods_folder_alone() {
+        let inst = made("cut");
+        fs::create_dir_all(inst.mods_dir()).unwrap();
+        fs::write(inst.mods_dir().join("a.jar"), b"original a").unwrap();
+        let snap = inst.dir.join("cut.zip");
+        zip_with(&snap, &[("mods/a.jar", b"new a"), ("mods/b.jar", b"new b")]);
+        // Corrupt the last entry's stream: the zip still opens, and the failure lands while it is
+        // being read, which is the moment the old code had already cleared the folder.
+        let start = {
+            let mut z = zip::ZipArchive::new(fs::File::open(&snap).unwrap()).unwrap();
+            let f = z.by_index(1).unwrap();
+            let at = f.data_start().unwrap();
+            drop(f);
+            at
+        };
+        let mut bytes = fs::read(&snap).unwrap();
+        let at = start as usize + 2;
+        bytes[at] ^= 0xff;
+        fs::write(&snap, &bytes).unwrap();
+        let out = mods_after_failed_restore(&inst, &snap);
+        assert!(out.ends_with("|original a"), "{out}");
+    }
 
     #[test]
     fn snapshot_then_restore_brings_back_removed_and_changed_files() {
