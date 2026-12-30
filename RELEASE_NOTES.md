@@ -1,3 +1,14 @@
+## 0.1.142
+The same read as 0.1.141, on the tab next to it. The shots tab is drawn from the screenshots folder
+when the page opens, and nothing looked at that folder again: a screenshot taken with F2 during a
+session left the tab saying "no screenshots yet. Press F2 in the game to take one." Measured on
+0.1.141 by writing a png into the folder behind the open tab: six seconds later the tab still said it
+had none.
+The pass that keeps the worlds tab honest now covers the screenshots too, comparing the file names on
+disk with the ones on screen and redrawing the tab only when they differ.
+What I have not run: I did not take a screenshot in a real game; the frame writes the file into the
+folder behind the open tab, which is the same read. The test drives the tab through the testing
+backend and fails on the tree without this change.
 ## 0.1.141
 An instance page is read off the folder when it opens, and nothing looked at that folder again. The
 worlds tab and the overview's world count therefore went on stating what used to be true: after a
