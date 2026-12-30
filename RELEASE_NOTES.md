@@ -1,3 +1,17 @@
+## 0.1.135
+Signing in to a Microsoft account said "signed in. That account is ready to use." whenever the sign-in
+process exited without an error, without ever looking at whether an account had actually been added.
+If the process finished but saved nothing - a different data folder, a write that failed, a token that
+was never written - the page claimed an account was ready and the list stayed empty.
+The page now counts the accounts before the sign-in starts and again after it finishes, and only says
+the account is ready when that count went up. When it did not, it says so: "the sign-in finished but no
+account was added: the list still has 1 account. press sign in again, and check that the launcher is
+looking at the same data folder." The toast follows the same evidence.
+What I have not run: no frame and no live sign-in. A Microsoft sign-in needs a client id, a browser and
+an account, none of which exist here. The proof is a test of the decision itself - same exit code, one
+case where the list grew and one where it did not - and the reading of the call site. The test calls a
+function that did not exist before, so it cannot be red against 0.1.134; the old behaviour is in the
+diff, where the message was built from the exit code alone.
 ## 0.1.134
 Installing a Bedrock pack deleted the copy that was already there and then wrote the new files into its
 place. A write that failed halfway left the folder holding part of the new pack, with the version the
