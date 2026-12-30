@@ -715,6 +715,21 @@ fn settings_range_fix(s: &mut Settings) -> Option<String> {
 /// Add an offline profile to this data dir, with the model's own checks: a name of 3 to 16 letters,
 /// digits or underscores, and no second profile with the same name. The answer is what the page
 /// keeps or steps forward on.
+/// Make the named account the active one, and refuse when the name does not resolve. This used to
+/// look the name up and fall back to an empty uuid, so a name the list did not carry cleared the
+/// active account instead of saying so. It was only ever called with a name the page had just drawn,
+/// which is a fact about today's callers and not a property of the function.
+fn switch_account(layout: &Layout, name: &str) -> Result<(), String> {
+    let path = layout.accounts_file();
+    Accounts::load(&path)
+        .and_then(|mut a| {
+            let uuid = a.find(name)?.uuid.clone();
+            a.set_active(&uuid);
+            a.save(&path)
+        })
+        .map_err(|e| e.to_string())
+}
+
 fn add_offline_profile(layout: &Layout, name: &str) -> Result<(), String> {
     let path = layout.accounts_file();
     Accounts::load(&path)
@@ -876,6 +891,32 @@ mod offline_add_tests {
         assert!(err.contains("3-16"), "{err}");
         let err = add_offline_profile(&l, "ste ve").expect_err("a space is not allowed");
         assert!(err.contains("3-16"), "{err}");
+    }
+
+    #[test]
+    fn switching_to_a_name_the_list_does_not_carry_is_refused_and_changes_nothing() {
+        let l = layout("switch");
+        add_offline_profile(&l, "steve").expect("the profile is added");
+        switch_account(&l, "steve").expect("the name resolves");
+        let err = switch_account(&l, "nobody").expect_err("an unknown name is not a switch");
+        assert!(
+            err.contains("nobody") || err.contains("no account"),
+            "{err}"
+        );
+        let active = Accounts::load(&l.accounts_file())
+            .expect("load")
+            .active
+            .clone();
+        let steve = Accounts::load(&l.accounts_file())
+            .expect("load")
+            .accounts
+            .iter()
+            .find(|r| r.name == "steve")
+            .expect("steve is there")
+            .uuid
+            .clone();
+        assert_eq!(active, steve, "the active account did not move");
+        let _ = std::fs::remove_dir_all(l.root());
     }
 
     #[test]
@@ -6434,17 +6475,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
         let accts = accts.clone();
         w.on_use_account(move |name| {
             let Some(w) = weak.upgrade() else { return };
-            let path = layout.accounts_file();
-            let res = Accounts::load(&path).and_then(|mut a| {
-                let uuid = a
-                    .accounts
-                    .iter()
-                    .find(|r| r.name == name.as_str())
-                    .map(|r| r.uuid.clone())
-                    .unwrap_or_default();
-                a.set_active(&uuid);
-                a.save(&path)
-            });
+            let res = switch_account(&layout, name.as_str());
             match res {
                 Ok(()) => {
                     accts.set_vec(account_rows(&layout));
