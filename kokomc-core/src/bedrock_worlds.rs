@@ -249,12 +249,23 @@ pub fn duplicate(inst: &Instance, folder: &str) -> Result<String, CoreError> {
         n += 1;
         new = format!("{folder}-copy{n}");
     }
-    copy_tree(&src, &dir.join(&new))?;
-    let name = fs::read_to_string(src.join("levelname.txt")).unwrap_or_else(|_| folder.into());
-    fs::write(
-        dir.join(&new).join("levelname.txt"),
-        format!("{} copy", name.trim()),
-    )?;
+    // Copied beside the world and moved into place only once the copy is whole. A copy that stopped
+    // halfway keeps level.dat, so the world list would draw it as a real world with everything else
+    // missing - the same wreck a failed instance duplicate used to leave.
+    let dest = dir.join(&new);
+    let stage = crate::staging::stage_path(&dest, "world");
+    let _ = fs::remove_dir_all(&stage);
+    let copied = (|| -> Result<(), CoreError> {
+        copy_tree(&src, &stage)?;
+        let name = fs::read_to_string(src.join("levelname.txt")).unwrap_or_else(|_| folder.into());
+        fs::write(stage.join("levelname.txt"), format!("{} copy", name.trim()))?;
+        fs::rename(&stage, &dest)?;
+        Ok(())
+    })();
+    if let Err(e) = copied {
+        let _ = fs::remove_dir_all(&stage);
+        return Err(e);
+    }
     Ok(new)
 }
 
@@ -296,6 +307,36 @@ mod tests {
         cfg.edition = Edition::Bedrock;
         cfg.bedrock_isolated = true;
         Instance::create(root, cfg).unwrap()
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_world_copy_that_fails_partway_leaves_no_world_behind() {
+        use std::os::unix::fs::PermissionsExt;
+        let t = tempfile::tempdir().unwrap();
+        let i = inst(t.path());
+        make_world(&i, "w1", "One");
+        let dir = mojang_for(&i).unwrap().join("minecraftWorlds");
+        let blocked = dir.join("w1").join("db").join("secret.ldb");
+        fs::create_dir_all(blocked.parent().unwrap()).unwrap();
+        fs::write(&blocked, b"x").unwrap();
+        fs::set_permissions(&blocked, fs::Permissions::from_mode(0o000)).unwrap();
+
+        let err = duplicate(&i, "w1").expect_err("the copy cannot read a locked file");
+        assert!(
+            err.to_string().to_lowercase().contains("permission denied"),
+            "{err}"
+        );
+        let left: Vec<String> = fs::read_dir(&dir)
+            .unwrap()
+            .map(|e| e.unwrap().file_name().to_string_lossy().to_string())
+            .collect();
+        assert_eq!(
+            left,
+            vec!["w1".to_string()],
+            "only the original world is left: {left:?}"
+        );
+        fs::set_permissions(&blocked, fs::Permissions::from_mode(0o600)).unwrap();
     }
 
     fn make_world(i: &Instance, folder: &str, name: &str) {
