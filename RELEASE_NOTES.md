@@ -1,3 +1,18 @@
+## 0.1.132
+Updating mods printed "updated 3" whether or not the old files could be removed. The removal was a
+best-effort call whose error was thrown away, so a mods folder that refused the delete - a locked file,
+a read-only folder - ended up holding the old jar and the new one under different names, and the only
+thing on screen was a success line. Two files for one mod is what makes Minecraft refuse to start, so
+the report was wrong at the moment it mattered most.
+The update now names what it could not remove: "2 could not be removed and are still in mods:
+x-1.0.jar, y-1.0.jar. Two files for one mod is what stops the game from starting, so delete the old one
+by hand."
+What I have not run: there is no frame and no run against a real mod update. The path needs a live mod
+API and a mods folder that refuses a delete, and neither can be produced here. The proof is a test that
+puts one old file it can remove, one it cannot, and one whose name did not change, and asserts that
+only the stuck one is named. That test calls a function that did not exist before this change, so it
+cannot be red against 0.1.131; the old behaviour is in the diff, where the removal was written as a
+call whose result was dropped.
 ## 0.1.131
 Restoring a mods snapshot deleted the mods folder and then wrote the snapshot back into it. If that
 write stopped partway - a full disk, a permission problem, an entry that cannot be created - the mods
