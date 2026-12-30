@@ -1,3 +1,16 @@
+## 0.1.137
+The instances list was drawn from the folders on disk when the window opened, and redrawn only when the
+app itself changed something. A folder deleted from a file manager, or made by another tool, left its
+row behind: the window said "5 instances" and offered a play button for something that was no longer
+there. Pressing it is how you found out - "the game did not start: no instance named test" - and only
+then did the list catch up.
+The list now checks the folders against the rows every two seconds while it is on screen, and redraws
+only when the two differ, so nothing moves under the cursor and a row that stops being true stops being
+drawn. A folder made outside the app appears the same way.
+What I have not run: the frames are one display and the change is a timer, so the proof is the before
+picture plus a test. The test makes an instance, deletes its folder behind the window's back, advances
+the clock past the tick, and asserts the row is gone; it is red against 0.1.136, where the row stayed
+and the count still said one.
 ## 0.1.136
 Copying a Bedrock world wrote the copy straight into the worlds folder, so a copy that stopped partway
 left a folder behind. When level.dat had already been copied, the world list drew that folder as a real
