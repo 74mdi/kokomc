@@ -712,6 +712,19 @@ fn settings_range_fix(s: &mut Settings) -> Option<String> {
     }
 }
 
+/// Add an offline profile to this data dir, with the model's own checks: a name of 3 to 16 letters,
+/// digits or underscores, and no second profile with the same name. The answer is what the page
+/// keeps or steps forward on.
+fn add_offline_profile(layout: &Layout, name: &str) -> Result<(), String> {
+    let path = layout.accounts_file();
+    Accounts::load(&path)
+        .and_then(|mut a| {
+            a.add_offline(name)?;
+            a.save(&path)
+        })
+        .map_err(|e| e.to_string())
+}
+
 fn num_setting_apply(key: &str, typed: f32, s: &mut Settings) -> (bool, Option<String>) {
     let n = typed.max(0.0) as u32;
     match key {
@@ -842,6 +855,37 @@ fn version_unknown_note(mc: &str, date: Option<String>) -> String {
     format!(
         "{mc} is not in the version list {when}, so an instance on it could not install. refresh the list, or use {mc} anyway."
     )
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used, clippy::expect_used)]
+mod offline_add_tests {
+    use super::*;
+
+    fn layout(tag: &str) -> Layout {
+        let dir = std::env::temp_dir().join(format!("kokomc-offline-{tag}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("temp dir");
+        Layout::new(dir)
+    }
+
+    #[test]
+    fn a_name_the_model_refuses_is_an_error_the_page_can_keep_the_text_for() {
+        let l = layout("refuse");
+        let err = add_offline_profile(&l, "ab").expect_err("two letters is not a player name");
+        assert!(err.contains("3-16"), "{err}");
+        let err = add_offline_profile(&l, "ste ve").expect_err("a space is not allowed");
+        assert!(err.contains("3-16"), "{err}");
+    }
+
+    #[test]
+    fn a_second_profile_with_the_same_name_is_refused() {
+        let l = layout("dupe");
+        add_offline_profile(&l, "steve").expect("the first one is added");
+        let err = add_offline_profile(&l, "Steve").expect_err("names are matched without case");
+        assert!(err.contains("already exists"), "{err}");
+        let _ = std::fs::remove_dir_all(l.root());
+    }
 }
 
 #[cfg(test)]
@@ -6357,25 +6401,30 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
         let weak = w.as_weak();
         let layout = layout.clone();
         let accts = accts.clone();
-        w.on_add_offline(move |name| {
-            let Some(w) = weak.upgrade() else { return };
+        w.on_add_offline(move |name| -> bool {
+            let Some(w) = weak.upgrade() else {
+                return false;
+            };
             if name.trim().is_empty() {
-                return toast(&w, "type a name for the offline profile");
+                toast(&w, "type a name for the offline profile");
+                return false;
             }
-            let path = layout.accounts_file();
-            let res = Accounts::load(&path).and_then(|mut a| {
-                a.add_offline(name.as_str())?;
-                a.save(&path)
-            });
-            match res {
+            // The answer goes back to the page: a name the model refuses must leave what was typed
+            // in the box, and the new-instance sheet must not step forward on a profile that was
+            // never added.
+            match add_offline_profile(&layout, name.as_str()) {
                 Ok(()) => {
                     accts.set_vec(account_rows(&layout));
                     // the footer names the account, and it is read from the same list: leaving it
                     // alone here left "account: no account" on screen until the next launch.
                     set_instance_list(&w, &layout);
                     toast(&w, "offline profile added");
+                    true
                 }
-                Err(e) => toast(&w, &format!("could not add the profile: {e}")),
+                Err(e) => {
+                    toast(&w, &format!("could not add the profile: {e}"));
+                    false
+                }
             }
         });
     }

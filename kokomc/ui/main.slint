@@ -1067,7 +1067,9 @@ export component AppWindow inherits Window {
     // Fetch this instance's files and stop, without starting the game.
     callback download-detail();
     callback create-instance(string, string, string);
-    callback add-offline(string);
+    // True only when the profile was really added: the page keeps what was typed and stays on the
+    // step it was on when it was not, because a rejected name that is cleared has to be typed again.
+    callback add-offline(string) -> bool;
     callback use-account(string);
     callback remove-account(string);
     in-out property <string> acc-del: "";
@@ -1862,10 +1864,10 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } Rectangle 
                     }
                     HorizontalLayout {
                         spacing: Tokens.s2;
-                        name-edit := KInput { placeholder-text: "offline name"; accepted => { if (name-edit.text != "") { root.add-offline(name-edit.text); name-edit.text = ""; } } }
+                        name-edit := KInput { placeholder-text: "offline name"; accepted => { if (name-edit.text != "" && root.add-offline(name-edit.text)) { name-edit.text = ""; } } }
                         KButton {
                             text: "add offline";
-                            clicked => { root.add-offline(name-edit.text); name-edit.text = ""; }
+                            clicked => { if (root.add-offline(name-edit.text)) { name-edit.text = ""; } }
                         }
                     }
                     HorizontalLayout {
@@ -2274,8 +2276,8 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } Rectangle 
                         spacing: Tokens.s3;
                         Heading { text: "pick a player name"; }
                         Label { text: "An offline profile works everywhere that allows it. A Microsoft account is optional and can be added later."; wrap: word-wrap; }
-                        wn := KInput { placeholder-text: "player name"; accepted => { if (self.text != "") { root.add-offline(self.text); root.wiz = 1; } } }
-                        HorizontalLayout { alignment: end; KButton { text: "next"; primary: true; enabled: wn.text != ""; clicked => { root.add-offline(wn.text); root.wiz = 1; } } }
+                        wn := KInput { placeholder-text: "player name"; accepted => { if (self.text != "" && root.add-offline(self.text)) { root.wiz = 1; } } }
+                        HorizontalLayout { alignment: end; KButton { text: "next"; primary: true; enabled: wn.text != ""; clicked => { if (root.add-offline(wn.text)) { root.wiz = 1; } } } }
                     }
                     if root.wiz == 1: VerticalLayout {
                         spacing: Tokens.s3;
