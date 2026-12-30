@@ -87,6 +87,31 @@ fn a_row_for_a_deleted_folder_goes_away_by_itself() {
     );
 }
 
+/// A name the welcome screen refuses has to say why. Measured on 0.1.136: typing "a b" and pressing
+/// next left the screen silent - no advance, no reason, nothing to correct against.
+fn a_refused_welcome_name_says_why() {
+    let (_d, w) = window();
+    assert!(w.get_first_run());
+    assert_eq!(w.get_wiz_name_note().as_str(), "");
+    assert!(!w.invoke_add_offline("a b".into()), "the name is refused");
+    let note = w.get_wiz_name_note().to_string();
+    assert!(!note.is_empty(), "the refusal said nothing");
+    assert!(note.to_lowercase().contains("name"), "{note}");
+    assert!(
+        w.get_first_run(),
+        "a refused name does not leave the welcome"
+    );
+    assert!(
+        w.invoke_add_offline("rehearse".into()),
+        "a good name is taken"
+    );
+    assert_eq!(
+        w.get_wiz_name_note().as_str(),
+        "",
+        "the note clears on success"
+    );
+}
+
 fn first_run_shows_for_empty_data_dir() {
     let (_d, w) = window();
     assert!(w.get_first_run());
@@ -683,6 +708,7 @@ fn gui_suite() {
     a_failed_row_survives_a_job_into_the_same_instance();
     a_failed_row_offers_retry_only_when_it_kept_its_job();
     a_row_for_a_deleted_folder_goes_away_by_itself();
+    a_refused_welcome_name_says_why();
     first_run_shows_for_empty_data_dir();
     creating_an_instance_opens_it();
     flow_offline_account_then_instance_then_palette();

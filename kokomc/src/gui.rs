@@ -6547,6 +6547,7 @@ part loadout and part not",
             };
             if name.trim().is_empty() {
                 toast(&w, "type a name for the offline profile");
+                w.set_wiz_name_note("type a name for the offline profile".into());
                 return false;
             }
             // The answer goes back to the page: a name the model refuses must leave what was typed
@@ -6554,6 +6555,7 @@ part loadout and part not",
             // never added.
             match add_offline_profile(&layout, name.as_str()) {
                 Ok(()) => {
+                    w.set_wiz_name_note("".into());
                     accts.set_vec(account_rows(&layout));
                     // the footer names the account, and it is read from the same list: leaving it
                     // alone here left "account: no account" on screen until the next launch.
@@ -6563,6 +6565,10 @@ part loadout and part not",
                 }
                 Err(e) => {
                     toast(&w, &format!("could not add the profile: {e}"));
+                    // Measured on 0.1.136: the welcome screen took "a b", did not advance and said
+                    // nothing - the toast is gone in seconds and this screen is otherwise empty.
+                    // The same sentence stays under the box while the name is still wrong.
+                    w.set_wiz_name_note(e.to_string().into());
                     false
                 }
             }

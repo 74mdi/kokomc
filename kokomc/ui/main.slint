@@ -960,6 +960,8 @@ export component AppWindow inherits Window {
     pulse-timer := Timer { interval: 1100ms; running: !Tokens.reduce-motion; triggered => { root.pulse = root.pulse < 0.5 ? 1 : 0; } }
     in-out property <bool> first-run: false;
     in-out property <int> wiz: 0;
+    // Why the welcome screen would not take the name that was typed. Empty means nothing to say.
+    in-out property <string> wiz-name-note;
     in property <string> bedrock-info;
     in property <bool> bd-ready: false;
     in property <[Row]> builds;
@@ -2277,6 +2279,9 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } Rectangle 
                         Heading { text: "pick a player name"; }
                         Label { text: "An offline profile works everywhere that allows it. A Microsoft account is optional and can be added later."; wrap: word-wrap; }
                         wn := KInput { placeholder-text: "player name"; accepted => { if (self.text != "" && root.add-offline(self.text)) { root.wiz = 1; } } }
+                        // A name the model refuses used to leave the screen silent: the press did
+                        // nothing and nothing said why. The reason stays under the box now.
+                        if root.wiz-name-note != "": Label { text: root.wiz-name-note; wrap: word-wrap; }
                         HorizontalLayout { alignment: end; KButton { text: "next"; primary: true; enabled: wn.text != ""; clicked => { if (root.add-offline(wn.text)) { root.wiz = 1; } } } }
                     }
                     if root.wiz == 1: VerticalLayout {
