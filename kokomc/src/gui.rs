@@ -2980,6 +2980,58 @@ fn shown_recent_keys(w: &AppWindow) -> Vec<String> {
     out
 }
 
+/// The accounts on disk, as uuid, name and whether it is the active one. Read every two seconds
+/// while the accounts page is open, so it reads the file and nothing else.
+fn account_keys(layout: &Layout) -> Vec<String> {
+    let mut out: Vec<String> = match Accounts::load(&layout.accounts_file()) {
+        Ok(a) => a
+            .accounts
+            .iter()
+            .map(|r| format!("{}|{}|{}", r.uuid, r.name, a.active == r.uuid))
+            .collect(),
+        Err(_) => Vec::new(),
+    };
+    out.sort();
+    out
+}
+
+fn shown_account_keys(w: &AppWindow) -> Vec<String> {
+    let mut out: Vec<String> = w
+        .get_accounts()
+        .iter()
+        .map(|r| format!("{}|{}|{}", r.uuid, r.name, r.active))
+        .collect();
+    out.sort();
+    out
+}
+
+/// The set-up servers on disk, by name, version and kind.
+fn server_keys(root: &std::path::Path) -> Vec<String> {
+    let mut out: Vec<String> = kokomc_core::localserver::list(&root.join("servers"))
+        .into_iter()
+        .map(|e| {
+            format!(
+                "{}|{}|{}",
+                e.name,
+                e.mc,
+                kokomc_core::localserver::kind_label(e.kind)
+            )
+        })
+        .collect();
+    out.sort();
+    out
+}
+
+fn shown_server_keys(w: &AppWindow) -> Vec<String> {
+    let mut out: Vec<String> = w
+        .get_srv_list()
+        .iter()
+        .map(|r| format!("{}|{}|{}", r.a, r.b, r.c))
+        .collect();
+    out.sort();
+    out
+}
+
 fn instance_ids(layout: &Layout) -> Vec<String> {
     Instance::list(&layout.instances())
         .into_iter()
@@ -5402,6 +5454,25 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                         let stale = shown_recent_keys(&w) != recent_keys(&layout_tick);
                         if stale {
                             w.invoke_refresh_total();
+                        }
+                    }
+                    // the accounts, which the command line can add to or switch while the page is
+                    // open: nothing else in the window ever re-read accounts.json
+                    1 => {
+                        let stale = shown_account_keys(&w) != account_keys(&layout_tick);
+                        if stale {
+                            w.set_accounts(ModelRc::from(Rc::new(VecModel::from(account_rows(
+                                &layout_tick,
+                            )))));
+                            // the footer names the account in use, so it moves with the list
+                            set_instance_list(&w, &layout_tick);
+                        }
+                    }
+                    // the servers set up under <data>/servers, which `local-server setup` writes
+                    8 => {
+                        let stale = shown_server_keys(&w) != server_keys(layout_tick.root());
+                        if stale {
+                            srv_refresh(&w, layout_tick.root());
                         }
                     }
                     _ => {}

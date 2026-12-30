@@ -2808,3 +2808,39 @@ fn a_launch_from_elsewhere_reaches_the_activity_page() {
     advance(2500);
     assert_eq!(w.get_recent().row_count(), 1);
 }
+
+#[test]
+fn an_account_added_behind_the_page_shows_up() {
+    let (dir, w) = window();
+    let layout = Layout::new(dir.path().join("data"));
+    w.set_page(1);
+    // The page's own entry work has to settle first, or its refresh picks up the change instead.
+    advance(3000);
+    assert_eq!(w.get_accounts().row_count(), 0);
+
+    // `kokomc account add-offline` writes this file while the window is open. Nothing else in the
+    // window ever re-read it: the page stayed empty until the app was restarted.
+    std::fs::write(
+        layout.accounts_file(),
+        r#"{"accounts":[{"uuid":"3f0ca0c89f163b8792fbb626b9a1bb99","name":"Probe","kind":"offline"}],"active":"3f0ca0c89f163b8792fbb626b9a1bb99"}"#,
+    )
+    .unwrap();
+    advance(2500);
+    assert_eq!(w.get_accounts().row_count(), 1);
+}
+
+#[test]
+fn a_server_set_up_behind_the_page_shows_up() {
+    let (dir, w) = window();
+    let layout = Layout::new(dir.path().join("data"));
+    w.set_page(8);
+    advance(3000);
+    assert_eq!(w.get_srv_list().row_count(), 0);
+
+    // `kokomc local-server setup` puts a server.jar there while the page is open.
+    let s = layout.root().join("servers").join("beta");
+    std::fs::create_dir_all(&s).unwrap();
+    std::fs::write(s.join("server.jar"), b"x").unwrap();
+    advance(2500);
+    assert_eq!(w.get_srv_list().row_count(), 1);
+}
