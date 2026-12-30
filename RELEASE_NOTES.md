@@ -1,3 +1,14 @@
+## 0.1.138
+The first screen of a new install asks for a player name, and a name it would not take left it silent.
+Measured on 0.1.136: typing "a b" and pressing next kept the text in the box, did not move to the next
+step, and showed no reason - the frame taken a second after the press and the one taken three seconds
+after it are identical. The refusal reason existed only as a notice that had gone before the screen
+could be read, so the only thing a person could do was try the same name again.
+The reason now stays under the name box while the name is wrong and disappears when it is accepted:
+"a player name is 3-16 letters, digits or _". An empty box is unchanged - next is drawn disabled, which
+says the same thing without a sentence.
+What I have not run: the empty-name path was checked by eye only (the button is drawn disabled), and the
+pictures are one display at one scale.
 ## 0.1.137
 The instances list was drawn from the folders on disk when the window opened, and redrawn only when the
 app itself changed something. A folder deleted from a file manager, or made by another tool, left its
