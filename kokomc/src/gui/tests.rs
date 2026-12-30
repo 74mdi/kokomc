@@ -2635,3 +2635,52 @@ fn the_download_button_reports_what_the_child_said() {
     );
     assert!(!w.get_d_dl_running());
 }
+
+#[test]
+fn a_world_that_goes_away_behind_the_page_leaves_the_tab_and_the_count() {
+    let (dir, w) = window();
+    let layout = Layout::new(dir.path().join("data"));
+    super::create_instance(&layout, "Probe", "1.21.1", "vanilla").unwrap();
+    let inst = Instance::list(&layout.instances())
+        .into_iter()
+        .flatten()
+        .next()
+        .unwrap();
+    let id = inst.id.clone();
+    let saves = inst.game_dir().join("saves");
+    for name in ["Alpha", "Beta"] {
+        std::fs::create_dir_all(saves.join(name)).unwrap();
+        std::fs::write(saves.join(name).join("level.dat"), b"x").unwrap();
+    }
+    w.invoke_open_instance(id.as_str().into());
+    w.set_page(4);
+    w.set_tab(2);
+    advance(100);
+    assert_eq!(w.get_d_worlds().row_count(), 2);
+
+    // A world the game wrote during a session, or a folder deleted in a file manager, changes
+    // nothing on the page until it is rebuilt: the tab kept the deleted world and the overview
+    // kept the count it had before. The page compares the folders on disk with the rows it drew.
+    std::fs::remove_dir_all(saves.join("Alpha")).unwrap();
+    advance(2500);
+    assert_eq!(w.get_d_worlds().row_count(), 1);
+    assert_eq!(w.get_d_worlds().row_data(0).unwrap().a.as_str(), "Beta");
+    assert_eq!(overview_row(&w, "worlds").as_str(), "1");
+
+    // The played time is drawn from the config when the page opens, so the session that just
+    // ended left the page saying "never". It is refreshed on the same pass.
+    let mut again = Instance::load(&layout.instances().join(&id)).unwrap();
+    again.config.play_time_secs = 3600;
+    again.save().unwrap();
+    advance(2500);
+    assert_eq!(overview_row(&w, "played").as_str(), "1 h");
+    assert!(w.get_d_info().as_str().contains("played 1 h"));
+}
+
+fn overview_row(w: &AppWindow, key: &str) -> String {
+    (0..w.get_d_overview().row_count())
+        .filter_map(|i| w.get_d_overview().row_data(i))
+        .find(|r| r.a.as_str() == key)
+        .map(|r| r.b.to_string())
+        .unwrap_or_default()
+}

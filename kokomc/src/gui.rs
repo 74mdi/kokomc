@@ -2688,6 +2688,107 @@ fn shown_instance_ids(w: &AppWindow) -> Vec<String> {
         .unwrap_or_default()
 }
 
+/// The world folders on disk for one instance, in the order the worlds tab draws them.
+fn world_folders(i: &Instance) -> Vec<String> {
+    if i.is_bedrock() {
+        kokomc_core::bedrock_worlds::list(i)
+            .into_iter()
+            .map(|x| x.folder)
+            .collect()
+    } else {
+        kokomc_core::worlds::list_worlds(i)
+            .into_iter()
+            .map(|x| x.folder)
+            .collect()
+    }
+}
+
+/// The world folders the worlds tab is showing right now.
+fn shown_world_folders(w: &AppWindow) -> Vec<String> {
+    w.get_d_worlds().iter().map(|r| r.a.to_string()).collect()
+}
+
+/// One overview row's value, found by its label.
+fn overview_value(w: &AppWindow, key: &str) -> Option<String> {
+    let m = w.get_d_overview();
+    (0..m.row_count())
+        .filter_map(|i| m.row_data(i))
+        .find(|r| r.a.as_str() == key)
+        .map(|r| r.b.to_string())
+}
+
+/// Redraw only the parts of an open instance page that come from the folder: the worlds tab, the
+/// overview's world count and played time, and the line under the name. Nothing else is touched, so
+/// a half-typed rename or an armed delete is not thrown away by a world appearing behind it.
+fn refresh_worlds(w: &AppWindow, i: &Instance) {
+    let bedrock = i.is_bedrock();
+    let b_worlds = if bedrock {
+        kokomc_core::bedrock_worlds::list(i)
+    } else {
+        Vec::new()
+    };
+    let java_worlds = if bedrock {
+        Vec::new()
+    } else {
+        kokomc_core::worlds::list_worlds(i)
+    };
+    let n = if bedrock {
+        b_worlds.len()
+    } else {
+        java_worlds.len()
+    };
+    let worlds: Vec<Row> = if bedrock {
+        b_world_rows(&b_worlds)
+    } else {
+        java_worlds
+            .into_iter()
+            .map(|x| Row {
+                a: x.folder.into(),
+                b: SharedString::new(),
+                c: size_text(x.size_bytes).into(),
+                icon: {
+                    let p = x.path.join("icon.png");
+                    if p.is_file() {
+                        cached_image(&p)
+                    } else {
+                        slint::Image::default()
+                    }
+                },
+            })
+            .collect()
+    };
+    w.set_d_worlds(ModelRc::from(Rc::new(VecModel::from(worlds))));
+    if let Some(m) = w.get_d_overview().as_any().downcast_ref::<VecModel<Row>>() {
+        for idx in 0..m.row_count() {
+            let Some(mut r) = m.row_data(idx) else {
+                continue;
+            };
+            let fresh = match r.a.as_str() {
+                "worlds" => n.to_string(),
+                "played" => played_value(i.config.play_time_secs),
+                _ => continue,
+            };
+            if r.b.as_str() != fresh {
+                r.b = fresh.into();
+                m.set_row_data(idx, r);
+            }
+        }
+    }
+    w.set_d_info(
+        if bedrock {
+            format!("Bedrock Edition  {}", played(i.config.play_time_secs))
+        } else {
+            format!(
+                "{}  {}  {}",
+                i.config.mc_version,
+                i.config.loader.kind.label(),
+                played(i.config.play_time_secs)
+            )
+        }
+        .into(),
+    );
+}
+
 fn instance_ids(layout: &Layout) -> Vec<String> {
     Instance::list(&layout.instances())
         .into_iter()
@@ -5080,6 +5181,44 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                 }
                 if shown_instance_ids(&w) != instance_ids(&layout_tick) {
                     set_instance_list(&w, &layout_tick);
+                }
+            },
+        );
+    }
+
+    // The worlds tab and the overview's world count are drawn when the page opens, and nothing
+    // redrew them: a world the game saved during a session left the tab reading "no worlds yet",
+    // and a folder deleted in a file manager left the overview counting it. The page reported a
+    // result it had not looked at since. This compares the folders on disk with the rows on screen
+    // and redraws only those rows, so nothing typed into the page moves.
+    {
+        let weak = w.as_weak();
+        let layout_tick = layout.clone();
+        let tick = std::rc::Rc::new(slint::Timer::default());
+        let keep = tick.clone();
+        tick.start(
+            slint::TimerMode::Repeated,
+            std::time::Duration::from_secs(2),
+            move || {
+                let _ = &keep;
+                let Some(w) = weak.upgrade() else { return };
+                // page 4 is one instance; anywhere else these rows are not on screen
+                if w.get_page() != 4 {
+                    return;
+                }
+                let id = w.get_d_id().to_string();
+                if id.is_empty() {
+                    return;
+                }
+                let Ok(i) = Instance::load(&layout_tick.instances().join(&id)) else {
+                    return;
+                };
+                let played_now = played_value(i.config.play_time_secs);
+                let stale_worlds = shown_world_folders(&w) != world_folders(&i);
+                let stale_played =
+                    overview_value(&w, "played").as_deref() != Some(played_now.as_str());
+                if stale_worlds || stale_played {
+                    refresh_worlds(&w, &i);
                 }
             },
         );
