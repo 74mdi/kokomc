@@ -1,3 +1,20 @@
+## 0.1.145
+Two pages that never noticed a file change, one of them for the whole life of the window.
+The accounts page is drawn from accounts.json once, when the window opens, and nothing ever re-read
+that file: an offline profile added with `kokomc account add-offline` while the window was open did not
+appear on the page, and leaving the page and coming back did not bring it either, because there was no
+refresh on entry to run. Measured on 0.1.144: the page read "no accounts yet" with the profile already
+in accounts.json, and only a restart showed it.
+The server page is drawn when it is entered, so a server set up by `kokomc local-server setup` while
+the page was open did not appear until the page was left and entered again. Measured on 0.1.144.
+Both now go through the same two-second pass as the instance tabs, the java page and the activity page:
+compare the file with what is on screen, redraw only when they differ. The accounts redraw carries the
+line at the bottom of the window with it, because that line names the account in use.
+What I have not run: I did not add a Microsoft account or set up a server with a real download; the
+frames use the command line's own offline-profile command and a server folder that qualifies by having
+a server.jar, which is the rule the page reads. The delete-instance note, what the backup and world
+export flows say when they finish, the about page and the settings self-update sheet are still
+unprobed and I am not claiming anything about them. Windows and macOS were not run.
 ## 0.1.144
 Three more places read a folder once when a page opened and never looked again, and one of my own
 fixes was doing too much work to look.
