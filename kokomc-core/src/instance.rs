@@ -360,9 +360,16 @@ impl Instance {
         cfg.created = now();
         cfg.last_played = 0;
         cfg.play_time_secs = 0;
-        let copy = Instance::create(instances_root, cfg)?;
-        copy_dir(&self.game_dir(), &copy.game_dir())?;
-        Ok(copy)
+        // Built in a staging folder and moved into place only once it is whole. A copy that stopped
+        // halfway would leave a folder holding a valid instance config, so the list would draw it
+        // as a real instance with files missing and offer a Play button for it.
+        crate::staging::with_staging(instances_root, "dup", |stage| {
+            let copy = Instance::create(stage, cfg)?;
+            copy_dir(&self.game_dir(), &copy.game_dir())?;
+            let dir = instances_root.join(&copy.id);
+            fs::rename(&copy.dir, &dir)?;
+            Instance::load(&dir)
+        })
     }
 
     pub fn rename(&mut self, name: &str) -> Result<(), CoreError> {
@@ -431,6 +438,34 @@ mod tests {
                 version: "0.16.9".into(),
             },
         )
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_duplicate_that_fails_partway_leaves_no_instance_behind() {
+        use std::os::unix::fs::PermissionsExt;
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path().join("instances");
+        let inst = Instance::create(&root, cfg("held")).unwrap();
+        let blocked = inst.game_dir().join("blocked");
+        std::fs::create_dir_all(&blocked).unwrap();
+        let secret = blocked.join("secret.bin");
+        std::fs::write(&secret, b"x").unwrap();
+        std::fs::set_permissions(&secret, std::fs::Permissions::from_mode(0o000)).unwrap();
+        let err = inst
+            .duplicate(&root, "held copy")
+            .expect_err("the copy cannot read a file it was told to copy");
+        assert!(
+            err.to_string().to_lowercase().contains("permission denied"),
+            "{err}"
+        );
+        let left: Vec<String> = std::fs::read_dir(&root)
+            .unwrap()
+            .map(|e| e.unwrap().file_name().to_string_lossy().to_string())
+            .collect();
+        assert_eq!(left.len(), 1, "only the original is left: {left:?}");
+        assert!(left[0].starts_with("held"), "{left:?}");
+        std::fs::set_permissions(&secret, std::fs::Permissions::from_mode(0o600)).unwrap();
     }
 
     #[test]

@@ -73,10 +73,15 @@ pub fn backup_instance(layout: &Layout, inst: &Instance) -> Result<PathBuf, Core
         inst.id,
         crate::instance::now()
     ));
-    let mut zip = zip::ZipWriter::new(fs::File::create(&out)?);
-    let skip = inst.meta_dir().join("backups");
-    walk(&mut zip, &inst.dir, &inst.dir, &skip)?;
-    zip.finish().map_err(zip_err)?;
+    // Written whole or not at all: a zip that stopped halfway cannot be restored, and the list
+    // would offer it like any other backup.
+    crate::staging::write_whole(&out, |stage| {
+        let mut zip = zip::ZipWriter::new(fs::File::create(stage)?);
+        let skip = inst.meta_dir().join("backups");
+        walk(&mut zip, &inst.dir, &inst.dir, &skip)?;
+        zip.finish().map_err(zip_err)?;
+        Ok(())
+    })?;
     Ok(out)
 }
 
@@ -91,15 +96,19 @@ pub fn backup_settings(layout: &Layout) -> Result<PathBuf, CoreError> {
     let out_dir = layout.root().join("backups");
     fs::create_dir_all(&out_dir)?;
     let out = out_dir.join(format!("settings-{}.zip", crate::instance::now()));
-    let mut zip = zip::ZipWriter::new(fs::File::create(&out)?);
-    zip.start_file("settings.toml", zip::write::SimpleFileOptions::default())
-        .map_err(zip_err)?;
-    // Re-write the settings without credentials instead of copying the raw file.
-    let mut settings = crate::settings::Settings::load(&src)?;
-    settings.curseforge_api_key.clear();
-    let text = toml::to_string_pretty(&settings).map_err(|e| CoreError::Config(e.to_string()))?;
-    zip.write_all(text.as_bytes())?;
-    zip.finish().map_err(zip_err)?;
+    crate::staging::write_whole(&out, |stage| {
+        let mut zip = zip::ZipWriter::new(fs::File::create(stage)?);
+        zip.start_file("settings.toml", zip::write::SimpleFileOptions::default())
+            .map_err(zip_err)?;
+        // Re-write the settings without credentials instead of copying the raw file.
+        let mut settings = crate::settings::Settings::load(&src)?;
+        settings.curseforge_api_key.clear();
+        let text =
+            toml::to_string_pretty(&settings).map_err(|e| CoreError::Config(e.to_string()))?;
+        zip.write_all(text.as_bytes())?;
+        zip.finish().map_err(zip_err)?;
+        Ok(())
+    })?;
     Ok(out)
 }
 
@@ -272,6 +281,32 @@ mod tests {
         b.record_played(0, 50).unwrap();
         assert_eq!(total_play_time(d.path()), (150, 2));
         assert_eq!(total_play_time(&d.path().join("none")), (0, 0));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_backup_that_fails_partway_leaves_no_zip_to_restore() {
+        use std::os::unix::fs::PermissionsExt;
+        let d = tempfile::tempdir().unwrap();
+        let layout = Layout::new(d.path());
+        let inst = Instance::create(&layout.instances(), cfg("Held")).unwrap();
+        fs::create_dir_all(inst.mods_dir()).unwrap();
+        let secret = inst.mods_dir().join("secret.jar");
+        fs::write(&secret, b"x").unwrap();
+        fs::set_permissions(&secret, fs::Permissions::from_mode(0o000)).unwrap();
+        let err = backup_instance(&layout, &inst).expect_err("the walk cannot read that file");
+        assert!(
+            err.to_string().to_lowercase().contains("permission denied"),
+            "{err}"
+        );
+        let left: Vec<String> = fs::read_dir(d.path().join("backups"))
+            .map(|rd| {
+                rd.map(|e| e.unwrap().file_name().to_string_lossy().to_string())
+                    .collect()
+            })
+            .unwrap_or_default();
+        assert!(left.is_empty(), "a half-written zip was left: {left:?}");
+        fs::set_permissions(&secret, fs::Permissions::from_mode(0o600)).unwrap();
     }
 
     #[test]

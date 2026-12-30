@@ -159,18 +159,23 @@ pub fn import(
             }
         }
     }
-    let inst = Instance::create(instances_root, cfg)?;
-    // Named the moment the folder exists, so a caller can stop and clean up exactly this
-    // instance and never something that appeared beside it.
-    println!("installing as {}", inst.id);
-    for game in ["minecraft", ".minecraft"] {
-        let src = dir.join(game);
-        if src.is_dir() {
-            copy_dir(&src, &inst.game_dir())?;
-            break;
+    // Built in a staging folder and moved into place only once the copy is whole: an import that
+    // stopped halfway would otherwise sit in the list as a real instance with files missing.
+    crate::staging::with_staging(instances_root, "import", |stage| {
+        let made = Instance::create(stage, cfg)?;
+        for game in ["minecraft", ".minecraft"] {
+            let src = dir.join(game);
+            if src.is_dir() {
+                copy_dir(&src, &made.game_dir())?;
+                break;
+            }
         }
-    }
-    Ok(inst)
+        let final_dir = instances_root.join(&made.id);
+        fs::rename(&made.dir, &final_dir)?;
+        let inst = Instance::load(&final_dir)?;
+        println!("installing as {}", inst.id);
+        Ok(inst)
+    })
 }
 
 #[cfg(test)]

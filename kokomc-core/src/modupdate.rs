@@ -92,10 +92,15 @@ pub fn snapshot(inst: &Instance) -> Result<PathBuf, CoreError> {
     }
     let mods_dir = inst.mods_dir();
     fs::create_dir_all(&mods_dir)?;
-    let mut zip = zip::ZipWriter::new(fs::File::create(&out)?);
-    crate::worlds::add_dir(&mut zip, &mods_dir, &mods_dir, "mods")?;
-    zip.finish()
-        .map_err(|e| CoreError::Invalid(e.to_string()))?;
+    // Written whole or not at all: a snapshot that stopped halfway is offered as the way back
+    // from a mod update, and would not open when it is needed.
+    crate::staging::write_whole(&out, |stage| {
+        let mut zip = zip::ZipWriter::new(fs::File::create(stage)?);
+        crate::worlds::add_dir(&mut zip, &mods_dir, &mods_dir, "mods")?;
+        zip.finish()
+            .map_err(|e| CoreError::Invalid(e.to_string()))?;
+        Ok(())
+    })?;
     Ok(out)
 }
 
