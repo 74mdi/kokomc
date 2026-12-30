@@ -3626,6 +3626,21 @@ struct DlJob {
 
 /// Fetch one instance's files and stop, reporting into the page's own line. The command is built by
 /// the caller so a test can run a child that says what it would have downloaded.
+/// The child's last line of stderr, waited for briefly when it has not landed yet. A download that
+/// exits leaves its reason in the reader thread's hands for a moment, and a page that says
+/// "did not finish" with no reason, when the reason exists, reports a result before it is known.
+fn failure_reason(last: &std::sync::Arc<std::sync::Mutex<String>>) -> String {
+    let mut why = last.lock().map(|t| t.clone()).unwrap_or_default();
+    for _ in 0..10 {
+        if !why.is_empty() {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(15));
+        why = last.lock().map(|t| t.clone()).unwrap_or_default();
+    }
+    why
+}
+
 fn start_download(
     w: &AppWindow,
     layout: &Layout,
@@ -3705,7 +3720,7 @@ fn start_download(
                     t2.stop();
                     *job2.borrow_mut() = None;
                     w.set_d_dl_running(false);
-                    let why = last_line.lock().map(|t| t.clone()).unwrap_or_default();
+                    let why = failure_reason(&last_line);
                     // A version that is not in the list at all is not a download that went wrong:
                     // nothing could ever install on it, so the page says the same thing the sheet
                     // says, with the way out, instead of passing on "version 9.99.99 not found".
@@ -3853,7 +3868,7 @@ fn start_prepare(
                 }
                 Ok(false) => {
                     t2.stop();
-                    let why = last_line.lock().map(|t| t.clone()).unwrap_or_default();
+                    let why = failure_reason(&last_line);
                     let gone = prep2.borrow_mut().take();
                     if let Some(p) = gone {
                         queue2.borrow_mut().retain(|x| x != &p.id);
