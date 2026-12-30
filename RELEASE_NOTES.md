@@ -1,3 +1,15 @@
+## 0.1.136
+Copying a Bedrock world wrote the copy straight into the worlds folder, so a copy that stopped partway
+left a folder behind. When level.dat had already been copied, the world list drew that folder as a real
+world with everything else missing; when it had not, the folder was invisible litter that still took
+space and went into every export and backup. Measured on the 0.1.135 code: the copy returns an error and
+leaves the copy folder in place - in that run without level.dat, so which of the two states you get
+depends on the order the folder happens to be walked.
+The copy is now built beside the world and moved into place only once it is whole, and removed when it
+is not, the same rule the instance duplicate, the snapshot restore and the pack install already follow.
+What I have not run: no frame. The failure needs a world file that cannot be read, and a successful copy
+looks like any other. The proof is a test that locks one file inside the world, asserts the copy fails
+with the reason, and asserts the worlds folder afterwards holds only the original world.
 ## 0.1.135
 Signing in to a Microsoft account said "signed in. That account is ready to use." whenever the sign-in
 process exited without an error, without ever looking at whether an account had actually been added.
