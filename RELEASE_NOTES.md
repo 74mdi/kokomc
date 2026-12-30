@@ -1,3 +1,25 @@
+## 0.1.131
+Restoring a mods snapshot deleted the mods folder and then wrote the snapshot back into it. If that
+write stopped partway - a full disk, a permission problem, an entry that cannot be created - the mods
+came back half restored and the originals were already gone. It was the one place in the launcher
+where a failure could destroy something the person could not get back.
+The files are now streamed into a staging folder beside mods, and the swap happens only once every
+entry is written: the old folder is renamed aside, the staged copy takes its place, and the old folder
+is removed afterwards. A snapshot that fails partway leaves the staging removed and mods exactly as it
+was. If a rename fails, the old folder goes back.
+That also replaced the pass that read the whole snapshot into memory first, which held a gigabyte for
+a large pack to keep a bad zip harmless. Streaming into staging gives the same guarantee without it.
+The destructive window was narrower than the first report of this defect claimed, and it is worth
+writing down why: the read-first pass already meant a cut or damaged zip failed before anything was
+deleted. The exposure was only the write-back after the delete, and that is what this change removes.
+What I have not run: no frame. The failure needs a snapshot that cannot be written back, which cannot
+be produced from the window, and a successful restore looks like any other restore. The proof is two
+tests. The collision test - a snapshot holding `mods/a.jar` and `mods/a.jar/b.jar`, so the write stops
+after the first file - is red against 0.1.130: with the old code the folder came back holding the
+snapshot's file where the original had been, which is the defect in one line. The cut-zip test cannot
+be red against 0.1.130, because the old read-first pass already made a cut zip harmless; it guards the
+guarantee the streaming version has to keep, and it would go red if streaming ever lost it. Said
+plainly rather than counted as a second proof.
 ## 0.1.130
 Duplicating an instance that ran into a file it could not read failed with a toast and left the
 half-made copy on disk. That copy carries a valid instance.cfg, so the next refresh of the list drew it
