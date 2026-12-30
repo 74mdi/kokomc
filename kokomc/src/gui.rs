@@ -2700,24 +2700,34 @@ fn shown_instance_ids(w: &AppWindow) -> Vec<String> {
         .unwrap_or_default()
 }
 
-/// The world folders on disk for one instance, in the order the worlds tab draws them.
+/// The world folders on disk for one instance, by name. This runs every two seconds while a page is
+/// open, so it does not size anything: list_worlds walks every file of every world to add up its
+/// bytes, which is a whole tree read for a comparison that only needs the names. Bedrock worlds
+/// keep their own listing, which the tab draws from anyway.
 fn world_folders(i: &Instance) -> Vec<String> {
-    if i.is_bedrock() {
+    let mut out: Vec<String> = if i.is_bedrock() {
         kokomc_core::bedrock_worlds::list(i)
             .into_iter()
             .map(|x| x.folder)
             .collect()
     } else {
-        kokomc_core::worlds::list_worlds(i)
+        std::fs::read_dir(i.game_dir().join("saves"))
             .into_iter()
-            .map(|x| x.folder)
+            .flatten()
+            .flatten()
+            .filter(|e| e.path().join("level.dat").is_file())
+            .map(|e| e.file_name().to_string_lossy().into_owned())
             .collect()
-    }
+    };
+    out.sort();
+    out
 }
 
-/// The world folders the worlds tab is showing right now.
+/// The world folders the worlds tab is showing right now, in the same order the disk read uses.
 fn shown_world_folders(w: &AppWindow) -> Vec<String> {
-    w.get_d_worlds().iter().map(|r| r.a.to_string()).collect()
+    let mut out: Vec<String> = w.get_d_worlds().iter().map(|r| r.a.to_string()).collect();
+    out.sort();
+    out
 }
 
 /// One overview row's value, found by its label.
@@ -2858,6 +2868,116 @@ fn draw_shots(w: &AppWindow, i: &Instance) {
         .filter_map(|s| slint::Image::load_from_path(&s.path).ok())
         .collect();
     w.set_d_shots(ModelRc::from(Rc::new(VecModel::from(shots))));
+}
+
+/// The mod file names on disk, by name, by the same rule the mods list uses. Names only: this runs
+/// every two seconds, and reading a jar's metadata for every mod each time is not worth it.
+fn mod_names(i: &Instance) -> Vec<String> {
+    let mut out: Vec<String> = std::fs::read_dir(i.mods_dir())
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter_map(|e| {
+            let name = e.file_name().to_string_lossy().to_string();
+            let lower = name.to_lowercase();
+            let listed = lower.ends_with(".jar")
+                || lower.ends_with(".zip")
+                || lower.ends_with(".jar.disabled")
+                || lower.ends_with(".zip.disabled");
+            listed.then_some(name)
+        })
+        .collect();
+    out.sort();
+    out
+}
+
+/// The mod files the mods tab is showing right now.
+fn shown_mod_files(w: &AppWindow) -> Vec<String> {
+    let mut out: Vec<String> = w.get_d_mods().iter().map(|m| m.file.to_string()).collect();
+    out.sort();
+    out
+}
+
+/// Draw the mods tab from the folder, filtered by whatever is in the box, and the header count with
+/// it. detail() and the two-second pass both come through here.
+fn draw_mods(w: &AppWindow, layout: &Layout, i: &Instance) {
+    let all_mods: Vec<ModRow> = kokomc_core::mods::list(&i.mods_dir())
+        .into_iter()
+        .map(|m| ModRow {
+            a: if m.meta.name.is_empty() {
+                m.file_name.clone().into()
+            } else {
+                m.meta.name.clone().into()
+            },
+            b: m.meta.version.clone().into(),
+            c: if m.enabled { "on" } else { "off" }.into(),
+            file: m.file_name.clone().into(),
+            icon: mod_icon(
+                &layout.cache().join("icons"),
+                &i.mods_dir().join(&m.file_name),
+            ),
+        })
+        .collect();
+    let total = all_mods.len();
+    let needle = w.get_d_mod_filter().trim().to_lowercase();
+    let mods: Vec<ModRow> = if needle.is_empty() {
+        all_mods
+    } else {
+        all_mods
+            .into_iter()
+            .filter(|m| mod_row_matches(m, &needle))
+            .collect()
+    };
+    w.set_mods_count(mods_label_filtered(mods.len(), total).into());
+    w.set_d_mods(ModelRc::from(Rc::new(VecModel::from(mods))));
+}
+
+/// The managed runtime ids on disk, by the rule java_manager uses: a directory named
+/// `<vendor>-<major>`. Names only, so this does not size every runtime every two seconds.
+fn java_ids(layout: &Layout) -> Vec<String> {
+    let mut out: Vec<String> = std::fs::read_dir(layout.java())
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter(|e| e.path().is_dir())
+        .filter_map(|e| {
+            let id = e.file_name().to_string_lossy().into_owned();
+            if id.starts_with('.') {
+                return None;
+            }
+            let (_, major) = id.rsplit_once('-')?;
+            major.parse::<u32>().ok()?;
+            Some(id)
+        })
+        .collect();
+    out.sort();
+    out
+}
+
+fn shown_java_ids(w: &AppWindow) -> Vec<String> {
+    let mut out: Vec<String> = w.get_javas().iter().map(|r| r.a.to_string()).collect();
+    out.sort();
+    out
+}
+
+/// The recent rows the activity page would draw, as instance id and played text.
+fn recent_keys(layout: &Layout) -> Vec<String> {
+    let mut out: Vec<String> = recent_rows(layout)
+        .into_iter()
+        .map(|r| format!("{}|{}", r.id, r.played))
+        .collect();
+    out.sort();
+    out
+}
+
+fn shown_recent_keys(w: &AppWindow) -> Vec<String> {
+    let mut out: Vec<String> = w
+        .get_recent()
+        .iter()
+        .map(|r| format!("{}|{}", r.id, r.played))
+        .collect();
+    out.sort();
+    out
 }
 
 fn instance_ids(layout: &Layout) -> Vec<String> {
@@ -4489,35 +4609,7 @@ fn detail_with(w: &AppWindow, layout: &Layout, id: &str, mods_filter: String) {
         ]
     };
     w.set_d_overview(ModelRc::from(Rc::new(VecModel::from(overview))));
-    let all_mods: Vec<ModRow> = mod_list
-        .into_iter()
-        .map(|m| ModRow {
-            a: if m.meta.name.is_empty() {
-                m.file_name.clone().into()
-            } else {
-                m.meta.name.clone().into()
-            },
-            b: m.meta.version.clone().into(),
-            c: if m.enabled { "on" } else { "off" }.into(),
-            file: m.file_name.clone().into(),
-            icon: mod_icon(
-                &layout.cache().join("icons"),
-                &i.mods_dir().join(&m.file_name),
-            ),
-        })
-        .collect();
-    let total = all_mods.len();
-    let needle = mods_filter.trim().to_lowercase();
-    let mods: Vec<ModRow> = if needle.is_empty() {
-        all_mods
-    } else {
-        all_mods
-            .into_iter()
-            .filter(|m| mod_row_matches(m, &needle))
-            .collect()
-    };
-    w.set_mods_count(mods_label_filtered(mods.len(), total).into());
-    w.set_d_mods(ModelRc::from(Rc::new(VecModel::from(mods))));
+    draw_mods(w, layout, &i);
     let worlds: Vec<Row> = if bedrock {
         b_world_rows(&b_worlds)
     } else {
@@ -5262,31 +5354,57 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             move || {
                 let _ = &keep;
                 let Some(w) = weak.upgrade() else { return };
-                // page 4 is one instance; anywhere else these rows are not on screen
-                if w.get_page() != 4 {
-                    return;
-                }
-                let id = w.get_d_id().to_string();
-                if id.is_empty() {
-                    return;
-                }
-                let Ok(i) = Instance::load(&layout_tick.instances().join(&id)) else {
-                    return;
-                };
-                let played_now = played_value(i.config.play_time_secs);
-                let stale_worlds = shown_world_folders(&w) != world_folders(&i);
-                let stale_played =
-                    overview_value(&w, "played").as_deref() != Some(played_now.as_str());
-                let stale_shots = SHOWN_SHOTS.with(|c| c.borrow().clone()) != shot_names(&i);
-                let stale_log = SHOWN_LOG.with(|c| c.borrow().clone()) != newest_log(&i);
-                if stale_worlds || stale_played {
-                    refresh_worlds(&w, &i);
-                }
-                if stale_shots {
-                    draw_shots(&w, &i);
-                }
-                if stale_log {
-                    draw_log(&w, &i);
+                match w.get_page() {
+                    // one instance: its tabs and its counts
+                    4 => {
+                        let id = w.get_d_id().to_string();
+                        if id.is_empty() {
+                            return;
+                        }
+                        let Ok(i) = Instance::load(&layout_tick.instances().join(&id)) else {
+                            return;
+                        };
+                        let played_now = played_value(i.config.play_time_secs);
+                        let stale_worlds = shown_world_folders(&w) != world_folders(&i);
+                        let stale_played =
+                            overview_value(&w, "played").as_deref() != Some(played_now.as_str());
+                        let stale_shots =
+                            SHOWN_SHOTS.with(|c| c.borrow().clone()) != shot_names(&i);
+                        let stale_log = SHOWN_LOG.with(|c| c.borrow().clone()) != newest_log(&i);
+                        // Only while no filter narrows the list: with one typed, the rows on
+                        // screen are a subset of the folder and every pass would look different.
+                        let stale_mods =
+                            w.get_d_mod_filter().is_empty() && shown_mod_files(&w) != mod_names(&i);
+                        if stale_worlds || stale_played {
+                            refresh_worlds(&w, &i);
+                        }
+                        if stale_shots {
+                            draw_shots(&w, &i);
+                        }
+                        if stale_log {
+                            draw_log(&w, &i);
+                        }
+                        if stale_mods {
+                            draw_mods(&w, &layout_tick, &i);
+                        }
+                    }
+                    // the runtimes kokomc installed, which a command line can add or remove too
+                    5 => {
+                        let stale = shown_java_ids(&w) != java_ids(&layout_tick);
+                        if stale {
+                            w.set_javas(ModelRc::from(Rc::new(VecModel::from(java_rows(
+                                &layout_tick,
+                            )))));
+                        }
+                    }
+                    // the recent list, which another window or the command line can play into
+                    7 => {
+                        let stale = shown_recent_keys(&w) != recent_keys(&layout_tick);
+                        if stale {
+                            w.invoke_refresh_total();
+                        }
+                    }
+                    _ => {}
                 }
             },
         );

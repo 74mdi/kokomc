@@ -2742,3 +2742,69 @@ fn a_log_that_lands_behind_the_page_is_drawn() {
     advance(2500);
     assert!(w.get_d_log().as_str().contains("Setting user"));
 }
+
+#[test]
+fn a_mod_that_lands_behind_the_page_shows_up() {
+    let (dir, w) = window();
+    let layout = Layout::new(dir.path().join("data"));
+    super::create_instance(&layout, "Probe", "1.21.1", "vanilla").unwrap();
+    let inst = Instance::list(&layout.instances())
+        .into_iter()
+        .flatten()
+        .next()
+        .unwrap();
+    let id = inst.id.clone();
+    let folder = inst.mods_dir();
+    std::fs::create_dir_all(&folder).unwrap();
+    w.invoke_open_instance(id.as_str().into());
+    w.set_page(4);
+    w.set_tab(1);
+    advance(100);
+    assert_eq!(w.get_d_mods().row_count(), 0);
+
+    // A jar dropped into the folder by hand, or by another tool, while the tab is open.
+    std::fs::write(folder.join("probe.jar"), b"not really a jar").unwrap();
+    advance(2500);
+    assert_eq!(w.get_d_mods().row_count(), 1);
+}
+
+#[test]
+fn a_runtime_that_goes_away_behind_the_page_leaves_the_list() {
+    let (dir, w) = window();
+    let layout = Layout::new(dir.path().join("data"));
+    let runtime = layout.java().join("temurin-21");
+    std::fs::create_dir_all(runtime.join("bin")).unwrap();
+    w.set_page(5);
+    // The window drew its java list before this runtime existed, so the pass has to run once.
+    advance(2500);
+    assert_eq!(w.get_javas().row_count(), 1);
+
+    // The command line can remove a runtime while the page is open.
+    std::fs::remove_dir_all(&runtime).unwrap();
+    advance(2500);
+    assert_eq!(w.get_javas().row_count(), 0);
+}
+
+#[test]
+fn a_launch_from_elsewhere_reaches_the_activity_page() {
+    let (dir, w) = window();
+    let layout = Layout::new(dir.path().join("data"));
+    super::create_instance(&layout, "Probe", "1.21.1", "vanilla").unwrap();
+    let inst = Instance::list(&layout.instances())
+        .into_iter()
+        .flatten()
+        .next()
+        .unwrap();
+    w.set_page(7);
+    // The page's own refresh runs when it is entered; let it finish before the test changes
+    // anything, or the change is picked up by the entry refresh and proves nothing.
+    advance(3000);
+    assert_eq!(w.get_recent().row_count(), 0);
+
+    // A launch through the command line writes the play time; the page kept its empty list.
+    let mut again = Instance::load(&layout.instances().join(&inst.id)).unwrap();
+    again.config.last_played = 1_893_456_000;
+    again.save().unwrap();
+    advance(2500);
+    assert_eq!(w.get_recent().row_count(), 1);
+}
