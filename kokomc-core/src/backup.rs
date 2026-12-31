@@ -211,6 +211,9 @@ pub struct BackupFile {
     /// "instance" or "settings".
     pub kind: &'static str,
     pub size: u64,
+    /// The file's own modification time in seconds since the epoch, for a list that shows when a
+    /// backup was made. The name carries the same moment as a number; a number is not a date.
+    pub modified: u64,
 }
 
 /// The instance and settings backups on disk, newest first (their names end in a timestamp).
@@ -240,6 +243,12 @@ pub fn list_backups(layout: &Layout) -> Vec<BackupFile> {
                         path: e.path(),
                         kind,
                         size: meta.len(),
+                        modified: meta
+                            .modified()
+                            .ok()
+                            .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+                            .map(|d| d.as_secs())
+                            .unwrap_or(stamp),
                     },
                 )
             })

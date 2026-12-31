@@ -474,6 +474,14 @@ thread_local! {
     static SHOWN_LOG: std::cell::RefCell<String> = const { std::cell::RefCell::new(String::new()) };
 }
 
+thread_local! {
+    /// The counts the delete sentence was last built from: worlds, mods and backups. All three can
+    /// change while the page is open - a backup written from this page, a backup deleted on the
+    /// backups page, a world the game saves - and the sentence has to follow them.
+    static SHOWN_DEL_COUNTS: std::cell::RefCell<Option<(usize, usize, usize)>> =
+        const { std::cell::RefCell::new(None) };
+}
+
 /// The selected world folder, falling back to the first world. Empty when there are none.
 fn pack_world(ws: &[kokomc_core::bedrock_worlds::BWorld]) -> String {
     PACK_WORLD.with(|c| {
@@ -1733,12 +1741,43 @@ fn log_share(w: &AppWindow, root: std::path::PathBuf, id: String, upload: bool) 
 }
 
 /// "812 KB" under a megabyte, "12 MB" above, so small items never read "0 MB".
+/// "2026-12-31 09:31" for a backup's own file time, on the same UTC clock as clock_now() and the
+/// date the cached version list carries. A person reading
+/// "instance-held-1798709469.zip" learns nothing about when the backup was made.
+fn stamp_text(secs: u64) -> String {
+    let days = (secs / 86_400) as i64;
+    let mins = (secs / 60) % (24 * 60);
+    let (y, m, d) = civil_from_days(days);
+    format!("{y:04}-{m:02}-{d:02} {:02}:{:02}", mins / 60, mins % 60)
+}
+
+/// The name without the kind prefix and the sort stamp: "held" from
+/// "instance-held-1798709469.zip", "settings" from "settings-1798709469.zip". The row already says
+/// the kind in its own column and the time in this one.
+fn backup_label(name: &str) -> String {
+    let stem = name.strip_suffix(".zip").unwrap_or(name);
+    let without_stamp = stem.rsplit_once('-').map(|(a, _)| a).unwrap_or(stem);
+    let label = without_stamp
+        .strip_prefix("instance-")
+        .unwrap_or(without_stamp);
+    if label.is_empty() {
+        without_stamp.to_string()
+    } else {
+        label.to_string()
+    }
+}
+
 fn backup_rows(layout: &Layout) -> Vec<Row> {
     kokomc_core::backup::list_backups(layout)
         .into_iter()
         .take(8)
         .map(|b| Row {
-            a: b.name.into(),
+            a: format!(
+                "{} \u{00b7} {}",
+                backup_label(&b.name),
+                stamp_text(b.modified)
+            )
+            .into(),
             b: size_text(b.size).into(),
             c: b.kind.into(),
             icon: Default::default(),
@@ -2851,6 +2890,34 @@ fn overview_value(w: &AppWindow, key: &str) -> Option<String> {
 /// Redraw only the parts of an open instance page that come from the folder: the worlds tab, the
 /// overview's world count and played time, and the line under the name. Nothing else is touched, so
 /// a half-typed rename or an armed delete is not thrown away by a world appearing behind it.
+/// Set one row of the facts grid, leaving the others alone. The grid is written whole when the page
+/// opens, and a count in it that comes from the folder goes stale the moment the folder moves.
+fn set_overview_row(w: &AppWindow, key: &str, fresh: String) {
+    if let Some(m) = w.get_d_overview().as_any().downcast_ref::<VecModel<Row>>() {
+        for idx in 0..m.row_count() {
+            let Some(mut r) = m.row_data(idx) else {
+                continue;
+            };
+            if r.a.as_str() != key {
+                continue;
+            }
+            if r.b.as_str() != fresh {
+                r.b = fresh.into();
+                m.set_row_data(idx, r);
+            }
+            return;
+        }
+    }
+}
+
+fn mods_on_disk(i: &Instance) -> usize {
+    if i.is_bedrock() {
+        i.config.bedrock_mods.len()
+    } else {
+        kokomc_core::mods::list(&i.mods_dir()).len()
+    }
+}
+
 fn refresh_worlds(w: &AppWindow, i: &Instance) {
     let bedrock = i.is_bedrock();
     let b_worlds = if bedrock {
@@ -3092,7 +3159,9 @@ fn shown_recent_keys(w: &AppWindow) -> Vec<String> {
 /// The sentence beside an armed delete button: what the press would take with it, counted now. The
 /// arm computes it once, and a world or a mod that lands while the button is armed makes that count
 /// wrong in the one place where a wrong number sits next to an action that cannot be undone.
-fn refresh_del_note(w: &AppWindow, layout: &Layout, i: &Instance) {
+/// What the delete sentence counts: the worlds and mods it would take, and the backups that would
+/// stay. Read from disk every time, so the sentence can follow a backup made a second ago.
+fn del_counts(layout: &Layout, i: &Instance) -> (usize, usize, usize) {
     let worlds = if i.is_bedrock() {
         kokomc_core::bedrock_worlds::list(i).len()
     } else {
@@ -3103,9 +3172,14 @@ fn refresh_del_note(w: &AppWindow, layout: &Layout, i: &Instance) {
     } else {
         kokomc_core::mods::list(&i.mods_dir()).len()
     };
-    let backups = backups_of(layout, &i.id);
+    (worlds, mods, backups_of(layout, &i.id))
+}
+
+fn refresh_del_note(w: &AppWindow, layout: &Layout, i: &Instance) {
+    let (worlds, mods, backups) = del_counts(layout, i);
     w.set_d_del_note(del_note(&i.config.name, worlds, mods, backups).into());
     w.set_d_del_plain(del_note_plain(&i.config.name, worlds, mods, backups).into());
+    SHOWN_DEL_COUNTS.with(|c| *c.borrow_mut() = Some((worlds, mods, backups)));
 }
 
 /// The accounts on disk, as uuid, name and whether it is the active one. Read every two seconds
@@ -5641,9 +5715,20 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                         }
                         if stale_mods {
                             draw_mods(&w, &layout_tick, &i);
+                            // The mods tab follows the folder; the count in the facts grid above it
+                            // was written when the page opened and kept the old number after a mod
+                            // was deleted. A count is a claim, and this one had to keep up.
+                            set_overview_row(&w, "mods", mods_on_disk(&i).to_string());
                         }
-                        // an armed delete carries a count of what it would take
-                        if w.get_d_del_confirm() && (stale_worlds || stale_mods) {
+                        // The delete sentence counts worlds, mods and backups, and all three can
+                        // change while this page is open. It was rebuilt only when the question
+                        // armed, so on 0.1.151 an instance with a backup written a second earlier
+                        // still read "There is no backup of it" directly under a line saying the
+                        // backup had just been written: two surfaces disagreeing, and the wrong one
+                        // was the sentence about what survives.
+                        if SHOWN_DEL_COUNTS.with(|c| *c.borrow())
+                            != Some(del_counts(&layout_tick, &i))
+                        {
                             refresh_del_note(&w, &layout_tick, &i);
                         }
                     }

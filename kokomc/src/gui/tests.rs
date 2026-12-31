@@ -2983,3 +2983,99 @@ fn the_delete_slot_says_what_the_button_does_before_it_arms() {
         super::del_note_plain("a name that is far too long for one line", 0, 0, 0).contains("...")
     );
 }
+
+// The delete sentence counts backups as well as worlds and mods, and a backup can be written from
+// this very page. It was rebuilt only when the question armed, so the page could say "There is no
+// backup of it" under a line reporting the backup it had just written.
+#[test]
+fn the_delete_sentence_follows_the_backups_on_disk() {
+    let (dir, w) = window();
+    let layout = Layout::new(dir.path().join("data"));
+    super::create_instance(&layout, "Probe", "1.21.1", "vanilla").unwrap();
+    let inst = Instance::list(&layout.instances())
+        .into_iter()
+        .flatten()
+        .next()
+        .unwrap();
+    let id = inst.id.clone();
+    w.invoke_open_instance(id.as_str().into());
+    w.set_page(4);
+    w.set_tab(0);
+    advance(100);
+    assert!(
+        w.get_d_del_plain()
+            .as_str()
+            .contains("There is no backup of it."),
+        "{}",
+        w.get_d_del_plain()
+    );
+
+    let zip = layout
+        .root()
+        .join("backups")
+        .join(format!("instance-{id}-1.zip"));
+    std::fs::create_dir_all(layout.root().join("backups")).unwrap();
+    std::fs::write(&zip, b"x").unwrap();
+    advance(2500);
+    let plain = w.get_d_del_plain().to_string();
+    assert!(
+        plain.contains("One backup of it stays on the backups page."),
+        "{plain}"
+    );
+    assert!(!plain.contains("There is no backup of it"), "{plain}");
+
+    // Deleting it on the backups page takes the fact away again.
+    std::fs::remove_file(&zip).unwrap();
+    advance(2500);
+    assert!(
+        w.get_d_del_plain()
+            .as_str()
+            .contains("There is no backup of it."),
+        "{}",
+        w.get_d_del_plain()
+    );
+}
+
+// The facts grid is written whole when the instance page opens, and the mods row in it is a count
+// from the folder. The mods tab under it follows the folder, so deleting a mod left the two
+// disagreeing on the same screen.
+#[test]
+fn the_mods_count_in_the_facts_grid_follows_the_folder() {
+    let (dir, w) = window();
+    let layout = Layout::new(dir.path().join("data"));
+    super::create_instance(&layout, "Probe", "1.21.1", "vanilla").unwrap();
+    let inst = Instance::list(&layout.instances())
+        .into_iter()
+        .flatten()
+        .next()
+        .unwrap();
+    let id = inst.id.clone();
+    let mods = inst.mods_dir();
+    std::fs::create_dir_all(&mods).unwrap();
+    std::fs::write(mods.join("sodium.jar"), b"x").unwrap();
+    std::fs::write(mods.join("lithium.jar"), b"x").unwrap();
+    w.invoke_open_instance(id.as_str().into());
+    w.set_page(4);
+    w.set_tab(0);
+    advance(100);
+    assert_eq!(super::overview_value(&w, "mods").as_deref(), Some("2"));
+
+    std::fs::remove_file(mods.join("lithium.jar")).unwrap();
+    advance(2500);
+    assert_eq!(
+        super::overview_value(&w, "mods").as_deref(),
+        Some("1"),
+        "the grid must count what the mods tab counts"
+    );
+}
+
+// A backup's file name is a timestamp in seconds because the list sorts on it, and a person
+// reading "instance-held-1798709469.zip" learns nothing about when the backup was made. The row
+// shows the file's own time and the name without the stamp.
+#[test]
+fn a_backup_row_reads_as_a_date_not_a_stamp() {
+    assert_eq!(super::stamp_text(0), "1970-01-01 00:00");
+    assert_eq!(super::stamp_text(1_798_709_469), "2026-12-31 09:31");
+    assert_eq!(super::backup_label("instance-held-1798709469.zip"), "held");
+    assert_eq!(super::backup_label("settings-1798709469.zip"), "settings");
+}
