@@ -1,3 +1,27 @@
+## 0.1.152
+
+Two counts on the instance page did not keep up with the folder, and one release body said something
+the launcher has never done.
+
+- The delete sentence counts backups as well as worlds and mods, and it was rebuilt only when the
+  instance page opened or when the delete question armed. Backing up from that same page left it
+  saying "There is no backup of it" directly under the line reporting the backup it had just
+  written: two surfaces on one screen, and the wrong one was the sentence about what survives. It
+  now reads worlds, mods and backups from disk every couple of seconds while the page is open and
+  rebuilds itself when any of the three moves, so the two lines cannot disagree.
+- The facts grid's mods count was written once when the page opened, and the mods tab under it
+  follows the folder. Deleting a mod left the grid saying the old number while the tab below it
+  showed the new one. The grid row now follows the folder with the tab.
+- 0.1.148's notes quoted a backup file name with a readable stamp, "instance-held-2026-12-31-0320.zip",
+  which the launcher has never produced. Backups are named with the timestamp in seconds because the
+  backups list reads that number to sort them, so the names are right and the notes were wrong. They
+  now quote the real name and say what the number is.
+
+What I have not run: I did not sign in to a Microsoft account, did not install an update through the
+sheet, and did not run Windows or macOS. I did not exercise a real Modrinth fetch, a real Geyser
+install, or a download with offline mode off. The two count fixes are covered by tests and by frames
+from the released build; I did not walk the backups page's own list after deleting a backup there.
+
 ## 0.1.151
 
 Two things 0.1.150 got wrong, both of them a surface saying something it did not know.
