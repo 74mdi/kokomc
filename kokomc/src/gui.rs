@@ -9344,15 +9344,24 @@ fn net_refusal(layout: &Layout, purpose: NetPurpose) -> Option<String> {
     if settings.allows_network(purpose) {
         return None;
     }
+    // Name the switch that is actually off. Offline mode stops everything, so when it is on it is
+    // always the honest answer; when it is off the refusal came from the one setting for this
+    // purpose, and saying "offline mode" there sends a person to a switch that is already off.
+    let why = if settings.offline_mode {
+        "offline mode is on"
+    } else {
+        match purpose {
+            NetPurpose::SignIn => "offline mode is on",
+            NetPurpose::UpdateCheck => "checking for launcher updates is turned off in settings",
+            NetPurpose::VersionManifest => "fetching the version list is turned off in settings",
+            NetPurpose::ModApis => "fetching from the mod sites is turned off in settings",
+        }
+    };
     Some(match purpose {
-        NetPurpose::SignIn => "offline mode is on, so the sign-in was not started".to_string(),
-        NetPurpose::UpdateCheck => "offline mode is on, so no update check was made".to_string(),
-        NetPurpose::VersionManifest => {
-            "offline mode is on, so the version list was not fetched".to_string()
-        }
-        NetPurpose::ModApis => {
-            "offline mode is on, so nothing was fetched from the mod sites".to_string()
-        }
+        NetPurpose::SignIn => format!("{why}, so the sign-in was not started"),
+        NetPurpose::UpdateCheck => format!("{why}, so no update check was made"),
+        NetPurpose::VersionManifest => format!("{why}, so the version list was not fetched"),
+        NetPurpose::ModApis => format!("{why}, so nothing was fetched from the mod sites"),
     })
 }
 
