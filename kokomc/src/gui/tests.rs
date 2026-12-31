@@ -1518,7 +1518,10 @@ fn an_armed_delete_says_what_it_will_take() {
     let both = super::del_note("fab", 2, 9, 3);
     assert!(both.contains("delete fab and everything in it"), "{both}");
     assert!(both.contains("2 worlds, 9 mods"), "{both}");
-    assert!(both.contains("cannot be undone"), "{both}");
+    assert!(
+        !both.contains("cannot be undone"),
+        "a delete with a backup to restore from is not the irreversible one: {both}"
+    );
     // The zips on the backups page survive a delete, and the note says so before the press.
     assert!(
         both.contains("3 backups of it stay on the backups page"),
@@ -1533,7 +1536,10 @@ fn an_armed_delete_says_what_it_will_take() {
         "no list to read when there is nothing in it: {none}"
     );
     assert!(none.contains("cannot be undone"), "{none}");
-    assert!(none.contains("nothing of it will be left"), "{none}");
+    assert!(
+        none.contains("There is no backup of it, so this cannot be undone"),
+        "{none}"
+    );
     let empty = super::del_note("fab", 0, 0, 2);
     assert!(empty.contains("2 backups of it stay"), "{empty}");
 }

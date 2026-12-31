@@ -1714,18 +1714,16 @@ fn del_note(name: &str, worlds: usize, mods: usize, backups: usize) -> String {
         parts.push(format!("{mods} mod{}", if mods == 1 { "" } else { "s" }));
     }
     let gone = if parts.is_empty() {
-        format!("delete {name} and everything in it. This cannot be undone.")
+        format!("delete {name} and everything in it.")
     } else {
-        format!(
-            "delete {name} and everything in it: {}. This cannot be undone.",
-            parts.join(", ")
-        )
+        format!("delete {name} and everything in it: {}.", parts.join(", "))
     };
-    // Both halves of the truth, before the press: the instance goes, and what is on the backups
-    // page stays. A person who deletes the wrong instance is exactly the person who needs to know
-    // the backup is still there, and the person who has none needs to know that instead.
+    // Both halves of the truth, before the press, in two short sentences: what goes, and what is
+    // left to restore from. When there is no backup the reason it cannot be undone is that fact,
+    // so it says that rather than asserting "cannot be undone" and leaving the person to wonder
+    // whether anything survives.
     let kept = match backups {
-        0 => " No backup of it is on the backups page, so nothing of it will be left.".to_string(),
+        0 => " There is no backup of it, so this cannot be undone.".to_string(),
         1 => " One backup of it stays on the backups page.".to_string(),
         n => format!(" {n} backups of it stay on the backups page."),
     };
