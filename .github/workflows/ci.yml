@@ -35,6 +35,8 @@ jobs:
         run: python3 scripts/check-workflow-refs.py
       - name: The release page's macOS sentence follows the release's asset list
         run: scripts/release-macos-line-test.sh
+      - name: The release-page audit catches each way a page can lie about itself
+        run: scripts/check-release-page-test.sh
 
   test:
     # Pinned: ubuntu-latest moved to 26.04, which no longer carries the X11 and font dev
@@ -288,6 +290,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: scripts/release-macos-line.sh "$GITHUB_REF_NAME"
+      # The page must be true about itself, not merely published: the macOS sentence has to match
+      # the asset list, and SHA256SUMS.txt has to describe exactly what is there. This runs after
+      # publishing, so a red run is a fix-forward and never a reason the release did not go out.
+      - name: the published page is true about itself
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/check-release-page.sh "$GITHUB_REF_NAME"
 
   macos-asset:
     # The macOS build is off the release's critical path. When its runner is available it lands
@@ -335,6 +344,13 @@ jobs:
           # run's summary and a later macos.yml sample call: present means the joined line, absent
           # means pending with no date. One writer, so a rerun cannot leave both sentences behind.
           scripts/release-macos-line.sh "$GITHUB_REF_NAME"
+      # The same audit as the release job, run again because this is the job that changes the page
+      # after it was published: the joined sentence, the new sums line and the new payload all have
+      # to agree with each other, not just with the list they were built from.
+      - name: the page is still true after the late asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/check-release-page.sh "$GITHUB_REF_NAME"
 
   macos-retry:
     # When no macOS runner is handed out, the tag run publishes without the macOS pair. This asks the
