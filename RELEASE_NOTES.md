@@ -1,3 +1,27 @@
+## 0.1.151
+
+Two things 0.1.150 got wrong, both of them a surface saying something it did not know.
+
+- The delete row has a sentence in it before the question is asked. 0.1.150 reserved the space for
+  the warning and left it empty, which kept the four buttons still and put a hole above the delete
+  button instead. It now reads "the button deletes held and everything in it. There is no backup of
+  it." from the moment the instance page opens, and swaps to the stronger warning when the question
+  arms. Both sentences come from the same pieces: the same cut name, the same count of worlds and
+  mods, the same fact about what the backups page keeps. Only the reason - "so this cannot be
+  undone" - belongs to the armed one.
+- The Java line in the terminal asks before it announces. On 0.1.150, starting a server whose
+  version needs a Java this machine does not have printed "no Java 25 on this machine, fetching
+  Adoptium Temurin 25 once" and then, under offline mode, "no Java runtime was downloaded": two
+  answers to one press, and the person has to work out which to believe. The downloader now has
+  permits(), which answers without making a request, and the announcement waits behind it. The
+  refusal still comes from the downloader's own guard inside the download, so the announcement
+  cannot get ahead of it again even if the order of the code changes.
+
+What I have not run: I did not sign in to a Microsoft account, did not install an update through the
+sheet, and did not run Windows or macOS. I did not exercise a real Modrinth fetch, a real Geyser
+install, or a download with offline mode off. The two fixes here are proven by the frames in the
+release report and by one test each, not by a full pass over every page.
+
 ## 0.1.150
 
 Offline mode is now enforced where the socket is opened instead of at the buttons that lead to one.
