@@ -27,6 +27,12 @@ fi
 # A full disk fails the tests in ways that look like code failures: on 2026-12-15 five unrelated
 # tests failed with "No space left on device" and the same tree passed once space was freed. Say
 # so as its own verdict, with its own exit code, so a red gate can never be the machine again.
+# What "enough" has meant on the shared build host: a debug build of this tree needs about 3.6 GB
+# free to finish, not just to start. On 2026-12-31 this check refused six times at 3019, 2963, 2999,
+# 2747, 2526 and 2228 MB free, and the recovery always cost more than the preflight would have:
+# `cargo clean -p kokomc -p kokomc-core` frees 0.8 to 3.8 GB depending on what is cached, a full
+# `cargo clean` frees about 2.6 GB, and the rebuild after it takes about two minutes. Clear before
+# the build rather than after the refusal.
 need_kb=$(( ${KOKOMC_DISK_NEED_MB:-3072} * 1024 ))
 # A build grows the target directory by several gigabytes as it runs, so the check looks for room
 # to finish, not room to start. Under this much, the things this check owns are cleared first.
