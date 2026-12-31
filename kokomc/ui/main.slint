@@ -720,6 +720,9 @@ export component AppWindow inherits Window {
     in-out property <string> d-dl;
     in-out property <bool> d-dl-running;
     in property <string> d-log;
+    // What the logs tab says when it has nothing to show. The window sets it from the last-launch
+    // record, so an empty tab after a failed launch does not claim the launch never happened.
+    in property <string> log-empty: "no log yet. It appears after the first launch.";
     in property <[Row]> d-overview;
     in-out property <string> d-edit-name;
     in-out property <string> d-edit-mem;
@@ -1510,7 +1513,7 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } Rectangle 
                             if root.d-share-ready: KButton { text: "cancel"; clicked => { root.d-share-ready = false; root.d-share = ""; } }
                             Label { text: root.d-share; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
                         }
-                        HorizontalLayout { vertical-stretch: 1; spacing: 0px; flkLog := Flickable { horizontal-stretch: 1; VerticalLayout { alignment: start; Label { text: root.d-log == "" ? "no log yet. It appears after the first launch." : root.d-log; wrap: word-wrap; } } } ScrollBar { height: 100%; seen: flkLog.height; whole: flkLog.content-height; offset: -flkLog.content-y; } }
+                        HorizontalLayout { vertical-stretch: 1; spacing: 0px; flkLog := Flickable { horizontal-stretch: 1; VerticalLayout { alignment: start; Label { text: root.d-log == "" ? root.log-empty : root.d-log; wrap: word-wrap; } } } ScrollBar { height: 100%; seen: flkLog.height; whole: flkLog.content-height; offset: -flkLog.content-y; } }
                     }
                     if root.tab == 4: HorizontalLayout { vertical-stretch: 1; spacing: 0px; flkShots := Flickable { horizontal-stretch: 1; VerticalLayout { alignment: start; spacing: Tokens.s2; for img in root.d-shots: Image { source: img; height: 220px; image-fit: contain; horizontal-alignment: left; } if root.d-shots.length == 0: Label { text: "no screenshots yet. Press F2 in the game to take one."; wrap: word-wrap; } } } ScrollBar { height: 100%; seen: flkShots.height; whole: flkShots.content-height; offset: -flkShots.content-y; } }
                 }

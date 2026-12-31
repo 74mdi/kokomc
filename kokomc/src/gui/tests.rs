@@ -3069,6 +3069,34 @@ fn the_mods_count_in_the_facts_grid_follows_the_folder() {
     );
 }
 
+// The logs tab's empty state is a claim about whether a launch has happened. "It appears after the
+// first launch" was printed for an instance whose last launch had already failed before the game
+// wrote anything - the activity page beside it said "crashed at 14:27" while this tab said the
+// launch had not happened yet.
+#[test]
+fn an_empty_log_tab_does_not_claim_the_launch_never_happened() {
+    use kokomc_core::layout::Layout;
+    let d = tempfile::tempdir().expect("scratch");
+    let layout = Layout::new(d.path().join("data"));
+    // Nothing has launched: the old sentence is the true one.
+    assert_eq!(
+        super::log_empty_note(&layout, "held"),
+        "no log yet. It appears after the first launch."
+    );
+    // A launch that ended before writing a log: the tab says that instead.
+    kokomc_core::lastlaunch::LastLaunch::record(layout.root(), "held", "crashed", "14:27");
+    assert_eq!(
+        super::log_empty_note(&layout, "held"),
+        "no log from the last launch: it ended before the game wrote one."
+    );
+    // Another instance's launch says nothing about this one.
+    kokomc_core::lastlaunch::LastLaunch::record(layout.root(), "other", "crashed", "14:27");
+    assert_eq!(
+        super::log_empty_note(&layout, "held"),
+        "no log yet. It appears after the first launch."
+    );
+}
+
 // A backup's file name is a timestamp in seconds because the list sorts on it, and a person
 // reading "instance-held-1798709469.zip" learns nothing about when the backup was made. The row
 // shows the file's own time and the name without the stamp.

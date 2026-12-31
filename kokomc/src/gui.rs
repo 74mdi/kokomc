@@ -3056,7 +3056,7 @@ fn newest_log(i: &Instance) -> String {
 }
 
 /// Draw the logs tab from the newest log and remember which file it came from.
-fn draw_log(w: &AppWindow, i: &Instance) {
+fn draw_log(w: &AppWindow, layout: &Layout, i: &Instance) {
     let newest = kokomc_core::logs::list_logs(i)
         .first()
         .map(|l| l.path.clone());
@@ -3069,7 +3069,21 @@ fn draw_log(w: &AppWindow, i: &Instance) {
     let log = newest
         .and_then(|p| kokomc_core::logs::read_log_tail(&p, 64_000, 200).ok())
         .unwrap_or_default();
+    w.set_log_empty(log_empty_note(layout, i.id.as_str()).into());
     w.set_d_log(log.into());
+}
+
+/// What the logs tab says when it has no log to show. "It appears after the first launch" is only
+/// true while nothing has been launched: a launch that ended before the game wrote anything - no
+/// account, a crash on startup - leaves this tab empty with that sentence already spent, and the
+/// activity page beside it saying the launch crashed. The last-launch record is what tells the two
+/// apart, so the empty tab says which one it is looking at.
+fn log_empty_note(layout: &Layout, id: &str) -> String {
+    let last = kokomc_core::lastlaunch::LastLaunch::load(layout.root());
+    if !last.instance.is_empty() && last.instance == id {
+        return "no log from the last launch: it ended before the game wrote one.".to_string();
+    }
+    "no log yet. It appears after the first launch.".to_string()
 }
 
 /// The screenshots the shots tab shows: the newest twelve. Bedrock keeps them elsewhere and the
@@ -5083,7 +5097,7 @@ fn detail_with(w: &AppWindow, layout: &Layout, id: &str, mods_filter: String) {
         w.set_d_bd_builds(ModelRc::from(Rc::new(VecModel::from(builds))));
     }
     draw_shots(w, &i);
-    draw_log(w, &i);
+    draw_log(w, layout, &i);
 }
 
 /// Controllers as rows for the pads tab: name, a plain status, and device nodes plus
@@ -5777,7 +5791,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                             draw_shots(&w, &i);
                         }
                         if stale_log {
-                            draw_log(&w, &i);
+                            draw_log(&w, &layout_tick, &i);
                         }
                         if stale_mods {
                             draw_mods(&w, &layout_tick, &i);
