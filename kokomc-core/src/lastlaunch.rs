@@ -68,10 +68,14 @@ impl LastLaunch {
         if self.at_secs == 0 {
             return format!("at {}", self.at);
         }
-        if self.at_secs > now_secs {
-            // A clock that moved backwards leaves a stamp ahead of now. How long ago that was is
-            // not something this can say, so it says the clock time it holds and nothing more.
-            return format!("at {}", self.at);
+        if self.at_secs > now_secs.saturating_add(60) {
+            // A stamp more than a minute ahead has not happened yet: a clock that moved backwards,
+            // or a record written by hand. A bare clock time would read as something that already
+            // passed, so this says the date it claims. A few seconds ahead is clock noise.
+            return match absolute_day(self.at_secs) {
+                Some(day) => format!("on {day} at {}", self.at),
+                None => format!("at {}", self.at),
+            };
         }
         let d = now_secs.saturating_sub(self.at_secs);
         let days = calendar_days_between(self.at_secs, now_secs);
@@ -89,6 +93,16 @@ impl LastLaunch {
             format!("{days} days ago")
         }
     }
+}
+
+/// The date a moment falls on, in the launcher's own clock, as "2026-12-31". Used only for a stamp
+/// that is ahead of now, where the clock time alone would be read as the past.
+fn absolute_day(secs: u64) -> Option<String> {
+    use chrono::TimeZone;
+    chrono::Local
+        .timestamp_opt(secs as i64, 0)
+        .single()
+        .map(|t| t.format("%Y-%m-%d").to_string())
 }
 
 /// How many calendar days lie between two moments, counted in the launcher's own clock. Elapsed
@@ -169,8 +183,9 @@ mod tests {
 
     /// A record whose stamp is in the future, or zero, must not produce a negative span. A clock
     /// that moved backwards leaves the stamp ahead of now; an older build left the field at zero.
+    /// More than a minute ahead, the date is printed: a bare clock time there reads as the past.
     #[test]
-    fn a_stamp_ahead_of_now_or_missing_says_only_the_clock_time() {
+    fn a_stamp_ahead_of_now_or_missing_never_reads_as_the_past() {
         use super::LastLaunch;
         let (stamp, at) = at_clock(2026, 12, 31, 21, 44);
         let mut l = LastLaunch {
@@ -179,10 +194,28 @@ mod tests {
             at: at.clone(),
             at_secs: stamp,
         };
-        // Now is an hour before the record: the clock went backwards.
-        assert_eq!(l.when(stamp - 3_600), "at 21:44");
+        // Now is an hour before the record: the clock went backwards, so the date is shown.
+        assert_eq!(l.when(stamp - 3_600), "on 2026-12-31 at 21:44");
+        // A couple of days ahead is the same answer with its own date.
+        assert_eq!(
+            record_at(2027, 1, 2, 21, 44).when(at_clock(2026, 12, 31, 9, 0).0),
+            "on 2027-01-02 at 21:44"
+        );
+        // Thirty seconds ahead is clock noise, not a future record.
+        assert_eq!(l.when(stamp - 30), "just now");
+        // No stamp at all still falls back to the clock time it was written with.
         l.at_secs = 0;
         assert_eq!(l.when(stamp), "at 21:44");
+    }
+
+    fn record_at(y: i32, m: u32, d: u32, h: u32, min: u32) -> super::LastLaunch {
+        let (stamp, at) = at_clock(y, m, d, h, min);
+        super::LastLaunch {
+            instance: "survival".into(),
+            outcome: "crashed".into(),
+            at,
+            at_secs: stamp,
+        }
     }
 
     // The day word is a calendar fact, not a division. Each case pins both moments as dates, so
