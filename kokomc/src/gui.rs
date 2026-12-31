@@ -3,7 +3,7 @@
 
 use kokomc_core::accounts::{AccountKind, Accounts};
 use kokomc_core::instance::{Instance, InstanceConfig, Loader, LoaderKind};
-use kokomc_core::settings::Settings;
+use kokomc_core::settings::{NetPurpose, Settings};
 use kokomc_core::Layout;
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 use std::rc::Rc;
@@ -4492,6 +4492,11 @@ fn cache_project_icons(
     root: &std::path::Path,
     hits: &[serde_json::Value],
 ) -> Vec<Option<std::path::PathBuf>> {
+    // Offline mode means nothing is fetched, icons included: the rows keep the plain fallback.
+    let settings = Settings::load(&root.join("settings.toml")).unwrap_or_default();
+    if !settings.allows_network(NetPurpose::ModApis) {
+        return hits.iter().map(|_| None).collect();
+    }
     let cache = root.join("cache").join("icons");
     let _ = std::fs::create_dir_all(&cache);
     let paths: Vec<Option<std::path::PathBuf>> = hits
@@ -4942,6 +4947,9 @@ fn create_instance(layout: &Layout, name: &str, mc: &str, loader: &str) -> Resul
     // #[tokio::main] context, and tokio forbids dropping a runtime inside
     // another runtime's context.
     let needs_net = mc.trim().is_empty() || kind != LoaderKind::Vanilla;
+    if needs_net && !settings.allows_network(NetPurpose::VersionManifest) {
+        return Err("offline mode is on, so the game files were not downloaded".into());
+    }
     let inst = if needs_net {
         let rt = tokio::runtime::Builder::new_current_thread()
             .enable_all()
@@ -7463,7 +7471,14 @@ part loadout and part not",
         // that list and offers each pack by name; installing is the same technic:<slug> ref the
         // code box takes, so there is no second install path.
         let weak = w.as_weak();
+        let layout_tech = layout.clone();
         w.on_technic_list(move || {
+            if let Some(why) = net_refusal(&layout_tech, NetPurpose::ModApis) {
+                if let Some(w) = weak.upgrade() {
+                    toast(&w, &why);
+                }
+                return;
+            }
             let weak2 = weak.clone();
             std::thread::spawn(move || {
                 let packs = (|| -> Result<Vec<(String, String)>, String> {
@@ -8913,6 +8928,12 @@ part loadout and part not",
                 if w.get_login_busy() {
                     return;
                 }
+                // Offline mode is the whole reason the sign-in is not started, and saying so is
+                // better than letting Microsoft's own error explain it.
+                if let Some(why) = net_refusal(&layout, NetPurpose::SignIn) {
+                    w.set_login_status(why.into());
+                    return;
+                }
                 let root = layout.root().to_path_buf();
                 let weak = w.as_weak();
                 let slot = slot.clone();
@@ -9075,15 +9096,21 @@ part loadout and part not",
         let layout_u = layout.clone();
         w.on_check_update_now(move || {
             let Some(win) = weak.upgrade() else { return };
+            if let Some(why) = net_refusal(&layout_u, NetPurpose::UpdateCheck) {
+                win.set_update_text(why.into());
+                win.set_update_detail("".into());
+                return;
+            }
             win.set_update_text("checking...".into());
             let weak = weak.clone();
             let ch = Settings::load(&layout_u.settings_file())
                 .unwrap_or_default()
                 .update_channel;
             std::thread::spawn(move || {
-                let (text, tag, url) = check_text(&ch);
+                let (text, detail, tag, url) = check_text(&ch);
                 let _ = weak.upgrade_in_event_loop(move |w| {
                     w.set_update_text(text.into());
+                    w.set_update_detail(detail.into());
                     if !tag.is_empty() {
                         w.set_update_tag(tag.into());
                         w.set_update_url(url.into());
@@ -9098,6 +9125,17 @@ part loadout and part not",
         let weak = w.as_weak();
         let layout_u = layout.clone();
         w.on_apply_update(move || {
+            // The sheet can be on screen from a check made before offline mode was switched on, so
+            // the setting is read here, at the press, and not when the sheet was drawn.
+            if let Some(why) = net_refusal(&layout_u, NetPurpose::UpdateCheck) {
+                if let Some(w) = weak.upgrade() {
+                    w.set_update_busy(false);
+                    w.set_update_open(false);
+                    w.set_update_text(why.into());
+                    w.set_update_detail("".into());
+                }
+                return;
+            }
             let weak = weak.clone();
             let ch = Settings::load(&layout_u.settings_file())
                 .unwrap_or_default()
@@ -9239,7 +9277,31 @@ fn crash_report(w: &AppWindow, layout: &Layout, id: &str, cli_note: &str) {
     w.set_crash_open(true);
 }
 
-fn check_text(channel: &str) -> (String, String, String) {
+/// Why the window must not reach the network for this purpose right now, or None when it may.
+///
+/// The settings page promises "offline mode (no network at all)", so every action that can reach
+/// out asks here at the moment it is pressed rather than when the page was drawn: offline mode can
+/// be switched on while a page or the update sheet is already open. Before this, the only caller of
+/// `allows_network` in the whole tree was the command line's mod commands, and the window asked
+/// nowhere, so the toggle was decorative for everything the window did.
+fn net_refusal(layout: &Layout, purpose: NetPurpose) -> Option<String> {
+    let settings = Settings::load(&layout.settings_file()).unwrap_or_default();
+    if settings.allows_network(purpose) {
+        return None;
+    }
+    Some(match purpose {
+        NetPurpose::SignIn => "offline mode is on, so the sign-in was not started".to_string(),
+        NetPurpose::UpdateCheck => "offline mode is on, so no update check was made".to_string(),
+        NetPurpose::VersionManifest => {
+            "offline mode is on, so the version list was not fetched".to_string()
+        }
+        NetPurpose::ModApis => {
+            "offline mode is on, so nothing was fetched from the mod sites".to_string()
+        }
+    })
+}
+
+fn check_text(channel: &str) -> (String, String, String, String) {
     let Ok(rt) = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()
@@ -9248,20 +9310,38 @@ fn check_text(channel: &str) -> (String, String, String) {
             "could not start the check".into(),
             String::new(),
             String::new(),
+            String::new(),
         );
     };
     let dl = match kokomc_core::download::Downloader::new(1, "kokomc-gui") {
         Ok(d) => d,
-        Err(e) => return (e.to_string(), String::new(), String::new()),
+        Err(e) => return (e.to_string(), String::new(), String::new(), String::new()),
     };
     match rt.block_on(kokomc_core::update::check(
         &dl,
         env!("KOKOMC_VERSION"),
         channel,
     )) {
-        Ok(r) if r.newer => (format!("new release {} available", r.tag), r.tag, r.url),
-        Ok(_) => ("up to date".into(), String::new(), String::new()),
-        Err(e) => (e.to_string(), String::new(), String::new()),
+        Ok(r) if r.newer => (
+            format!("new release {} available", r.tag),
+            String::new(),
+            r.tag,
+            r.url,
+        ),
+        Ok(_) => (
+            "up to date".into(),
+            String::new(),
+            String::new(),
+            String::new(),
+        ),
+        // The reason is the useful part of a failure, and the row used to elide it to
+        // "error sen...". The row says the check failed; this line carries why.
+        Err(e) => (
+            "update check failed".into(),
+            e.to_string(),
+            String::new(),
+            String::new(),
+        ),
     }
 }
 

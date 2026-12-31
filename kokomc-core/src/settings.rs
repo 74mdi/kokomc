@@ -148,6 +148,7 @@ impl Settings {
             NetPurpose::UpdateCheck => self.check_launcher_updates,
             NetPurpose::VersionManifest => self.fetch_version_manifest,
             NetPurpose::ModApis => self.fetch_mod_apis,
+            NetPurpose::SignIn => true,
         }
     }
 }
@@ -157,6 +158,8 @@ pub enum NetPurpose {
     UpdateCheck,
     VersionManifest,
     ModApis,
+    /// Signing in to a Microsoft account. No toggle covers it, so offline mode alone stops it.
+    SignIn,
 }
 
 #[cfg(test)]

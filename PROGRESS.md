@@ -95,3 +95,35 @@ binaries of 125 to 215 MB each. `.cargo/config.toml` now carries `[profile.dev] 
 run matches the gate. Measured after the change: the debug tree for this workspace is about 4.6 GB
 with the release build inside it, against roughly 3 GB of free space on the root volume, which is
 enough for one tree and not for two profiles at once.
+
+## Offline mode and the network paths (2026-12-31, tree 0.1.146)
+
+The settings page offers "offline mode (no network at all)". On 0.1.146 that promise is kept in one
+place and broken in six. Found by pointing the released binary's updater at a dead address
+(`KOKOMC_UPDATE_API=http://127.0.0.1:9/none`) with offline mode switched on: pressing `check now`
+reported `update check failed: 127.0.0.1:9: error sen...`, so the request left the machine even
+though the page said no network at all. With a live feed and the same toggle it answered
+`up to date`, which is a result it had been told not to fetch.
+
+Every path in the window that can reach the network, as the code stands:
+
+| path | where | gate today | purpose |
+| --- | --- | --- | --- |
+| version manifest for the version boxes | `build()`, gui.rs:5298 | `fetch_version_manifest && !offline_mode` | VersionManifest |
+| update check, `check now` | `on_check_update_now` -> `check_text`, gui.rs:9242 | none | UpdateCheck |
+| self-update install, `install` on the sheet | `on_apply_update` -> `apply_text`, gui.rs:9141 | none | UpdateCheck |
+| Microsoft sign-in, device code | `on_login_microsoft`, gui.rs:8911 | none | account sign-in |
+| technic pack list | `on_technic_list`, gui.rs:7465 | none | ModApis |
+| mod project icons | `cache_project_icons`, gui.rs:4491 | none | ModApis |
+| instance creation downloads | `create_instance`, gui.rs:4933 | none | VersionManifest |
+| mods update and apply | `on_mods_update` 7361, `on_mods_apply` 7415 | not yet read | ModApis |
+
+`Settings::allows_network(NetPurpose)` already exists and returns false for every purpose while
+offline mode is on. Its only caller in the whole tree is `modscmd.rs`, the command line's mod
+commands; the window calls it nowhere.
+
+The fix is one helper in the window that loads the settings for the action it is about to take and
+refuses with a sentence that names offline mode, routed through every row above that can be. The two
+that cannot be silently refused are the sign-in, which has to say that offline mode is on rather than
+fail with a Microsoft error, and the self-update install, which can be on screen from a check made
+before the toggle was flipped.

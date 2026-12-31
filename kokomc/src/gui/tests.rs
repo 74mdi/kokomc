@@ -2875,3 +2875,36 @@ fn the_delete_note_counts_a_world_that_lands_while_it_is_armed() {
     advance(2500);
     assert!(w.get_d_del_note().as_str().contains("2 worlds"));
 }
+
+// The settings page promises "offline mode (no network at all)". On 0.1.146 the only caller of
+// allows_network in the tree was the command line's mod commands, so the window asked nowhere:
+// check now went to GitHub with offline mode on and answered "up to date". Every path that can
+// reach out asks net_refusal at the moment it is pressed, and every refusal names the setting.
+#[test]
+fn offline_mode_refuses_every_purpose_and_says_why() {
+    let dir = tempfile::tempdir().unwrap();
+    let layout = Layout::new(dir.path().join("data"));
+    std::fs::create_dir_all(layout.root()).unwrap();
+    let purposes = [
+        kokomc_core::settings::NetPurpose::UpdateCheck,
+        kokomc_core::settings::NetPurpose::VersionManifest,
+        kokomc_core::settings::NetPurpose::ModApis,
+        kokomc_core::settings::NetPurpose::SignIn,
+    ];
+    for purpose in purposes {
+        assert!(
+            super::net_refusal(&layout, purpose).is_none(),
+            "nothing is refused while offline mode is off: {purpose:?}"
+        );
+    }
+    // Read at the press, not at the draw: writing the file is enough, no window is rebuilt.
+    std::fs::write(layout.settings_file(), "offline_mode = true\n").unwrap();
+    for purpose in purposes {
+        let why = super::net_refusal(&layout, purpose).expect("refused in offline mode");
+        assert!(why.contains("offline mode is on"), "{why}");
+        assert!(
+            !why.contains("error sending") && !why.contains("failed"),
+            "a refusal names the setting rather than passing on a network error: {why}"
+        );
+    }
+}

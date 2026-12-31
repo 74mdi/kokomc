@@ -13,7 +13,11 @@ pub(crate) async fn mods(layout: &Layout, settings: &Settings, cmd: ModsCmd) -> 
                 | ModsCmd::ExportList { .. }
         )
     {
-        return Err("mod APIs are switched off in settings".into());
+        return Err(if settings.offline_mode {
+            "offline mode is on, so the mod sites were not contacted".into()
+        } else {
+            "mod APIs are switched off in settings".into()
+        });
     }
     match cmd {
         ModsCmd::Update { instance, apply } => {
