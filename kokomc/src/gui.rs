@@ -1702,7 +1702,7 @@ fn backup_rows(layout: &Layout) -> Vec<Row> {
 /// What an armed delete says it will take with it: the instance and everything in it, the worlds and
 /// mods it holds, and that there is no undo. Empty counts stay out, so a fresh instance does not read
 /// "0 worlds, 0 mods".
-fn del_note(name: &str, worlds: usize, mods: usize) -> String {
+fn del_note(name: &str, worlds: usize, mods: usize, backups: usize) -> String {
     let mut parts: Vec<String> = Vec::new();
     if worlds > 0 {
         parts.push(format!(
@@ -1713,14 +1713,32 @@ fn del_note(name: &str, worlds: usize, mods: usize) -> String {
     if mods > 0 {
         parts.push(format!("{mods} mod{}", if mods == 1 { "" } else { "s" }));
     }
-    if parts.is_empty() {
+    let gone = if parts.is_empty() {
         format!("delete {name} and everything in it. This cannot be undone.")
     } else {
         format!(
             "delete {name} and everything in it: {}. This cannot be undone.",
             parts.join(", ")
         )
-    }
+    };
+    // Both halves of the truth, before the press: the instance goes, and what is on the backups
+    // page stays. A person who deletes the wrong instance is exactly the person who needs to know
+    // the backup is still there, and the person who has none needs to know that instead.
+    let kept = match backups {
+        0 => " No backup of it is on the backups page, so nothing of it will be left.".to_string(),
+        1 => " One backup of it stays on the backups page.".to_string(),
+        n => format!(" {n} backups of it stay on the backups page."),
+    };
+    format!("{gone}{kept}")
+}
+
+/// How many zips on the backups page belong to this instance. Delete leaves them alone.
+fn backups_of(layout: &Layout, id: &str) -> usize {
+    let prefix = format!("instance-{id}-");
+    kokomc_core::backup::list_backups(layout)
+        .iter()
+        .filter(|b| b.kind == "instance" && b.name.starts_with(&prefix))
+        .count()
 }
 
 /// Sizes as people read them: "940 B", "40 KB", "12.5 MB", "1.5 GB". Integer division used
@@ -2983,7 +3001,7 @@ fn shown_recent_keys(w: &AppWindow) -> Vec<String> {
 /// The sentence beside an armed delete button: what the press would take with it, counted now. The
 /// arm computes it once, and a world or a mod that lands while the button is armed makes that count
 /// wrong in the one place where a wrong number sits next to an action that cannot be undone.
-fn refresh_del_note(w: &AppWindow, i: &Instance) {
+fn refresh_del_note(w: &AppWindow, layout: &Layout, i: &Instance) {
     let worlds = if i.is_bedrock() {
         kokomc_core::bedrock_worlds::list(i).len()
     } else {
@@ -2994,7 +3012,7 @@ fn refresh_del_note(w: &AppWindow, i: &Instance) {
     } else {
         kokomc_core::mods::list(&i.mods_dir()).len()
     };
-    w.set_d_del_note(del_note(&i.config.name, worlds, mods).into());
+    w.set_d_del_note(del_note(&i.config.name, worlds, mods, backups_of(layout, &i.id)).into());
 }
 
 /// The accounts on disk, as uuid, name and whether it is the active one. Read every two seconds
@@ -4369,6 +4387,13 @@ impl FaultSentence for &str {
     }
 }
 
+/// A line on the instance page that stays until another instance is opened. The button row acts on
+/// things a person then wants to check - what the copy is called, what got pinned, where the backup
+/// went - and a toast has gone before they look.
+fn say_instance(w: &AppWindow, text: &str) {
+    w.set_d_status(text.into());
+}
+
 fn toast_fault<E: std::fmt::Display + FaultSentence>(w: &AppWindow, operation: &str, e: &E) {
     toast(w, &fault_line(operation, e));
 }
@@ -4628,6 +4653,8 @@ fn detail_with(w: &AppWindow, layout: &Layout, id: &str, mods_filter: String) {
         return toast(w, "could not open instance");
     };
     w.set_d_del_confirm(false);
+    w.set_d_status("".into());
+    w.set_list_note("".into());
     w.set_d_id(id.into());
     w.set_d_name(i.config.name.clone().into());
     w.set_d_edit_name(i.config.name.clone().into());
@@ -5514,7 +5541,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                         }
                         // an armed delete carries a count of what it would take
                         if w.get_d_del_confirm() && (stale_worlds || stale_mods) {
-                            refresh_del_note(&w, &i);
+                            refresh_del_note(&w, &layout_tick, &i);
                         }
                     }
                     // the runtimes kokomc installed, which a command line can add or remove too
@@ -5934,9 +5961,18 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             match kokomc_core::backup::backup_instance(&layout, &i) {
                 Ok(p) => {
                     w.set_backup_rows(ModelRc::new(VecModel::from(backup_rows(&layout))));
-                    toast(&w, &format!("backed up to {}", p.display()))
+                    // The file name rather than the whole path: the folder is the same for every
+                    // backup and the name is the part that tells two of them apart.
+                    let name = p
+                        .file_name()
+                        .map(|n| n.to_string_lossy().to_string())
+                        .unwrap_or_else(|| p.display().to_string());
+                    say_instance(
+                        &w,
+                        &format!("backed up to {name} just now; the full list is on settings"),
+                    );
                 }
-                Err(e) => toast_fault(&w, "could not back up the instance", &e),
+                Err(e) => say_instance(&w, &fault_line("could not back up the instance", &e)),
             }
         });
     }
@@ -6040,7 +6076,10 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             match i.duplicate(&layout.instances(), &new_name) {
                 Ok(n) => {
                     set_instance_list(&w, &layout);
-                    toast(&w, &format!("duplicated as {}", n.config.name));
+                    say_instance(
+                        &w,
+                        &format!("duplicated as {}; it is in the list now", n.config.name),
+                    );
                 }
                 Err(e) => toast_fault(&w, "could not duplicate", &e),
             }
@@ -6071,7 +6110,9 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                     } else {
                         kokomc_core::mods::list(&i.mods_dir()).len()
                     };
-                    w.set_d_del_note(del_note(&i.config.name, worlds, mods).into());
+                    w.set_d_del_note(
+                        del_note(&i.config.name, worlds, mods, backups_of(&layout, &id)).into(),
+                    );
                 }
                 w.set_d_del_confirm(true);
                 return;
@@ -6103,7 +6144,23 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                     }
                     w.set_home_sub(instances_label_filtered(shown, total).into());
                     w.set_page(0);
-                    toast(&w, &format!("deleted {name}"));
+                    // The page the person lands on says what happened, and says the part that
+                    // survives: the zips on the backups page are still there to restore from.
+                    let kept = backups_of(&layout, &id);
+                    w.set_list_note(
+                        match kept {
+                            0 => format!(
+                                "deleted {name} and everything in it. It had no backup on the backups page, so nothing of it is left."
+                            ),
+                            1 => format!(
+                                "deleted {name} and everything in it. One backup of it is still on the backups page."
+                            ),
+                            n => format!(
+                                "deleted {name} and everything in it. {n} backups of it are still on the backups page."
+                            ),
+                        }
+                        .into(),
+                    );
                 }
                 Err(e) => toast_fault(&w, "could not delete it", &e),
             }
@@ -6124,14 +6181,20 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                 kokomc_core::lockfile::write(&i, &l).map(|_| n)
             });
             match res {
-                Ok(n) => toast(
+                // A pin over an instance with no mods writes an empty lockfile, and "pinned 0 mods"
+                // says a thing happened without saying there was nothing to pin.
+                Ok(0) => say_instance(
+                    &w,
+                    "no mods installed in this instance, so nothing was pinned",
+                ),
+                Ok(n) => say_instance(
                     &w,
                     &format!(
                         "pinned {} in kokomc.lock.json",
                         kokomc_core::util::count(n, "mod", "mods")
                     ),
                 ),
-                Err(e) => toast_fault(&w, "could not pin mods", &e),
+                Err(e) => say_instance(&w, &fault_line("could not pin mods", &e)),
             }
         });
     }
@@ -6150,7 +6213,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             // instead and the failure wording is kept for a check that really did fail.
             let res = match kokomc_core::lockfile::read(&i) {
                 Ok(None) => {
-                    toast(
+                    say_instance(
                         &w,
                         "nothing is pinned yet; press pin mods to pin this instance's files",
                     );
@@ -6160,8 +6223,27 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                 Err(e) => Err(e.to_string()),
             };
             match res {
-                Ok(d) if d.is_empty() => toast(&w, "mods match the lockfile"),
-                Ok(d) => toast(
+                // Nothing to compare is not a pass. An instance with no mods matches an empty
+                // lockfile trivially, and "mods match the lockfile" over it claims a check that
+                // had nothing to check.
+                Ok(d) if d.is_empty() => {
+                    let n = kokomc_core::mods::list(&i.mods_dir()).len();
+                    if n == 0 {
+                        say_instance(
+                            &w,
+                            "no mods installed in this instance, so there is nothing to compare",
+                        );
+                    } else {
+                        say_instance(
+                            &w,
+                            &format!(
+                                "{} match the lockfile",
+                                kokomc_core::util::count(n, "mod", "mods")
+                            ),
+                        );
+                    }
+                }
+                Ok(d) => say_instance(
                     &w,
                     &format!(
                         "{}, first: {}",
@@ -6169,7 +6251,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                         d[0]
                     ),
                 ),
-                Err(e) => toast_fault(&w, "lockfile check failed", &e),
+                Err(e) => say_instance(&w, &fault_line("lockfile check failed", &e)),
             }
         });
     }

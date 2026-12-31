@@ -1511,18 +1511,27 @@ fn importing_something_that_is_not_an_apk_says_so() {
 /// undone. The button alone read "delete, worlds too" with no idea whether that was two worlds and
 /// nine mods or nothing worth keeping.
 fn an_armed_delete_says_what_it_will_take() {
-    let both = super::del_note("fab", 2, 9);
+    let both = super::del_note("fab", 2, 9, 3);
     assert!(both.contains("delete fab and everything in it"), "{both}");
     assert!(both.contains("2 worlds, 9 mods"), "{both}");
     assert!(both.contains("cannot be undone"), "{both}");
-    let one = super::del_note("fab", 1, 1);
-    assert!(one.contains("1 world, 1 mod."), "{one}");
-    let empty = super::del_note("fab", 0, 0);
+    // The zips on the backups page survive a delete, and the note says so before the press.
     assert!(
-        !empty.contains(':'),
-        "no list to read when there is nothing in it: {empty}"
+        both.contains("3 backups of it stay on the backups page"),
+        "{both}"
     );
-    assert!(empty.contains("cannot be undone"), "{empty}");
+    let one = super::del_note("fab", 1, 1, 1);
+    assert!(one.contains("1 world, 1 mod."), "{one}");
+    assert!(one.contains("One backup of it stays"), "{one}");
+    let none = super::del_note("fab", 0, 0, 0);
+    assert!(
+        !none.contains(':'),
+        "no list to read when there is nothing in it: {none}"
+    );
+    assert!(none.contains("cannot be undone"), "{none}");
+    assert!(none.contains("nothing of it will be left"), "{none}");
+    let empty = super::del_note("fab", 0, 0, 2);
+    assert!(empty.contains("2 backups of it stay"), "{empty}");
 }
 
 fn a_second_server_job_says_one_is_already_running() {
