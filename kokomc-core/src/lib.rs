@@ -19,6 +19,7 @@ pub mod curseforge;
 pub mod doctor;
 pub mod download;
 pub mod export;
+pub mod fault;
 pub mod forge;
 pub mod ftb;
 pub mod geyser;
@@ -99,6 +100,9 @@ impl CoreError {
                     "kokomc is not allowed to change that file".to_string()
                 }
                 std::io::ErrorKind::AlreadyExists => "that is already there".to_string(),
+                std::io::ErrorKind::DirectoryNotEmpty => {
+                    "that folder still has files in it".to_string()
+                }
                 _ => format!("the disk could not be read or written ({e})"),
             },
             CoreError::Config(s) => format!("the settings file could not be used: {s}"),
@@ -138,5 +142,10 @@ mod error_tests {
             CoreError::Config("line 3 is not a table".into()).message(),
             "the settings file could not be used: line 3 is not a table"
         );
+        let there = CoreError::Io(std::io::Error::from(std::io::ErrorKind::AlreadyExists));
+        assert_eq!(there.message(), "that is already there");
+        let full = CoreError::Io(std::io::Error::from(std::io::ErrorKind::DirectoryNotEmpty));
+        assert_eq!(full.message(), "that folder still has files in it");
+        assert!(!full.message().contains("os error"));
     }
 }

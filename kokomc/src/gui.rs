@@ -2660,7 +2660,7 @@ fn import_from_mods_tab(
                     w.set_mods_status(m.into());
                     detail(&w, &Layout::new(&root), &cur);
                 }
-                Err(e) => toast(&w, &format!("import failed: {e}")),
+                Err(e) => toast_fault(&w, "import failed", &e),
             }
         });
     });
@@ -4336,6 +4336,54 @@ fn row_name(layout: &Layout, id: &str) -> String {
         .unwrap_or_else(|_| id.to_string())
 }
 
+/// Report a failure the way the window should: a sentence a person can read, and the line in the
+/// data folder's `errors.log` that a bug report needs. Every place a raw error used to reach the
+/// page comes through here, so the sentence on screen and the record on disk cannot drift apart.
+/// What a failure says to a person: a core error's own sentence, or the standard library's words
+/// with the machine's `(os error N)` tail taken off.
+trait FaultSentence {
+    fn sentence(&self) -> String;
+}
+
+impl FaultSentence for kokomc_core::CoreError {
+    fn sentence(&self) -> String {
+        self.message()
+    }
+}
+
+impl FaultSentence for std::io::Error {
+    fn sentence(&self) -> String {
+        kokomc_core::fault::plain(self)
+    }
+}
+
+impl FaultSentence for String {
+    fn sentence(&self) -> String {
+        kokomc_core::fault::plain(self)
+    }
+}
+
+impl FaultSentence for &str {
+    fn sentence(&self) -> String {
+        kokomc_core::fault::plain(self)
+    }
+}
+
+fn toast_fault<E: std::fmt::Display + FaultSentence>(w: &AppWindow, operation: &str, e: &E) {
+    toast(w, &fault_line(operation, e));
+}
+
+/// The sentence for a failure, and the line it writes in `errors.log`. Used by the status lines
+/// and the toasts alike, so every failure a person can see leaves a record behind.
+fn fault_line<E: std::fmt::Display + FaultSentence>(operation: &str, e: &E) -> String {
+    kokomc_core::fault::note_text(
+        &kokomc_core::platform::data_dir(),
+        operation,
+        &e.to_string(),
+    );
+    format!("{operation}: {}", e.sentence())
+}
+
 fn toast(w: &AppWindow, text: &str) {
     w.set_toast_text(text.into());
     w.set_toast_shown(true);
@@ -4880,7 +4928,7 @@ fn sheet_create(
                 open_new_instance(w, layout.root(), &before);
                 close(w);
             }
-            Err(e) => toast(w, &format!("could not create: {e}")),
+            Err(e) => toast_fault(w, "could not create", &e),
         }
         return;
     }
@@ -4894,7 +4942,7 @@ fn sheet_create(
                 open_new_instance(&w, layout.root(), &before);
                 close(&w);
             }
-            Err(e) => toast(&w, &format!("could not create: {e}")),
+            Err(e) => toast_fault(&w, "could not create", &e),
         });
     });
 }
@@ -5712,7 +5760,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                     w.set_bd_status(format!("removed {id}").into());
                     w.set_builds(ModelRc::from(Rc::new(VecModel::from(build_rows(layout.root())))));
                 }
-                Err(e) => w.set_bd_status(format!("could not remove {id}: {e}").into()),
+                Err(e) => w.set_bd_status(fault_line(&format!("could not remove {id}"), &e).into()),
             }
         });
     }
@@ -5840,7 +5888,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                             },
                         );
                     }
-                    Err(e) => toast(&w, &format!("could not save: {e}")),
+                    Err(e) => toast_fault(&w, "could not save", &e),
                 }
             });
         }
@@ -5869,7 +5917,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                     detail(&w, &layout, &id);
                     toast(&w, "saved");
                 }
-                Err(e) => toast(&w, &format!("could not save: {e}")),
+                Err(e) => toast_fault(&w, "could not save", &e),
             }
         });
     }
@@ -5888,7 +5936,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                     w.set_backup_rows(ModelRc::new(VecModel::from(backup_rows(&layout))));
                     toast(&w, &format!("backed up to {}", p.display()))
                 }
-                Err(e) => toast(&w, &format!("could not back up the instance: {e}")),
+                Err(e) => toast_fault(&w, "could not back up the instance", &e),
             }
         });
     }
@@ -5902,7 +5950,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                     w.set_backup_rows(ModelRc::new(VecModel::from(backup_rows(&layout))));
                     toast(&w, &format!("backed up to {}", p.display()))
                 }
-                Err(e) => toast(&w, &format!("could not back up settings: {e}")),
+                Err(e) => toast_fault(&w, "could not back up settings", &e),
             }
         });
     }
@@ -5924,7 +5972,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                         &w,
                         "settings restored. Restart kokomc to apply them. The old file was kept.",
                     ),
-                    Err(e) => toast(&w, &format!("could not restore settings: {e}")),
+                    Err(e) => toast_fault(&w, "could not restore settings", &e),
                 }
             } else {
                 match kokomc_core::backup::restore_instance(&layout, &b.path) {
@@ -5932,7 +5980,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                         set_instance_list(&w, &layout);
                         toast(&w, &format!("restored as {}", i.config.name));
                     }
-                    Err(e) => toast(&w, &format!("could not restore: {e}")),
+                    Err(e) => toast_fault(&w, "could not restore", &e),
                 }
             }
         });
@@ -5987,7 +6035,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                     set_instance_list(&w, &layout);
                     toast(&w, &format!("duplicated as {}", n.config.name));
                 }
-                Err(e) => toast(&w, &format!("could not duplicate: {e}")),
+                Err(e) => toast_fault(&w, "could not duplicate", &e),
             }
         });
     }
@@ -6050,7 +6098,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                     w.set_page(0);
                     toast(&w, &format!("deleted {name}"));
                 }
-                Err(e) => toast(&w, &format!("could not delete it: {e}")),
+                Err(e) => toast_fault(&w, "could not delete it", &e),
             }
         });
     }
@@ -6076,7 +6124,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                         kokomc_core::util::count(n, "mod", "mods")
                     ),
                 ),
-                Err(e) => toast(&w, &format!("could not pin mods: {e}")),
+                Err(e) => toast_fault(&w, "could not pin mods", &e),
             }
         });
     }
@@ -6114,7 +6162,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                         d[0]
                     ),
                 ),
-                Err(e) => toast(&w, &format!("lockfile check failed: {e}")),
+                Err(e) => toast_fault(&w, "lockfile check failed", &e),
             }
         });
     }
@@ -6140,7 +6188,7 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                         kokomc_core::util::count(n, "mod", "mods")
                     ),
                 ),
-                Err(e) => toast(&w, &format!("could not save the loadout: {e}")),
+                Err(e) => toast_fault(&w, "could not save the loadout", &e),
             }
         });
     }
@@ -6185,7 +6233,7 @@ part loadout and part not",
                     }
                     detail(&w, &layout, &id);
                 }
-                Err(e) => toast(&w, &format!("could not apply the loadout: {e}")),
+                Err(e) => toast_fault(&w, "could not apply the loadout", &e),
             }
         });
     }
@@ -6542,7 +6590,7 @@ part loadout and part not",
             match kokomc_core::optsync::sync(src, dst, &keys) {
                 Ok(a) if a.is_empty() => toast(&w, "no matching options to copy"),
                 Ok(a) => toast(&w, &format!("copied {} options (backup kept)", a.len())),
-                Err(e) => toast(&w, &format!("could not sync options: {e}")),
+                Err(e) => toast_fault(&w, "could not sync options", &e),
             }
         });
     }
@@ -6566,7 +6614,7 @@ part loadout and part not",
             let Some(w) = weak.upgrade() else { return };
             match copy_to_clipboard(text.as_str()) {
                 Ok(()) => toast(&w, "copied"),
-                Err(e) => toast(&w, &format!("could not copy: {e}")),
+                Err(e) => toast_fault(&w, "could not copy", &e),
             }
         });
     }
@@ -6944,7 +6992,7 @@ part loadout and part not",
                         toast(&w, &format!("created {label}"));
                         open_new_instance(&w, layout.root(), &before);
                     }
-                    Err(e) => toast(&w, &format!("could not create: {e}")),
+                    Err(e) => toast_fault(&w, "could not create", &e),
                 }
                 return;
             }
@@ -6957,7 +7005,7 @@ part loadout and part not",
                         toast(&w, &format!("created {label}"));
                         open_new_instance(&w, layout.root(), &before);
                     }
-                    Err(e) => toast(&w, &format!("could not create: {e}")),
+                    Err(e) => toast_fault(&w, "could not create", &e),
                 });
             });
         });
@@ -6989,7 +7037,7 @@ part loadout and part not",
                     true
                 }
                 Err(e) => {
-                    toast(&w, &format!("could not add the profile: {e}"));
+                    toast_fault(&w, "could not add the profile", &e);
                     // Measured on 0.1.136: the welcome screen took "a b", did not advance and said
                     // nothing - the toast is gone in seconds and this screen is otherwise empty.
                     // The same sentence stays under the box while the name is still wrong.
@@ -7012,7 +7060,7 @@ part loadout and part not",
                     // switching accounts moves the footer line with it, not just on the next launch.
                     set_instance_list(&w, &layout);
                 }
-                Err(e) => toast(&w, &format!("could not switch account: {e}")),
+                Err(e) => toast_fault(&w, "could not switch account", &e),
             }
         });
     }
@@ -7028,7 +7076,7 @@ part loadout and part not",
             }
             let exe = match std::env::current_exe() {
                 Ok(e) => e,
-                Err(e) => return toast(&w, &format!("could not start into the world: {e}")),
+                Err(e) => return toast_fault(&w, "could not start into the world", &e),
             };
             match kokomc_core::platform::with_no_window(std::process::Command::new(exe))
                 .arg("--data-dir")
@@ -7040,7 +7088,7 @@ part loadout and part not",
                 .spawn()
             {
                 Ok(_) => toast(&w, &format!("starting into world {world}")),
-                Err(e) => toast(&w, &format!("could not start into the world: {e}")),
+                Err(e) => toast_fault(&w, "could not start into the world", &e),
             }
         });
     }
@@ -7057,12 +7105,12 @@ part loadout and part not",
             if i.is_bedrock() {
                 match kokomc_core::bedrock_worlds::backup(&i, folder.as_str()) {
                     Ok(p) => toast(&w, &format!("backed up to {}", p.display())),
-                    Err(e) => toast(&w, &format!("could not back up the world: {e}")),
+                    Err(e) => toast_fault(&w, "could not back up the world", &e),
                 }
             } else {
                 match kokomc_core::worlds::backup_world(&i, folder.as_str()) {
                     Ok(p) => toast(&w, &format!("backed up to {}", p.display())),
-                    Err(e) => toast(&w, &format!("could not back up the world: {e}")),
+                    Err(e) => toast_fault(&w, "could not back up the world", &e),
                 }
             }
         });
@@ -7082,7 +7130,7 @@ part loadout and part not",
                     toast(&w, &format!("copied as {n}"));
                     detail(&w, &layout, &id);
                 }
-                Err(e) => toast(&w, &format!("could not copy the world: {e}")),
+                Err(e) => toast_fault(&w, "could not copy the world", &e),
             }
         });
     }
@@ -7102,7 +7150,7 @@ part loadout and part not",
                     toast(&w, "game build saved");
                     detail(&w, &layout, &id);
                 }
-                Err(e) => toast(&w, &format!("could not save: {e}")),
+                Err(e) => toast_fault(&w, "could not save", &e),
             }
         });
     }
@@ -7140,7 +7188,7 @@ part loadout and part not",
                     w.set_d_pack_path("".into());
                     detail(&w, &layout, &id);
                 }
-                Err(e) => toast(&w, &format!("could not install the pack: {e}")),
+                Err(e) => toast_fault(&w, "could not install the pack", &e),
             }
         });
     }
@@ -7190,7 +7238,7 @@ part loadout and part not",
                     );
                     detail(&w, &layout, &id);
                 }
-                Err(e) => toast(&w, &format!("could not toggle the pack: {e}")),
+                Err(e) => toast_fault(&w, "could not toggle the pack", &e),
             }
         });
     }
@@ -7210,7 +7258,7 @@ part loadout and part not",
                     w.set_d_world_path("".into());
                     detail(&w, &layout, &id);
                 }
-                Err(e) => toast(&w, &format!("could not import the world: {e}")),
+                Err(e) => toast_fault(&w, "could not import the world", &e),
             }
         });
     }
@@ -7229,7 +7277,7 @@ part loadout and part not",
             let out = dir.join(format!("{}.mcworld", folder.as_str()));
             match kokomc_core::bedrock_worlds::export(&i, folder.as_str(), &out) {
                 Ok(()) => toast(&w, &format!("exported to {}", out.display())),
-                Err(e) => toast(&w, &format!("could not export the world: {e}")),
+                Err(e) => toast_fault(&w, "could not export the world", &e),
             }
         });
     }
@@ -7253,10 +7301,10 @@ part loadout and part not",
                             w.set_d_opt_value("".into());
                             detail(&w, &layout, &id);
                         }
-                        Err(e) => toast(&w, &format!("could not save: {e}")),
+                        Err(e) => toast_fault(&w, "could not save", &e),
                     }
                 }
-                Err(e) => toast(&w, &format!("bad option: {e}")),
+                Err(e) => toast_fault(&w, "bad option", &e),
             }
         });
     }
@@ -7283,7 +7331,7 @@ part loadout and part not",
                     toast(&w, "option removed");
                     detail(&w, &layout, &id);
                 }
-                Err(e) => toast(&w, &format!("could not save: {e}")),
+                Err(e) => toast_fault(&w, "could not save", &e),
             }
         });
     }
@@ -7328,7 +7376,7 @@ part loadout and part not",
                     toast(&w, "world deleted");
                     detail(&w, &layout, &id);
                 }
-                Err(e) => toast(&w, &format!("could not delete the world: {e}")),
+                Err(e) => toast_fault(&w, "could not delete the world", &e),
             }
         });
     }
@@ -7358,7 +7406,7 @@ part loadout and part not",
                     );
                     detail(&w, &layout, &id);
                 }
-                Err(e) => toast(&w, &format!("could not toggle the mod: {e}")),
+                Err(e) => toast_fault(&w, "could not toggle the mod", &e),
             }
         });
     }
@@ -7375,7 +7423,7 @@ part loadout and part not",
             w.set_mods_status("checking...".into());
             let exe = match std::env::current_exe() {
                 Ok(e) => e,
-                Err(e) => return toast(&w, &format!("could not check for updates: {e}")),
+                Err(e) => return toast_fault(&w, "could not check for updates", &e),
             };
             let weak2 = w.as_weak();
             let root = layout.root().to_path_buf();
@@ -7515,7 +7563,7 @@ part loadout and part not",
                     Err(e) => {
                         let _ = weak2.upgrade_in_event_loop(move |w| {
                             w.set_mods_status(
-                                format!("could not read Technic's pack list: {e}").into(),
+                                fault_line("could not read Technic's pack list", &e).into(),
                             );
                         });
                     }
@@ -7952,7 +8000,14 @@ part loadout and part not",
                         let v: serde_json::Value = match serde_json::from_slice(&o.stdout) {
                             Ok(v) => v,
                             Err(e) => {
-                                w.set_detail_title(format!("{title}  ({e})").into());
+                                kokomc_core::fault::note_text(
+                                    &kokomc_core::platform::data_dir(),
+                                    "could not read the mod info",
+                                    &e.to_string(),
+                                );
+                                w.set_detail_title(
+                                    format!("{title}  (the mod info could not be read)").into(),
+                                );
                                 return;
                             }
                         };
@@ -8477,7 +8532,7 @@ part loadout and part not",
             }
             let exe = match std::env::current_exe() {
                 Ok(e) => e,
-                Err(e) => return toast(&w, &format!("could not start the game: {e}")),
+                Err(e) => return toast_fault(&w, "could not start the game", &e),
             };
             let child = kokomc_core::platform::with_no_window(std::process::Command::new(exe))
                 .arg("--data-dir")
@@ -8777,7 +8832,7 @@ part loadout and part not",
                     );
                     std::mem::forget(timer);
                 }
-                Err(e) => toast(&w, &format!("could not start: {e}")),
+                Err(e) => toast_fault(&w, "could not start", &e),
             }
         });
     }
@@ -8909,7 +8964,7 @@ part loadout and part not",
                         },
                     );
                 }
-                Err(e) => toast(&w, &format!("could not remove the account: {e}")),
+                Err(e) => toast_fault(&w, "could not remove the account", &e),
             }
         });
     }
@@ -8948,7 +9003,7 @@ part loadout and part not",
                     let exe = match std::env::current_exe() {
                         Ok(exe) => exe,
                         Err(e) => {
-                            let msg = format!("could not start the sign-in: {e}");
+                            let msg = fault_line("could not start the sign-in", &e);
                             let _ = weak.upgrade_in_event_loop(move |w| {
                                 w.set_login_status(msg.into());
                                 w.set_login_busy(false);
@@ -8967,7 +9022,7 @@ part loadout and part not",
                     let mut child = match cmd.spawn() {
                         Ok(c) => c,
                         Err(e) => {
-                            let msg = format!("could not start the sign-in: {e}");
+                            let msg = fault_line("could not start the sign-in", &e);
                             let _ = weak.upgrade_in_event_loop(move |w| {
                                 w.set_login_status(msg.into());
                                 w.set_login_busy(false);
