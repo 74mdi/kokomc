@@ -88,7 +88,10 @@ fi
 #    the prose with the quoted parts taken out, which leaves the app's own voice. A page written
 #    before this rule can fail it; the audit is a fix-forward, and its own re-run only happens when a
 #    late asset lands on that page.
-sed 's/"[^"]*"//g' "$work/body.md" > "$work/prose.md"
+# The quotation is stripped across the whole file, not line by line: 0.1.160's notes wrap a quoted
+# sentence over two lines, and a line-by-line strip left the first half of it in the prose and failed
+# the page for quoting itself correctly.
+perl -0777 -pe 's/"[^"]*"//gs' "$work/body.md" > "$work/prose.md"
 if grep -inE 'offline (profile|account|name)' "$work/prose.md" > "$work/offline.txt"; then
   bad "the page calls a profile offline in its own voice: $(head -1 "$work/offline.txt" | cut -c1-120)"
 fi

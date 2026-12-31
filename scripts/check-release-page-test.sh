@@ -123,6 +123,13 @@ Add an offline profile from the accounts page.
 
 $PENDING" "$BASE_SUMS"
 
+case_run "a quotation that wraps a line" pass "$BASE_ASSETS" "notes
+
+The account command still read \"Offline profiles and Microsoft
+accounts: list, add\", and it says local now.
+
+$PENDING" "$BASE_SUMS"
+
 case_run "the network mode keeps its word" pass "$BASE_ASSETS" "notes
 
 Offline mode is on, so the version list is not fetched. Turn offline mode off in settings.
