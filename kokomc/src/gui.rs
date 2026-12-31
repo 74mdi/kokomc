@@ -1749,20 +1749,37 @@ fn backup_rows(layout: &Layout) -> Vec<Row> {
 /// What an armed delete says it will take with it: the instance and everything in it, the worlds and
 /// mods it holds, and that there is no undo. Empty counts stay out, so a fresh instance does not read
 /// "0 worlds, 0 mods".
-fn del_note(name: &str, worlds: usize, mods: usize, backups: usize) -> String {
-    // A name long enough to wrap this to a third line changed the height of the block it sits in,
-    // and the slot above it is reserved for two lines. The full name is in the header and in the
-    // rename field on the same page, so the warning names it in at most 28 characters and says so
-    // with the same three dots the rest of the app uses.
-    let name = if name.chars().count() > 28 {
+/// A name cut to 28 characters, so the delete sentence stays inside the two lines its slot
+/// reserves. A name long enough to wrap to a third line changed the height of the block it sits in
+/// and lifted the row above it. The full name is in the header and in the rename field on the same
+/// page, so the sentence names it by a recognisable start and the app's usual three dots.
+fn capped_name(name: &str) -> String {
+    if name.chars().count() > 28 {
         format!(
             "{}...",
             name.chars().take(28).collect::<String>().trim_end()
         )
     } else {
         name.to_string()
-    };
-    let name = name.as_str();
+    }
+}
+
+/// What deleting leaves behind to restore from. `cannot_undo` adds the reason, which belongs in the
+/// sentence shown once the question is armed rather than in the plain one.
+fn backups_kept(backups: usize, cannot_undo: bool) -> String {
+    match (backups, cannot_undo) {
+        (0, true) => " There is no backup of it, so this cannot be undone.".to_string(),
+        (0, false) => " There is no backup of it.".to_string(),
+        (1, _) => " One backup of it stays on the backups page.".to_string(),
+        (n, _) => format!(" {n} backups of it stay on the backups page."),
+    }
+}
+
+/// What an armed delete says it will take with it: the instance and everything in it, the worlds and
+/// mods it holds, and that there is no undo. Empty counts stay out, so a fresh instance does not read
+/// "0 worlds, 0 mods".
+fn del_note(name: &str, worlds: usize, mods: usize, backups: usize) -> String {
+    let name = capped_name(name);
     let mut parts: Vec<String> = Vec::new();
     if worlds > 0 {
         parts.push(format!(
@@ -1778,16 +1795,32 @@ fn del_note(name: &str, worlds: usize, mods: usize, backups: usize) -> String {
     } else {
         format!("delete {name} and everything in it: {}.", parts.join(", "))
     };
-    // Both halves of the truth, before the press, in two short sentences: what goes, and what is
-    // left to restore from. When there is no backup the reason it cannot be undone is that fact,
-    // so it says that rather than asserting "cannot be undone" and leaving the person to wonder
-    // whether anything survives.
-    let kept = match backups {
-        0 => " There is no backup of it, so this cannot be undone.".to_string(),
-        1 => " One backup of it stays on the backups page.".to_string(),
-        n => format!(" {n} backups of it stay on the backups page."),
+    format!("{gone}{}", backups_kept(backups, true))
+}
+
+/// The same slot before the question is asked: what the button does, in the plain present, with the
+/// same facts and without the reason that belongs to the armed sentence.
+fn del_note_plain(name: &str, worlds: usize, mods: usize, backups: usize) -> String {
+    let name = capped_name(name);
+    let mut parts: Vec<String> = Vec::new();
+    if worlds > 0 {
+        parts.push(format!(
+            "{worlds} world{}",
+            if worlds == 1 { "" } else { "s" }
+        ));
+    }
+    if mods > 0 {
+        parts.push(format!("{mods} mod{}", if mods == 1 { "" } else { "s" }));
+    }
+    let gone = if parts.is_empty() {
+        format!("the button deletes {name} and everything in it.")
+    } else {
+        format!(
+            "the button deletes {name} and everything in it: {}.",
+            parts.join(", ")
+        )
     };
-    format!("{gone}{kept}")
+    format!("{gone}{}", backups_kept(backups, false))
 }
 
 /// How many zips on the backups page belong to this instance. Delete leaves them alone.
@@ -3070,7 +3103,9 @@ fn refresh_del_note(w: &AppWindow, layout: &Layout, i: &Instance) {
     } else {
         kokomc_core::mods::list(&i.mods_dir()).len()
     };
-    w.set_d_del_note(del_note(&i.config.name, worlds, mods, backups_of(layout, &i.id)).into());
+    let backups = backups_of(layout, &i.id);
+    w.set_d_del_note(del_note(&i.config.name, worlds, mods, backups).into());
+    w.set_d_del_plain(del_note_plain(&i.config.name, worlds, mods, backups).into());
 }
 
 /// The accounts on disk, as uuid, name and whether it is the active one. Read every two seconds
@@ -4727,6 +4762,9 @@ fn detail_with(w: &AppWindow, layout: &Layout, id: &str, mods_filter: String) {
     w.set_d_edit_mc(i.config.mc_version.clone().into());
     w.set_d_edit_loader(loader_index(i.config.loader.kind));
     w.set_d_mc_confirm(false);
+    // The delete slot is drawn from the moment this page opens, so the plain sentence is set here
+    // and not only when the question is armed.
+    refresh_del_note(w, layout, &i);
     w.set_d_edit_mem(
         i.config
             .max_mem_mb

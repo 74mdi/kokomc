@@ -2954,3 +2954,32 @@ fn every_server_job_says_whether_it_downloads() {
     assert_eq!(super::SrvJob::Setup.arg(), "setup");
     assert_eq!(super::SrvJob::Geyser.arg(), "geyser");
 }
+
+// The delete slot is drawn from the moment the page opens, so it holds a sentence about what the
+// button does before the question is asked. An empty reserved slot kept the layout still and was a
+// gap, which is its own defect.
+#[test]
+fn the_delete_slot_says_what_the_button_does_before_it_arms() {
+    let plain = super::del_note_plain("held", 2, 1, 0);
+    assert!(
+        plain.starts_with("the button deletes held and everything in it: 2 worlds, 1 mod."),
+        "{plain}"
+    );
+    assert!(plain.contains("There is no backup of it."), "{plain}");
+    assert!(
+        !plain.contains("cannot be undone"),
+        "that reason belongs to the armed sentence: {plain}"
+    );
+    let plain = super::del_note_plain("held", 0, 0, 3);
+    assert!(
+        plain.contains("3 backups of it stay on the backups page."),
+        "{plain}"
+    );
+    // The armed sentence keeps the reason, and both cut a long name the same way.
+    let armed = super::del_note("a name that is far too long for one line", 0, 0, 0);
+    assert!(armed.contains("..."), "{armed}");
+    assert!(armed.contains("so this cannot be undone."), "{armed}");
+    assert!(
+        super::del_note_plain("a name that is far too long for one line", 0, 0, 0).contains("...")
+    );
+}

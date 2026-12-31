@@ -739,6 +739,7 @@ export component AppWindow inherits Window {
     callback delete-instance();
     in-out property <bool> d-del-confirm: false;
     in-out property <string> d-del-note;
+    in-out property <string> d-del-plain;
     // What the button row last did, and it stays until another instance is opened. A toast is
     // gone in 2.6 seconds, so a person who pressed duplicate and then looked at the list had
     // nothing left saying what happened or what the new instance is called.
@@ -1411,12 +1412,14 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } Rectangle 
                         padding-bottom: Tokens.s3;
                         spacing: Tokens.s2;
                         HorizontalLayout { spacing: Tokens.s2; KButton { text: "duplicate"; clicked => { root.duplicate-instance(); } } KButton { text: "back up instance"; clicked => { root.backup-instance(); } } if !root.d-bedrock: KButton { text: "pin mods"; clicked => { root.lock-pin(); } } if !root.d-bedrock: KButton { text: "check pins"; clicked => { root.lock-check(); } } Rectangle { horizontal-stretch: 1; } }
-                        // Drawn in both states, in a reserved slot: the warning is true before the
-                        // question is asked, and a line that appeared only when it armed grew this block
-                        // by two lines, which lifted the four buttons above it 37 px. A block anchored
-                        // at the bottom of the page grows upward, so the rows that moved were every row
-                        // except the one that changed.
-                        Label { text: root.d-del-note; color: Tokens.ink2; wrap: word-wrap; min-height: 36px; }
+                        // One slot, two sentences, always drawn: a plain one about what the button
+                        // does, and the stronger warning once the question is armed. The slot is
+                        // reserved in both states because a line that appeared only when it armed grew
+                        // this block by two lines and lifted the four buttons above it 37 px - a block
+                        // anchored at the bottom of the page grows upward, so every row moved except
+                        // the one that changed. An empty reserved gap was the other way to keep it
+                        // still, and a gap is its own defect.
+                        Label { text: root.d-del-confirm ? root.d-del-note : root.d-del-plain; color: Tokens.ink2; wrap: word-wrap; min-height: 36px; }
                         HorizontalLayout {
                             spacing: Tokens.s2;
                             Rectangle { horizontal-stretch: 1; }
