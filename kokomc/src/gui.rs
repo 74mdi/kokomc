@@ -513,15 +513,6 @@ fn b_world_rows(ws: &[kokomc_core::bedrock_worlds::BWorld]) -> Vec<Row> {
 fn set_instance_list(w: &AppWindow, layout: &Layout) {
     let rows = instance_rows(layout);
     let n = rows.len();
-    // the account in use, not the first row: adding a profile makes the new one active, and the
-    // footer named the old one while the accounts page marked the new one as active.
-    let acct_rows = account_rows(layout);
-    let acct = acct_rows
-        .iter()
-        .find(|a| a.active)
-        .or_else(|| acct_rows.first())
-        .map(footer_account_name)
-        .unwrap_or_else(|| "no account".into());
     if let Some(m) = w
         .get_instances()
         .as_any()
@@ -530,11 +521,25 @@ fn set_instance_list(w: &AppWindow, layout: &Layout) {
         m.set_vec(rows);
     }
     w.set_home_sub(instances_label(n).into());
-    w.set_home_account(acct.clone().into());
+    set_footer_account(w, layout);
 }
 
 /// The account line in the footer: the name, and for a local profile the word "local" beside it, so
 /// the footer cannot be read as an online account and "offline" keeps its one job, the network mode.
+/// Set the footer's account line. Both the startup path and every later redraw come through here:
+/// they used to compute it separately, so a fresh window said "account: hamdi" and the same window
+/// said "account: hamdi (local)" after the first action that redrew the list.
+fn set_footer_account(w: &AppWindow, layout: &Layout) {
+    let rows = account_rows(layout);
+    let acct = rows
+        .iter()
+        .find(|a| a.active)
+        .or_else(|| rows.first())
+        .map(footer_account_name)
+        .unwrap_or_else(|| "no account".into());
+    w.set_home_account(acct.into());
+}
+
 fn footer_account_name(a: &AccountRow) -> String {
     if a.kind == "local" {
         format!("{} (local)", a.name)
@@ -5722,14 +5727,8 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
 
     {
         let n = inst.row_count();
-        let acct = (0..accts.row_count())
-            .filter_map(|i| accts.row_data(i))
-            .find(|a| a.active)
-            .or_else(|| accts.row_data(0))
-            .map(|a| a.name.to_string())
-            .unwrap_or_else(|| "no account".into());
         w.set_home_sub(instances_label(n).into());
-        w.set_home_account(acct.clone().into());
+        set_footer_account(&w, &layout);
     }
     // The list is drawn from the folders on disk when the window opens, and redrawn when the app
     // itself changes something. A folder deleted from a file manager, or made by another tool, left

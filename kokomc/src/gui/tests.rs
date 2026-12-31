@@ -49,7 +49,8 @@ thread_local! {
     static PLATFORM_SET: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
-fn window() -> (tempfile::TempDir, AppWindow) {
+/// Build a window over a data dir the test has already set up, on the headless platform.
+fn build_in(data: std::path::PathBuf) -> AppWindow {
     PLATFORM_SET.with(|set| {
         if !set.get() {
             let win = WIN.with(|w| w.clone());
@@ -60,11 +61,16 @@ fn window() -> (tempfile::TempDir, AppWindow) {
             set.set(true);
         }
     });
-    let dir = tempfile::tempdir().unwrap();
-    let w = build(Layout::new(dir.path().join("data"))).unwrap();
+    let w = build(Layout::new(data)).unwrap();
     w.window().set_size(slint::PhysicalSize::new(1024, 700));
     w.show().unwrap();
     advance(3000);
+    w
+}
+
+fn window() -> (tempfile::TempDir, AppWindow) {
+    let dir = tempfile::tempdir().unwrap();
+    let w = build_in(dir.path().join("data"));
     (dir, w)
 }
 
@@ -3180,4 +3186,94 @@ fn the_restore_button_on_a_backup_row_restores_that_backup() {
             .any(|l| l.contains("that backup is no longer there")),
         "the row's own file must find the backup: {shown:?}"
     );
+}
+
+/// The footer names the account's kind from the moment the window opens. Measured on 0.1.158: a
+/// fresh window said "account: hamdi", and only a later redraw - pressing play - made it "account:
+/// hamdi (local)". Two paths set that one line, the startup path from the raw name and the refresh
+/// path through footer_account_name(), so the same session showed two answers.
+#[test]
+fn the_footer_names_the_kind_before_anything_is_pressed() {
+    let dir = tempfile::tempdir().unwrap();
+    let data = dir.path().join("data");
+    std::fs::create_dir_all(&data).unwrap();
+    // An account that exists before the window is built, which is every launch after the first.
+    std::fs::write(
+        data.join("accounts.json"),
+        r#"{"accounts":[{"uuid":"3f0ca0c89f163b8792fbb626b9a1bb99","name":"hamdi","kind":"offline"}],"active":"3f0ca0c89f163b8792fbb626b9a1bb99"}"#,
+    )
+    .unwrap();
+    let w = build_in(data);
+    let at_start = w.get_home_account().to_string();
+    // The refresh path: creating an instance redraws the instance list and the footer with it.
+    w.invoke_create_instance("Survival".into(), "1.21.1".into(), "vanilla".into());
+    let after = w.get_home_account().to_string();
+    assert_eq!(
+        at_start, "hamdi (local)",
+        "a fresh window named the account without its kind"
+    );
+    assert_eq!(
+        after, at_start,
+        "the footer changed its words when it was redrawn"
+    );
+}
+
+/// No sentence on any page calls a profile offline. The window renamed it to local in 0.1.158 and
+/// two sentences kept the old word: the accounts page's subtitle ("Offline profiles are
+/// first-class") and the empty instance list ("Offline accounts work without a Microsoft login").
+/// This walks the text the pages actually carry, not the source, so a sentence added later is
+/// caught by the same test.
+#[test]
+fn no_page_calls_a_profile_offline() {
+    let (_d, w) = window();
+    w.set_first_run(false);
+    w.invoke_add_offline("Steve".into());
+    for page in 0..9 {
+        w.set_page(page);
+        advance(50);
+        for e in ElementQuery::from_root(&w).match_descendants().find_all() {
+            let Some(label) = e.accessible_label() else {
+                continue;
+            };
+            let low = label.to_lowercase();
+            assert!(
+                !low.contains("offline profile") && !low.contains("offline account"),
+                "page {page} calls a profile offline: {label}"
+            );
+        }
+    }
+}
+
+/// The check above can only catch words the accessible tree exposes, so this one proves the walk
+/// reaches the pages: every page carries text, and the accounts page carries the word the rename
+/// introduced. Without it a page whose sentences became invisible to the walk would pass by
+/// saying nothing.
+#[test]
+fn the_text_walk_sees_the_pages() {
+    let (_d, w) = window();
+    w.set_first_run(false);
+    w.invoke_add_offline("Steve".into());
+    for page in 0..9 {
+        w.set_page(page);
+        advance(50);
+        let mut labels: Vec<String> = ElementQuery::from_root(&w)
+            .match_descendants()
+            .find_all()
+            .into_iter()
+            .filter_map(|e| e.accessible_label())
+            .map(|l| l.to_string())
+            .collect();
+        labels.sort();
+        labels.dedup();
+        assert!(
+            !labels.is_empty(),
+            "page {page} exposed no text to the walk"
+        );
+        if page == 1 {
+            assert!(
+                labels.iter().any(|l| l.contains("local name")),
+                "the accounts page's own words were not reachable: {labels:?}"
+            );
+        }
+    }
 }

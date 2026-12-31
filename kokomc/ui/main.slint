@@ -1284,7 +1284,7 @@ export component AppWindow inherits Window {
                     }
                     if root.list-note != "": Label { text: root.list-note; color: Tokens.ink2; wrap: word-wrap; }
                     if root.instances.length == 0: Body {
-                        text: root.filter-text == "" ? "No instances yet. Press new instance (Ctrl+N), pick a Minecraft version, and play. Offline accounts work without a Microsoft login." : "Nothing matches " + root.filter-text + ". Clear the filter to see every instance again.";
+                        text: root.filter-text == "" ? "No instances yet. Press new instance (Ctrl+N), pick a Minecraft version, and play. Local accounts work without a Microsoft login." : "Nothing matches " + root.filter-text + ". Clear the filter to see every instance again.";
                         color: Tokens.ink2;
                     }
                     // The list and its bar sit in one row, the way the mods list and its bar do, so a list
@@ -1863,7 +1863,7 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } Rectangle 
                     spacing: Tokens.s3;
                     alignment: start;
                     Heading { text: "accounts"; }
-                    Label { text: "Offline profiles are first-class. A Microsoft account is only needed for online servers."; wrap: word-wrap; }
+                    Label { text: "Local profiles are first-class. A Microsoft account is only needed for online servers."; wrap: word-wrap; }
                     if root.accounts.length == 0: Label { text: "no accounts yet. a local profile plays singleplayer and LAN, and any server that does not check accounts. an online-mode server asks for a Microsoft account."; wrap: word-wrap; }
                     if root.login-busy && root.login-code != "": Rectangle {
                         height: 84px;
