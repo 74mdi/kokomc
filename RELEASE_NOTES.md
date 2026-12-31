@@ -1,3 +1,35 @@
+## 0.1.150
+
+Offline mode is now enforced where the socket is opened instead of at the buttons that lead to one.
+0.1.149 refused on the java and server pages; this release is what makes the refusal true for
+anything that downloads, including a path added later by someone who never read these notes.
+
+- Every download carries its purpose. A job cannot be built without saying what the file is for, and
+  the downloader refuses the whole batch when the settings do not allow that purpose, in a sentence
+  that names the switch and how to turn it on: "offline mode is on, so no server files were
+  downloaded. Turn offline mode off in settings, then try again." The same goes for fetching text,
+  which opens the same kind of socket.
+- The setting is read at the request, never once at startup. Offline mode can be switched on while a
+  page is open, and a launcher that cached the answer from when the window opened would download into
+  a screen that says it will not.
+- The command line obeys it too. `kokomc ping <address>` refuses under offline mode with that
+  sentence. There is no exemption for a command a person typed on purpose: an exemption is the kind
+  of thing that grows a second one the first time it is inconvenient.
+- The server page's jobs are a type now, not a list of verbs. The old list named "start" while the
+  start job actually passes "run", so starting a server was never refused by it. A job now answers
+  whether it downloads, and a new one does not compile until it does.
+
+On the instance page, the delete warning and the answer line each keep their own space. Arming
+delete used to lift the four buttons above them by 37 px, because the block is anchored at the bottom
+of the page and grew upward: the rows that moved were every row except the one that changed. The
+warning also names a long instance in at most 28 characters, so it stays two lines.
+
+What I have not run: I have not seen a download refused in this release's own binary yet - the
+refusal is proven by tests (a job and a text fetch are both refused and nothing is written to disk)
+and by 0.1.149's frames, and the frames from this build come next. I did not sign in to a Microsoft
+account, did not install an update through the sheet, and did not run Windows or macOS. I did not
+exercise a real Modrinth fetch, a real Geyser install, or a download with offline mode off.
+
 ## 0.1.149
 
 Offline mode now covers the last two paths that were still reaching the network, and this release is
