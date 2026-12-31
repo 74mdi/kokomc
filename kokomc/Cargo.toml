@@ -28,6 +28,9 @@ image = { version = "0.25", default-features = false, features = ["png", "jpeg",
 # arboard: the clipboard for "copy code" on the accounts page. It is already in the
 # tree through slint's winit backend, so this adds no new crate, only a direct dep.
 arboard = "3"
+# chrono (clock only): the backup row, the cached-list date and the last-launch clock are
+# written on the machine's own clock. Already in the tree through kokomc-core, so no new crate.
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
 
 [dev-dependencies]
 i-slint-backend-testing = "=1.19.1"

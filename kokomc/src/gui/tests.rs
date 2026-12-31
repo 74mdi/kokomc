@@ -3074,8 +3074,35 @@ fn the_mods_count_in_the_facts_grid_follows_the_folder() {
 // shows the file's own time and the name without the stamp.
 #[test]
 fn a_backup_row_reads_as_a_date_not_a_stamp() {
-    assert_eq!(super::stamp_text(0), "1970-01-01 00:00");
-    assert_eq!(super::stamp_text(1_798_709_469), "2026-12-31 09:31");
+    use chrono::FixedOffset;
+    // The zone is an argument, so these answers are pinned here and not on whatever clock the test
+    // machine happens to have. 1_798_709_469 is 2026-12-31T09:31:09Z.
+    let utc = FixedOffset::east_opt(0).expect("utc");
+    let plus1 = FixedOffset::east_opt(3_600).expect("+1");
+    let minus5 = FixedOffset::west_opt(5 * 3_600).expect("-5");
+    assert_eq!(super::stamp_text_in(0, &utc), "1970-01-01 00:00");
+    assert_eq!(
+        super::stamp_text_in(1_798_709_469, &utc),
+        "2026-12-31 09:31"
+    );
+    assert_eq!(
+        super::stamp_text_in(1_798_709_469, &plus1),
+        "2026-12-31 10:31"
+    );
+    assert_eq!(
+        super::stamp_text_in(1_798_709_469, &minus5),
+        "2026-12-31 04:31"
+    );
+    // 1_798_677_000 is 2026-12-31T00:30:00Z: five hours behind is still the evening before, and
+    // the row must say the day the person was living in.
+    assert_eq!(
+        super::stamp_text_in(1_798_677_000, &minus5),
+        "2026-12-30 19:30"
+    );
+    // The production entry point reads the machine's own clock, whatever that is.
+    assert_eq!(super::stamp_text(0).len(), "1970-01-01 00:00".len());
+    assert_eq!(super::clock_in(1_798_709_469, &plus1), "10:31");
+    assert_eq!(super::clock_in(1_798_709_469, &utc), "09:31");
     assert_eq!(super::backup_label("instance-held-1798709469.zip"), "held");
     assert_eq!(super::backup_label("settings-1798709469.zip"), "settings");
 }

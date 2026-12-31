@@ -844,39 +844,26 @@ fn cached_has_version(cache: &std::path::Path, mc: &str) -> Option<bool> {
     Some(m.versions.iter().any(|v| v.id == mc))
 }
 
-/// The civil date for a count of days since 1970-01-01, UTC.
-fn civil_from_days(z: i64) -> (i64, u32, u32) {
-    let z = z + 719_468;
-    let era = if z >= 0 { z } else { z - 146_096 } / 146_097;
-    let doe = (z - era * 146_097) as u64;
-    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
-    let y = yoe as i64 + era * 400;
-    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
-    let mp = (5 * doy + 2) / 153;
-    let d = (doy - (153 * mp + 2) / 5 + 1) as u32;
-    let m = if mp < 10 { mp + 3 } else { mp - 9 } as u32;
-    (if m <= 2 { y + 1 } else { y }, m, d)
-}
+const MONTHS: [&str; 12] = [
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+];
 
 /// The date on the cached version list, read from the cache file itself.
 ///
 /// `None` when the file is not there or cannot say, and the note then says the list carries no date.
 /// A note that invents a date would be worse than one that admits it has none.
 fn cached_list_date(cache: &std::path::Path) -> Option<String> {
-    const MONTHS: [&str; 12] = [
-        "January",
-        "February",
-        "March",
-        "April",
-        "May",
-        "June",
-        "July",
-        "August",
-        "September",
-        "October",
-        "November",
-        "December",
-    ];
     let meta = std::fs::metadata(cache.join("version_manifest.json")).ok()?;
     let secs = meta
         .modified()
@@ -884,8 +871,31 @@ fn cached_list_date(cache: &std::path::Path) -> Option<String> {
         .duration_since(std::time::UNIX_EPOCH)
         .ok()?
         .as_secs() as i64;
-    let (y, m, d) = civil_from_days(secs.div_euclid(86_400));
-    Some(format!("{} {} {}", d, MONTHS[(m as usize - 1).min(11)], y))
+    Some(list_date_in(secs, &chrono::Local))
+}
+
+/// The cached list's date in a named zone: "3 December 2026". Same reason as stamp_text_in - the
+/// person reads their own calendar, and a test can pin the answer with a fixed offset.
+fn list_date_in<Tz: chrono::TimeZone>(secs: i64, tz: &Tz) -> String {
+    use chrono::{Datelike, TimeZone};
+    match tz.timestamp_opt(secs, 0).single() {
+        Some(t) => format!(
+            "{} {} {}",
+            t.day(),
+            MONTHS[(t.month() as usize - 1).min(11)],
+            t.year()
+        ),
+        // No local clock: name the one the number came from.
+        None => match chrono::Utc.timestamp_opt(secs, 0).single() {
+            Some(t) => format!(
+                "{} {} {} UTC",
+                t.day(),
+                MONTHS[(t.month() as usize - 1).min(11)],
+                t.year()
+            ),
+            None => "an unknown date".to_string(),
+        },
+    }
 }
 
 /// What the sheet says when a typed version is not in the cached list: the problem, how old the list
@@ -1172,13 +1182,6 @@ mod newest_release_tests {
             "day month year: {got}"
         );
         let _ = std::fs::remove_dir_all(&dir);
-    }
-
-    #[test]
-    fn days_since_the_epoch_land_on_the_right_civil_dates() {
-        assert_eq!(super::civil_from_days(0), (1970, 1, 1));
-        assert_eq!(super::civil_from_days(19_000), (2022, 1, 8));
-        assert_eq!(super::civil_from_days(20_000), (2024, 10, 4));
     }
 
     #[test]
@@ -1745,14 +1748,40 @@ fn log_share(w: &AppWindow, root: std::path::PathBuf, id: String, upload: bool) 
 }
 
 /// "812 KB" under a megabyte, "12 MB" above, so small items never read "0 MB".
-/// "2026-12-31 09:31" for a backup's own file time, on the same UTC clock as clock_now() and the
+/// "2026-12-31 09:31" for a backup's own file time, on the same clock as clock_now() and the
 /// date the cached version list carries. A person reading
 /// "instance-held-1798709469.zip" learns nothing about when the backup was made.
 fn stamp_text(secs: u64) -> String {
-    let days = (secs / 86_400) as i64;
-    let mins = (secs / 60) % (24 * 60);
-    let (y, m, d) = civil_from_days(days);
-    format!("{y:04}-{m:02}-{d:02} {:02}:{:02}", mins / 60, mins % 60)
+    stamp_text_in(secs, &chrono::Local)
+}
+
+/// The same moment written in a named zone. Production passes the launcher's own clock; tests pass
+/// a fixed offset, so the expected string is pinned on any host instead of only on a machine whose
+/// clock happens to differ from UTC.
+fn stamp_text_in<Tz: chrono::TimeZone>(secs: u64, tz: &Tz) -> String {
+    use chrono::TimeZone;
+    if let Some(t) = tz.timestamp_opt(secs as i64, 0).single() {
+        return stamp_parts(&t);
+    }
+    // The clock could not be read. Say which clock the number came from rather than quietly
+    // printing a different one in a column that means the local time.
+    match chrono::Utc.timestamp_opt(secs as i64, 0).single() {
+        Some(t) => format!("{} UTC", stamp_parts(&t)),
+        None => "time unknown".to_string(),
+    }
+}
+
+/// "2026-12-31 09:31" for a moment in any zone.
+fn stamp_parts<Tz: chrono::TimeZone>(t: &chrono::DateTime<Tz>) -> String {
+    use chrono::{Datelike, Timelike};
+    format!(
+        "{:04}-{:02}-{:02} {:02}:{:02}",
+        t.year(),
+        t.month(),
+        t.day(),
+        t.hour(),
+        t.minute()
+    )
 }
 
 /// The name without the kind prefix and the sort stamp: "held" from
@@ -1902,11 +1931,24 @@ fn size_text(bytes: u64) -> String {
 use kokomc_core::util::one_dp;
 
 /// "45 s", "3 min 12 s", "2 h 05 min" for the activity history.
-/// The local clock as `HH:MM`, for the last-launch record on the activity page.
+/// The launcher's own clock as `HH:MM`, for the last-launch record on the activity page. It said
+/// "local clock" and was UTC: the record's day word is read in local time, so a record written at
+/// 23:30 local was stored as 22:30 and then labelled with the local day it did not happen on.
 fn clock_now() -> String {
-    let secs = kokomc_core::instance::now();
-    let mins = (secs / 60) % (24 * 60);
-    format!("{:02}:{:02}", mins / 60, mins % 60)
+    clock_in(kokomc_core::instance::now(), &chrono::Local)
+}
+
+/// The same moment's clock time in a named zone. A clock that cannot be read is named, never
+/// silently swapped for a different one.
+fn clock_in<Tz: chrono::TimeZone>(secs: u64, tz: &Tz) -> String {
+    use chrono::{TimeZone, Timelike};
+    if let Some(t) = tz.timestamp_opt(secs as i64, 0).single() {
+        return format!("{:02}:{:02}", t.hour(), t.minute());
+    }
+    match chrono::Utc.timestamp_opt(secs as i64, 0).single() {
+        Some(t) => format!("{:02}:{:02} UTC", t.hour(), t.minute()),
+        None => "an unknown time".to_string(),
+    }
 }
 
 fn fmt_duration(secs: u64) -> String {
