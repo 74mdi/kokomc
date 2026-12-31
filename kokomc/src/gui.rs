@@ -1927,12 +1927,17 @@ fn fmt_duration(secs: u64) -> String {
     }
 }
 
-/// "total played 3 h 20 min across 2 instances"; empty when there are no instances.
+/// "total played 3 h 20 min across 2 instances", or "nothing played yet across 2 instances" when
+/// no play time has been recorded; empty when there are no instances.
 fn total_played_text(secs: u64, n: usize) -> String {
-    match n {
-        0 => String::new(),
-        1 => format!("total played {} in 1 instance", fmt_duration(secs)),
-        _ => format!("total played {} across {n} instances", fmt_duration(secs)),
+    match (n, secs) {
+        (0, _) => String::new(),
+        // "total played 0 s across 4 instances" is arithmetically right and reads as a broken
+        // counter. Nothing recorded yet is a fact, and it is said in words.
+        (1, 0) => "nothing played yet in 1 instance".to_string(),
+        (_, 0) => format!("nothing played yet across {n} instances"),
+        (1, _) => format!("total played {} in 1 instance", fmt_duration(secs)),
+        (_, _) => format!("total played {} across {n} instances", fmt_duration(secs)),
     }
 }
 
@@ -9945,6 +9950,18 @@ mod files_fraction_tests {
     #[test]
     fn total_played_wording() {
         assert_eq!(super::total_played_text(5, 0), "");
+        assert_eq!(
+            super::total_played_text(0, 4),
+            "nothing played yet across 4 instances"
+        );
+        assert_eq!(
+            super::total_played_text(0, 1),
+            "nothing played yet in 1 instance"
+        );
+        assert_eq!(
+            super::total_played_text(51, 4),
+            "total played 51 s across 4 instances"
+        );
         assert_eq!(
             super::total_played_text(7500, 1),
             "total played 2 h 05 min in 1 instance"
