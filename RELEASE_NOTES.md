@@ -1,3 +1,21 @@
+## 0.1.158
+
+"Offline" was doing two jobs. A profile with no Microsoft account was called an offline profile, and
+the setting that stops the launcher touching the network is called offline mode. So adding a profile
+and pressing play produced two sentences that read as cause and effect: "offline profile added", then
+"the game did not start. offline mode is on, so the version list was not fetched." Nothing was wrong
+with either sentence, and together they send a person looking for a setting they never set.
+
+One word, one job. The profile is now local: "local name", "add local", "hamdi (local)" on the
+accounts page and in the footer, "a local profile plays singleplayer and LAN". The network mode keeps
+offline: "offline mode (no network at all)" in settings, and the play dialog still says offline mode
+is on and still points at settings. The CLI command is still `kokomc account add-offline`, because a
+command name is an interface and not a sentence.
+
+What I have not run: I did not run Windows or macOS, sign in to a Microsoft account, or install an
+update. The rename is checked by the accounts page and the footer in one frame and the play dialog in
+another, from the released build, on the same instance; I did not exercise the wizard's "player name"
+step, which says the same thing in different words and was changed with the rest.
 ## 0.1.157
 
 An instance's logs tab said "no log yet. It appears after the first launch" after a launch had
