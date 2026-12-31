@@ -1,3 +1,45 @@
+## 0.1.159
+
+The window stopped calling a profile offline in 0.1.158. The command line did not. `kokomc account
+--help` said "Add an offline profile", `kokomc doctor` said it too, and asking why a launch would not
+start on a profile with no Microsoft account answered "the active profile is offline". A person
+reading the terminal and a person reading the window were being told two words for one thing, and in
+the terminal "offline" still meant the profile and the setting that stops the launcher touching the
+network at once.
+
+Every sentence the command line prints now says local: the help for `account list`, `account
+add-offline` and `account rename`, the doctor line, the skins refusal, the "already exists" and
+"only ... can be renamed" errors, and the kind column of `kokomc account list`. The command is still
+`kokomc account add-offline`, and the stored kind is still `offline` in the accounts file and in
+`kokomc account list --json`, because a command name and a stored value are identifiers that files
+and scripts already carry; renaming those would break both. Only the words change.
+
+The window had the same word left in two places, and its footer disagreed with itself. The accounts
+page kept two sentences calling a profile offline - "Offline profiles are first-class" under the
+heading, and "Offline accounts work without a Microsoft login" on an empty instance list - and the
+footer named the kind only after something had been pressed: a window opened saying "account: hamdi"
+and the same window said "account: hamdi (local)" once the instance list was redrawn, because two
+paths set that one line. 0.1.158's notes said the footer read "hamdi (local)", which a fresh window
+did not. Both sentences say local now, and one function sets the footer for the startup path and for
+every later redraw. A test opens a window with an account already in its data dir and asserts the
+same footer line before and after a redraw; another walks the text every page carries and fails if a
+profile is called offline in any of it.
+
+On macOS: the arm64 build has been succeeding all evening - it compiles, packages and checksums - and
+the step that attaches it to the release failed on a retry, because it added its line to the page's
+checksum file beside the one already there. Two lines naming one file with two different hashes is a
+page that cannot answer which download it describes, and on 0.1.156 `sha256sum -c` printed one OK and
+one FAILED for the same payload. The step now replaces the line for its payload instead of adding
+one, and 0.1.156's page was corrected to the one true line. 0.1.156, 0.1.157 and 0.1.158 each carry a
+macOS asset.
+
+What I have not run: I did not run Windows or macOS, sign in to a Microsoft account, or install an
+update, and I have never seen a macOS build of this app run - the assets exist for the last three
+releases, and what was checked about them is the version they carry and the checksum on the page. The
+words are checked by tests that read the help of every command, the two errors, the footer and every
+page's text, and by the command line and the window on the released build; the frames are from the
+released build on the same fixture.
+
 ## 0.1.158
 
 "Offline" was doing two jobs. A profile with no Microsoft account was called an offline profile, and
