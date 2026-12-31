@@ -1820,28 +1820,58 @@ fn backup_label(name: &str) -> String {
 
 /// What a backup row shows: "held \u{00b7} 2026-12-31 09:31". Reading only - the row carries the
 /// file name in its own field and that is what restore looks up.
+/// What a row is, before what it is called: the list holds instance, settings and world backups
+/// together, and a person scanning for the thing they want back should not have to work out which
+/// kind each line is.
 fn backup_row_label(b: &kokomc_core::backup::BackupFile) -> String {
-    format!(
-        "{} \u{00b7} {}",
-        backup_label(&b.name),
-        stamp_text(b.modified)
-    )
+    let what = match b.kind {
+        "world" => format!(
+            "{} ({})",
+            b.world.clone().unwrap_or_default(),
+            b.instance.clone().unwrap_or_default()
+        ),
+        "instance" => backup_label(&b.name),
+        _ => String::new(),
+    };
+    if what.is_empty() {
+        format!("{} \u{00b7} {}", b.kind, stamp_text(b.modified))
+    } else {
+        format!("{} - {} \u{00b7} {}", b.kind, what, stamp_text(b.modified))
+    }
+}
+
+// The backups the page is showing, in row order. Restore takes a row number and looks the backup up
+// here: a key built from an instance name, a world folder and a file name would be three
+// user-controlled strings around a separator, and the day it split in the wrong place a restore
+// would write the wrong world. The row carries a number; nothing is ever parsed.
+thread_local! {
+    static BACKUP_ROWS: std::cell::RefCell<Vec<kokomc_core::backup::BackupFile>> =
+        const { std::cell::RefCell::new(Vec::new()) };
 }
 
 fn backup_rows(layout: &Layout) -> Vec<Row> {
-    kokomc_core::backup::list_backups(layout)
+    let backups: Vec<kokomc_core::backup::BackupFile> = kokomc_core::backup::list_backups(layout)
         .into_iter()
         .take(8)
+        .collect();
+    let rows: Vec<Row> = backups
+        .iter()
         .map(|b| Row {
-            a: backup_row_label(&b).into(),
+            a: backup_row_label(b).into(),
             b: size_text(b.size).into(),
-            c: b.kind.into(),
+            // The kind leads the label now, so the tag column stays empty.
+            c: SharedString::new(),
             icon: Default::default(),
-            // The file behind this row. Restore looks the backup up by this and nothing else, so
-            // the label above can read however it likes.
-            file: b.name.into(),
+            file: SharedString::new(),
         })
-        .collect()
+        .collect();
+    BACKUP_ROWS.with(|v| *v.borrow_mut() = backups);
+    rows
+}
+
+/// The backup a row number names, or nothing when the list has been rebuilt since the row was drawn.
+fn backup_at(index: i32) -> Option<kokomc_core::backup::BackupFile> {
+    BACKUP_ROWS.with(|v| v.borrow().get(index.max(0) as usize).cloned())
 }
 
 /// What an armed delete says it will take with it: the instance and everything in it, the worlds and
@@ -6279,31 +6309,44 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
     {
         let weak = w.as_weak();
         let layout = layout.clone();
-        w.on_restore_backup(move |name| {
+        w.on_restore_backup(move |index| {
             let Some(w) = weak.upgrade() else { return };
-            let Some(b) = kokomc_core::backup::list_backups(&layout)
-                .into_iter()
-                .find(|b| b.name == name.as_str())
-            else {
+            // The row hands back its number, and the number indexes the list the same refresh built.
+            let Some(b) = backup_at(index) else {
                 toast(&w, "that backup is no longer there");
                 return;
             };
-            if b.kind == "settings" {
-                match kokomc_core::backup::restore_settings(&layout, &b.path) {
+            match b.kind {
+                "settings" => match kokomc_core::backup::restore_settings(&layout, &b.path) {
                     Ok(_) => toast(
                         &w,
                         "settings restored. Restart kokomc to apply them. The old file was kept.",
                     ),
                     Err(e) => toast_fault(&w, "could not restore settings", &e),
+                },
+                "world" => {
+                    let id = b.instance.clone().unwrap_or_default();
+                    let Ok(i) = open_instance(&layout, &id) else {
+                        toast(&w, "that instance is no longer there");
+                        return;
+                    };
+                    match kokomc_core::worlds::restore_backup(&i, &b.name) {
+                        Ok(_) => {
+                            toast(
+                                &w,
+                                "world restored. The world it replaced was kept beside it.",
+                            );
+                        }
+                        Err(e) => toast_fault(&w, "could not restore the world", &e),
+                    }
                 }
-            } else {
-                match kokomc_core::backup::restore_instance(&layout, &b.path) {
+                _ => match kokomc_core::backup::restore_instance(&layout, &b.path) {
                     Ok(i) => {
                         set_instance_list(&w, &layout);
                         toast(&w, &format!("restored as {}", i.config.name));
                     }
                     Err(e) => toast_fault(&w, "could not restore", &e),
-                }
+                },
             }
         });
     }
@@ -7499,12 +7542,26 @@ part loadout and part not",
             };
             if i.is_bedrock() {
                 match kokomc_core::bedrock_worlds::backup(&i, folder.as_str()) {
-                    Ok(p) => toast(&w, &format!("backed up to {}", p.display())),
+                    Ok(p) => {
+                        eprintln!("backed up to {}", p.display());
+                        toast(
+                            &w,
+                            "world backed up. It is on the settings page, under backups.",
+                        );
+                    }
                     Err(e) => toast_fault(&w, "could not back up the world", &e),
                 }
             } else {
                 match kokomc_core::worlds::backup_world(&i, folder.as_str()) {
-                    Ok(p) => toast(&w, &format!("backed up to {}", p.display())),
+                    Ok(p) => {
+                        // The path is a dot-directory a person will never open, so it goes to the
+                        // log; the toast says where in the app the backup can be found.
+                        eprintln!("backed up to {}", p.display());
+                        toast(
+                            &w,
+                            "world backed up. It is on the settings page, under backups.",
+                        );
+                    }
                     Err(e) => toast_fault(&w, "could not back up the world", &e),
                 }
             }

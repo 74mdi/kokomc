@@ -208,8 +208,12 @@ pub fn restore_settings(layout: &Layout, zip_path: &Path) -> Result<PathBuf, Cor
 pub struct BackupFile {
     pub name: String,
     pub path: PathBuf,
-    /// "instance" or "settings".
+    /// "instance", "settings" or "world".
     pub kind: &'static str,
+    /// For a world backup, the instance that holds it and the world folder inside it. A restore
+    /// needs both; the window never builds a key out of them, it hands back an index instead.
+    pub instance: Option<String>,
+    pub world: Option<String>,
     pub size: u64,
     /// The file's own modification time in seconds since the epoch, for a list that shows when a
     /// backup was made. The name carries the same moment as a number; a number is not a date.
@@ -218,10 +222,11 @@ pub struct BackupFile {
 
 /// The instance and settings backups on disk, newest first (their names end in a timestamp).
 pub fn list_backups(layout: &Layout) -> Vec<BackupFile> {
-    let Ok(rd) = fs::read_dir(layout.root().join("backups")) else {
-        return Vec::new();
-    };
-    let mut out: Vec<(u64, BackupFile)> = rd
+    // A data dir with no instance or settings backups yet is not an empty list any more: the world
+    // backups live inside their instances, and returning early here hid every one of them.
+    let mut out: Vec<(u64, BackupFile)> = fs::read_dir(layout.root().join("backups"))
+        .into_iter()
+        .flatten()
         .flatten()
         .filter_map(|e| {
             let name = e.file_name().to_string_lossy().into_owned();
@@ -242,6 +247,8 @@ pub fn list_backups(layout: &Layout) -> Vec<BackupFile> {
                         name,
                         path: e.path(),
                         kind,
+                        instance: None,
+                        world: None,
                         size: meta.len(),
                         modified: meta
                             .modified()
@@ -254,6 +261,28 @@ pub fn list_backups(layout: &Layout) -> Vec<BackupFile> {
             })
         })
         .collect();
+    // World backups live inside their instance, not beside the instance backups, so they are
+    // gathered here too: a person who pressed backup on a world had no way to find the zip again -
+    // it was written into a dot-directory and listed nowhere.
+    for inst in crate::instance::Instance::list(&layout.instances())
+        .into_iter()
+        .flatten()
+    {
+        for b in crate::worlds::list_backups(&inst, None) {
+            out.push((
+                b.created,
+                BackupFile {
+                    name: b.file,
+                    path: b.path,
+                    kind: "world",
+                    instance: Some(inst.id.clone()),
+                    world: Some(b.world),
+                    size: b.size_bytes,
+                    modified: b.created,
+                },
+            ));
+        }
+    }
     out.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.name.cmp(&b.1.name)));
     out.into_iter().map(|(_, f)| f).collect()
 }
@@ -262,6 +291,135 @@ pub fn list_backups(layout: &Layout) -> Vec<BackupFile> {
 mod tests {
     use super::*;
     use crate::instance::{InstanceConfig, Loader, LoaderKind};
+
+    fn an_instance(layout: &Layout, name: &str) -> crate::instance::Instance {
+        crate::instance::Instance::create(
+            &layout.instances(),
+            InstanceConfig::new(
+                name,
+                "1.21.4",
+                Loader {
+                    kind: LoaderKind::Vanilla,
+                    version: String::new(),
+                },
+            ),
+        )
+        .unwrap()
+    }
+
+    #[test]
+    fn a_world_backup_is_listed_with_the_instance_and_world_it_belongs_to() {
+        // The worlds tab writes these into <instance>/.koko/backups. Nothing listed them, so a
+        // backup could be made and never found again.
+        let t = tempfile::tempdir().unwrap();
+        let layout = Layout::new(t.path().join("data"));
+        let i = an_instance(&layout, "inlist");
+        let world = i.game_dir().join("saves/My World");
+        std::fs::create_dir_all(&world).unwrap();
+        std::fs::write(world.join("level.dat"), b"x").unwrap();
+        let zip = crate::worlds::backup_world(&i, "My World").unwrap();
+        let file = zip.file_name().unwrap().to_string_lossy().into_owned();
+
+        // Both sides in the failure message: what is on disk where the zip was written, and what
+        // the list came back with.
+        let mut evidence = String::new();
+        evidence.push_str(&format!("zip={} at {}\n", file, zip.display()));
+        evidence.push_str(&format!("instance id={} dir={}\n", i.id, i.dir.display()));
+        for e in std::fs::read_dir(i.meta_dir().join("backups"))
+            .into_iter()
+            .flatten()
+            .flatten()
+        {
+            evidence.push_str(&format!(
+                "  in backups: {}\n",
+                e.file_name().to_string_lossy()
+            ));
+        }
+        for e in std::fs::read_dir(layout.instances())
+            .into_iter()
+            .flatten()
+            .flatten()
+        {
+            evidence.push_str(&format!(
+                "  in instances: {}\n",
+                e.file_name().to_string_lossy()
+            ));
+        }
+        evidence.push_str(&format!(
+            "worlds::list_backups -> {}\n",
+            crate::worlds::list_backups(&i, None).len()
+        ));
+        let listed = list_backups(&layout);
+        for b in &listed {
+            evidence.push_str(&format!("  listed: kind={} name={}\n", b.kind, b.name));
+        }
+        let row = listed
+            .iter()
+            .find(|b| b.name == file)
+            .unwrap_or_else(|| panic!("the world backup is in the list\n{evidence}"));
+        assert_eq!(row.kind, "world");
+        assert_eq!(row.instance.as_deref(), Some(i.id.as_str()));
+        assert_eq!(row.world.as_deref(), Some("My World"));
+        assert!(row.size > 0);
+        assert_eq!(row.modified, row.modified.max(1), "it carries a time");
+    }
+
+    #[test]
+    fn the_row_number_finds_the_backup_it_names() {
+        // The window hands back a number, never a key built from names, so the number has to land
+        // on the same file the row was drawn from.
+        let t = tempfile::tempdir().unwrap();
+        let layout = Layout::new(t.path().join("data"));
+        let i = an_instance(&layout, "inlist");
+        let world = i.game_dir().join("saves/My World");
+        std::fs::create_dir_all(&world).unwrap();
+        std::fs::write(world.join("level.dat"), b"x").unwrap();
+        let zip = crate::worlds::backup_world(&i, "My World").unwrap();
+        // A settings backup needs a settings file to back up, which a fresh data dir does not have.
+        std::fs::create_dir_all(layout.root()).unwrap();
+        std::fs::write(layout.settings_file(), "offline_mode = true").unwrap();
+        crate::backup::backup_settings(&layout).unwrap();
+
+        let listed = list_backups(&layout);
+        assert!(listed.len() >= 2, "a world backup and a settings backup");
+        for (n, b) in listed.iter().enumerate() {
+            assert_eq!(listed[n].path, b.path);
+            assert!(b.path.is_file(), "row {n} names a file that is there");
+        }
+        let world_row = listed
+            .iter()
+            .position(|b| b.kind == "world")
+            .expect("a world row");
+        assert_eq!(listed[world_row].path, zip);
+    }
+
+    #[test]
+    fn restoring_a_listed_world_backup_puts_the_world_back() {
+        let t = tempfile::tempdir().unwrap();
+        let layout = Layout::new(t.path().join("data"));
+        let i = an_instance(&layout, "inlist");
+        let world = i.game_dir().join("saves/My World");
+        std::fs::create_dir_all(&world).unwrap();
+        std::fs::write(world.join("level.dat"), b"x").unwrap();
+        crate::worlds::backup_world(&i, "My World").unwrap();
+        std::fs::remove_dir_all(&world).unwrap();
+        assert!(!world.exists());
+
+        let listed = list_backups(&layout);
+        let row = listed.iter().find(|b| b.kind == "world").unwrap();
+        let instance = crate::instance::Instance::load(
+            &layout.instances().join(row.instance.clone().unwrap()),
+        )
+        .unwrap();
+        crate::worlds::restore_backup(&instance, &row.name).unwrap();
+        assert!(
+            instance
+                .game_dir()
+                .join("saves/My World/level.dat")
+                .is_file(),
+            "the world is back"
+        );
+    }
 
     fn cfg(name: &str) -> InstanceConfig {
         InstanceConfig::new(

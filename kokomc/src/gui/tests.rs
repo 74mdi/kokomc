@@ -1238,7 +1238,8 @@ fn deleting_a_running_instance_is_refused_with_a_reason() {
 // say so instead of failing silently.
 fn restoring_a_backup_that_is_gone_says_so() {
     let (_d, w) = window();
-    w.invoke_restore_backup("settings-2026-01-01.zip".into());
+    // A row number the list no longer holds: the page was drawn, then the file went away.
+    w.invoke_restore_backup(3);
     assert_eq!(
         w.get_toast_text().as_str(),
         "that backup is no longer there",
@@ -3159,9 +3160,16 @@ fn the_restore_button_on_a_backup_row_restores_that_backup() {
     assert!(zip.is_file(), "a real backup to restore");
     let rows = super::backup_rows(&layout);
     assert_eq!(rows.len(), 1);
-    // The row shows a date and carries the file name behind it.
+    // The label leads with what the row is, then names it and dates it. The row carries no file
+    // name at all: restore takes the row number and looks the backup up in the list the same
+    // refresh built, so no key is ever assembled from names.
+    assert!(
+        rows[0].a.as_str().starts_with("instance - "),
+        "{}",
+        rows[0].a
+    );
     assert!(rows[0].a.as_str().contains("\u{00b7}"), "{}", rows[0].a);
-    assert!(rows[0].file.as_str().ends_with(".zip"), "{}", rows[0].file);
+    assert!(rows[0].file.as_str().is_empty(), "{}", rows[0].file);
 
     // The settings page, where the list lives; its rows are only built while it is shown.
     w.set_page(2);
