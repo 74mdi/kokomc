@@ -1,3 +1,20 @@
+## 0.1.160
+
+0.1.159 said every sentence the command line prints calls a profile local. Two of them did not. The
+account command's own one-line description still read "Offline profiles and Microsoft accounts: list,
+add, switch, rename, remove", and the skin command's read "Offline profiles have none" - capital O,
+which the sweep that found the others and the test written to guard them both walked past, because
+both looked for the lowercase words. The pair of frames for 0.1.159 caught it: the terminal frame
+shows the fixed lines underneath and the old sentence at the top of the same screen.
+
+Both say local now, and the test folds case before it looks, so the next sentence that calls a
+profile offline fails whether it starts with a capital or not. The command name, the stored kind and
+the JSON field are unchanged, for the reason 0.1.159 gives.
+
+What I have not run: I did not run Windows or macOS, sign in to a Microsoft account, or install an
+update, and no macOS build of this app has ever been run here. The words are checked by the test over
+every command's help and by the command line on the released build.
+
 ## 0.1.159
 
 The window stopped calling a profile offline in 0.1.158. The command line did not. `kokomc account
