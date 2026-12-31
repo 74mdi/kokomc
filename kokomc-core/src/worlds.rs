@@ -58,7 +58,11 @@ pub fn list_worlds(inst: &Instance) -> Vec<World> {
 
 /// Delete a world. The name must be a plain folder name, so no path tricks.
 pub fn delete_world(inst: &Instance, folder: &str) -> Result<(), CoreError> {
-    if folder.is_empty() || folder.contains(['/', '\\']) || folder.starts_with('.') {
+    // The same rule backup_world uses, and for the same reason: what must be refused is a name that
+    // is a path trick, not a name that starts with a dot. list_worlds shows a dot-folder as a world,
+    // so refusing to delete one gave the row a delete button that could never work - it answered
+    // "bad world folder name" and the world stayed.
+    if folder.is_empty() || folder.contains(['/', '\\']) || folder == ".." || folder == "." {
         return Err(CoreError::Invalid("bad world folder name".into()));
     }
     let dir = inst.game_dir().join("saves").join(folder);
@@ -341,6 +345,30 @@ mod tests {
             ),
         )
         .unwrap()
+    }
+
+    #[test]
+    fn a_world_the_list_shows_can_be_deleted() {
+        // 0.1.160 listed a dot-folder as a world, backed it up, and refused to delete it with "bad
+        // world folder name" - the row offered a button that could never work.
+        let t = tempfile::tempdir().unwrap();
+        let i = inst(t.path());
+        let w = i.game_dir().join("saves/.hidden-world");
+        fs::create_dir_all(&w).unwrap();
+        fs::write(w.join("level.dat"), b"x").unwrap();
+        let ws = list_worlds(&i);
+        assert_eq!(ws.len(), 1, "the list shows the dot-folder");
+        assert_eq!(ws[0].folder, ".hidden-world");
+        assert!(
+            backup_world(&i, ".hidden-world").is_ok(),
+            "backup already worked on it"
+        );
+        delete_world(&i, ".hidden-world").unwrap();
+        assert!(!w.exists(), "the world is gone");
+        // What is refused is a path trick, which is what the guard is for.
+        for bad in ["..", ".", "", "a/b", "a\\b"] {
+            assert!(delete_world(&i, bad).is_err(), "{bad:?} was accepted");
+        }
     }
 
     #[test]
