@@ -419,6 +419,18 @@ impl Downloader {
         self
     }
 
+    /// Whether the rules in force would allow a request for this purpose, asked without making
+    /// one. For a caller with something to say before a download starts: the refusal must be the
+    /// first thing said, not the second after an announcement that then does not happen.
+    pub fn permits(&self, purpose: NetPurpose) -> bool {
+        self.rules.allows(purpose)
+    }
+
+    /// The sentence a refusal for this purpose would use, for that same caller to say instead.
+    pub fn refusal(&self, purpose: NetPurpose) -> String {
+        self.rules.refusal(purpose)
+    }
+
     pub fn client(&self) -> &reqwest::Client {
         &self.client
     }

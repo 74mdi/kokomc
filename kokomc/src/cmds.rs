@@ -781,6 +781,13 @@ pub(crate) async fn local_server(
                 Some(need) => match kokomc_core::java::pick(&installs, need) {
                     Some(j) => j.clone(),
                     None => {
+                        // Ask the rules before announcing anything: an announcement followed by a
+                        // refusal reads as two answers to one press, and the person has to work out
+                        // which to believe. When it refuses, the refusal is the only thing said.
+                        let dl = downloader(settings)?;
+                        if !dl.permits(NetPurpose::JavaRuntime) {
+                            return Err(dl.refusal(NetPurpose::JavaRuntime).into());
+                        }
                         // Name the download and its address before it starts, so it is never a
                         // surprise and the file can be found again.
                         println!(
@@ -789,7 +796,7 @@ pub(crate) async fn local_server(
                         );
                         kokomc_core::java::install_managed(
                             layout,
-                            &downloader(settings)?,
+                            &dl,
                             kokomc_core::java::ADOPTIUM_API,
                             need,
                         )
