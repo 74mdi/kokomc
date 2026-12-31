@@ -1975,13 +1975,20 @@ pub(crate) async fn run(cli: Cli) -> R<()> {
             let inst = find(&layout, &instance)?;
             let ws = kokomc_core::worlds::list_worlds(&inst);
             if json {
-                let v: Vec<_> = ws.iter().map(|w| serde_json::json!({"folder": w.folder, "size_bytes": w.size_bytes, "modified": w.modified})).collect();
+                let v: Vec<_> = ws.iter().map(|w| serde_json::json!({"name": w.name, "folder": w.folder, "size_bytes": w.size_bytes, "modified": w.modified})).collect();
                 println!("{}", serde_json::to_string_pretty(&v)?);
             } else {
                 for w in ws {
+                    // The name the game shows, and the folder beside it when they differ, so a
+                    // world renamed in the game can still be found on disk.
+                    let label = if w.name == w.folder {
+                        w.name.clone()
+                    } else {
+                        format!("{}  ({})", w.name, w.folder)
+                    };
                     println!(
                         "{:<32} {:>8} MB",
-                        w.folder,
+                        label,
                         kokomc_core::util::one_dp(w.size_bytes as f64 / 1e6)
                     );
                 }

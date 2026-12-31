@@ -8,6 +8,11 @@ use std::time::SystemTime;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct World {
+    /// The name the game shows, from `Data.LevelName` in level.dat, or the folder name when that
+    /// cannot be read. Two worlds can carry the same name: they are two folders and both are shown.
+    pub name: String,
+    /// The folder on disk, and the key every action uses: play, backup and delete act on the
+    /// directory, never on the label.
     pub folder: String,
     pub path: PathBuf,
     pub size_bytes: u64,
@@ -45,15 +50,46 @@ pub fn list_worlds(inst: &Instance) -> Vec<World> {
         .flatten()
         .flatten()
         .filter(|e| e.path().join("level.dat").is_file())
-        .map(|e| World {
-            folder: e.file_name().to_string_lossy().into_owned(),
-            size_bytes: dir_size(&e.path()),
-            modified: secs(e.metadata().and_then(|m| m.modified())),
-            path: e.path(),
+        .map(|e| {
+            let folder = e.file_name().to_string_lossy().into_owned();
+            World {
+                name: level_name(&e.path()).unwrap_or_else(|| folder.clone()),
+                folder,
+                size_bytes: dir_size(&e.path()),
+                modified: secs(e.metadata().and_then(|m| m.modified())),
+                path: e.path(),
+            }
         })
         .collect();
     out.sort_by_key(|x| std::cmp::Reverse(x.modified));
     out
+}
+
+/// The name the game shows for a world, read from `level.dat`: gzipped NBT with the name at
+/// `Data.LevelName`. Anything unreadable - no file, not gzip, no such key, a name that is only
+/// spaces - is `None`, and the caller keeps the folder name, which is the only honest label left.
+fn level_name(world: &Path) -> Option<String> {
+    const CAP: u64 = 8 * 1024 * 1024;
+    let f = fs::File::open(world.join("level.dat")).ok()?;
+    // The cap counts what comes out of the gzip, not what goes in. A few kilobytes of compressed
+    // zeros expand to gigabytes, so capping the file would never fire and read_to_end would allocate
+    // the lot first. The reader stops at the cap; the tree is then truncated, the parse fails, and
+    // the folder name is the label.
+    let mut gz = flate2::read::GzDecoder::new(f).take(CAP);
+    let mut bytes = Vec::new();
+    gz.read_to_end(&mut bytes).ok()?;
+    let (_, root) = crate::nbt::parse(&bytes).ok()?;
+    let name = root
+        .get("Data")?
+        .get("LevelName")?
+        .as_str()?
+        .trim()
+        .to_string();
+    if name.is_empty() {
+        None
+    } else {
+        Some(name)
+    }
 }
 
 /// Delete a world. The name must be a plain folder name, so no path tricks.
@@ -369,6 +405,99 @@ mod tests {
         for bad in ["..", ".", "", "a/b", "a\\b"] {
             assert!(delete_world(&i, bad).is_err(), "{bad:?} was accepted");
         }
+    }
+
+    fn level_dat_named(name: &str) -> Vec<u8> {
+        use std::io::Write as _;
+        let mut enc = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::fast());
+        let mut root = crate::nbt::Tag::Compound(Vec::new());
+        let mut data = crate::nbt::Tag::Compound(Vec::new());
+        data.set("LevelName", crate::nbt::Tag::String(name.into()));
+        root.set("Data", data);
+        enc.write_all(&crate::nbt::write("", &root)).unwrap();
+        enc.finish().unwrap()
+    }
+
+    #[test]
+    fn a_world_shows_the_name_the_game_gives_it_and_keeps_its_folder() {
+        // A world renamed in the game keeps its folder and changes LevelName. 0.1.161 showed the
+        // folder, which is the filesystem rather than the person's world.
+        let t = tempfile::tempdir().unwrap();
+        let i = inst(t.path());
+        let w = i.game_dir().join("saves/Good World");
+        fs::create_dir_all(&w).unwrap();
+        fs::write(w.join("level.dat"), level_dat_named("My Real World")).unwrap();
+        let ws = list_worlds(&i);
+        assert_eq!(ws.len(), 1);
+        assert_eq!(ws[0].name, "My Real World", "the game's name is shown");
+        assert_eq!(ws[0].folder, "Good World", "the folder is still the key");
+        // Every action is keyed on the folder, so it still works after the rename.
+        assert!(backup_world(&i, "Good World").is_ok());
+        delete_world(&i, "Good World").unwrap();
+        assert!(!w.exists());
+    }
+
+    #[test]
+    fn a_world_whose_level_dat_cannot_be_read_keeps_its_folder_name() {
+        let t = tempfile::tempdir().unwrap();
+        let i = inst(t.path());
+        for (folder, bytes) in [
+            ("no name", b"x".to_vec()),
+            ("not gzip", b"not nbt at all".to_vec()),
+        ] {
+            let w = i.game_dir().join("saves").join(folder);
+            fs::create_dir_all(&w).unwrap();
+            fs::write(w.join("level.dat"), &bytes).unwrap();
+        }
+        let ws = list_worlds(&i);
+        assert_eq!(ws.len(), 2, "both worlds still get a row");
+        let mut names: Vec<&str> = ws.iter().map(|w| w.name.as_str()).collect();
+        names.sort();
+        assert_eq!(names, vec!["no name", "not gzip"]);
+    }
+
+    #[test]
+    fn a_level_dat_that_expands_past_the_cap_costs_one_label_not_the_tab() {
+        use std::io::Write as _;
+        let t = tempfile::tempdir().unwrap();
+        let i = inst(t.path());
+        // A gzip bomb: about 64 KB on disk that expands to 64 MB of zeros.
+        let w = i.game_dir().join("saves/bomb");
+        fs::create_dir_all(&w).unwrap();
+        let mut enc = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::best());
+        enc.write_all(&vec![0u8; 64 * 1024 * 1024]).unwrap();
+        let bomb = enc.finish().unwrap();
+        assert!(bomb.len() < 200 * 1024, "the fixture is a small file");
+        fs::write(w.join("level.dat"), &bomb).unwrap();
+        // A valid gzip cut in half: the stream ends mid-tree.
+        let mut cut = level_dat_named("Half A World");
+        cut.truncate(cut.len() / 2);
+        let w2 = i.game_dir().join("saves/cut");
+        fs::create_dir_all(&w2).unwrap();
+        fs::write(w2.join("level.dat"), &cut).unwrap();
+
+        let ws = list_worlds(&i);
+        assert_eq!(ws.len(), 2, "both worlds still get a row");
+        let mut names: Vec<&str> = ws.iter().map(|w| w.name.as_str()).collect();
+        names.sort();
+        assert_eq!(names, vec!["bomb", "cut"], "the folder name is the label");
+    }
+
+    #[test]
+    fn two_worlds_with_the_same_name_are_both_shown() {
+        let t = tempfile::tempdir().unwrap();
+        let i = inst(t.path());
+        for folder in ["first", "second"] {
+            let w = i.game_dir().join("saves").join(folder);
+            fs::create_dir_all(&w).unwrap();
+            fs::write(w.join("level.dat"), level_dat_named("Survival")).unwrap();
+        }
+        let ws = list_worlds(&i);
+        assert_eq!(ws.len(), 2, "two folders, two rows");
+        assert!(ws.iter().all(|w| w.name == "Survival"));
+        let mut folders: Vec<&str> = ws.iter().map(|w| w.folder.as_str()).collect();
+        folders.sort();
+        assert_eq!(folders, vec!["first", "second"]);
     }
 
     #[test]

@@ -503,7 +503,7 @@ fn b_world_rows(ws: &[kokomc_core::bedrock_worlds::BWorld]) -> Vec<Row> {
             b: x.name.clone().into(),
             c: size_text(x.size_bytes).into(),
             icon: slint::Image::default(),
-            file: "".into(),
+            file: x.folder.clone().into(),
         })
         .collect()
 }
@@ -3018,7 +3018,7 @@ fn refresh_worlds(w: &AppWindow, i: &Instance) {
         java_worlds
             .into_iter()
             .map(|x| Row {
-                a: x.folder.into(),
+                a: x.name.into(),
                 b: SharedString::new(),
                 c: size_text(x.size_bytes).into(),
                 icon: {
@@ -3029,7 +3029,7 @@ fn refresh_worlds(w: &AppWindow, i: &Instance) {
                         slint::Image::default()
                     }
                 },
-                file: "".into(),
+                file: x.folder.into(),
             })
             .collect()
     };
@@ -5034,7 +5034,7 @@ fn detail_with(w: &AppWindow, layout: &Layout, id: &str, mods_filter: String) {
         kokomc_core::worlds::list_worlds(&i)
             .into_iter()
             .map(|x| Row {
-                a: x.folder.into(),
+                a: x.name.into(),
                 b: SharedString::new(),
                 c: size_text(x.size_bytes).into(),
                 icon: {
@@ -5045,7 +5045,7 @@ fn detail_with(w: &AppWindow, layout: &Layout, id: &str, mods_filter: String) {
                         slint::Image::default()
                     }
                 },
-                file: "".into(),
+                file: x.folder.into(),
             })
             .collect()
     };
