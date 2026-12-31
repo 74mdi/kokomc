@@ -1,3 +1,26 @@
+## 0.1.163
+
+The backups list on the settings page showed only whole-instance backups. A world backup - the kind
+the worlds tab makes - was written to disk and then never appeared: pressing backup on a world said it
+had worked, the zip was in `instances/<id>/.koko/backups`, and the settings page still listed one
+kind of row. The list stopped early when the old top-level `backups` folder was missing, and that
+folder is not created on a fresh install, so on a fresh install the list was empty no matter what had
+been backed up. That early return is gone; each instance's world backups are read with the same
+function the worlds tab uses.
+
+Rows now say what they are before they say what they are called: "instance - inlist", "world - My Real
+World (inlist)". The label is for reading only. Restore takes the row number and looks the backup up in
+the list the same refresh built, so nothing is parsed back out of a display string and no key is
+assembled from names a person can edit. A world row restores into its own instance and puts the world
+back on disk; a test presses the actual button on the row and asserts the world folder comes back. The
+toast after a world backup says where the list lives - settings, backups - and the path stays in the
+log rather than on screen.
+
+What I have not run: I did not run Windows or macOS, sign in to a Microsoft account, or install an
+update, and no macOS build of this app has ever been run here. The defect was seen on the released
+0.1.162 binary in the window and then in a test that failed for the same reason; the fixture is
+synthetic, and no world in it has been saved by Minecraft itself.
+
 ## 0.1.162
 
 The worlds tab showed folder names. A world renamed in the game keeps its folder on disk and changes
