@@ -1457,6 +1457,19 @@ fn srv_spawn(
     running: bool,
     stdin_slot: std::sync::Arc<std::sync::Mutex<Option<std::process::ChildStdin>>>,
 ) {
+    // Every job on this page that downloads goes through here, so the refusal lives here: set up
+    // fetches the server jar, geyser fetches Geyser, and start fetches a Java runtime when the
+    // server's version needs one this machine does not have. A job added later has to be classified
+    // against this list; stop, open and the probes do not download and are not held up by it.
+    if matches!(
+        args.first().map(String::as_str),
+        Some("setup") | Some("geyser") | Some("start")
+    ) {
+        if let Some(why) = net_refusal(&Layout::new(root.clone()), NetPurpose::ServerFiles) {
+            w.set_srv_status(why.into());
+            return;
+        }
+    }
     // One server job at a time. The page has one status line and one stdin slot, and that slot is how
     // "stop" reaches the server, so a second child would take the first one's stop away; for a set up
     // it also means two processes writing the same server.jar.part at once. Two presses on set up
@@ -9444,7 +9457,9 @@ fn net_refusal(layout: &Layout, purpose: NetPurpose) -> Option<String> {
         "offline mode is on"
     } else {
         match purpose {
-            NetPurpose::SignIn | NetPurpose::JavaRuntime => "offline mode is on",
+            NetPurpose::SignIn | NetPurpose::JavaRuntime | NetPurpose::ServerFiles => {
+                "offline mode is on"
+            }
             NetPurpose::UpdateCheck => "checking for launcher updates is turned off in settings",
             NetPurpose::VersionManifest => "fetching the version list is turned off in settings",
             NetPurpose::ModApis => "fetching from the mod sites is turned off in settings",
@@ -9456,6 +9471,7 @@ fn net_refusal(layout: &Layout, purpose: NetPurpose) -> Option<String> {
         NetPurpose::VersionManifest => format!("{why}, so the version list was not fetched"),
         NetPurpose::ModApis => format!("{why}, so nothing was fetched from the mod sites"),
         NetPurpose::JavaRuntime => format!("{why}, so no Java runtime was downloaded"),
+        NetPurpose::ServerFiles => format!("{why}, so no server files were downloaded"),
     })
 }
 

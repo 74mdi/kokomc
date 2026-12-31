@@ -151,6 +151,8 @@ impl Settings {
             // No toggle of its own: installing a runtime is a download a person asked for, and
             // offline mode is the only thing that stops it.
             NetPurpose::JavaRuntime => true,
+            // Same for the server page: set up, geyser and start all fetch files.
+            NetPurpose::ServerFiles => true,
             NetPurpose::SignIn => true,
         }
     }
@@ -163,6 +165,8 @@ pub enum NetPurpose {
     ModApis,
     /// Downloading a Java runtime. No toggle covers it, so offline mode alone stops it.
     JavaRuntime,
+    /// Downloading server files: the server jar, Geyser, or the runtime a server version needs.
+    ServerFiles,
     /// Signing in to a Microsoft account. No toggle covers it, so offline mode alone stops it.
     SignIn,
 }
