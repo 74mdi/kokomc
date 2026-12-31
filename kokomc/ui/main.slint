@@ -1411,7 +1411,12 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } Rectangle 
                         padding-bottom: Tokens.s3;
                         spacing: Tokens.s2;
                         HorizontalLayout { spacing: Tokens.s2; KButton { text: "duplicate"; clicked => { root.duplicate-instance(); } } KButton { text: "back up instance"; clicked => { root.backup-instance(); } } if !root.d-bedrock: KButton { text: "pin mods"; clicked => { root.lock-pin(); } } if !root.d-bedrock: KButton { text: "check pins"; clicked => { root.lock-check(); } } Rectangle { horizontal-stretch: 1; } }
-                        if root.d-del-confirm: Label { text: root.d-del-note; color: Tokens.ink2; wrap: word-wrap; }
+                        // Drawn in both states, in a reserved slot: the warning is true before the
+                        // question is asked, and a line that appeared only when it armed grew this block
+                        // by two lines, which lifted the four buttons above it 37 px. A block anchored
+                        // at the bottom of the page grows upward, so the rows that moved were every row
+                        // except the one that changed.
+                        Label { text: root.d-del-note; color: Tokens.ink2; wrap: word-wrap; min-height: 36px; }
                         HorizontalLayout {
                             spacing: Tokens.s2;
                             Rectangle { horizontal-stretch: 1; }
@@ -1424,7 +1429,9 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } Rectangle 
                         // Under the buttons, never above them: a line that appears between a person and
                         // the row they are clicking moves the target under the pointer, so a press lands
                         // on the line instead of the button and the app looks like it ignored it.
-                        if root.d-status != "": Label { text: root.d-status; color: Tokens.ink2; wrap: word-wrap; }
+                        // Reserved for the same reason: a status appearing after a press used to lift
+                        // every row above it, so the next press landed somewhere else.
+                        Label { text: root.d-status; color: Tokens.ink2; wrap: word-wrap; min-height: 18px; }
                     } }
                 }
                     if root.tab == 1: VerticalLayout {
