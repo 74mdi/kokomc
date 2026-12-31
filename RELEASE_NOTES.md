@@ -1,3 +1,36 @@
+## 0.1.156
+
+Three places showed a time read in UTC instead of on the clock in front of you: the time on a backup
+row, the date under "this machine cached on ..." on the local server page, and the clock time stored
+with the last launch on the activity page. On a machine an hour or more from UTC the backup row
+named a time you never saw - a backup taken at 13:25 was listed as 12:25 - and near midnight the
+wrong day.
+
+So this is worth saying plainly: 0.1.153 and 0.1.154 showed backup times in UTC. If you looked at
+that row and read it as your own clock, it was not.
+
+The last-launch clock was the worse one, because 0.1.154 gave that record a day word read in local
+time while its clock time was still UTC. "yesterday at 20:35" then carried a local day over a UTC
+clock: a launch at 23:30 local was stored as 22:30 and could be labelled with the local day it did
+not happen on. A sentence that is wrong in a way that reads as right is worse than one that is
+obviously wrong, so 0.1.154's day word is only correct from this version on.
+
+All three now read the launcher's own clock, and the zone is an argument rather than something each
+function decides for itself, so a test can pin the answer on any machine. Where a clock cannot be
+read at all, the line says which clock the number came from ("12:25 UTC") instead of quietly
+printing a different one in a column that means local.
+
+This release also carries 0.1.155: the activity header says "nothing played yet across 4 instances"
+instead of "total played 0 s" when no play time has been recorded, and a last-launch record whose
+stamp is more than a minute ahead of the clock prints its date ("on 2027-01-02 at 21:44") instead of
+a bare clock time that reads as the past. The test count in the gate is one lower than 0.1.155's
+because the old UTC day arithmetic (civil_from_days) is deleted along with the test that covered it:
+nothing uses it now that the dates come from the clock.
+
+What I have not run: I did not run Windows or macOS, sign in to a Microsoft account, or install an
+update. The frame for this release was shot from the released binary run under a clock one hour
+ahead of UTC, where the backup file's own mtime and the row now agree; the same run on the previous
+release is the before. I did not test a machine whose clock jumps while the launcher is open.
 ## 0.1.155
 
 Two lines on the activity page now say what they know, and one of them says it in words.

@@ -2919,9 +2919,10 @@ checksum = "e2db585e1d738fc771bf08a151420d3ed193d9d895a36df7f6f8a9456b911ddc"
 
 [[package]]
 name = "kokomc"
-version = "0.1.155"
+version = "0.1.156"
 dependencies = [
  "arboard",
+ "chrono",
  "clap",
  "clap_complete",
  "i-slint-backend-testing",
@@ -2938,7 +2939,7 @@ dependencies = [
 
 [[package]]
 name = "kokomc-core"
-version = "0.1.155"
+version = "0.1.156"
 dependencies = [
  "chacha20poly1305",
  "chrono",
