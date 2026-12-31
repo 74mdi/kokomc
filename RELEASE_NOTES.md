@@ -1,3 +1,20 @@
+## 0.1.161
+
+The worlds tab listed a world whose delete button could never work. A folder in `saves/` whose name
+starts with a dot is a world like any other - the list only asks whether the folder holds a
+`level.dat` - and backup already worked on it, but delete refused it: the toast said "could not
+delete the world: bad world folder name" and the world stayed where it was. Two functions in the same
+file used two rules for the same name, one refusing only a path trick and the other refusing every
+name that begins with a dot.
+
+Delete uses the same rule as backup now, so a row a person can see can be removed, and what is still
+refused is what the guard is for: an empty name, a name carrying a separator, "." and "..". A test
+lists a dot-folder, backs it up, deletes it, and checks that all five path tricks are still refused.
+
+What I have not run: I did not run Windows or macOS, sign in to a Microsoft account, or install an
+update, and no macOS build of this app has ever been run here. The defect and the fix were seen on
+the released 0.1.160 binary in the window and then in a test; the fixture is synthetic.
+
 ## 0.1.160
 
 0.1.159 said every sentence the command line prints calls a profile local. Two of them did not. The
