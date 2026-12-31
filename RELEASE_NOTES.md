@@ -1,3 +1,19 @@
+## 0.1.146
+The one place where a stale count sits next to an action that cannot be undone. Arming the delete
+button on an instance writes a sentence under it - "delete wtest and everything in it: 1 world. This
+cannot be undone." - counted at the moment it arms. A world that lands while the button is armed left
+that sentence wrong: measured on 0.1.145, with the button armed I wrote a second world into the
+instance's saves folder, and six seconds later the sentence still said "1 world" while the overview
+behind it had already moved to 2.
+The pass that keeps the instance page honest now recounts that sentence whenever the worlds or the
+mods change while the button is armed, so the number beside the press is the number the press would
+take.
+What I have not run: I did not press the armed button through to the deletion in this frame - the
+picture is of the count, not of what the delete did, and the delete path itself is unchanged. The
+accounts page's Microsoft sign-in, the backup and world export flows, the about page and the settings
+self-update sheet were looked at but not driven to a result I would quote, so I am claiming nothing
+about them. Windows and macOS were not run; 0.1.145 shipped without a macOS build because no runner was
+handed out.
 ## 0.1.145
 Two pages that never noticed a file change, one of them for the whole life of the window.
 The accounts page is drawn from accounts.json once, when the window opens, and nothing ever re-read
