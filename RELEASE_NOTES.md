@@ -1,3 +1,42 @@
+## 0.1.147
+
+offline mode now means it. The settings page has always promised "offline mode (no network at all)",
+and the window kept that promise in exactly one place: everything else it could reach out to went
+ahead anyway. On 0.1.146, with offline mode switched on, pressing check now still went to GitHub and
+answered "up to date" - a result it had been told not to fetch.
+
+What was reaching out and now does not:
+- check now, the update check
+- install on the update sheet, which can be on screen from a check made before the toggle was flipped
+- Microsoft sign-in
+- the technic pack list
+- mod project icons
+- the game files an instance creation downloads
+The version list for the version boxes was the one path that already honoured the setting. The mods
+tab's update and apply already refused too, but through the command line child process it runs, not
+through the window; that refusal now says offline mode is on instead of "mod APIs are switched off in
+settings".
+
+Every refusal names the setting rather than passing on a network error: "offline mode is on, so no
+update check was made". The setting is read at the moment the button is pressed, not when the page
+was drawn, so flipping it takes effect on a sheet that is already open.
+
+A failed update check used to read "update check failed: 127.0.0.1:9: error sen..." - the row elides
+and the reason is the useful part of a failure. The row now says the check failed and the reason gets
+its own line underneath, wrapped.
+
+Looked at and nothing to fix: the self-update sheet (checked against a fake release feed on
+localhost), the settings backup list (it updates itself after a backup), and the about page's click a
+path to copy it (checked against the clipboard).
+
+What I have not run: I did not sign in to a Microsoft account, I did not install an update through
+the sheet, and I did not create an instance with offline mode off. Windows and macOS were not run.
+
+One more thing that is not right yet: every refusal names offline mode, so if someone turns the
+version-list setting off by hand in settings.toml without turning offline mode on, creating an
+instance will blame offline mode for a refusal the version-list setting caused. There is no switch
+for that setting on the page, which is why it is written down here rather than fixed in this release.
+
 ## 0.1.146
 The one place where a stale count sits next to an action that cannot be undone. Arming the delete
 button on an instance writes a sentence under it - "delete wtest and everything in it: 1 world. This
