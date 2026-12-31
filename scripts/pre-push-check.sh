@@ -148,6 +148,12 @@ echo "== the release page macOS sentence follows the asset list"
 scripts/release-macos-line-test.sh
 echo "== cargo test"
 cargo test --workspace
+# The help a person reads, from the binary the tree just built: every subcommand's description and
+# every argument's help in one output, scanned in either case for a profile called offline. The unit
+# test reads the command tree; this reads what the binary prints, which is what a person sees.
+echo "== the words the help tree prints"
+cargo build -p kokomc --quiet
+scripts/help-words.sh "${CARGO_TARGET_DIR:-target}/debug/kokomc"
 # A debug test build is about 3 GB and this check refuses to start below 3 GB free, so leaving it
 # behind after a red run is what made the next run unable to start at all: a failing test cost two
 # runs instead of one. The verdict is already recorded by the time this runs, so the artifacts go

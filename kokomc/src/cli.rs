@@ -389,7 +389,7 @@ pub(crate) enum Cmd {
     /// List accounts (same as `account list`).
     #[command(hide = true)]
     Accounts,
-    /// Skin and cape for the active Microsoft account. Offline profiles have none.
+    /// Skin and cape for the active Microsoft account. Local profiles have none.
     Skin {
         #[command(subcommand)]
         cmd: SkinCmd,
@@ -464,7 +464,7 @@ pub(crate) enum Cmd {
         #[command(subcommand)]
         cmd: InstanceCmd,
     },
-    /// Offline profiles and Microsoft accounts: list, add, switch, rename, remove.
+    /// Local profiles and Microsoft accounts: list, add, switch, rename, remove.
     Account {
         #[command(subcommand)]
         cmd: AccountCmd,

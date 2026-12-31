@@ -961,9 +961,15 @@ mod word_tests {
             "the help lost its word"
         );
         assert!(help.contains("add-offline"), "the command name moved");
-        assert!(
-            !help.contains("offline profile"),
-            "a profile is still called offline somewhere in the help"
-        );
+        // Case-folded: the sentence that survived the first sweep was "Offline profiles and
+        // Microsoft accounts", with a capital O, and both the sweep and this test looked for the
+        // lowercase words.
+        let help = help.to_lowercase();
+        for retired in ["offline profile", "offline account", "offline name"] {
+            assert!(
+                !help.contains(retired),
+                "a profile is still called {retired} somewhere in the help"
+            );
+        }
     }
 }
