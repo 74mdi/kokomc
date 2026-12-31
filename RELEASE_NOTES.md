@@ -1,3 +1,22 @@
+## 0.1.162
+
+The worlds tab showed folder names. A world renamed in the game keeps its folder on disk and changes
+the name inside level.dat, so the launcher was showing the filesystem instead of the world a person
+knows: rename "Good World" to "My Real World" in Minecraft and the tab still said "Good World".
+Vanilla shows the level name, so this is now read from `Data.LevelName` in level.dat and shown.
+
+Every button still works on the folder, never on the label: play, backup and delete hand back the
+directory, so a renamed world backs up and deletes as before. Two worlds that carry the same level
+name are both listed, because they are two folders and a person may have both. A world whose
+level.dat cannot be read - missing, not gzip, no name inside, a name of only spaces - keeps the
+folder name, which is the only honest label left. The command line does the same and adds the folder
+in brackets when the two differ.
+
+What I have not run: I did not run Windows or macOS, sign in to a Microsoft account, or install an
+update, and no macOS build of this app has ever been run here. The reading is checked by tests with a
+level.dat written by the test itself, in both directions: a renamed world shows the new name and
+keeps its folder, and an unreadable one keeps its folder name.
+
 ## 0.1.161
 
 The worlds tab listed a world whose delete button could never work. A folder in `saves/` whose name
