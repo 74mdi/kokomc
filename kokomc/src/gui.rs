@@ -2980,6 +2980,23 @@ fn shown_recent_keys(w: &AppWindow) -> Vec<String> {
     out
 }
 
+/// The sentence beside an armed delete button: what the press would take with it, counted now. The
+/// arm computes it once, and a world or a mod that lands while the button is armed makes that count
+/// wrong in the one place where a wrong number sits next to an action that cannot be undone.
+fn refresh_del_note(w: &AppWindow, i: &Instance) {
+    let worlds = if i.is_bedrock() {
+        kokomc_core::bedrock_worlds::list(i).len()
+    } else {
+        kokomc_core::worlds::list_worlds(i).len()
+    };
+    let mods = if i.is_bedrock() {
+        i.config.bedrock_mods.len()
+    } else {
+        kokomc_core::mods::list(&i.mods_dir()).len()
+    };
+    w.set_d_del_note(del_note(&i.config.name, worlds, mods).into());
+}
+
 /// The accounts on disk, as uuid, name and whether it is the active one. Read every two seconds
 /// while the accounts page is open, so it reads the file and nothing else.
 fn account_keys(layout: &Layout) -> Vec<String> {
@@ -5438,6 +5455,10 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                         }
                         if stale_mods {
                             draw_mods(&w, &layout_tick, &i);
+                        }
+                        // an armed delete carries a count of what it would take
+                        if w.get_d_del_confirm() && (stale_worlds || stale_mods) {
+                            refresh_del_note(&w, &i);
                         }
                     }
                     // the runtimes kokomc installed, which a command line can add or remove too

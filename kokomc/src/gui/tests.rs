@@ -2844,3 +2844,34 @@ fn a_server_set_up_behind_the_page_shows_up() {
     advance(2500);
     assert_eq!(w.get_srv_list().row_count(), 1);
 }
+
+#[test]
+fn the_delete_note_counts_a_world_that_lands_while_it_is_armed() {
+    let (dir, w) = window();
+    let layout = Layout::new(dir.path().join("data"));
+    super::create_instance(&layout, "Probe", "1.21.1", "vanilla").unwrap();
+    let inst = Instance::list(&layout.instances())
+        .into_iter()
+        .flatten()
+        .next()
+        .unwrap();
+    let id = inst.id.clone();
+    let saves = inst.game_dir().join("saves");
+    std::fs::create_dir_all(saves.join("Alpha")).unwrap();
+    std::fs::write(saves.join("Alpha").join("level.dat"), b"x").unwrap();
+    w.invoke_open_instance(id.as_str().into());
+    w.set_page(4);
+    w.set_tab(0);
+    advance(100);
+    w.invoke_delete_instance();
+    advance(100);
+    assert!(w.get_d_del_confirm());
+    assert!(w.get_d_del_note().as_str().contains("1 world"));
+
+    // A world lands while the button is armed: the note is the number a person reads before an
+    // action that cannot be undone, so it has to be counted again.
+    std::fs::create_dir_all(saves.join("Beta")).unwrap();
+    std::fs::write(saves.join("Beta").join("level.dat"), b"x").unwrap();
+    advance(2500);
+    assert!(w.get_d_del_note().as_str().contains("2 worlds"));
+}
