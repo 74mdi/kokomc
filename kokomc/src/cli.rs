@@ -273,12 +273,12 @@ pub(crate) enum InstanceCmd {
 
 #[derive(Subcommand)]
 pub(crate) enum AccountCmd {
-    /// List accounts, offline and Microsoft side by side.
+    /// List accounts, local and Microsoft side by side.
     List {
         #[arg(long)]
         json: bool,
     },
-    /// Add an offline profile. No Microsoft account or network needed.
+    /// Add a local profile. No Microsoft account or network needed.
     /// Online-mode servers and Realms need a Microsoft account.
     AddOffline {
         /// Player name (3-16 letters, digits or _).
@@ -292,7 +292,7 @@ pub(crate) enum AccountCmd {
         #[arg(long)]
         json: bool,
     },
-    /// Rename an offline profile (its uuid follows the name).
+    /// Rename a local profile (its uuid follows the name).
     Rename {
         who: String,
         new_name: String,
@@ -380,7 +380,7 @@ pub(crate) enum Cmd {
         #[arg(long)]
         pin: Option<String>,
     },
-    /// Add an offline profile (same as `account add-offline`).
+    /// Add a local profile (same as `account add-offline`).
     #[command(hide = true)]
     Offline {
         /// Player name (3-16 letters, digits or _).
@@ -670,7 +670,7 @@ pub(crate) enum Cmd {
     },
     /// First-run setup: show what is set up and what other launchers can be imported. Flags do the steps.
     Setup {
-        /// Add an offline profile with this name.
+        /// Add a local profile with this name.
         #[arg(long)]
         offline_name: Option<String>,
         /// Import every instance found in Prism or MultiMC.

@@ -10,6 +10,17 @@ pub(crate) fn kind_name(k: kokomc_core::accounts::AccountKind) -> &'static str {
     }
 }
 
+/// The word a person reads for an account kind. The stored kind stays `offline`: it is the value
+/// the accounts file holds and the value this command's JSON reports, and a file already written
+/// with it must keep loading. Only the words a person reads say local, so that "offline" keeps its
+/// one job in every sentence, the network mode.
+pub(crate) fn kind_label(k: kokomc_core::accounts::AccountKind) -> &'static str {
+    match k {
+        kokomc_core::accounts::AccountKind::Microsoft => "microsoft",
+        kokomc_core::accounts::AccountKind::Offline => "local",
+    }
+}
+
 pub(crate) fn account_json(r: &AccountRecord, active: &str) -> serde_json::Value {
     serde_json::json!({
         "name": r.name,
@@ -44,7 +55,7 @@ pub(crate) fn account_cmd(
                         "{} {} ({}){}",
                         r.uuid,
                         r.name,
-                        kind_name(r.kind),
+                        kind_label(r.kind),
                         if r.uuid == a.active { "  (active)" } else { "" }
                     );
                 }
@@ -637,7 +648,7 @@ pub(crate) async fn skin_cmd(
     match accounts.active_account() {
         Some(a) if a.kind == kokomc_core::accounts::AccountKind::Microsoft => {}
         Some(_) => {
-            return Err("skins belong to a Microsoft account. The active profile is offline, so there is nothing to change. Sign in with `kokomc login` and pick that account with `kokomc account use`.".into())
+            return Err("skins belong to a Microsoft account. The active profile is local, so there is nothing to change. Sign in with `kokomc login` and pick that account with `kokomc account use`.".into())
         }
         None => return Err("no account yet. Sign in with `kokomc login`, or add a local profile with `kokomc account add-offline NAME`".into()),
     }
@@ -916,5 +927,43 @@ mod man_tests {
         assert!(page.contains(".B doctor\n"));
         assert_eq!(roff("a-b"), "a\\-b");
         assert!(roff(".x").starts_with("\\&"));
+    }
+}
+
+#[cfg(test)]
+mod word_tests {
+    use super::*;
+
+    fn all_help(cmd: &mut clap::Command) -> String {
+        let mut out = cmd.render_long_help().to_string();
+        for sub in cmd.get_subcommands_mut() {
+            out.push_str(&all_help(sub));
+        }
+        out
+    }
+
+    #[test]
+    fn a_profile_is_local_in_a_sentence_and_offline_only_as_an_identifier() {
+        use kokomc_core::accounts::AccountKind;
+        assert_eq!(kind_label(AccountKind::Offline), "local");
+        assert_eq!(kind_label(AccountKind::Microsoft), "microsoft");
+        // The identity a file and a script carry does not move.
+        assert_eq!(kind_name(AccountKind::Offline), "offline");
+        assert_eq!(kind_name(AccountKind::Microsoft), "microsoft");
+    }
+
+    #[test]
+    fn no_help_line_calls_a_profile_offline() {
+        let mut cmd = <Cli as clap::CommandFactory>::command();
+        let help = all_help(&mut cmd);
+        assert!(
+            help.contains("Add a local profile"),
+            "the help lost its word"
+        );
+        assert!(help.contains("add-offline"), "the command name moved");
+        assert!(
+            !help.contains("offline profile"),
+            "a profile is still called offline somewhere in the help"
+        );
     }
 }

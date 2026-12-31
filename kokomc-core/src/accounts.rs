@@ -160,7 +160,7 @@ impl Accounts {
         let name = valid_offline_name(name)?;
         if self.find_offline(&name).is_some() {
             return Err(CoreError::Invalid(format!(
-                "an offline profile named {name} already exists"
+                "a local profile named {name} already exists"
             )));
         }
         let rec = AccountRecord {
@@ -209,14 +209,13 @@ impl Accounts {
         let old = self.find(who)?.clone();
         if old.kind != AccountKind::Offline {
             return Err(CoreError::Invalid(
-                "only offline profiles can be renamed; a Microsoft name comes from Minecraft"
-                    .into(),
+                "only local profiles can be renamed; a Microsoft name comes from Minecraft".into(),
             ));
         }
         let name = valid_offline_name(new_name)?;
         if self.find_offline(&name).is_some_and(|a| a.uuid != old.uuid) {
             return Err(CoreError::Invalid(format!(
-                "an offline profile named {name} already exists"
+                "a local profile named {name} already exists"
             )));
         }
         let rec = AccountRecord {
@@ -285,6 +284,25 @@ mod tests {
         assert!(a.add_offline("x").is_err(), "name too short");
         assert!(a.add_offline("bad name!").is_err(), "bad chars");
         assert!(a.add_offline("devtest").is_err(), "duplicate, any case");
+    }
+
+    #[test]
+    fn the_errors_call_a_profile_local_and_never_offline() {
+        let mut a = Accounts::default();
+        a.add_offline("Alex").unwrap();
+        let dup = a.add_offline("alex").unwrap_err().to_string();
+        assert!(
+            dup.contains("a local profile named alex already exists"),
+            "{dup}"
+        );
+        assert!(!dup.contains("offline"), "{dup}");
+        a.accounts.push(rec("u1", "Steve"));
+        let named = a.rename_offline("u1", "Other").unwrap_err().to_string();
+        assert!(
+            named.contains("only local profiles can be renamed"),
+            "{named}"
+        );
+        assert!(!named.contains("offline"), "{named}");
     }
 
     #[test]

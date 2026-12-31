@@ -316,7 +316,7 @@ pub fn accounts(layout: &Layout) -> Check {
                 "account",
                 Level::Warn,
                 "no account yet",
-                "Add an offline profile (`kokomc account add-offline NAME`) or sign in with `kokomc login`.",
+                "Add a local profile (`kokomc account add-offline NAME`) or sign in with `kokomc login`.",
             ),
         },
         Err(e) => check(
