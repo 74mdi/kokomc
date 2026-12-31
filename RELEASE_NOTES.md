@@ -1,3 +1,47 @@
+## 0.1.148
+
+Every failure a person can see now leaves a record behind and reads as a sentence.
+
+Forty-five places in the window showed an error and wrote it down nowhere: a toast lasts 2.6 seconds,
+a status line is overwritten by the next press, and the person reporting the bug had nothing left to
+send. Each of those now writes one line to errors.log in the data folder - the local time, the
+operation in words, and the error as the code sees it, with its io: or config: prefixes - and shows
+the sentence instead: "the disk could not be read or written", "that folder still has files in it",
+"that file is not there any more". The file is capped at 256 KB and rotates to errors.log.1, so it
+cannot grow without bound. The command line still prints raw errors to the terminal, where a person
+is reading them on purpose.
+
+The instance page's buttons answer on the page. duplicate, back up instance, pin mods and check pins
+reported through the toast alone, so the answer was gone before a person looked: the page now keeps a
+line under that row - "duplicated as wtest copy 2; it is in the list now", "backed up to
+instance-held-2026-12-31-0320.zip just now; the full list is on settings" - until another instance is
+opened. Zero results say why: pin mods on an instance with no mods says "no mods installed in this
+instance, so nothing was pinned" rather than "pinned 0 mods", and check pins over the same instance
+says there is nothing to compare rather than "mods match the lockfile".
+
+Duplicating the same instance twice works. The second press used to fail with "io: Directory not empty
+(os error 39)" after it had already made the copy, because both copies asked for the same folder. It
+now takes the next free name and says which one it made. A running instance is refused with "stop the
+game before duplicating it", because the game is writing to the folder the copy would read.
+
+Delete says what survives. The armed note gives both halves before the press - the instance and
+everything in it go, and either N of its zips stay on the backups page or there is no backup of it -
+and the instances page carries the same sentence afterwards. The zips on the backups page are not
+deleted with the instance: that page has its own restore button, and the person who deletes the wrong
+instance is the one who needs yesterday's backup to still be there.
+
+Refusals name the setting that refused. Turning launcher update checks off by hand and pressing check
+now said "offline mode is on" while offline mode was off; it now names the switch that is actually
+off. Signing in has no switch of its own, so offline mode is still the whole story there.
+
+Sentences get the room to finish. The updates row read "offline mode is on, so no update check was
+..." and the get mods footer cut the same sentence to "were not con...". Both wrap now, and so does
+the mods status line. Names, paths and counts still elide, on the rule that a cut file name is still
+a name a person can recognise and a cut sentence is not.
+
+What I have not run: I did not sign in to a Microsoft account, I did not install an update through the
+sheet, and I did not create an instance with offline mode off. Windows and macOS were not run.
+
 ## 0.1.147
 
 offline mode now means it. The settings page has always promised "offline mode (no network at all)",
