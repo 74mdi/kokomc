@@ -1,3 +1,44 @@
+## 0.1.149
+
+Offline mode now covers the last two paths that were still reaching the network, and this release is
+where the promise in 0.1.147's notes becomes true. That claim was wrong when it shipped: 0.1.147 and
+0.1.148 both downloaded with offline mode switched on.
+
+- The java page's install button fetched a Java runtime anyway. On 0.1.148, with offline mode on, it
+  pulled 165 MB of Temurin and said "installed temurin 21". It now refuses: "offline mode is on, so
+  no Java runtime was downloaded".
+- The server page's set up wrote a Paper server jar the same way, and geyser and start are the same
+  class - geyser downloads Geyser, and start fetches a Java runtime when the server's version needs
+  one this machine does not have. All three refuse with "offline mode is on, so no server files were
+  downloaded". Stop, open and the page's own probes do not download and are not held up.
+
+Both were missed for the same reason the mods commands were missed in 0.1.147: they run through a
+child process rather than in the window, so a check in the window never saw them. The check is now in
+the window before anything is spawned, and on the server page it sits in the one function every
+downloading job goes through, so a button added later cannot skip it.
+
+Three things from the 0.1.148 frames:
+
+- The get mods sheet said why it was empty twice, in the body and again in the footer. The body keeps
+  it, where a person is looking when they wonder why nothing came back; the footer is empty when the
+  body already says it, and still carries the count when there are results.
+- The delete warning ran on from the mods status line with no break, so "nothing to compare" and
+  "delete held and everything in it" read as one paragraph. One status line was serving two
+  operations. The page's answer line now sits under the delete row, so arming delete while a check
+  result is showing cannot stack them.
+- The delete button read "delete instance" unarmed and "delete, worlds too" armed, so the label got
+  less clear at the moment it mattered more. It reads "delete instance and its worlds" in both
+  states; the colour is what changes when it is armed.
+
+The four buttons on the instance page also no longer move when a line appears under them. The row
+sat above the answer line, so the first press moved every button up about 15 px - a target moving
+under the pointer, which reads as a press that did nothing.
+
+What I have not run: I did not sign in to a Microsoft account, did not install an update through the
+sheet, and did not create an instance with offline mode off. I did not run Windows or macOS. The
+offline-mode survey covered the window's paths that open a socket and the child commands behind them;
+it did not exercise a real Modrinth fetch or a real Geyser install.
+
 ## 0.1.148
 
 Every failure a person can see now leaves a record behind and reads as a sentence.
