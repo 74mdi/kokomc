@@ -1,3 +1,31 @@
+## 0.1.154
+
+The activity page called a two-day-old launch "yesterday". A record from 2026-12-29 at 20:35, read
+on 2026-12-31, came out as "crashed yesterday at 20:35": the page was working out how long ago the
+launch was by dividing elapsed seconds, so everything between 24 and 48 hours old was "yesterday"
+whether or not a calendar day had turned, and everything under 24 hours lost its day word and read
+as today.
+
+The day word now comes from the calendar: the record's own date and today's date in the launcher's
+clock, subtracted. Same day keeps the old wording ("just now", "12 min ago", "at 21:44"), one day
+back is "yesterday at 21:44", two or more is "2 days ago". A launch late last night now reads
+"yesterday at 22:00" this morning instead of "at 22:00".
+
+This is the only place in the launcher that turns an elapsed span into a day word; every other date
+on screen is an absolute date read from the record.
+
+A record whose stamp is ahead of the clock - a machine whose clock moved backwards - used to be
+turned into a negative span. It now says the clock time it holds and no day word, and a record with
+no stamp at all still falls back to the clock time it was written with.
+
+What I have not run: I did not crash a real game to produce a fresh record. The frame for this
+release was shot against a launch record written by hand at 2026-12-29 20:35 with outcome "crashed",
+which is two calendar days before the day it was read; it is not the output of a real crash. The
+arithmetic is covered by tests that pin both moments as dates - same day early and late, yesterday
+at 23:59 and at 00:01, two days back at 23:59, the 41-hour case this release came from, and a stamp
+ahead of the clock. I did not run Windows or macOS, sign in to a Microsoft account, or install an
+update, and I did not watch the page across midnight in a real session.
+
 ## 0.1.153
 
 0.1.152 broke restore, and this fixes it. The whole story, in order, so the two pages read straight:
