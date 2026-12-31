@@ -59,7 +59,7 @@ pub(crate) fn account_cmd(
                 println!("{}", serde_json::to_string_pretty(&v)?);
             } else {
                 println!(
-                    "added offline profile {} ({}), now active",
+                    "added local profile {} ({}), now active",
                     rec.name, rec.uuid
                 );
                 println!("note: {ONLINE_NOTE}");
@@ -639,7 +639,7 @@ pub(crate) async fn skin_cmd(
         Some(_) => {
             return Err("skins belong to a Microsoft account. The active profile is offline, so there is nothing to change. Sign in with `kokomc login` and pick that account with `kokomc account use`.".into())
         }
-        None => return Err("no account yet. Sign in with `kokomc login`, or add an offline profile with `kokomc account add-offline NAME`".into()),
+        None => return Err("no account yet. Sign in with `kokomc login`, or add a local profile with `kokomc account add-offline NAME`".into()),
     }
     let acct = kokomc_core::service::launch_account(layout, settings, &Keychain).await?;
     let api = SkinApi::new(downloader(settings)?);

@@ -109,7 +109,7 @@ pub(crate) async fn launch(
     let account = if rec.kind == kokomc_core::accounts::AccountKind::Offline || print_command {
         // No sign-in, no token, no network: the offline uuid the game itself would use.
         eprintln!(
-            "offline profile {}: online-mode servers and Realms need a Microsoft account",
+            "local profile {}: online-mode servers and Realms need a Microsoft account",
             rec.name
         );
         Account {

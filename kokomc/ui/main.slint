@@ -1864,7 +1864,7 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } Rectangle 
                     alignment: start;
                     Heading { text: "accounts"; }
                     Label { text: "Offline profiles are first-class. A Microsoft account is only needed for online servers."; wrap: word-wrap; }
-                    if root.accounts.length == 0: Label { text: "no accounts yet. an offline profile plays singleplayer and LAN, and any server that does not check accounts. an online-mode server asks for a Microsoft account."; wrap: word-wrap; }
+                    if root.accounts.length == 0: Label { text: "no accounts yet. a local profile plays singleplayer and LAN, and any server that does not check accounts. an online-mode server asks for a Microsoft account."; wrap: word-wrap; }
                     if root.login-busy && root.login-code != "": Rectangle {
                         height: 84px;
                         border-width: 1px;
@@ -1902,9 +1902,9 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } Rectangle 
                     }
                     HorizontalLayout {
                         spacing: Tokens.s2;
-                        name-edit := KInput { placeholder-text: "offline name"; accepted => { if (name-edit.text != "" && root.add-offline(name-edit.text)) { name-edit.text = ""; } } }
+                        name-edit := KInput { placeholder-text: "local name"; accepted => { if (name-edit.text != "" && root.add-offline(name-edit.text)) { name-edit.text = ""; } } }
                         KButton {
-                            text: "add offline";
+                            text: "add local";
                             clicked => { if (root.add-offline(name-edit.text)) { name-edit.text = ""; } }
                         }
                     }
@@ -2314,7 +2314,7 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } Rectangle 
                     if root.wiz == 0: VerticalLayout {
                         spacing: Tokens.s3;
                         Heading { text: "pick a player name"; }
-                        Label { text: "An offline profile works everywhere that allows it. A Microsoft account is optional and can be added later."; wrap: word-wrap; }
+                        Label { text: "A local profile works everywhere that allows it. A Microsoft account is optional and can be added later."; wrap: word-wrap; }
                         wn := KInput { placeholder-text: "player name"; accepted => { if (self.text != "" && root.add-offline(self.text)) { root.wiz = 1; } } }
                         // A name the model refuses used to leave the screen silent: the press did
                         // nothing and nothing said why. The reason stays under the box now.

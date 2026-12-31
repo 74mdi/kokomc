@@ -2368,7 +2368,7 @@ pub(crate) async fn run(cli: Cli) -> R<()> {
                         json: false,
                     },
                 )?;
-                steps.push(format!("added offline profile {n}"));
+                steps.push(format!("added local profile {n}"));
             }
             let found = kokomc_core::setup::detect();
             if import_all {

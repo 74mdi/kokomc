@@ -520,7 +520,7 @@ fn set_instance_list(w: &AppWindow, layout: &Layout) {
         .iter()
         .find(|a| a.active)
         .or_else(|| acct_rows.first())
-        .map(|a| a.name.to_string())
+        .map(footer_account_name)
         .unwrap_or_else(|| "no account".into());
     if let Some(m) = w
         .get_instances()
@@ -531,6 +531,16 @@ fn set_instance_list(w: &AppWindow, layout: &Layout) {
     }
     w.set_home_sub(instances_label(n).into());
     w.set_home_account(acct.clone().into());
+}
+
+/// The account line in the footer: the name, and for a local profile the word "local" beside it, so
+/// the footer cannot be read as an online account and "offline" keeps its one job, the network mode.
+fn footer_account_name(a: &AccountRow) -> String {
+    if a.kind == "local" {
+        format!("{} (local)", a.name)
+    } else {
+        a.name.to_string()
+    }
 }
 
 fn build_rows(root: &std::path::Path) -> Vec<Row> {
@@ -1426,7 +1436,10 @@ fn account_rows(layout: &Layout) -> Vec<AccountRow> {
             uuid: r.uuid.clone().into(),
             name: r.name.clone().into(),
             kind: match r.kind {
-                AccountKind::Offline => "offline",
+                // "local" for the profile, so "offline" keeps its one job: the network mode. A
+                // person who adds a local profile and then reads "offline mode is on" was reading
+                // one word doing two jobs and going looking for a setting they never set.
+                AccountKind::Offline => "local",
                 AccountKind::Microsoft => "microsoft",
             }
             .into(),
@@ -7402,8 +7415,8 @@ part loadout and part not",
                 return false;
             };
             if name.trim().is_empty() {
-                toast(&w, "type a name for the offline profile");
-                w.set_wiz_name_note("type a name for the offline profile".into());
+                toast(&w, "type a name for the local profile");
+                w.set_wiz_name_note("type a name for the local profile".into());
                 return false;
             }
             // The answer goes back to the page: a name the model refuses must leave what was typed
@@ -7416,7 +7429,7 @@ part loadout and part not",
                     // the footer names the account, and it is read from the same list: leaving it
                     // alone here left "account: no account" on screen until the next launch.
                     set_instance_list(&w, &layout);
-                    toast(&w, "offline profile added");
+                    toast(&w, "local profile added");
                     true
                 }
                 Err(e) => {
@@ -9654,7 +9667,7 @@ fn window_launch_note(msg: &str) -> String {
         return msg.to_string();
     };
     let mut out = String::from(
-        "no account yet. Add one on the accounts page: sign in with Microsoft, or add an offline profile to play without one.",
+        "no account yet. Add one on the accounts page: sign in with Microsoft, or add a local profile to play without one.",
     );
     if let Some(proxy) = proxy_in(rest) {
         // The window has no field for this setting, so name the fact and what it means instead of
@@ -10208,7 +10221,7 @@ mod files_fraction_tests {
         assert!(cut.starts_with("abcde") && cut.ends_with("wxyz"), "{cut}");
         // The reason is the line the launch ended on, not the note it printed on the way there.
         let ended_on = super::failure_note(
-            "offline profile Player: online-mode servers and Realms need an account\n\
+            "local profile Player: online-mode servers and Realms need an account\n\
              downloaded 3948/3948 files | assets\n\
              error: /nonexistent/bin/java is not a working Java\n",
             "0 s",

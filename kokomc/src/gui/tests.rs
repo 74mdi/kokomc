@@ -1116,7 +1116,7 @@ fn an_empty_offline_name_says_what_is_missing() {
     w.invoke_add_offline("   ".into());
     assert_eq!(
         w.get_toast_text().as_str(),
-        "type a name for the offline profile"
+        "type a name for the local profile"
     );
     assert_eq!(w.get_accounts().row_count(), 0, "nothing was added");
 }
@@ -2442,7 +2442,7 @@ fn a_failed_import_keeps_its_row_and_removes_only_its_own_folder() {
 fn the_no_account_dialog_speaks_window_not_shell() {
     let note = window_launch_note(crate::launchcmd::NO_ACCOUNT_NOTE);
     assert!(note.contains("accounts page"), "{note}");
-    assert!(note.contains("offline profile"), "{note}");
+    assert!(note.contains("local profile"), "{note}");
     for word in ["kokomc", "add-offline", "login`"] {
         assert!(
             !note.contains(word),
