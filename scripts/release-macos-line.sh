@@ -24,7 +24,7 @@ if [ "$tag" = "--dry-run" ]; then dry=1; tag=${2:-}; fi
 [ -n "$tag" ] || { echo "usage: $0 [--dry-run] TAG" >&2; exit 2; }
 repo=${GITHUB_REPOSITORY:?GITHUB_REPOSITORY is not set}
 
-PENDING='The macOS arm64 build is pending: no runner has been handed out for it yet, and there is no date on it.'
+PENDING='The macOS arm64 build is pending: no runner has been handed out for it yet, and there is no date on it. Its tarball and its checksum attach to this tag by themselves when a runner is handed out, so this page will gain two files and this sentence will say when they joined.'
 JOINED='The macOS arm64 build joined this release at '
 
 assets=$(gh release view "$tag" --repo "$repo" --json assets --jq '[.assets[].name] | join(",")') || exit 1
@@ -37,10 +37,15 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 gh release view "$tag" --repo "$repo" --json body -q .body > "$work/body.md"
 
-# Keep an existing "joined" line so its date survives a rerun; drop both markers from the body and
+# Sentences this script used to write. They are stripped as well, so a page written before the
+# wording changed is cleaned up by the next run instead of carrying two pending sentences - the
+# page and the body have one writer and must not disagree about the state of the macOS pair.
+LEGACY_PENDING='The macOS arm64 build is pending: no runner has been handed out for it yet, and there is no date on it.'
+
+# Keep an existing "joined" line so its date survives a rerun; drop every marker from the body and
 # put back exactly the one the asset list calls for.
 joined=$(grep -F "$JOINED" "$work/body.md" | head -1 || true)
-grep -vF "$PENDING" "$work/body.md" | grep -vF "$JOINED" > "$work/clean.md" || true
+grep -vF "$PENDING" "$work/body.md" | grep -vF "$LEGACY_PENDING" | grep -vF "$JOINED" > "$work/clean.md" || true
 
 if [ "$have" = 1 ]; then
   if [ -n "$joined" ]; then line=$joined

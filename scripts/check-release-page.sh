@@ -18,7 +18,7 @@ set -uo pipefail
 tag=${1:?usage: check-release-page.sh TAG}
 repo=${GITHUB_REPOSITORY:?GITHUB_REPOSITORY is not set}
 
-PENDING='The macOS arm64 build is pending: no runner has been handed out for it yet, and there is no date on it.'
+PENDING='The macOS arm64 build is pending: no runner has been handed out for it yet, and there is no date on it. Its tarball and its checksum attach to this tag by themselves when a runner is handed out, so this page will gain two files and this sentence will say when they joined.'
 JOINED='The macOS arm64 build joined this release at '
 
 work=$(mktemp -d)
