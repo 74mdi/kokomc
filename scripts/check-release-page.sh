@@ -81,6 +81,18 @@ if [ -n "${stated:-}" ]; then
   fi
 fi
 
+# 4. The page speaks the app's words. The window and the command line call a profile with no
+#    Microsoft account a local profile; "offline" belongs to the network mode and nothing else, after
+#    0.1.158 and 0.1.159 moved every sentence over. A note that describes the old wording is expected
+#    to quote it - the quotes are how a note says "this is what it used to say" - so the check reads
+#    the prose with the quoted parts taken out, which leaves the app's own voice. A page written
+#    before this rule can fail it; the audit is a fix-forward, and its own re-run only happens when a
+#    late asset lands on that page.
+sed 's/"[^"]*"//g' "$work/body.md" > "$work/prose.md"
+if grep -inE 'offline (profile|account|name)' "$work/prose.md" > "$work/offline.txt"; then
+  bad "the page calls a profile offline in its own voice: $(head -1 "$work/offline.txt" | cut -c1-120)"
+fi
+
 if [ "$fail" -ne 0 ]; then
   say "release $tag is not true about itself"
   exit 1

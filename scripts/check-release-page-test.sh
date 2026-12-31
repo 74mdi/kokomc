@@ -109,6 +109,26 @@ this release carries 15 files
 
 $PENDING" "$BASE_SUMS"
 
+# The page's words: the app calls a profile with no Microsoft account local, and "offline" is the
+# network mode. A note describing the old wording quotes it, and quoting it is allowed.
+case_run "a note that quotes the old wording" pass "$BASE_ASSETS" "notes
+
+The window used to say \"offline profile added\", and it says local now.
+
+$PENDING" "$BASE_SUMS"
+
+case_run "a note that calls a profile offline in its own voice" fail "$BASE_ASSETS" "notes
+
+Add an offline profile from the accounts page.
+
+$PENDING" "$BASE_SUMS"
+
+case_run "the network mode keeps its word" pass "$BASE_ASSETS" "notes
+
+Offline mode is on, so the version list is not fetched. Turn offline mode off in settings.
+
+$PENDING" "$BASE_SUMS"
+
 if [ "$fail" -ne 0 ]; then
   echo "check-release-page-test: at least one case came out wrong" >&2
   exit 1
