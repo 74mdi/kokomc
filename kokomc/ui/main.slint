@@ -401,11 +401,14 @@ component SettingsBottom inherits VerticalLayout {
                         // A button sitting where every other row has its label made the row look like it was
                         // called check now; the row is about updates, so it says so.
                         HorizontalLayout {
-                            height: 36px;
+                            // min-height, not height, and the answer wraps: "offline mode is on, so no
+                            // update check was ..." ended in an ellipsis, and a refusal a person cannot
+                            // finish reading is a refusal they cannot act on. The row grows instead.
+                            min-height: 36px;
                             spacing: Tokens.s3;
                             Label { text: "updates"; width: Form.label-col; horizontal-alignment: right; vertical-alignment: center; }
                             KButton { width: 96px; text: "check now"; clicked => { root.check-update-now(); } }
-                            Label { text: root.update-text; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
+                            Label { text: root.update-text; vertical-alignment: center; wrap: word-wrap; horizontal-stretch: 1; }
                         }
                         if root.update-detail != "": Label { text: root.update-detail; wrap: word-wrap; color: Tokens.ink2; }
                         // No height and no elide: a hint is page text, so it wraps inside the page width
@@ -1460,7 +1463,7 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } Rectangle 
                         if !root.mods-busy && (root.mods-status != "" || root.mods-undo): HorizontalLayout {
                             spacing: Tokens.s2;
                             padding-bottom: Tokens.s2;
-                            Label { text: root.mods-status; horizontal-stretch: 1; overflow: elide; vertical-alignment: center; }
+                            Label { text: root.mods-status; horizontal-stretch: 1; wrap: word-wrap; vertical-alignment: center; }
                             if root.mods-undo: KButton { text: "undo update"; clicked => { root.mods-undo-run(); } }
                         }
                         if root.mods-path-open: HorizontalLayout {
@@ -2696,7 +2699,7 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } Rectangle 
                     // When Technic's list is open beside the search results, this count has to say
                     // which list it counts: "10 results" next to nine Technic rows read as a wrong
                     // number rather than as the search's own.
-                    if !root.browse-busy: Label { text: root.browse-note != "" ? root.browse-note : (root.browse-kind == 3 && root.technic-open && root.browse-status != "" ? root.browse-status + " in the search" : root.browse-status); vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
+                    if !root.browse-busy: Label { text: root.browse-note != "" ? root.browse-note : (root.browse-kind == 3 && root.technic-open && root.browse-status != "" ? root.browse-status + " in the search" : root.browse-status); vertical-alignment: center; horizontal-stretch: 1; wrap: word-wrap; }
                     if root.browse-busy: Rectangle { horizontal-stretch: 1; }
                 }
                 // Focus trap: Tab past the last control returns to search (unless the details pane is open).

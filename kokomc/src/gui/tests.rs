@@ -980,22 +980,26 @@ fn the_instance_sheet_says_what_is_missing_instead_of_saving_nothing() {
     );
 
     // No lockfile has ever been written for this instance, so the check says so rather than
-    // claiming the mods match, and it does not call an ordinary state a failure.
+    // claiming the mods match, and it does not call an ordinary state a failure. The answer stays
+    // on the page rather than in a toast that is gone before a person reads it.
     w.invoke_lock_check();
     assert_eq!(
-        w.get_toast_text().as_str(),
+        w.get_d_status().as_str(),
         "nothing is pinned yet; press pin mods to pin this instance's files"
     );
 
-    // Pin, then check again: now the answer is the real one, and an instance with no mods
-    // matches an empty lockfile.
+    // Pinning an instance with no mods says there was nothing to pin, not "pinned 0 mods".
     w.invoke_lock_pin();
     assert_eq!(
-        w.get_toast_text().as_str(),
-        "pinned 0 mods in kokomc.lock.json"
+        w.get_d_status().as_str(),
+        "no mods installed in this instance, so nothing was pinned"
     );
+    // And a check over nothing to compare says that, rather than claiming the mods match.
     w.invoke_lock_check();
-    assert_eq!(w.get_toast_text().as_str(), "mods match the lockfile");
+    assert_eq!(
+        w.get_d_status().as_str(),
+        "no mods installed in this instance, so there is nothing to compare"
+    );
 }
 
 // The window has no OS frame, so these eight handles are the only way to resize it. The strings
