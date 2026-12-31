@@ -3079,3 +3079,50 @@ fn a_backup_row_reads_as_a_date_not_a_stamp() {
     assert_eq!(super::backup_label("instance-held-1798709469.zip"), "held");
     assert_eq!(super::backup_label("settings-1798709469.zip"), "settings");
 }
+
+// The restore button on a backups row hands back the row's own file field, not its label. 0.1.152
+// handed back the label, so every restore on the page answered "that backup is no longer there".
+// This presses the real button rather than calling the handler: the handler was never the broken
+// part, so a test that called it would have passed on the broken build.
+#[test]
+fn the_restore_button_on_a_backup_row_restores_that_backup() {
+    let (dir, w) = window();
+    let layout = Layout::new(dir.path().join("data"));
+    super::create_instance(&layout, "Probe", "1.21.1", "vanilla").unwrap();
+    let inst = Instance::list(&layout.instances())
+        .into_iter()
+        .flatten()
+        .next()
+        .unwrap();
+    let zip = kokomc_core::backup::backup_instance(&layout, &inst).unwrap();
+    assert!(zip.is_file(), "a real backup to restore");
+    let rows = super::backup_rows(&layout);
+    assert_eq!(rows.len(), 1);
+    // The row shows a date and carries the file name behind it.
+    assert!(rows[0].a.as_str().contains("\u{00b7}"), "{}", rows[0].a);
+    assert!(rows[0].file.as_str().ends_with(".zip"), "{}", rows[0].file);
+
+    // The settings page, where the list lives; its rows are only built while it is shown.
+    w.set_page(2);
+    w.set_backup_rows(ModelRc::from(Rc::new(VecModel::from(rows))));
+    advance(100);
+    let button: Vec<_> = ElementQuery::from_root(&w)
+        .match_descendants()
+        .match_accessible_role(i_slint_backend_testing::AccessibleRole::Button)
+        .find_all()
+        .into_iter()
+        .filter(|e| e.accessible_label().as_deref() == Some("restore"))
+        .collect();
+    // The query walks the whole tree and a row's button can be reported more than once; what
+    // matters is that the button is there and that pressing it finds the backup.
+    assert!(!button.is_empty(), "the row has a restore button");
+    button[0].invoke_accessible_default_action();
+    advance(100);
+    let shown = labels(&w);
+    assert!(
+        !shown
+            .iter()
+            .any(|l| l.contains("that backup is no longer there")),
+        "the row's own file must find the backup: {shown:?}"
+    );
+}

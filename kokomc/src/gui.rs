@@ -503,6 +503,7 @@ fn b_world_rows(ws: &[kokomc_core::bedrock_worlds::BWorld]) -> Vec<Row> {
             b: x.name.clone().into(),
             c: size_text(x.size_bytes).into(),
             icon: slint::Image::default(),
+            file: "".into(),
         })
         .collect()
 }
@@ -540,6 +541,7 @@ fn build_rows(root: &std::path::Path) -> Vec<Row> {
             b: b.id.into(),
             c: SharedString::new(),
             icon: slint::Image::default(),
+            file: "".into(),
         })
         .collect()
 }
@@ -608,6 +610,7 @@ fn hit_rows(hits: Vec<(String, &'static str)>) -> Vec<Row> {
             b: kind.into(),
             c: SharedString::new(),
             icon: slint::Image::default(),
+            file: "".into(),
         })
         .collect()
 }
@@ -1331,6 +1334,7 @@ fn srv_refresh(w: &AppWindow, root: &std::path::Path) {
         .into(),
         c: ls::kind_label(e.kind).into(),
         icon: slint::Image::default(),
+        file: "".into(),
     };
     let rows: Vec<Row> = servers.iter().map(row).collect();
     w.set_srv_ready(servers.iter().any(|e| e.name == name));
@@ -1767,20 +1771,28 @@ fn backup_label(name: &str) -> String {
     }
 }
 
+/// What a backup row shows: "held \u{00b7} 2026-12-31 09:31". Reading only - the row carries the
+/// file name in its own field and that is what restore looks up.
+fn backup_row_label(b: &kokomc_core::backup::BackupFile) -> String {
+    format!(
+        "{} \u{00b7} {}",
+        backup_label(&b.name),
+        stamp_text(b.modified)
+    )
+}
+
 fn backup_rows(layout: &Layout) -> Vec<Row> {
     kokomc_core::backup::list_backups(layout)
         .into_iter()
         .take(8)
         .map(|b| Row {
-            a: format!(
-                "{} \u{00b7} {}",
-                backup_label(&b.name),
-                stamp_text(b.modified)
-            )
-            .into(),
+            a: backup_row_label(&b).into(),
             b: size_text(b.size).into(),
             c: b.kind.into(),
             icon: Default::default(),
+            // The file behind this row. Restore looks the backup up by this and nothing else, so
+            // the label above can read however it likes.
+            file: b.name.into(),
         })
         .collect()
 }
@@ -2952,6 +2964,7 @@ fn refresh_worlds(w: &AppWindow, i: &Instance) {
                         slint::Image::default()
                     }
                 },
+                file: "".into(),
             })
             .collect()
     };
@@ -4881,6 +4894,7 @@ fn detail_with(w: &AppWindow, layout: &Layout, id: &str, mods_filter: String) {
         b: v.into(),
         c: SharedString::new(),
         icon: slint::Image::default(),
+        file: "".into(),
     };
     let mem = match (i.config.min_mem_mb, i.config.max_mem_mb) {
         (Some(a), Some(b)) => format!("{a} to {b} MB"),
@@ -4952,6 +4966,7 @@ fn detail_with(w: &AppWindow, layout: &Layout, id: &str, mods_filter: String) {
                         slint::Image::default()
                     }
                 },
+                file: "".into(),
             })
             .collect()
     };
@@ -5001,6 +5016,7 @@ fn detail_with(w: &AppWindow, layout: &Layout, id: &str, mods_filter: String) {
                 b: v.clone().into(),
                 c: SharedString::new(),
                 icon: slint::Image::default(),
+                file: "".into(),
             })
             .collect();
         w.set_d_bd_options(ModelRc::from(Rc::new(VecModel::from(opts))));
@@ -5013,6 +5029,7 @@ fn detail_with(w: &AppWindow, layout: &Layout, id: &str, mods_filter: String) {
                 b: g.label.clone().into(),
                 c: SharedString::new(),
                 icon: slint::Image::default(),
+                file: "".into(),
             })
             .collect();
         w.set_d_bd_nogame(builds.is_empty());
@@ -5053,6 +5070,7 @@ fn pad_rows() -> Vec<Row> {
                 b: status.into(),
                 c: c.into(),
                 icon: slint::Image::default(),
+                file: "".into(),
             }
         })
         .collect()
@@ -5263,6 +5281,7 @@ fn java_rows(layout: &Layout) -> Vec<Row> {
             .into(),
             c: size_text(m.size_bytes).into(),
             icon: slint::Image::default(),
+            file: "".into(),
         })
         .collect()
 }
@@ -8275,6 +8294,7 @@ part loadout and part not",
                         b: l.text.into(),
                         c: "".into(),
                         icon: slint::Image::default(),
+                        file: "".into(),
                     })
                     .collect();
                 lines.push(Row {
@@ -8282,6 +8302,7 @@ part loadout and part not",
                     b: "Installs as a new instance. Pick it and press download selected.".into(),
                     c: "".into(),
                     icon: slint::Image::default(),
+                    file: "".into(),
                 });
                 w.set_detail_lines(ModelRc::from(Rc::new(VecModel::from(lines))));
                 w.set_detail_title(title.into());
@@ -8333,6 +8354,7 @@ part loadout and part not",
                                 b: l.text.into(),
                                 c: "".into(),
                                 icon: slint::Image::default(),
+                                file: "".into(),
                             })
                             .collect();
                         w.set_detail_lines(ModelRc::from(Rc::new(VecModel::from(lines))));
@@ -8912,6 +8934,7 @@ part loadout and part not",
                                 b: "running".into(),
                                 c: SharedString::new(),
                                 icon: slint::Image::default(),
+                                file: "".into(),
                             },
                         );
                     }
