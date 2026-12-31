@@ -1,3 +1,28 @@
+## 0.1.155
+
+Two lines on the activity page now say what they know, and one of them says it in words.
+
+- The header read "total played 0 s across 4 instances" on a fresh launcher: arithmetically right,
+  and it reads as a counter that is broken. With no play time recorded it now says "nothing played
+  yet across 4 instances", and "nothing played yet in 1 instance" for one. It does not claim nothing
+  was ever launched - a launch that crashed before the game wrote any time leaves the same zero -
+  only that nothing has been played, which is the number it is reporting.
+- A last-launch record whose stamp is more than a minute ahead of the clock - a machine whose clock
+  moved backwards, or a record written by hand - printed a bare clock time, which reads as something
+  that already happened. It now prints the date it claims, "on 2027-01-02 at 21:44". A few seconds
+  ahead is clock noise and stays "just now", and a record with no stamp still falls back to its
+  clock time.
+
+0.1.154 changed a test that had been passing: it expected "at 21:44" for a record 23 h 59 m 59 s
+old. That moment falls on the next calendar date, so under the calendar rule it is "yesterday at
+21:44" - the old expectation was the wrong word written down as a test. It is changed here rather
+than left as a trap, and the comment beside it says why.
+
+What I have not run: I did not run Windows or macOS, sign in to a Microsoft account, or install an
+update. The header change is covered by tests and by a frame from the released build; the frame was
+shot against a fixture whose instances have no recorded play time, which is the state the sentence
+is about. I did not test a clock that jumps backwards on a real machine - the future-stamp wording
+is covered by tests that pin both moments as dates.
 ## 0.1.154
 
 The activity page called a two-day-old launch "yesterday". A record from 2026-12-29 at 20:35, read
