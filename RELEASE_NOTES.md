@@ -1,3 +1,19 @@
+## 0.1.157
+
+An instance's logs tab said "no log yet. It appears after the first launch" after a launch had
+already failed. Press play on an instance with no account and the activity page reports "crashed at
+14:27" with the reason, while the tab on the same instance still said the first launch had not
+happened. The launch did happen; it ended before the game wrote anything, so there was no log to
+show, and the sentence described a different situation.
+
+The empty tab now reads the last-launch record: if the last launch was this instance, it says "no
+log from the last launch: it ended before the game wrote one", and if nothing has been launched it
+keeps the old sentence. One surface no longer contradicts the other.
+
+What I have not run: I did not run Windows or macOS, sign in to a Microsoft account, or install an
+update. The failing launch behind this was a real one - play on an instance with no account, offline
+- but I did not exercise a launch that gets as far as the game and then crashes, which is the other
+way this tab can be empty. The frame for this release is from the released build on that fixture.
 ## 0.1.156
 
 Three places showed a time read in UTC instead of on the clock in front of you: the time on a backup
