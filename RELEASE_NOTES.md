@@ -1,3 +1,28 @@
+## 0.1.153
+
+0.1.152 broke restore, and this fixes it. The whole story, in order, so the two pages read straight:
+
+0.1.152 taught the backups row in settings to read as a date ("held - 2026-12-31 09:31") instead of
+the file name it had been printing. That row's restore button hands the row's first field back to the
+handler, and the handler looks a backup up by its file name, so from that release on every restore on
+that page answered "that backup is no longer there". 0.1.152 was never handed over; its release page
+carries a line at the top saying restore does not work there and that this version is the one to use.
+
+The fix is not to make the label look like a file name. A row now carries the thing behind it in its
+own field - the backup's zip - and the restore button hands that back. The label can read however it
+likes and nothing that looks something up depends on it. Every row in the window has that field now,
+empty where a row has no file behind it, so a row added later cannot quietly borrow its text as an
+identity.
+
+The test presses the real restore button on a row for a real backup and asserts the backup is found,
+rather than calling the handler, because the handler was never the broken part: a test that called it
+would have passed on 0.1.152.
+
+What I have not run: I did not sign in to a Microsoft account, did not install an update through the
+sheet, and did not run Windows or macOS. I did not exercise a real Modrinth fetch, a real Geyser
+install, or a download with offline mode off. Restore is proved by the test pressing the button and
+by a frame from the released build; I did not restore a settings backup, only an instance one.
+
 ## 0.1.152
 
 Two counts on the instance page did not keep up with the folder, and one release body said something
