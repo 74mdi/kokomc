@@ -5733,6 +5733,12 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
                 w.set_java_status("the version is a number, like 21".into());
                 return;
             }
+            // Installing a runtime downloads it. Offline mode says no network at all, and on
+            // 0.1.148 this button fetched 165 MB of Temurin with offline mode switched on.
+            if let Some(why) = net_refusal(&layout, NetPurpose::JavaRuntime) {
+                w.set_java_status(why.into());
+                return;
+            }
             let Ok(exe) = std::env::current_exe() else {
                 return;
             };
@@ -9438,7 +9444,7 @@ fn net_refusal(layout: &Layout, purpose: NetPurpose) -> Option<String> {
         "offline mode is on"
     } else {
         match purpose {
-            NetPurpose::SignIn => "offline mode is on",
+            NetPurpose::SignIn | NetPurpose::JavaRuntime => "offline mode is on",
             NetPurpose::UpdateCheck => "checking for launcher updates is turned off in settings",
             NetPurpose::VersionManifest => "fetching the version list is turned off in settings",
             NetPurpose::ModApis => "fetching from the mod sites is turned off in settings",
@@ -9449,6 +9455,7 @@ fn net_refusal(layout: &Layout, purpose: NetPurpose) -> Option<String> {
         NetPurpose::UpdateCheck => format!("{why}, so no update check was made"),
         NetPurpose::VersionManifest => format!("{why}, so the version list was not fetched"),
         NetPurpose::ModApis => format!("{why}, so nothing was fetched from the mod sites"),
+        NetPurpose::JavaRuntime => format!("{why}, so no Java runtime was downloaded"),
     })
 }
 

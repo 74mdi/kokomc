@@ -148,6 +148,9 @@ impl Settings {
             NetPurpose::UpdateCheck => self.check_launcher_updates,
             NetPurpose::VersionManifest => self.fetch_version_manifest,
             NetPurpose::ModApis => self.fetch_mod_apis,
+            // No toggle of its own: installing a runtime is a download a person asked for, and
+            // offline mode is the only thing that stops it.
+            NetPurpose::JavaRuntime => true,
             NetPurpose::SignIn => true,
         }
     }
@@ -158,6 +161,8 @@ pub enum NetPurpose {
     UpdateCheck,
     VersionManifest,
     ModApis,
+    /// Downloading a Java runtime. No toggle covers it, so offline mode alone stops it.
+    JavaRuntime,
     /// Signing in to a Microsoft account. No toggle covers it, so offline mode alone stops it.
     SignIn,
 }
