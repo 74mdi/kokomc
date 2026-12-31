@@ -356,7 +356,17 @@ impl Instance {
 
     pub fn duplicate(&self, instances_root: &Path, new_name: &str) -> Result<Instance, CoreError> {
         let mut cfg = self.config.clone();
-        cfg.name = new_name.to_string();
+        // The copy needs a name whose folder is free. Duplicating the same instance twice used to
+        // ask for the same folder twice: the copy was made in staging and then the rename failed
+        // with "directory not empty", which reads as a broken app rather than "that name is taken".
+        // The name is settled before anything is written, so a second press makes "wtest copy 2".
+        let mut name = new_name.to_string();
+        let mut n = 2;
+        while instances_root.join(slug(&name)).exists() {
+            name = format!("{new_name} {n}");
+            n += 1;
+        }
+        cfg.name = name;
         cfg.created = now();
         cfg.last_played = 0;
         cfg.play_time_secs = 0;
@@ -466,6 +476,26 @@ mod tests {
         assert_eq!(left.len(), 1, "only the original is left: {left:?}");
         assert!(left[0].starts_with("held"), "{left:?}");
         std::fs::set_permissions(&secret, std::fs::Permissions::from_mode(0o600)).unwrap();
+    }
+
+    #[test]
+    fn duplicating_twice_takes_the_next_free_name() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path().join("instances");
+        std::fs::create_dir_all(&root).unwrap();
+        let first = Instance::create(&root, cfg("wtest")).unwrap();
+        std::fs::create_dir_all(first.game_dir().join("mods")).unwrap();
+        let a = first.duplicate(&root, "wtest copy").unwrap();
+        assert_eq!(a.config.name, "wtest copy");
+        assert_eq!(a.id, "wtest-copy");
+        let b = first.duplicate(&root, "wtest copy").unwrap();
+        assert_eq!(b.config.name, "wtest copy 2", "the second copy is numbered");
+        assert_eq!(b.id, "wtest-copy-2");
+        assert!(
+            Instance::load(&b.dir).is_ok(),
+            "and the folder holds a real instance"
+        );
+        assert_eq!(Instance::list(&root).len(), 3, "all three are listed");
     }
 
     #[test]

@@ -6029,6 +6029,13 @@ pub fn build(layout: Layout) -> Result<AppWindow, String> {
             let Ok(i) = open_instance(&layout, &id) else {
                 return;
             };
+            // A running game is writing to the folder this would read: logs, options and saves as
+            // they are made. A copy taken then can hold half a world, so it refuses and says why,
+            // the same way delete does, rather than making a copy that looks whole.
+            if w.get_running_id().as_str() == id {
+                toast(&w, "stop the game before duplicating it");
+                return;
+            }
             let new_name = format!("{} copy", i.config.name);
             match i.duplicate(&layout.instances(), &new_name) {
                 Ok(n) => {
