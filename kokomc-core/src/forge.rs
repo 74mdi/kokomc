@@ -4,6 +4,7 @@
 
 use crate::download::{Downloader, Job};
 use crate::instance::LoaderKind;
+use crate::settings::NetPurpose;
 use crate::{java, CoreError, Layout};
 use std::path::{Path, PathBuf};
 
@@ -72,13 +73,19 @@ pub async fn versions(
     mc: &str,
 ) -> Result<Vec<(String, bool)>, CoreError> {
     let list = match kind {
-        LoaderKind::Forge => {
-            parse_forge_promos(&dl.get_text(FORGE_PROMOS).await.map_err(dl_err)?, mc)?
-        }
-        LoaderKind::Neoforge => parse_neoforge_versions(
-            &dl.get_text(&format!("{NEOFORGE_MAVEN}/maven-metadata.xml"))
+        LoaderKind::Forge => parse_forge_promos(
+            &dl.get_text(FORGE_PROMOS, NetPurpose::VersionManifest)
                 .await
                 .map_err(dl_err)?,
+            mc,
+        )?,
+        LoaderKind::Neoforge => parse_neoforge_versions(
+            &dl.get_text(
+                &format!("{NEOFORGE_MAVEN}/maven-metadata.xml"),
+                NetPurpose::VersionManifest,
+            )
+            .await
+            .map_err(dl_err)?,
             mc,
         ),
         _ => Vec::new(),
@@ -117,7 +124,11 @@ async fn install_jar_mod(
             .cache()
             .join("installers")
             .join(url.rsplit('/').next().unwrap_or("forge.zip"));
-        if dl.run(vec![Job::new(&url, &dest)], None).await.is_ok() {
+        if dl
+            .run(vec![Job::new(&url, &dest, NetPurpose::GameFiles)], None)
+            .await
+            .is_ok()
+        {
             zip_path = Some(dest);
             break;
         }
@@ -135,7 +146,7 @@ async fn install_jar_mod(
         let url = v["downloads"]["client"]["url"]
             .as_str()
             .ok_or_else(|| CoreError::Invalid("vanilla version has no client download".into()))?;
-        let mut job = Job::new(url, &vanilla_jar);
+        let mut job = Job::new(url, &vanilla_jar, NetPurpose::GameFiles);
         if let Some(h) = v["downloads"]["client"]["sha1"].as_str() {
             job = job.sha1(h);
         }
@@ -247,7 +258,10 @@ pub fn maven_version_in(metadata: &str, mc: &str, version: &str) -> Option<Strin
 }
 
 async fn resolve_maven_version(dl: &Downloader, mc: &str, version: &str) -> Option<String> {
-    let text = dl.get_text(FORGE_MAVEN_METADATA).await.ok()?;
+    let text = dl
+        .get_text(FORGE_MAVEN_METADATA, NetPurpose::VersionManifest)
+        .await
+        .ok()?;
     maven_version_in(&text, mc, version)
         .map(|v| v.strip_prefix(&format!("{mc}-")).unwrap_or(&v).to_string())
 }
@@ -304,7 +318,10 @@ pub async fn ensure_installed(
             .cache()
             .join("installers")
             .join(url.rsplit('/').next().unwrap_or("installer.jar"));
-        match dl.run(vec![Job::new(&url, &jar)], None).await {
+        match dl
+            .run(vec![Job::new(&url, &jar, NetPurpose::GameFiles)], None)
+            .await
+        {
             Ok(_) => {
                 last_err = None;
                 break;
@@ -321,7 +338,11 @@ pub async fn ensure_installed(
                 .cache()
                 .join("installers")
                 .join(url.rsplit('/').next().unwrap_or("installer.jar"));
-            if dl.run(vec![Job::new(&url, &jar)], None).await.is_ok() {
+            if dl
+                .run(vec![Job::new(&url, &jar, NetPurpose::GameFiles)], None)
+                .await
+                .is_ok()
+            {
                 last_err = None;
             }
         }
@@ -743,7 +764,7 @@ pub async fn ensure_fml_libs(dl: &Downloader, game_dir: &Path, mc: &str) -> Resu
         let mut got = false;
         let mut last = None;
         for base in FML_LIB_MIRRORS {
-            let job = Job::new(format!("{base}/{name}"), &dest).sha1(sha1);
+            let job = Job::new(format!("{base}/{name}"), &dest, NetPurpose::GameFiles).sha1(sha1);
             match dl.run(vec![job], None).await {
                 Ok(_) => {
                     got = true;

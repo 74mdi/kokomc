@@ -1,6 +1,7 @@
 //! Health checks behind `kokomc doctor`. Each check reports a plain result and, when it fails, what to do.
 
 use crate::download::Downloader;
+use crate::settings::NetPurpose;
 use crate::{bedrock::Backend, instance::Instance, java, layout::Layout};
 use std::fs;
 use std::path::Path;
@@ -104,7 +105,10 @@ pub fn instances(layout: &Layout) -> Check {
 /// Whether the launcher can reach Mojang's metadata server.
 pub async fn network(dl: &Downloader) -> Check {
     match dl
-        .get_text("https://piston-meta.mojang.com/mc/game/version_manifest_v2.json")
+        .get_text(
+            "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json",
+            NetPurpose::VersionManifest,
+        )
         .await
     {
         Ok(t) if t.contains("latest") => {

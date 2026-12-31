@@ -2,6 +2,7 @@
 
 use crate::download::{Downloader, Hash, Job, OnProgress};
 use crate::instance::{Instance, InstanceConfig, Loader, LoaderKind};
+use crate::settings::NetPurpose;
 use crate::CoreError;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -200,6 +201,7 @@ pub async fn import(
         let mut job = Job::new(
             f.downloads.first().cloned().unwrap_or_default(),
             game.join(rel),
+            NetPurpose::ModApis,
         );
         job.urls = f.downloads.clone();
         job.size = if f.file_size > 0 {
@@ -377,7 +379,7 @@ mod tests {
                 ("overrides/options.txt", "o"),
             ],
         );
-        let dl = Downloader::new(1, "t").unwrap();
+        let dl = Downloader::new(1, "t", crate::settings::NetRules::all()).unwrap();
         let inst = import(&p, &d.path().join("instances"), &dl, None)
             .await
             .unwrap();
@@ -431,7 +433,7 @@ mod tests {
         fs::write(inst.game_dir().join("logs/latest.log"), b"log").unwrap();
         let out = d.path().join("out.mrpack");
         export(&inst, &out, "1").unwrap();
-        let dl = Downloader::new(1, "t").unwrap();
+        let dl = Downloader::new(1, "t", crate::settings::NetRules::all()).unwrap();
         let back = import(&out, &d.path().join("i2"), &dl, None).await.unwrap();
         assert_eq!(back.config.loader.kind, LoaderKind::Quilt);
         assert_eq!(fs::read(back.mods_dir().join("m.jar")).unwrap(), b"jar");

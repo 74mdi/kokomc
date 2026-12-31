@@ -5,6 +5,7 @@
 
 use crate::download::Downloader;
 use crate::localserver::ServerJar;
+use crate::settings::NetPurpose;
 use crate::CoreError;
 
 pub const API: &str = "https://download.geysermc.org/v2/projects";
@@ -43,7 +44,10 @@ pub async fn resolve(
     platform: &str,
 ) -> Result<ServerJar, CoreError> {
     let t = d
-        .get_text(&format!("{base}/{project}/versions/latest/builds/latest"))
+        .get_text(
+            &format!("{base}/{project}/versions/latest/builds/latest"),
+            NetPurpose::ServerFiles,
+        )
         .await
         .map_err(|e| CoreError::Invalid(e.to_string()))?;
     parse(base, project, &t, platform)

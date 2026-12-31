@@ -1,6 +1,7 @@
 //! Modrinth API v2: search, versions, dependency planning and update checks.
 
 use crate::download::{Downloader, Hash, Job};
+use crate::settings::NetPurpose;
 use crate::util::urlenc;
 use crate::CoreError;
 use serde::{Deserialize, Serialize};
@@ -128,7 +129,7 @@ pub struct Planned {
 
 impl Planned {
     pub fn job(&self, dir: &Path) -> Job {
-        let mut j = Job::new(&self.url, dir.join(&self.filename));
+        let mut j = Job::new(&self.url, dir.join(&self.filename), NetPurpose::ModApis);
         j.hash = Some(if self.sha512.is_empty() {
             Hash::Sha1(self.sha1.clone())
         } else {
@@ -167,7 +168,10 @@ impl Modrinth {
     ) -> Result<T, CoreError> {
         let text = self
             .dl
-            .get_text(&format!("{}{path_and_query}", self.base))
+            .get_text(
+                &format!("{}{path_and_query}", self.base),
+                NetPurpose::ModApis,
+            )
             .await
             .map_err(|e| CoreError::Invalid(e.to_string()))?;
         serde_json::from_str(&text).map_err(|e| CoreError::Config(format!("modrinth reply: {e}")))

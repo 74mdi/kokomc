@@ -139,9 +139,61 @@ impl Settings {
             .unwrap_or_else(|| self.curseforge_api_key.clone())
     }
 
+    /// The network rules as they stand in this copy of the settings.
+    ///
+    /// Taken at the moment a request is made, never at startup: offline mode can be switched on
+    /// while a page is open, and a downloader holding the answer from when the window opened would
+    /// download into a screen that says it will not.
+    pub fn net_rules(&self) -> NetRules {
+        NetRules {
+            offline: self.offline_mode,
+            check_launcher_updates: self.check_launcher_updates,
+            fetch_version_manifest: self.fetch_version_manifest,
+            fetch_mod_apis: self.fetch_mod_apis,
+        }
+    }
+
     /// Whether the launcher may contact the network by itself for this purpose.
     pub fn allows_network(&self, purpose: NetPurpose) -> bool {
-        if self.offline_mode {
+        self.net_rules().allows(purpose)
+    }
+}
+
+/// The four switches that decide what may reach the network, copied out of [`Settings`].
+///
+/// The downloader holds one of these and asks it at the moment of every request, so the answer it
+/// acts on is the answer on screen. Offline mode is the only switch that stops everything.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct NetRules {
+    pub offline: bool,
+    pub check_launcher_updates: bool,
+    pub fetch_version_manifest: bool,
+    pub fetch_mod_apis: bool,
+}
+
+impl NetRules {
+    /// Nothing is switched off. For a caller with no settings of its own: tests, and the tools that
+    /// only hash files that are already on disk.
+    pub fn all() -> NetRules {
+        NetRules {
+            offline: false,
+            check_launcher_updates: true,
+            fetch_version_manifest: true,
+            fetch_mod_apis: true,
+        }
+    }
+
+    /// Offline mode, with the three per-purpose switches left as they were. For a caller that has
+    /// only been handed the one bit, so a refusal cannot be talked out of it.
+    pub fn offline() -> NetRules {
+        NetRules {
+            offline: true,
+            ..NetRules::all()
+        }
+    }
+
+    pub fn allows(&self, purpose: NetPurpose) -> bool {
+        if self.offline {
             return false;
         }
         match purpose {
@@ -154,6 +206,42 @@ impl Settings {
             // Same for the server page: set up, geyser and start all fetch files.
             NetPurpose::ServerFiles => true,
             NetPurpose::SignIn => true,
+            // And same for the game itself: libraries, assets, the client jar and the loader
+            // installers are what a person pressed install for.
+            NetPurpose::GameFiles => true,
+            // Asking a server who it is opens a socket too, and offline mode is the only switch
+            // that covers it.
+            NetPurpose::ServerQuery => true,
+        }
+    }
+
+    /// Why a request for `purpose` was refused, naming the switch that is off and how to turn it on.
+    ///
+    /// The downloader refuses in its own words rather than returning a bare "refused": this text
+    /// reaches a page's status line and the command line, and a refusal that does not say which
+    /// switch to move is a refusal a person cannot act on.
+    pub fn refusal(&self, purpose: NetPurpose) -> String {
+        // What did not happen, in the words the window's own refusal uses, so the same press told
+        // twice says the same thing.
+        let what = match purpose {
+            NetPurpose::UpdateCheck => "no update check was made",
+            NetPurpose::VersionManifest => "the version list was not fetched",
+            NetPurpose::ModApis => "nothing was fetched from the mod sites",
+            NetPurpose::JavaRuntime => "no Java runtime was downloaded",
+            NetPurpose::ServerFiles => "no server files were downloaded",
+            NetPurpose::GameFiles => "the game files were not downloaded",
+            NetPurpose::SignIn => "the sign-in was not started",
+            NetPurpose::ServerQuery => "the server was not contacted",
+        };
+        if self.offline {
+            format!(
+                "offline mode is on, so {what}. Turn offline mode off in settings, then try again."
+            )
+        } else {
+            format!(
+                "{} is turned off in settings, so {what}. Turn it on, then try again.",
+                purpose.setting_label()
+            )
         }
     }
 }
@@ -169,6 +257,28 @@ pub enum NetPurpose {
     ServerFiles,
     /// Signing in to a Microsoft account. No toggle covers it, so offline mode alone stops it.
     SignIn,
+    /// The game itself: the client jar, libraries, assets, loader installers and pack files.
+    /// No toggle covers it, so offline mode alone stops it.
+    GameFiles,
+    /// Asking a Minecraft server who it is (`kokomc ping`). Not a download, and the only thing
+    /// that stops it is offline mode.
+    ServerQuery,
+}
+
+impl NetPurpose {
+    /// The settings page's own words for the switch that covers this purpose.
+    pub fn setting_label(&self) -> &'static str {
+        match self {
+            NetPurpose::UpdateCheck => "check for launcher updates",
+            NetPurpose::VersionManifest => "fetch the version list",
+            NetPurpose::ModApis => "fetch from the mod sites",
+            NetPurpose::JavaRuntime
+            | NetPurpose::ServerFiles
+            | NetPurpose::SignIn
+            | NetPurpose::GameFiles
+            | NetPurpose::ServerQuery => "offline mode",
+        }
+    }
 }
 
 #[cfg(test)]

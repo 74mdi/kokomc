@@ -427,7 +427,7 @@ mod tests {
 
     #[test]
     fn needs_a_client_id() {
-        let dl = Downloader::new(1, "t").unwrap();
+        let dl = Downloader::new(1, "t", crate::settings::NetRules::all()).unwrap();
         assert!(matches!(Auth::new("  ", dl), Err(AuthError::NoClientId)));
     }
 }

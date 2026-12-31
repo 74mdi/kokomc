@@ -5,6 +5,7 @@
 use crate::download::{Downloader, Hash, Job, OnProgress};
 use crate::instance::{Instance, InstanceConfig, Loader, LoaderKind};
 use crate::modrinth::Planned;
+use crate::settings::NetPurpose;
 use crate::util::urlenc;
 use crate::CoreError;
 use serde::Deserialize;
@@ -118,7 +119,7 @@ impl File {
 }
 
 pub fn job_for(p: &Planned, dir: &Path) -> Job {
-    let mut j = Job::new(&p.url, dir.join(&p.filename));
+    let mut j = Job::new(&p.url, dir.join(&p.filename), NetPurpose::ModApis);
     if !p.sha1.is_empty() {
         j.hash = Some(Hash::Sha1(p.sha1.clone()));
     }
@@ -438,7 +439,7 @@ mod tests {
 
     #[test]
     fn a_missing_key_is_a_clear_error() {
-        let dl = Downloader::new(1, "t").unwrap();
+        let dl = Downloader::new(1, "t", crate::settings::NetRules::all()).unwrap();
         let e = CurseForge::new(dl, " ").err().unwrap().to_string();
         assert!(e.contains("API key"));
     }

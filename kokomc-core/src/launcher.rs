@@ -6,6 +6,7 @@ use crate::instance::Instance;
 use crate::java::{self, JavaInstall};
 use crate::launch::{Account, LaunchCommand, LaunchSpec};
 use crate::meta::Env;
+use crate::settings::NetPurpose;
 use crate::{CoreError, Layout};
 use std::collections::HashMap;
 use std::path::Path;
@@ -238,7 +239,8 @@ pub async fn prepare(
         extra_jvm.extend(crate::log4shell::flags(&l4j));
         if let Some(fixed) = crate::log4shell::fixed_config(&l4j) {
             let dest = layout.assets().join("log_configs").join(fixed.file);
-            let job = crate::download::Job::new(fixed.url, &dest).sha1(fixed.sha1);
+            let job =
+                crate::download::Job::new(fixed.url, &dest, NetPurpose::GameFiles).sha1(fixed.sha1);
             // A failed download must not stop the game from starting; the flags above still apply.
             if installer.dl.run(vec![job], None).await.is_ok() {
                 extra_jvm.push(format!("-Dlog4j.configurationFile={}", dest.display()));

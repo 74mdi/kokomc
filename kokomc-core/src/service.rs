@@ -16,8 +16,13 @@ pub const USER_AGENT: &str = concat!(
 );
 
 pub fn downloader(settings: &Settings) -> Result<Downloader, String> {
-    Downloader::with_proxy(settings.download_concurrency, USER_AGENT, &settings.proxy)
-        .map_err(|e| e.to_string())
+    Downloader::with_proxy(
+        settings.download_concurrency,
+        USER_AGENT,
+        &settings.proxy,
+        settings.net_rules(),
+    )
+    .map_err(|e| e.to_string())
 }
 
 /// Release versions, newest first. Falls back to the cached manifest when offline.

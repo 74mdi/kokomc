@@ -5,6 +5,7 @@ use crate::instance::{Loader, LoaderKind};
 use crate::layout::Layout;
 use crate::meta::mojang::MANIFEST_URL;
 use crate::meta::{Env, Manifest, VersionJson};
+use crate::settings::NetPurpose;
 use crate::CoreError;
 use serde::Deserialize;
 use std::collections::BTreeMap;
@@ -114,7 +115,7 @@ impl Installer {
     pub async fn manifest(&self) -> Result<Manifest, CoreError> {
         let text = self
             .dl
-            .get_text(&self.endpoints.manifest)
+            .get_text(&self.endpoints.manifest, NetPurpose::VersionManifest)
             .await
             .map_err(dl)?;
         // Keep a copy so the version picker works offline.
@@ -144,7 +145,7 @@ impl Installer {
             }
         };
         let entry = manifest.find(mc).map_err(meta)?;
-        let job = Job::new(&entry.url, &path).sha1(&entry.sha1);
+        let job = Job::new(&entry.url, &path, NetPurpose::GameFiles).sha1(&entry.sha1);
         self.dl.run(vec![job], None).await.map_err(dl)?;
         VersionJson::parse(&std::fs::read_to_string(&path)?).map_err(meta)
     }
@@ -164,7 +165,7 @@ impl Installer {
             LoaderKind::LiteLoader => {
                 let text = self
                     .dl
-                    .get_text(crate::liteloader::VERSIONS_URL)
+                    .get_text(crate::liteloader::VERSIONS_URL, NetPurpose::VersionManifest)
                     .await
                     .map_err(dl)?;
                 return Ok(crate::liteloader::parse_build(&text, mc)?
@@ -177,7 +178,10 @@ impl Installer {
         };
         let text = self
             .dl
-            .get_text(&format!("{base}/versions/loader/{mc}"))
+            .get_text(
+                &format!("{base}/versions/loader/{mc}"),
+                NetPurpose::VersionManifest,
+            )
             .await
             .map_err(dl)?;
         let items: Vec<LoaderListItem> =
@@ -209,7 +213,11 @@ impl Installer {
         vanilla: VersionJson,
     ) -> Result<VersionJson, CoreError> {
         use crate::liteloader as ll;
-        let text = self.dl.get_text(ll::VERSIONS_URL).await.map_err(dl)?;
+        let text = self
+            .dl
+            .get_text(ll::VERSIONS_URL, NetPurpose::VersionManifest)
+            .await
+            .map_err(dl)?;
         let build = ll::parse_build(&text, mc)?
             .ok_or_else(|| CoreError::Invalid(format!("LiteLoader has no build for {mc}")))?;
         if !loader.version.is_empty() && loader.version != build.version {
@@ -225,7 +233,10 @@ impl Installer {
         if !jar.exists() {
             let xml = self
                 .dl
-                .get_text(&ll::metadata_url(&build.version))
+                .get_text(
+                    &ll::metadata_url(&build.version),
+                    NetPurpose::VersionManifest,
+                )
                 .await
                 .map_err(dl)?;
             let stem = ll::snapshot_file_stem(&xml, &build.version)
@@ -235,6 +246,7 @@ impl Installer {
                     vec![crate::download::Job::new(
                         ll::jar_url(&build.version, &stem),
                         &jar,
+                        NetPurpose::GameFiles,
                     )],
                     None,
                 )
@@ -282,7 +294,11 @@ impl Installer {
             "{base}/versions/loader/{mc}/{}/profile/json",
             loader.version
         );
-        let text = self.dl.get_text(&url).await.map_err(dl)?;
+        let text = self
+            .dl
+            .get_text(&url, NetPurpose::VersionManifest)
+            .await
+            .map_err(dl)?;
         let profile = VersionJson::parse(&text).map_err(meta)?;
         // Keep the profile on disk, so the instance can start without the meta server.
         let p = self.layout.version_json(&profile.id);
@@ -307,7 +323,7 @@ impl Installer {
         let mut classpath: Vec<PathBuf> = Vec::new();
 
         for f in version.classpath_files(&env).map_err(meta)? {
-            let mut j = Job::new(&f.url, libs.join(&f.path));
+            let mut j = Job::new(&f.url, libs.join(&f.path), NetPurpose::GameFiles);
             if let Some(h) = &f.sha1 {
                 j = j.sha1(h);
             }
@@ -319,7 +335,7 @@ impl Installer {
         }
         let mut native_jars = Vec::new();
         for (f, exclude) in version.natives_files(&env).map_err(meta)? {
-            let mut j = Job::new(&f.url, libs.join(&f.path));
+            let mut j = Job::new(&f.url, libs.join(&f.path), NetPurpose::GameFiles);
             if let Some(h) = &f.sha1 {
                 j = j.sha1(h);
             }
@@ -340,7 +356,7 @@ impl Installer {
                 .ok_or_else(|| CoreError::Invalid("version has no client jar".into()))?;
             let client_path = self.layout.version_jar(vanilla_id);
             jobs.push(
-                Job::new(&client.url, &client_path)
+                Job::new(&client.url, &client_path, NetPurpose::GameFiles)
                     .sha1(&client.sha1)
                     .size(client.size),
             );
@@ -352,7 +368,7 @@ impl Installer {
         if let Some(l) = version.logging.as_ref().and_then(|l| l.client.as_ref()) {
             let p = self.layout.assets().join("log_configs").join(&l.file.id);
             jobs.push(
-                Job::new(&l.file.url, &p)
+                Job::new(&l.file.url, &p, NetPurpose::GameFiles)
                     .sha1(&l.file.sha1)
                     .size(l.file.size),
             );
@@ -371,7 +387,7 @@ impl Installer {
         // The index first, because it tells us which objects to fetch.
         self.dl
             .run(
-                vec![Job::new(&idx_ref.url, &idx_path)
+                vec![Job::new(&idx_ref.url, &idx_path, NetPurpose::GameFiles)
                     .sha1(&idx_ref.sha1)
                     .size(idx_ref.size)],
                 None,
@@ -391,6 +407,7 @@ impl Installer {
                 Job::new(
                     format!("{}/{prefix}/{}", self.endpoints.resources, o.hash),
                     objects.join(prefix).join(&o.hash),
+                    NetPurpose::GameFiles,
                 )
                 .sha1(&o.hash)
                 .size(o.size),
@@ -479,7 +496,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let mut inst = super::Installer::new(
             crate::layout::Layout::new(dir.path()),
-            crate::download::Downloader::new(1, "t").unwrap(),
+            crate::download::Downloader::new(1, "t", crate::settings::NetRules::all()).unwrap(),
         );
         inst.endpoints.fabric_meta = base;
         let list = inst

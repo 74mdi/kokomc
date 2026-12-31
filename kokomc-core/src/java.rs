@@ -2,6 +2,7 @@
 
 use crate::download::{Downloader, Hash, Job};
 use crate::layout::Layout;
+use crate::settings::NetPurpose;
 use crate::CoreError;
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
@@ -306,12 +307,12 @@ pub async fn install_managed(
         adoptium_os()
     );
     let pkg = parse_adoptium(
-        &dl.get_text(&url)
+        &dl.get_text(&url, NetPurpose::JavaRuntime)
             .await
             .map_err(|e| CoreError::Invalid(e.to_string()))?,
     )?;
     let archive = layout.cache().join("java").join(&pkg.name);
-    let mut job = Job::new(&pkg.link, &archive).size(pkg.size);
+    let mut job = Job::new(&pkg.link, &archive, NetPurpose::JavaRuntime).size(pkg.size);
     job.hash = Some(Hash::Sha256(pkg.checksum.clone()));
     dl.run(vec![job], None)
         .await

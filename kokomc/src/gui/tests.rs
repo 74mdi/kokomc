@@ -2909,6 +2909,10 @@ fn offline_mode_refuses_every_purpose_and_says_why() {
         kokomc_core::settings::NetPurpose::VersionManifest,
         kokomc_core::settings::NetPurpose::ModApis,
         kokomc_core::settings::NetPurpose::SignIn,
+        kokomc_core::settings::NetPurpose::JavaRuntime,
+        kokomc_core::settings::NetPurpose::ServerFiles,
+        kokomc_core::settings::NetPurpose::GameFiles,
+        kokomc_core::settings::NetPurpose::ServerQuery,
     ];
     for purpose in purposes {
         assert!(
@@ -2926,4 +2930,27 @@ fn offline_mode_refuses_every_purpose_and_says_why() {
             "a refusal names the setting rather than passing on a network error: {why}"
         );
     }
+}
+
+// The server page's guard used to be a list of verb strings, and the list named "start" while the
+// start job passes "run": the guard was there and the job it guarded went past it. The job is a
+// type now, so a new one cannot be added without saying whether it downloads.
+#[test]
+fn every_server_job_says_whether_it_downloads() {
+    for job in [
+        super::SrvJob::Setup,
+        super::SrvJob::Geyser,
+        super::SrvJob::Start,
+    ] {
+        assert_eq!(
+            job.purpose(),
+            kokomc_core::settings::NetPurpose::ServerFiles,
+            "{job:?} downloads, so it must be classified"
+        );
+    }
+    // The start job runs `local-server run`, which is why a list of verbs naming "start" never
+    // matched it.
+    assert_eq!(super::SrvJob::Start.arg(), "run");
+    assert_eq!(super::SrvJob::Setup.arg(), "setup");
+    assert_eq!(super::SrvJob::Geyser.arg(), "geyser");
 }

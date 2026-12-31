@@ -7,6 +7,7 @@
 use crate::download::{Downloader, Hash, Job, OnProgress};
 use crate::instance::{Instance, InstanceConfig, Loader, LoaderKind};
 use crate::modpack::{self, Spec, SpecFile};
+use crate::settings::NetPurpose;
 use crate::CoreError;
 use serde::Deserialize;
 use std::collections::BTreeMap;
@@ -139,7 +140,7 @@ pub fn parse(pack_json: &str, version_json: &str) -> Result<Fetched, CoreError> 
 /// Fetch a pack version from the API. `version` None means the newest release.
 pub async fn fetch(dl: &Downloader, id: u64, version: Option<u64>) -> Result<Fetched, CoreError> {
     let get = |u: String| async move {
-        dl.get_text(&u)
+        dl.get_text(&u, NetPurpose::ModApis)
             .await
             .map_err(|e| CoreError::Invalid(e.to_string()))
     };
@@ -168,7 +169,7 @@ pub async fn search(
     limit: usize,
 ) -> Result<Vec<serde_json::Value>, CoreError> {
     let get = |u: String| async move {
-        dl.get_text(&u)
+        dl.get_text(&u, NetPurpose::ModApis)
             .await
             .map_err(|e| CoreError::Invalid(e.to_string()))
     };
@@ -234,7 +235,7 @@ pub async fn import(
         .files
         .iter()
         .map(|s| {
-            let mut j = Job::new(s.urls[0].clone(), game.join(&s.path));
+            let mut j = Job::new(s.urls[0].clone(), game.join(&s.path), NetPurpose::ModApis);
             j.urls = s.urls.clone();
             j.size = (s.size > 0).then_some(s.size);
             if !s.sha1.is_empty() {

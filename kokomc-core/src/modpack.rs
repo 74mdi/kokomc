@@ -13,6 +13,7 @@
 use crate::download::{Downloader, Hash, Job, OnProgress};
 use crate::instance::{Instance, Loader};
 use crate::mrpack;
+use crate::settings::NetPurpose;
 use crate::CoreError;
 use serde::{Deserialize, Serialize};
 use sha1::{Digest, Sha1};
@@ -368,7 +369,7 @@ pub async fn apply(
                 f.path
             )));
         }
-        let mut job = Job::new(f.urls[0].clone(), game.join(rel));
+        let mut job = Job::new(f.urls[0].clone(), game.join(rel), NetPurpose::ModApis);
         job.urls = f.urls.clone();
         job.size = (f.size > 0).then_some(f.size);
         job.hash = Some(if f.sha512.is_empty() {
@@ -539,7 +540,7 @@ mod tests {
         assert_eq!(plan.kept.len(), 1);
         assert_eq!(plan.kept[0].0, "config/b.toml");
         assert_eq!(plan.yours, ["mods/own.jar"]);
-        let dl = Downloader::new(1, "t").unwrap();
+        let dl = Downloader::new(1, "t", crate::settings::NetRules::all()).unwrap();
         apply(&mut inst, &v2, &plan, &dl, None).await.unwrap();
         assert_eq!(fs::read_to_string(g.join("config/a.toml")).unwrap(), "a2");
         assert_eq!(fs::read_to_string(g.join("config/b.toml")).unwrap(), "mine");
@@ -585,7 +586,7 @@ mod tests {
         });
         let plan = plan(&inst, &v2).unwrap();
         assert_eq!(plan.added, ["mods/unreachable.jar"]);
-        let dl = Downloader::new(1, "t").unwrap();
+        let dl = Downloader::new(1, "t", crate::settings::NetRules::all()).unwrap();
         let err = apply(&mut inst, &v2, &plan, &dl, None).await;
         assert!(err.is_err(), "the update should have failed");
         // Nothing the update would have touched is different, and the pack record still says v1.

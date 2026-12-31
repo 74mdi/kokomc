@@ -6,6 +6,7 @@
 
 use crate::download::{Downloader, Hash, Job, OnProgress};
 use crate::instance::{Instance, InstanceConfig, Loader, LoaderKind};
+use crate::settings::NetPurpose;
 use crate::CoreError;
 use std::path::Path;
 
@@ -203,7 +204,7 @@ pub async fn official_packs(
 ) -> Result<Vec<(String, String)>, CoreError> {
     let base = solder.trim_end_matches('/');
     let json = dl
-        .get_text(&format!("{base}/modpack"))
+        .get_text(&format!("{base}/modpack"), NetPurpose::ModApis)
         .await
         .map_err(|e| CoreError::Invalid(format!("could not reach {base}: {e}")))?;
     parse_index(&json)
@@ -237,13 +238,16 @@ pub async fn import(
 ) -> Result<Imported, CoreError> {
     let base = solder.trim_end_matches('/');
     let pack_json = dl
-        .get_text(&format!("{base}/modpack/{slug}"))
+        .get_text(&format!("{base}/modpack/{slug}"), NetPurpose::ModApis)
         .await
         .map_err(|e| CoreError::Invalid(format!("could not reach {base}: {e}")))?;
     let pack = parse_pack(&pack_json)?;
     let build = pick_build(&pack, build)?;
     let build_json = dl
-        .get_text(&format!("{base}/modpack/{slug}/{build}"))
+        .get_text(
+            &format!("{base}/modpack/{slug}/{build}"),
+            NetPurpose::ModApis,
+        )
         .await
         .map_err(|e| CoreError::Invalid(format!("could not read build {build}: {e}")))?;
     let b = parse_build(&build_json)?;
@@ -325,7 +329,11 @@ pub async fn import(
         if is_loader_file(m, &b.minecraft) {
             continue;
         }
-        let mut job = Job::new(m.url.clone(), mods_dir.join(safe_name(&m.name, &m.version)));
+        let mut job = Job::new(
+            m.url.clone(),
+            mods_dir.join(safe_name(&m.name, &m.version)),
+            NetPurpose::ModApis,
+        );
         if m.size > 0 {
             job.size = Some(m.size);
         }

@@ -11,6 +11,8 @@ use std::time::Duration;
 use tokio::io::{AsyncReadExt, AsyncSeekExt, AsyncWriteExt};
 pub use tokio_util::sync::CancellationToken;
 
+use crate::settings::{NetPurpose, NetRules};
+
 /// Optional activity log: every URL the engine requests, so users can see
 /// exactly what the launcher talks to. Off until `set_activity_log` is called.
 static ACTIVITY: std::sync::RwLock<Option<PathBuf>> = std::sync::RwLock::new(None);
@@ -91,6 +93,10 @@ pub enum DownloadError {
     Io(#[from] std::io::Error),
     #[error("http client: {0}")]
     Client(String),
+    /// The request was not made: a setting says this launcher must not reach the network for it.
+    /// The message names the switch, because it is shown to a person as-is.
+    #[error("{0}")]
+    Refused(String),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -116,6 +122,9 @@ impl Hash {
 pub struct Job {
     pub urls: Vec<String>,
     pub dest: PathBuf,
+    /// What this file is for. The downloader refuses the whole batch when the settings do not
+    /// allow that purpose, and a job cannot be built without naming one.
+    pub purpose: NetPurpose,
     pub hash: Option<Hash>,
     /// The size the file is checked against. A job without one is not checked by size.
     pub size: Option<u64>,
@@ -137,10 +146,13 @@ fn dedup_jobs(jobs: Vec<Job>) -> Vec<Job> {
 }
 
 impl Job {
-    pub fn new(url: impl Into<String>, dest: impl Into<PathBuf>) -> Job {
+    /// A file to fetch, and what it is for. The purpose is not optional: it is the thing the
+    /// offline guard reads, so a job that does not say what it is cannot be built.
+    pub fn new(url: impl Into<String>, dest: impl Into<PathBuf>, purpose: NetPurpose) -> Job {
         Job {
             urls: vec![url.into()],
             dest: dest.into(),
+            purpose,
             hash: None,
             size: None,
             progress_size: None,
@@ -329,6 +341,9 @@ impl PauseGate {
 
 #[derive(Clone)]
 pub struct Downloader {
+    /// Read at every request, never once at startup: the window can switch offline mode on while a
+    /// page or a download is open, and the value the engine acts on has to be the value on screen.
+    rules: NetRules,
     gate: Arc<PauseGate>,
     store: Option<PathBuf>,
     verified: Option<Arc<Verified>>,
@@ -339,8 +354,14 @@ pub struct Downloader {
 }
 
 impl Downloader {
-    pub fn new(concurrency: usize, user_agent: &str) -> Result<Downloader, DownloadError> {
-        Self::with_proxy(concurrency, user_agent, "")
+    /// A downloader that obeys `rules`. There is no constructor without them: a downloader that
+    /// nobody told about offline mode is the bug this replaced.
+    pub fn new(
+        concurrency: usize,
+        user_agent: &str,
+        rules: NetRules,
+    ) -> Result<Downloader, DownloadError> {
+        Self::with_proxy(concurrency, user_agent, "", rules)
     }
 
     /// Same as [`Downloader::new`], but every request goes through `proxy`
@@ -349,6 +370,7 @@ impl Downloader {
         concurrency: usize,
         user_agent: &str,
         proxy: &str,
+        rules: NetRules,
     ) -> Result<Downloader, DownloadError> {
         // Idempotent: a second install returns Err, which is fine.
         #[allow(deprecated)] // the PQ-capable provider is not needed here
@@ -368,6 +390,7 @@ impl Downloader {
             .build()
             .map_err(|e| DownloadError::Client(e.to_string()))?;
         Ok(Downloader {
+            rules,
             store: None,
             verified: None,
             client,
@@ -422,7 +445,10 @@ impl Downloader {
     }
 
     /// Fetch a small text or JSON document into memory.
-    pub async fn get_text(&self, url: &str) -> Result<String, DownloadError> {
+    pub async fn get_text(&self, url: &str, purpose: NetPurpose) -> Result<String, DownloadError> {
+        if !self.rules.allows(purpose) {
+            return Err(DownloadError::Refused(self.rules.refusal(purpose)));
+        }
         record_activity(url);
         let r = self
             .client
@@ -439,6 +465,13 @@ impl Downloader {
         jobs: Vec<Job>,
         on_progress: Option<OnProgress>,
     ) -> Result<(), DownloadError> {
+        // The guard sits where the socket is opened, not at each caller: a caller that forgets to
+        // ask cannot download, and the refusal names the switch that stopped it.
+        for j in &jobs {
+            if !self.rules.allows(j.purpose) {
+                return Err(DownloadError::Refused(self.rules.refusal(j.purpose)));
+            }
+        }
         let jobs = dedup_jobs(jobs);
         let total = jobs.len();
         let bytes_total: u64 = jobs.iter().filter_map(|j| j.size.or(j.progress_size)).sum();

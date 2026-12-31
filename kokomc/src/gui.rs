@@ -617,6 +617,7 @@ fn version_missing_page_note(opening: &str, mc: &str, then: &str) -> String {
 fn fetch_manifest(
     root: &std::path::Path,
     concurrency: usize,
+    rules: kokomc_core::settings::NetRules,
 ) -> Option<kokomc_core::meta::mojang::Manifest> {
     let _ = std::fs::create_dir_all(root.join("cache"));
     let rt = tokio::runtime::Builder::new_current_thread()
@@ -630,6 +631,7 @@ fn fetch_manifest(
             env!("KOKOMC_VERSION"),
             " (https://github.com/74mdi/kokomc)"
         ),
+        rules,
     )
     .ok()?;
     let inst = kokomc_core::install::Installer::new(kokomc_core::layout::Layout::new(root), dl);
@@ -649,7 +651,10 @@ fn kick_version_fetch(
         return;
     }
     std::thread::spawn(move || {
-        let manifest = fetch_manifest(&root, conc);
+        let rules = Settings::load(&root.join("settings.toml"))
+            .unwrap_or_default()
+            .net_rules();
+        let manifest = fetch_manifest(&root, conc, rules);
         fetching.store(false, std::sync::atomic::Ordering::SeqCst);
         let which = pending.swap(0, std::sync::atomic::Ordering::SeqCst);
         let Some(m) = manifest else { return };
@@ -1450,32 +1455,61 @@ fn kick_java_probe(weak: slint::Weak<AppWindow>, root: std::path::PathBuf) {
 
 /// Run `kokomc local-server ...` as a child and stream its last line into the
 /// server page. `stdin_slot` keeps the child's stdin so "stop" can type `stop`.
+/// A job the server page starts as a child process.
+///
+/// Whether a job downloads is a property of the job, not a string compared at the door. It used to
+/// be a list of verbs, and that list named "start" while the start job passes "run", so starting a
+/// server was never refused: the guard was there, and the thing it guarded went past it.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum SrvJob {
+    /// Fetches the server jar for the version and kind.
+    Setup,
+    /// Fetches Geyser so Bedrock players can join.
+    Geyser,
+    /// Starts the server, and fetches a Java runtime first when this machine has none for it.
+    Start,
+}
+
+impl SrvJob {
+    fn arg(&self) -> &'static str {
+        match self {
+            SrvJob::Setup => "setup",
+            SrvJob::Geyser => "geyser",
+            SrvJob::Start => "run",
+        }
+    }
+
+    /// The purpose the offline guard reads. Every variant here downloads, so every variant answers;
+    /// a new one cannot be added without answering, because this match has no catch-all.
+    fn purpose(&self) -> NetPurpose {
+        match self {
+            SrvJob::Setup | SrvJob::Geyser | SrvJob::Start => NetPurpose::ServerFiles,
+        }
+    }
+}
+
 fn srv_spawn(
     w: &AppWindow,
     root: std::path::PathBuf,
-    args: Vec<String>,
+    job: SrvJob,
+    rest: Vec<String>,
     running: bool,
     stdin_slot: std::sync::Arc<std::sync::Mutex<Option<std::process::ChildStdin>>>,
 ) {
-    // Every job on this page that downloads goes through here, so the refusal lives here: set up
-    // fetches the server jar, geyser fetches Geyser, and start fetches a Java runtime when the
-    // server's version needs one this machine does not have. A job added later has to be classified
-    // against this list; stop, open and the probes do not download and are not held up by it.
-    if matches!(
-        args.first().map(String::as_str),
-        Some("setup") | Some("geyser") | Some("start")
-    ) {
-        if let Some(why) = net_refusal(&Layout::new(root.clone()), NetPurpose::ServerFiles) {
-            w.set_srv_status(why.into());
-            return;
-        }
+    // The refusal is asked here, at the press, and asked again inside the child's downloader, which
+    // is the copy that cannot be bypassed.
+    if let Some(why) = net_refusal(&Layout::new(root.clone()), job.purpose()) {
+        w.set_srv_status(why.into());
+        return;
     }
+    let mut args = vec![job.arg().to_string()];
+    args.extend(rest);
     // One server job at a time. The page has one status line and one stdin slot, and that slot is how
     // "stop" reaches the server, so a second child would take the first one's stop away; for a set up
     // it also means two processes writing the same server.jar.part at once. Two presses on set up
     // started exactly that.
     if stdin_slot.lock().map(|g| g.is_some()).unwrap_or(false) {
-        w.set_srv_status(srv_busy(args.first().map(String::as_str).unwrap_or("")).into());
+        w.set_srv_status(srv_busy(job.arg()).into());
         return;
     }
     let Ok(exe) = std::env::current_exe() else {
@@ -1716,6 +1750,19 @@ fn backup_rows(layout: &Layout) -> Vec<Row> {
 /// mods it holds, and that there is no undo. Empty counts stay out, so a fresh instance does not read
 /// "0 worlds, 0 mods".
 fn del_note(name: &str, worlds: usize, mods: usize, backups: usize) -> String {
+    // A name long enough to wrap this to a third line changed the height of the block it sits in,
+    // and the slot above it is reserved for two lines. The full name is in the header and in the
+    // rename field on the same page, so the warning names it in at most 28 characters and says so
+    // with the same three dots the rest of the app uses.
+    let name = if name.chars().count() > 28 {
+        format!(
+            "{}...",
+            name.chars().take(28).collect::<String>().trim_end()
+        )
+    } else {
+        name.to_string()
+    };
+    let name = name.as_str();
     let mut parts: Vec<String> = Vec::new();
     if worlds > 0 {
         parts.push(format!(
@@ -4606,7 +4653,11 @@ fn cache_project_icons(
             if dest.is_file() {
                 None
             } else {
-                Some(kokomc_core::download::Job::new(url, dest))
+                Some(kokomc_core::download::Job::new(
+                    url,
+                    dest,
+                    NetPurpose::ModApis,
+                ))
             }
         })
         .collect();
@@ -4615,7 +4666,9 @@ fn cache_project_icons(
             .enable_all()
             .build()
         {
-            if let Ok(dl) = kokomc_core::download::Downloader::new(4, "kokomc/0.1") {
+            if let Ok(dl) =
+                kokomc_core::download::Downloader::new(4, "kokomc/0.1", settings.net_rules())
+            {
                 for job in missing {
                     let _ = rt.block_on(dl.run(vec![job], None));
                 }
@@ -5048,6 +5101,7 @@ fn create_instance(layout: &Layout, name: &str, mc: &str, loader: &str) -> Resul
                 env!("KOKOMC_VERSION"),
                 " (https://github.com/74mdi/kokomc)"
             ),
+            settings.net_rules(),
         )
         .map_err(|e| e.to_string())?;
         Some((rt, kokomc_core::install::Installer::new(layout.clone(), dl)))
@@ -6383,10 +6437,9 @@ part loadout and part not",
                 let weak2 = w.as_weak();
                 let layout3 = (*layout_newest).clone();
                 std::thread::spawn(move || {
-                    let conc = Settings::load(&layout3.settings_file())
-                        .unwrap_or_default()
-                        .download_concurrency;
-                    let res = fetch_manifest(layout3.root(), conc);
+                    let s = Settings::load(&layout3.settings_file()).unwrap_or_default();
+                    let conc = s.download_concurrency;
+                    let res = fetch_manifest(layout3.root(), conc, s.net_rules());
                     let date = cached_list_date(&layout3.cache());
                     let _ = weak2.upgrade_in_event_loop(move |w| {
                         w.set_srv_newest_busy(false);
@@ -6460,7 +6513,6 @@ part loadout and part not",
                 return;
             }
             let mut args = vec![
-                "setup".to_string(),
                 n,
                 "--kind".into(),
                 w.get_srv_kind().to_string(),
@@ -6470,7 +6522,14 @@ part loadout and part not",
             if w.get_srv_eula() {
                 args.push("--accept-eula".into());
             }
-            srv_spawn(&w, layout2.root().to_path_buf(), args, false, slot2.clone());
+            srv_spawn(
+                &w,
+                layout2.root().to_path_buf(),
+                SrvJob::Setup,
+                args,
+                false,
+                slot2.clone(),
+            );
         });
         let weak = w.as_weak();
         let layout2 = layout.clone();
@@ -6495,8 +6554,14 @@ part loadout and part not",
                     return;
                 }
             }
-            let args = vec!["geyser".to_string(), n];
-            srv_spawn(&w, layout2.root().to_path_buf(), args, false, slot2.clone());
+            srv_spawn(
+                &w,
+                layout2.root().to_path_buf(),
+                SrvJob::Geyser,
+                vec![n],
+                false,
+                slot2.clone(),
+            );
         });
         // The world lock can be taken or released while this page is on screen: the server someone
         // started finishes starting, or it stops. Without a repeat the sentence a person is reading
@@ -6570,8 +6635,14 @@ part loadout and part not",
                 srv_reveal(&w);
                 return;
             }
-            let args = vec!["run".to_string(), n];
-            srv_spawn(&w, layout2.root().to_path_buf(), args, true, slot2.clone());
+            srv_spawn(
+                &w,
+                layout2.root().to_path_buf(),
+                SrvJob::Start,
+                vec![n],
+                true,
+                slot2.clone(),
+            );
         });
         let weak = w.as_weak();
         w.on_srv_stop(move || {
@@ -7050,7 +7121,10 @@ part loadout and part not",
                 .unwrap_or_default()
                 .download_concurrency;
             std::thread::spawn(move || {
-                let res = fetch_manifest(layout2.root(), conc);
+                let rules = Settings::load(&layout2.settings_file())
+                    .unwrap_or_default()
+                    .net_rules();
+                let res = fetch_manifest(layout2.root(), conc, rules);
                 let _ = weak2.upgrade_in_event_loop(move |w| {
                     w.set_new_mc_busy(false);
                     match res {
@@ -7634,13 +7708,18 @@ part loadout and part not",
                 return;
             }
             let weak2 = weak.clone();
+            // Read here, at the press, and carried into the thread as a plain value: Layout is
+            // shared by Rc and cannot cross a thread boundary.
+            let tech_rules = Settings::load(&layout_tech.settings_file())
+                .unwrap_or_default()
+                .net_rules();
             std::thread::spawn(move || {
                 let packs = (|| -> Result<Vec<(String, String)>, String> {
                     let rt = tokio::runtime::Builder::new_current_thread()
                         .enable_all()
                         .build()
                         .map_err(|e| e.to_string())?;
-                    let dl = kokomc_core::download::Downloader::new(1, "kokomc-gui")
+                    let dl = kokomc_core::download::Downloader::new(1, "kokomc-gui", tech_rules)
                         .map_err(|e| e.to_string())?;
                     rt.block_on(kokomc_core::technic::official_packs(
                         &dl,
@@ -9264,11 +9343,11 @@ part loadout and part not",
             }
             win.set_update_text("checking...".into());
             let weak = weak.clone();
-            let ch = Settings::load(&layout_u.settings_file())
-                .unwrap_or_default()
-                .update_channel;
+            let us = Settings::load(&layout_u.settings_file()).unwrap_or_default();
+            let rules = us.net_rules();
+            let ch = us.update_channel;
             std::thread::spawn(move || {
-                let (text, detail, tag, url) = check_text(&ch);
+                let (text, detail, tag, url) = check_text(&ch, rules);
                 let _ = weak.upgrade_in_event_loop(move |w| {
                     w.set_update_text(text.into());
                     w.set_update_detail(detail.into());
@@ -9298,11 +9377,11 @@ part loadout and part not",
                 return;
             }
             let weak = weak.clone();
-            let ch = Settings::load(&layout_u.settings_file())
-                .unwrap_or_default()
-                .update_channel;
+            let us = Settings::load(&layout_u.settings_file()).unwrap_or_default();
+            let rules = us.net_rules();
+            let ch = us.update_channel;
             std::thread::spawn(move || {
-                let msg = apply_text(&ch);
+                let msg = apply_text(&ch, rules);
                 let _ = weak.upgrade_in_event_loop(move |w| {
                     w.set_update_busy(false);
                     w.set_update_open(false);
@@ -9337,14 +9416,14 @@ fn self_update_possible() -> bool {
     }
 }
 
-fn apply_text(channel: &str) -> String {
+fn apply_text(channel: &str, rules: kokomc_core::settings::NetRules) -> String {
     let Ok(rt) = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()
     else {
         return "could not start the update".into();
     };
-    let dl = match kokomc_core::download::Downloader::new(1, "kokomc-gui") {
+    let dl = match kokomc_core::download::Downloader::new(1, "kokomc-gui", rules) {
         Ok(d) => d,
         Err(e) => return e.to_string(),
     };
@@ -9457,9 +9536,11 @@ fn net_refusal(layout: &Layout, purpose: NetPurpose) -> Option<String> {
         "offline mode is on"
     } else {
         match purpose {
-            NetPurpose::SignIn | NetPurpose::JavaRuntime | NetPurpose::ServerFiles => {
-                "offline mode is on"
-            }
+            NetPurpose::SignIn
+            | NetPurpose::JavaRuntime
+            | NetPurpose::ServerFiles
+            | NetPurpose::GameFiles
+            | NetPurpose::ServerQuery => "offline mode is on",
             NetPurpose::UpdateCheck => "checking for launcher updates is turned off in settings",
             NetPurpose::VersionManifest => "fetching the version list is turned off in settings",
             NetPurpose::ModApis => "fetching from the mod sites is turned off in settings",
@@ -9472,10 +9553,15 @@ fn net_refusal(layout: &Layout, purpose: NetPurpose) -> Option<String> {
         NetPurpose::ModApis => format!("{why}, so nothing was fetched from the mod sites"),
         NetPurpose::JavaRuntime => format!("{why}, so no Java runtime was downloaded"),
         NetPurpose::ServerFiles => format!("{why}, so no server files were downloaded"),
+        NetPurpose::GameFiles => format!("{why}, so the game files were not downloaded"),
+        NetPurpose::ServerQuery => format!("{why}, so the server was not contacted"),
     })
 }
 
-fn check_text(channel: &str) -> (String, String, String, String) {
+fn check_text(
+    channel: &str,
+    rules: kokomc_core::settings::NetRules,
+) -> (String, String, String, String) {
     let Ok(rt) = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()
@@ -9487,7 +9573,7 @@ fn check_text(channel: &str) -> (String, String, String, String) {
             String::new(),
         );
     };
-    let dl = match kokomc_core::download::Downloader::new(1, "kokomc-gui") {
+    let dl = match kokomc_core::download::Downloader::new(1, "kokomc-gui", rules) {
         Ok(d) => d,
         Err(e) => return (e.to_string(), String::new(), String::new(), String::new()),
     };

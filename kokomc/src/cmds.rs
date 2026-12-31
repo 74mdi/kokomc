@@ -1,6 +1,7 @@
 //! CLI subcommand handlers split out of main.rs (accounts, instances, bedrock, skins, local server).
 
 use crate::cli::*;
+use kokomc_core::settings::NetPurpose;
 
 pub(crate) fn kind_name(k: kokomc_core::accounts::AccountKind) -> &'static str {
     match k {
@@ -749,7 +750,11 @@ pub(crate) async fn local_server(
                 let jar =
                     kokomc_core::geyser::resolve(&d, kokomc_core::geyser::API, project, platform)
                         .await?;
-                let mut job = kokomc_core::download::Job::new(&jar.url, plugins.join(file));
+                let mut job = kokomc_core::download::Job::new(
+                    &jar.url,
+                    plugins.join(file),
+                    NetPurpose::ServerFiles,
+                );
                 if let Some(h) = &jar.sha256 {
                     job.hash = Some(kokomc_core::download::Hash::Sha256(h.clone()));
                 }

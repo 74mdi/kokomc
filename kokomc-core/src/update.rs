@@ -1,6 +1,7 @@
 //! Check GitHub for a newer release of the launcher itself.
 
 use crate::download::Downloader;
+use crate::settings::NetPurpose;
 use crate::CoreError;
 
 const LATEST: &str = "https://api.github.com/repos/74mdi/kokomc/releases?per_page=30";
@@ -75,7 +76,7 @@ pub async fn check(
     channel: &str,
 ) -> Result<ReleaseInfo, CoreError> {
     let body = dl
-        .get_text(&latest_url())
+        .get_text(&latest_url(), NetPurpose::UpdateCheck)
         .await
         .map_err(|e| CoreError::Invalid(format!("update check failed: {e}")))?;
     let all: serde_json::Value =
@@ -170,7 +171,10 @@ pub async fn apply_to(
     let mut want = None;
     let mut last = String::from("no checksum file found");
     for f in SUMS_FILES {
-        match dl.get_text(&format!("{base}/{f}")).await {
+        match dl
+            .get_text(&format!("{base}/{f}"), NetPurpose::UpdateCheck)
+            .await
+        {
             Ok(text) => {
                 if let Some(h) = find_sha(&text, name) {
                     want = Some(h);
@@ -188,7 +192,7 @@ pub async fn apply_to(
     let tmp = std::env::temp_dir().join(format!("kokomc-update-{ver}"));
     fs::create_dir_all(&tmp)?;
     let fresh = tmp.join(name);
-    let mut job = Job::new(format!("{base}/{name}"), &fresh);
+    let mut job = Job::new(format!("{base}/{name}"), &fresh, NetPurpose::UpdateCheck);
     job.hash = Some(Hash::Sha256(want));
     dl.run(vec![job], None)
         .await
@@ -369,7 +373,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let target = dir.path().join("kokomc");
         std::fs::write(&target, b"old program").unwrap();
-        let dl = Downloader::new(1, "kokomc-test").unwrap();
+        let dl = Downloader::new(1, "kokomc-test", crate::settings::NetRules::all()).unwrap();
         let rt = tokio::runtime::Builder::new_current_thread()
             .enable_all()
             .build()

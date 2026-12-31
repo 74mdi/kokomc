@@ -14,6 +14,7 @@ pub(crate) use kokomc_core::install::Installer;
 pub(crate) use kokomc_core::instance::{Instance, InstanceConfig, Loader, LoaderKind};
 pub(crate) use kokomc_core::launch::{Account, Event};
 pub(crate) use kokomc_core::platform::Keychain;
+pub(crate) use kokomc_core::settings::NetPurpose;
 pub(crate) use kokomc_core::settings::Settings;
 pub(crate) use kokomc_core::{launcher, Layout};
 pub(crate) use std::path::PathBuf;
@@ -901,6 +902,7 @@ pub(crate) fn downloader(settings: &Settings) -> R<Downloader> {
             " (https://github.com/74mdi/kokomc)"
         ),
         &settings.proxy,
+        settings.net_rules(),
     )?)
 }
 
@@ -1951,6 +1953,13 @@ pub(crate) async fn run(cli: Cli) -> R<()> {
             }
         }
         Cmd::Ping { address } => {
+            // The command line obeys the setting the same way the window does. A person typing ping
+            // on purpose does not change what offline mode means, and an exemption for one command
+            // grows a second one the first time it is inconvenient.
+            let settings = Settings::load(&layout.settings_file()).unwrap_or_default();
+            if !settings.allows_network(NetPurpose::ServerQuery) {
+                return Err(settings.net_rules().refusal(NetPurpose::ServerQuery).into());
+            }
             let s = kokomc_core::servers::ping(&address, std::time::Duration::from_secs(8)).await?;
             println!(
                 "{}\n{} | {}/{} players | {} ms{}",

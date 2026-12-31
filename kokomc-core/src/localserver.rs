@@ -3,6 +3,7 @@
 //! when the user passes `--accept-eula` after reading it.
 
 use crate::download::{Downloader, Job};
+use crate::settings::NetPurpose;
 use crate::CoreError;
 use std::path::{Path, PathBuf};
 
@@ -54,7 +55,7 @@ fn dl(e: crate::download::DownloadError) -> CoreError {
 }
 
 async fn json(d: &Downloader, url: &str) -> Result<serde_json::Value, CoreError> {
-    let t = d.get_text(url).await.map_err(dl)?;
+    let t = d.get_text(url, NetPurpose::ServerFiles).await.map_err(dl)?;
     serde_json::from_str(&t).map_err(|e| CoreError::Invalid(format!("{url}: {e}")))
 }
 
@@ -132,7 +133,7 @@ pub async fn resolve(
 pub async fn install(d: &Downloader, dir: &Path, jar: &ServerJar) -> Result<PathBuf, CoreError> {
     std::fs::create_dir_all(dir)?;
     let dest = dir.join("server.jar");
-    let mut job = Job::new(&jar.url, &dest);
+    let mut job = Job::new(&jar.url, &dest, NetPurpose::ServerFiles);
     if let Some(h) = &jar.sha1 {
         job = job.sha1(h);
     }

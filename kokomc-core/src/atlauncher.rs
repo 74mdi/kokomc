@@ -6,6 +6,7 @@
 
 use crate::download::{Downloader, Hash, Job, OnProgress};
 use crate::instance::{Instance, InstanceConfig, Loader, LoaderKind};
+use crate::settings::NetPurpose;
 use crate::CoreError;
 use std::path::Path;
 
@@ -329,16 +330,19 @@ pub async fn import(
     let api = api.trim_end_matches('/');
     let cdn = cdn.trim_end_matches('/');
     let pack_json = dl
-        .get_text(&format!("{api}/pack/{pack}"))
+        .get_text(&format!("{api}/pack/{pack}"), NetPurpose::ModApis)
         .await
         .map_err(|e| CoreError::Invalid(format!("could not reach {api}: {e}")))?;
     let p = parse_pack(&pack_json)?;
     let v = pick_version(&p, version)?;
     let cfg_json = dl
-        .get_text(&format!(
-            "{cdn}/packs/{}/versions/{}/Configs.json",
-            p.safe_name, v.version
-        ))
+        .get_text(
+            &format!(
+                "{cdn}/packs/{}/versions/{}/Configs.json",
+                p.safe_name, v.version
+            ),
+            NetPurpose::ModApis,
+        )
         .await
         .map_err(|e| CoreError::Invalid(format!("could not read {pack} {}: {e}", v.version)))?;
     let c = parse_config(&cfg_json)?;
@@ -373,7 +377,7 @@ pub async fn import(
         } else {
             game.join("mods").join(safe_file_name(name))
         };
-        let mut job = Job::new(url, &dest);
+        let mut job = Job::new(url, &dest, NetPurpose::ModApis);
         if f.size > 0 {
             job.size = Some(f.size);
         }
@@ -398,6 +402,7 @@ pub async fn import(
                 p.safe_name, v.version
             ),
             &cfg_zip,
+            NetPurpose::ModApis,
         );
         if cfgs.size > 0 {
             job.size = Some(cfgs.size);

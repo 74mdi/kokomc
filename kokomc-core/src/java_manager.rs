@@ -5,6 +5,7 @@ use crate::download::{Downloader, Hash, Job};
 use crate::instance::Instance;
 use crate::java::{self, JavaInstall};
 use crate::layout::Layout;
+use crate::settings::NetPurpose;
 use crate::CoreError;
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
@@ -118,7 +119,11 @@ async fn resolve(dl: &Downloader, vendor: Vendor, major: u32) -> Result<Package,
                 if arch == "aarch64" { "aarch64" } else { "x64" },
                 if os == "macos" { "mac" } else { os }
             );
-            let p = java::parse_adoptium(&dl.get_text(&url).await.map_err(err)?)?;
+            let p = java::parse_adoptium(
+                &dl.get_text(&url, NetPurpose::JavaRuntime)
+                    .await
+                    .map_err(err)?,
+            )?;
             Ok(Package {
                 link: p.link,
                 name: p.name,
@@ -137,23 +142,30 @@ async fn resolve(dl: &Downloader, vendor: Vendor, major: u32) -> Result<Package,
                 "https://api.azul.com/metadata/v1/zulu/packages/?java_version={major}&os={os}&arch={arch}&archive_type={archive}&java_package_type=jre&latest=true&release_status=ga&availability_types=CA&javafx_bundled=false&crac_supported=false&page_size=1{libc}"
             );
             // The list has no checksum; the package detail page does.
-            let list: serde_json::Value =
-                serde_json::from_str(&dl.get_text(&url).await.map_err(err)?)
-                    .map_err(|e| CoreError::Config(e.to_string()))?;
+            let list: serde_json::Value = serde_json::from_str(
+                &dl.get_text(&url, NetPurpose::JavaRuntime)
+                    .await
+                    .map_err(err)?,
+            )
+            .map_err(|e| CoreError::Config(e.to_string()))?;
             let uuid = list[0]["package_uuid"].as_str().ok_or_else(|| {
                 CoreError::Invalid("no Zulu runtime is published for this platform".into())
             })?;
             parse_zulu(
-                &dl.get_text(&format!(
-                    "https://api.azul.com/metadata/v1/zulu/packages/{uuid}"
-                ))
+                &dl.get_text(
+                    &format!("https://api.azul.com/metadata/v1/zulu/packages/{uuid}"),
+                    NetPurpose::JavaRuntime,
+                )
                 .await
                 .map_err(err)?,
             )
         }
         Vendor::Graal => {
             let link = graal_url(major)?;
-            let sum = dl.get_text(&format!("{link}.sha256")).await.map_err(err)?;
+            let sum = dl
+                .get_text(&format!("{link}.sha256"), NetPurpose::JavaRuntime)
+                .await
+                .map_err(err)?;
             let name = link
                 .rsplit('/')
                 .next()
@@ -190,7 +202,7 @@ pub async fn install(
         ));
     }
     let archive = layout.cache().join("java").join(&pkg.name);
-    let mut job = Job::new(&pkg.link, &archive);
+    let mut job = Job::new(&pkg.link, &archive, NetPurpose::JavaRuntime);
     if pkg.size > 0 {
         job = job.size(pkg.size);
     }

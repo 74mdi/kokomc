@@ -68,7 +68,7 @@ async fn downloads_verifies_and_reports_progress() {
     let b = b"hello".to_vec();
     let (base, _) = serve(vec![("/a", a.clone()), ("/b", b.clone())]).await;
     let dir = tempfile::tempdir().unwrap();
-    let d = Downloader::new(4, "koko-test").unwrap();
+    let d = Downloader::new(4, "koko-test", crate::settings::NetRules::all()).unwrap();
     let last = Arc::new(Mutex::new(Progress::default()));
     let seen = Arc::new(Mutex::new(Vec::new()));
     let l2 = last.clone();
@@ -78,12 +78,20 @@ async fn downloads_verifies_and_reports_progress() {
         *l2.lock().unwrap() = p;
     });
     let jobs = vec![
-        Job::new(format!("{base}/a"), dir.path().join("x/a.bin"))
-            .sha1(sha1_hex(&a))
-            .size(a.len() as u64),
-        Job::new(format!("{base}/b"), dir.path().join("b.txt"))
-            .sha1(sha1_hex(&b))
-            .size(5),
+        Job::new(
+            format!("{base}/a"),
+            dir.path().join("x/a.bin"),
+            crate::settings::NetPurpose::GameFiles,
+        )
+        .sha1(sha1_hex(&a))
+        .size(a.len() as u64),
+        Job::new(
+            format!("{base}/b"),
+            dir.path().join("b.txt"),
+            crate::settings::NetPurpose::GameFiles,
+        )
+        .sha1(sha1_hex(&b))
+        .size(5),
     ];
     d.run(jobs, Some(cb)).await.unwrap();
     assert_eq!(std::fs::read(dir.path().join("x/a.bin")).unwrap(), a);
@@ -129,9 +137,14 @@ async fn skips_files_that_already_verify() {
     let (base, log) = serve(vec![("/b", b.clone())]).await;
     let dir = tempfile::tempdir().unwrap();
     std::fs::write(dir.path().join("b.txt"), &b).unwrap();
-    let d = Downloader::new(2, "koko-test").unwrap();
+    let d = Downloader::new(2, "koko-test", crate::settings::NetRules::all()).unwrap();
     d.run(
-        vec![Job::new(format!("{base}/b"), dir.path().join("b.txt")).sha1(sha1_hex(&b))],
+        vec![Job::new(
+            format!("{base}/b"),
+            dir.path().join("b.txt"),
+            crate::settings::NetPurpose::GameFiles,
+        )
+        .sha1(sha1_hex(&b))],
         None,
     )
     .await
@@ -145,9 +158,14 @@ async fn replaces_a_corrupt_existing_file() {
     let (base, _) = serve(vec![("/b", b.clone())]).await;
     let dir = tempfile::tempdir().unwrap();
     std::fs::write(dir.path().join("b.txt"), b"nope!").unwrap();
-    let d = Downloader::new(2, "koko-test").unwrap();
+    let d = Downloader::new(2, "koko-test", crate::settings::NetRules::all()).unwrap();
     d.run(
-        vec![Job::new(format!("{base}/b"), dir.path().join("b.txt")).sha1(sha1_hex(&b))],
+        vec![Job::new(
+            format!("{base}/b"),
+            dir.path().join("b.txt"),
+            crate::settings::NetPurpose::GameFiles,
+        )
+        .sha1(sha1_hex(&b))],
         None,
     )
     .await
@@ -161,9 +179,14 @@ async fn resumes_from_a_part_file() {
     let (base, log) = serve(vec![("/d", data.clone())]).await;
     let dir = tempfile::tempdir().unwrap();
     std::fs::write(dir.path().join("d.bin.part"), &data[..20_000]).unwrap();
-    let d = Downloader::new(1, "koko-test").unwrap();
+    let d = Downloader::new(1, "koko-test", crate::settings::NetRules::all()).unwrap();
     d.run(
-        vec![Job::new(format!("{base}/d"), dir.path().join("d.bin")).sha1(sha1_hex(&data))],
+        vec![Job::new(
+            format!("{base}/d"),
+            dir.path().join("d.bin"),
+            crate::settings::NetPurpose::GameFiles,
+        )
+        .sha1(sha1_hex(&data))],
         None,
     )
     .await
@@ -177,10 +200,14 @@ async fn falls_back_to_a_mirror_on_404() {
     let b = b"hello".to_vec();
     let (base, log) = serve(vec![("/mirror", b.clone())]).await;
     let dir = tempfile::tempdir().unwrap();
-    let d = Downloader::new(1, "koko-test").unwrap();
-    let job = Job::new(format!("{base}/primary"), dir.path().join("b.txt"))
-        .mirror(format!("{base}/mirror"))
-        .sha1(sha1_hex(&b));
+    let d = Downloader::new(1, "koko-test", crate::settings::NetRules::all()).unwrap();
+    let job = Job::new(
+        format!("{base}/primary"),
+        dir.path().join("b.txt"),
+        crate::settings::NetPurpose::GameFiles,
+    )
+    .mirror(format!("{base}/mirror"))
+    .sha1(sha1_hex(&b));
     d.run(vec![job], None).await.unwrap();
     assert_eq!(std::fs::read(dir.path().join("b.txt")).unwrap(), b);
     // A 404 is not retried on the same mirror.
@@ -198,8 +225,15 @@ async fn falls_back_to_a_mirror_on_404() {
 async fn bad_checksum_fails_and_leaves_no_file() {
     let (base, _) = serve(vec![("/b", b"hello".to_vec())]).await;
     let dir = tempfile::tempdir().unwrap();
-    let d = Downloader::new(1, "koko-test").unwrap().with_attempts(2);
-    let job = Job::new(format!("{base}/b"), dir.path().join("b.txt")).sha1("0".repeat(40));
+    let d = Downloader::new(1, "koko-test", crate::settings::NetRules::all())
+        .unwrap()
+        .with_attempts(2);
+    let job = Job::new(
+        format!("{base}/b"),
+        dir.path().join("b.txt"),
+        crate::settings::NetPurpose::GameFiles,
+    )
+    .sha1("0".repeat(40));
     let err = d.run(vec![job], None).await.unwrap_err();
     assert!(matches!(err, DownloadError::Failed { .. }));
     assert!(!dir.path().join("b.txt").exists());
@@ -212,10 +246,17 @@ async fn bad_checksum_fails_and_leaves_no_file() {
 async fn a_wrong_md5_names_both_hashes() {
     let (base, log) = serve(vec![("/b", b"hello".to_vec())]).await;
     let dir = tempfile::tempdir().unwrap();
-    let d = Downloader::new(1, "koko-test").unwrap().with_attempts(2);
+    let d = Downloader::new(1, "koko-test", crate::settings::NetRules::all())
+        .unwrap()
+        .with_attempts(2);
     // md5 of "world", not of "hello": the file arrives, the hash does not match.
     let wrong = "7d793037a0760186574b0282f2f435e7";
-    let job = Job::new(format!("{base}/b"), dir.path().join("b.txt")).md5(wrong);
+    let job = Job::new(
+        format!("{base}/b"),
+        dir.path().join("b.txt"),
+        crate::settings::NetPurpose::GameFiles,
+    )
+    .md5(wrong);
     let err = d.run(vec![job], None).await.unwrap_err();
     let msg = err.to_string();
     println!("the sentence a person sees: {msg}");
@@ -237,9 +278,18 @@ async fn a_failed_download_names_the_file_and_the_source_once() {
     let dir = tempfile::tempdir().unwrap();
     let dest = dir.path().join("b.txt");
     let url = format!("{base}/gone");
-    let d = Downloader::new(1, "koko-test").unwrap().with_attempts(1);
+    let d = Downloader::new(1, "koko-test", crate::settings::NetRules::all())
+        .unwrap()
+        .with_attempts(1);
     let err = d
-        .run(vec![Job::new(url.clone(), dest.clone())], None)
+        .run(
+            vec![Job::new(
+                url.clone(),
+                dest.clone(),
+                crate::settings::NetPurpose::GameFiles,
+            )],
+            None,
+        )
         .await
         .unwrap_err();
     let msg = err.to_string();
@@ -269,9 +319,18 @@ async fn a_failed_download_does_not_print_the_token() {
     let dir = tempfile::tempdir().unwrap();
     let dest = dir.path().join("b.txt");
     let url = format!("{base}/gone?token=deadbeef");
-    let d = Downloader::new(1, "koko-test").unwrap().with_attempts(1);
+    let d = Downloader::new(1, "koko-test", crate::settings::NetRules::all())
+        .unwrap()
+        .with_attempts(1);
     let err = d
-        .run(vec![Job::new(url, dest.clone())], None)
+        .run(
+            vec![Job::new(
+                url,
+                dest.clone(),
+                crate::settings::NetPurpose::GameFiles,
+            )],
+            None,
+        )
         .await
         .unwrap_err();
     let msg = err.to_string();
@@ -300,9 +359,14 @@ async fn a_reported_size_gives_progress_a_total() {
     let data: Vec<u8> = vec![9u8; 40_000];
     let (base, _) = serve(vec![("/m", data.clone())]).await;
     let dir = tempfile::tempdir().unwrap();
-    let d = Downloader::new(1, "koko-test").unwrap();
+    let d = Downloader::new(1, "koko-test", crate::settings::NetRules::all()).unwrap();
 
-    let mut job = Job::new(format!("{base}/m"), dir.path().join("m.jar")).sha1(sha1_hex(&data));
+    let mut job = Job::new(
+        format!("{base}/m"),
+        dir.path().join("m.jar"),
+        crate::settings::NetPurpose::GameFiles,
+    )
+    .sha1(sha1_hex(&data));
     job.progress_size = Some(40_000);
     let last = Arc::new(Mutex::new(Progress::default()));
     let l2 = last.clone();
@@ -316,7 +380,12 @@ async fn a_reported_size_gives_progress_a_total() {
 
     // With neither a size to check nor one to report, there is no total to divide by, so the
     // count says nothing rather than showing a made-up one.
-    let job = Job::new(format!("{base}/m"), dir.path().join("n.jar")).sha1(sha1_hex(&data));
+    let job = Job::new(
+        format!("{base}/m"),
+        dir.path().join("n.jar"),
+        crate::settings::NetPurpose::GameFiles,
+    )
+    .sha1(sha1_hex(&data));
     let last = Arc::new(Mutex::new(Progress::default()));
     let l2 = last.clone();
     let cb: OnProgress = Arc::new(move |p| {
@@ -334,11 +403,15 @@ async fn a_reported_size_gives_progress_a_total() {
 async fn cancel_stops_the_run() {
     let (base, _) = serve(vec![("/b", b"hello".to_vec())]).await;
     let dir = tempfile::tempdir().unwrap();
-    let d = Downloader::new(1, "koko-test").unwrap();
+    let d = Downloader::new(1, "koko-test", crate::settings::NetRules::all()).unwrap();
     d.cancel_token().cancel();
     let err = d
         .run(
-            vec![Job::new(format!("{base}/b"), dir.path().join("b.txt"))],
+            vec![Job::new(
+                format!("{base}/b"),
+                dir.path().join("b.txt"),
+                crate::settings::NetPurpose::GameFiles,
+            )],
             None,
         )
         .await
@@ -353,15 +426,26 @@ async fn verified_cache_survives_restart_and_notices_changed_files() {
     let dir = tempfile::tempdir().unwrap();
     let cache = dir.path().join("cache/verified.tsv");
     let dest = dir.path().join("b.txt");
-    let job = || Job::new(format!("{base}/b"), dest.clone()).sha1(sha1_hex(&b));
+    let job = || {
+        Job::new(
+            format!("{base}/b"),
+            dest.clone(),
+            crate::settings::NetPurpose::GameFiles,
+        )
+        .sha1(sha1_hex(&b))
+    };
 
-    let d = Downloader::new(2, "t").unwrap().with_verified_cache(&cache);
+    let d = Downloader::new(2, "t", crate::settings::NetRules::all())
+        .unwrap()
+        .with_verified_cache(&cache);
     d.run(vec![job()], None).await.unwrap();
     assert!(cache.is_file());
     assert_eq!(log.lock().unwrap().len(), 1);
 
     // A fresh downloader reads the cache file and does not fetch again.
-    let d = Downloader::new(2, "t").unwrap().with_verified_cache(&cache);
+    let d = Downloader::new(2, "t", crate::settings::NetRules::all())
+        .unwrap()
+        .with_verified_cache(&cache);
     d.run(vec![job()], None).await.unwrap();
     assert_eq!(log.lock().unwrap().len(), 1);
 
@@ -379,11 +463,17 @@ async fn shared_store_links_a_second_instance_without_downloading() {
     let (base, log) = serve(vec![("/lib", b.clone())]).await;
     let dir = tempfile::tempdir().unwrap();
     let store = dir.path().join("store");
-    let d = Downloader::new(1, "koko-test")
+    let d = Downloader::new(1, "koko-test", crate::settings::NetRules::all())
         .unwrap()
         .with_shared_store(&store);
-    let job =
-        |name: &str| Job::new(format!("{base}/lib"), dir.path().join(name)).sha1(sha1_hex(&b));
+    let job = |name: &str| {
+        Job::new(
+            format!("{base}/lib"),
+            dir.path().join(name),
+            crate::settings::NetPurpose::GameFiles,
+        )
+        .sha1(sha1_hex(&b))
+    };
     d.run(vec![job("a/lib.jar")], None).await.unwrap();
     d.run(vec![job("b/lib.jar")], None).await.unwrap();
     assert_eq!(std::fs::read(dir.path().join("b/lib.jar")).unwrap(), b);
@@ -410,11 +500,18 @@ async fn a_damaged_store_entry_is_not_used() {
     let (base, log) = serve(vec![("/lib", b.clone())]).await;
     let dir = tempfile::tempdir().unwrap();
     let store = dir.path().join("store");
-    let d = Downloader::new(1, "koko-test")
+    let d = Downloader::new(1, "koko-test", crate::settings::NetRules::all())
         .unwrap()
         .with_shared_store(&store);
     let h = sha1_hex(&b);
-    let job = |name: &str| Job::new(format!("{base}/lib"), dir.path().join(name)).sha1(h.clone());
+    let job = |name: &str| {
+        Job::new(
+            format!("{base}/lib"),
+            dir.path().join(name),
+            crate::settings::NetPurpose::GameFiles,
+        )
+        .sha1(h.clone())
+    };
     d.run(vec![job("a.jar")], None).await.unwrap();
     // Break the store copy in place, as a stray write through a link would.
     let entry = store.join("sha1").join(&h[..2]).join(&h);
@@ -430,11 +527,16 @@ async fn a_hostile_hash_cannot_escape_the_store() {
     let b = b"x".to_vec();
     let (base, _log) = serve(vec![("/f", b.clone())]).await;
     let dir = tempfile::tempdir().unwrap();
-    let d = Downloader::new(1, "koko-test")
+    let d = Downloader::new(1, "koko-test", crate::settings::NetRules::all())
         .unwrap()
         .with_shared_store(&dir.path().join("store"));
     // Wrong hash with path tricks: the download fails on checksum, nothing is written outside.
-    let job = Job::new(format!("{base}/f"), dir.path().join("o.bin")).sha1("../../evil");
+    let job = Job::new(
+        format!("{base}/f"),
+        dir.path().join("o.bin"),
+        crate::settings::NetPurpose::GameFiles,
+    )
+    .sha1("../../evil");
     assert!(d.run(vec![job], None).await.is_err());
     assert!(!dir.path().join("evil").exists());
 }
@@ -443,11 +545,21 @@ async fn a_hostile_hash_cannot_escape_the_store() {
 async fn a_failed_run_does_not_poison_the_next_one() {
     let (base, _) = serve(vec![("/ok", b"hello".to_vec())]).await;
     let dir = tempfile::tempdir().unwrap();
-    let d = Downloader::new(1, "koko-test").unwrap().with_attempts(1);
-    let bad = Job::new(format!("{base}/missing"), dir.path().join("a.txt"));
+    let d = Downloader::new(1, "koko-test", crate::settings::NetRules::all())
+        .unwrap()
+        .with_attempts(1);
+    let bad = Job::new(
+        format!("{base}/missing"),
+        dir.path().join("a.txt"),
+        crate::settings::NetPurpose::GameFiles,
+    );
     assert!(d.run(vec![bad], None).await.is_err());
     d.run(
-        vec![Job::new(format!("{base}/ok"), dir.path().join("b.txt"))],
+        vec![Job::new(
+            format!("{base}/ok"),
+            dir.path().join("b.txt"),
+            crate::settings::NetPurpose::GameFiles,
+        )],
         None,
     )
     .await
@@ -459,11 +571,15 @@ async fn a_failed_run_does_not_poison_the_next_one() {
 async fn pause_holds_the_run_until_resumed() {
     let (base, _) = serve(vec![("/b", b"hello".to_vec())]).await;
     let dir = tempfile::tempdir().unwrap();
-    let d = Downloader::new(1, "koko-test").unwrap();
+    let d = Downloader::new(1, "koko-test", crate::settings::NetRules::all()).unwrap();
     let gate = d.pause_gate();
     gate.set(true);
     let dest = dir.path().join("b.txt");
-    let job = Job::new(format!("{base}/b"), dest.clone());
+    let job = Job::new(
+        format!("{base}/b"),
+        dest.clone(),
+        crate::settings::NetPurpose::GameFiles,
+    );
     let h = tokio::spawn(async move { d.run(vec![job], None).await });
     tokio::time::sleep(Duration::from_millis(300)).await;
     assert!(!dest.exists(), "nothing is written while paused");
@@ -477,10 +593,14 @@ async fn pause_holds_the_run_until_resumed() {
 async fn cancel_works_while_paused() {
     let (base, _) = serve(vec![("/b", b"hello".to_vec())]).await;
     let dir = tempfile::tempdir().unwrap();
-    let d = Downloader::new(1, "koko-test").unwrap();
+    let d = Downloader::new(1, "koko-test", crate::settings::NetRules::all()).unwrap();
     d.pause_gate().set(true);
     let tok = d.cancel_token();
-    let job = Job::new(format!("{base}/b"), dir.path().join("b.txt"));
+    let job = Job::new(
+        format!("{base}/b"),
+        dir.path().join("b.txt"),
+        crate::settings::NetPurpose::GameFiles,
+    );
     let h = tokio::spawn(async move { d.run(vec![job], None).await });
     tokio::time::sleep(Duration::from_millis(100)).await;
     tok.cancel();
@@ -496,7 +616,13 @@ fn duplicate_destinations_are_deduped() {
     // the same dest raced on the .part file and the second rename failed
     // with ENOENT (overnight QA OBS-1: transient "io: No such file or
     // directory" during prepare on 1.13 and 1.16.5).
-    let j = |dest: &str| super::Job::new("https://example.invalid/x.jar", dest);
+    let j = |dest: &str| {
+        super::Job::new(
+            "https://example.invalid/x.jar",
+            dest,
+            crate::settings::NetPurpose::GameFiles,
+        )
+    };
     let out = super::dedup_jobs(vec![j("/a/x.jar"), j("/b/y.jar"), j("/a/x.jar")]);
     assert_eq!(out.len(), 2);
     assert_eq!(out[0].dest.to_str().unwrap(), "/a/x.jar");
@@ -568,4 +694,61 @@ fn a_hash_named_file_is_labelled_by_its_folder() {
         )),
         "libraries"
     );
+}
+
+// The refusal lives where the socket is opened, so a caller that forgets to ask cannot download.
+// Before this, every guard was at a button and the downloader itself would fetch with offline mode
+// on: 0.1.147 and 0.1.148 both pulled 165 MB of Temurin that way.
+#[tokio::test]
+async fn offline_mode_refuses_a_job_and_names_the_setting() {
+    let dir = tempfile::tempdir().unwrap();
+    let dest = dir.path().join("x/server.jar");
+    let d = Downloader::new(2, "koko-test", crate::settings::NetRules::offline()).unwrap();
+    let err = d
+        .run(
+            vec![Job::new(
+                "http://127.0.0.1:9/never",
+                &dest,
+                crate::settings::NetPurpose::ServerFiles,
+            )],
+            None,
+        )
+        .await
+        .unwrap_err();
+    let text = err.to_string();
+    assert!(text.contains("offline mode is on"), "{text}");
+    assert!(text.contains("Turn offline mode off in settings"), "{text}");
+    assert!(!dest.exists(), "nothing was written");
+    // The same for a text fetch, which opens the same kind of socket.
+    let err = d
+        .get_text(
+            "http://127.0.0.1:9/never",
+            crate::settings::NetPurpose::ModApis,
+        )
+        .await
+        .unwrap_err();
+    assert!(err.to_string().contains("offline mode is on"), "{err}");
+}
+
+// One purpose switched off on its own refuses that purpose and nothing else.
+#[tokio::test]
+async fn a_single_switch_off_refuses_only_its_purpose() {
+    let rules = crate::settings::NetRules {
+        fetch_mod_apis: false,
+        ..crate::settings::NetRules::all()
+    };
+    let d = Downloader::new(1, "koko-test", rules).unwrap();
+    let err = d
+        .get_text(
+            "http://127.0.0.1:9/never",
+            crate::settings::NetPurpose::ModApis,
+        )
+        .await
+        .unwrap_err();
+    let text = err.to_string();
+    assert!(
+        text.contains("fetch from the mod sites is turned off"),
+        "{text}"
+    );
+    assert!(!text.contains("offline mode is on"), "{text}");
 }

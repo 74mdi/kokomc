@@ -14,6 +14,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use crate::download::{Downloader, Job, OnProgress};
+use crate::settings::NetPurpose;
 
 /// What the user needs to know before pressing play on a Bedrock instance.
 pub const REQUIREMENTS: &str = "Bedrock Edition runs through the mcpelauncher project's \
@@ -649,7 +650,7 @@ pub async fn install(
     let bedrock_dir = data_dir.join("bedrock");
     tokio::fs::create_dir_all(&bedrock_dir).await?;
     let archive = bedrock_dir.join(asset.name);
-    let job = Job::new(asset.url.clone(), &archive)
+    let job = Job::new(asset.url.clone(), &archive, NetPurpose::GameFiles)
         .sha1(asset.sha1)
         .size(asset.size);
     dl.run(vec![job], on_progress).await?;
@@ -801,7 +802,7 @@ pub async fn check_update_with(
 ) -> Result<Option<UpstreamRelease>, BedrockError> {
     let api = std::env::var("KOKOMC_MCPE_API").unwrap_or_else(|_| MCPE_API_LIST.to_string());
     let body = dl
-        .get_text(&api)
+        .get_text(&api, NetPurpose::GameFiles)
         .await
         .map_err(|e| BedrockError::Unpack(format!("update check failed: {e}")))?;
     let feed: serde_json::Value =
@@ -867,7 +868,7 @@ pub async fn update(
         let _ = tokio::fs::remove_dir_all(&staging).await;
         let _ = tokio::fs::remove_dir_all(&scratch).await;
     };
-    let mut job = Job::new(rel.url.clone(), &archive);
+    let mut job = Job::new(rel.url.clone(), &archive, NetPurpose::GameFiles);
     if rel.size > 0 {
         job = job.size(rel.size);
     }
@@ -1005,7 +1006,7 @@ mod tests {
             .enable_all()
             .build()
             .unwrap();
-        let dl = Downloader::new(4, "kokomc-ci").unwrap();
+        let dl = Downloader::new(4, "kokomc-ci", crate::settings::NetRules::all()).unwrap();
         let b = rt.block_on(install(t.path(), &dl, None)).unwrap();
         let out = crate::platform::with_no_window(std::process::Command::new(b.client()))
             .arg("--version")
