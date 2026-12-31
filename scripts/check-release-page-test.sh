@@ -81,6 +81,12 @@ kokomc-0.1.999-macos-arm64.tar.gz" "notes
 $PENDING" "$BASE_SUMS
 ddd  kokomc-0.1.999-macos-arm64.tar.gz"
 
+case_run "a macOS asset built for another version" fail "$BASE_ASSETS
+kokomc-0.1.998-macos-arm64.tar.gz" "notes
+
+$JOINED" "$BASE_SUMS
+ddd  kokomc-0.1.998-macos-arm64.tar.gz"
+
 case_run "says nothing about macOS" fail "$BASE_ASSETS" "notes only" "$BASE_SUMS"
 
 case_run "sums list a file that is not there" fail "$BASE_ASSETS" "notes

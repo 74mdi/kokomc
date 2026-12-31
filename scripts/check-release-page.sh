@@ -45,6 +45,15 @@ bad() { echo "check-release-page: FAIL: $*" >&2; fail=1; }
 if grep -q 'macos-arm64' "$work/assets.txt"; then
   grep -qF "$JOINED" "$work/body.md" || bad "the page carries a macOS asset but does not say it joined"
   grep -qF "$PENDING" "$work/body.md" && bad "the page carries a macOS asset and still says it is pending"
+  # The late attach is the path where a pair from another tree could land on this page: the job that
+  # builds it checks out its own tag, and this is the cheap version of the same rule - the file name
+  # has to carry this release's version, or a page can be internally consistent and still wrong.
+  version=${tag#v}
+  macos_name=$(grep 'macos-arm64' "$work/assets.txt" | head -1)
+  case "$macos_name" in
+    *"$version"*) ;;
+    *) bad "the macOS asset \"$macos_name\" does not carry this release's version ($version)" ;;
+  esac
 else
   grep -qF "$PENDING" "$work/body.md" || bad "the page has no macOS asset and does not say it is pending"
   grep -qF "$JOINED" "$work/body.md" && bad "the page has no macOS asset but says it joined"
