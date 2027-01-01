@@ -1985,17 +1985,7 @@ fn backups_of(layout: &Layout, id: &str) -> usize {
 /// Sizes as people read them: "940 B", "40 KB", "12.5 MB", "1.5 GB". Integer division used
 /// to turn a 12.5 MB backup into "12 MB" and a 999 999 byte file into "999 KB".
 fn size_text(bytes: u64) -> String {
-    let mut v = bytes as f64;
-    let mut unit = 0;
-    while v >= 999.95 && unit < 3 {
-        v /= 1_000.0;
-        unit += 1;
-    }
-    if unit == 0 {
-        return format!("{bytes} B");
-    }
-    let name = ["B", "KB", "MB", "GB"][unit];
-    format!("{} {name}", one_dp(v))
+    kokomc_core::util::size(bytes)
 }
 
 use kokomc_core::util::one_dp;

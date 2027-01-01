@@ -1989,9 +1989,9 @@ pub(crate) async fn run(cli: Cli) -> R<()> {
                         format!("{}  ({})", w.name, w.folder)
                     };
                     println!(
-                        "{:<32} {:>8} MB",
+                        "{:<32} {:>10}",
                         label,
-                        kokomc_core::util::one_dp(w.size_bytes as f64 / 1e6)
+                        kokomc_core::util::size(w.size_bytes)
                     );
                 }
             }
@@ -2045,9 +2045,9 @@ pub(crate) async fn run(cli: Cli) -> R<()> {
             } else {
                 for b in bs {
                     println!(
-                        "{:<40} {:>8} MB",
+                        "{:<40} {:>10}",
                         b.file,
-                        kokomc_core::util::one_dp(b.size_bytes as f64 / 1e6)
+                        kokomc_core::util::size(b.size_bytes)
                     );
                 }
             }
