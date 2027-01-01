@@ -1896,7 +1896,8 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } Rectangle 
                             padding-bottom: 4px;
                             spacing: Tokens.s2;
                             Text { text: a.name + "  (" + a.kind + ")"; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-base; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
-                            KButton { text: a.active ? "active" : "use"; enabled: !a.active; clicked => { root.use-account(a.name); } }
+                            if a.active: Text { text: "in use"; color: Tokens.ink3; font-family: Tokens.font; font-size: Tokens.t-sm; vertical-alignment: center; }
+                            if !a.active: KButton { text: "use"; clicked => { root.use-account(a.name); } }
                             KButton { text: root.acc-del == a.uuid ? "sure? sign-in goes" : "remove"; danger: root.acc-del == a.uuid; enabled: !a.active; clicked => { root.remove-account(a.uuid); } }
                         }
                     }

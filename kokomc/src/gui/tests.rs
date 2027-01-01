@@ -3241,6 +3241,37 @@ fn the_row_a_restore_kept_says_it_is_a_copy() {
     );
 }
 
+/// The active account's row drew a disabled button reading "active" - a state drawn as an action.
+/// Measured on 0.1.172: beside the account in use sat a greyed button that says the account is in
+/// use, which reads as something to press rather than as a fact.
+#[test]
+fn the_active_account_is_a_label_and_the_others_are_buttons() {
+    let dir = tempfile::tempdir().unwrap();
+    let data = dir.path().join("data");
+    std::fs::create_dir_all(&data).unwrap();
+    std::fs::write(
+        data.join("accounts.json"),
+        r#"{"accounts":[{"uuid":"3f0ca0c89f163b8792fbb626b9a1bb99","name":"hamdi","kind":"offline"},{"uuid":"4b1cb1d9a0f2","name":"guest","kind":"offline"}],"active":"3f0ca0c89f163b8792fbb626b9a1bb99"}"#,
+    )
+    .unwrap();
+    let w = build_in(data);
+    w.set_page(1);
+    advance(100);
+    let ls = labels(&w);
+    assert!(
+        ls.iter().any(|l| l == "in use"),
+        "the row in use says so in words: {ls:?}"
+    );
+    assert!(
+        !ls.iter().any(|l| l == "active"),
+        "a state is not a button: {ls:?}"
+    );
+    assert!(
+        ls.iter().any(|l| l == "use"),
+        "the other row still offers use: {ls:?}"
+    );
+}
+
 /// The footer names the account's kind from the moment the window opens. Measured on 0.1.158: a
 /// fresh window said "account: hamdi", and only a later redraw - pressing play - made it "account:
 /// hamdi (local)". Two paths set that one line, the startup path from the raw name and the refresh
