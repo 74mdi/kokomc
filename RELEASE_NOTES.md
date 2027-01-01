@@ -1,3 +1,21 @@
+## 0.1.172
+
+The usage line named the file, not the program. Run a released asset - called kokomc-linux-x86_64, or
+whatever a person renames it to - and --help answered "Usage: r01171 lock [OPTIONS] <INSTANCE>". The
+version line above it said kokomc 0.1.171 correctly, so one screen carried the program name and the
+file name and the file name read as a build artifact that leaked. clap takes the program name from
+argv[0] unless it is told otherwise, and nothing told it.
+
+The command tree is built in one place now with the name the program carries, and everything that
+renders it goes through that one place: the usage lines, the man page and the shell completions.
+"Usage: kokomc lock [OPTIONS] <INSTANCE>" whatever the file on disk is called. A test asserts the
+command carries the name, so dropping it fails instead of quietly coming back.
+
+What I have not run: I did not run Windows or macOS, sign in to a Microsoft account, or install an
+update, and no macOS build of this app has ever been run here. The wrong name was seen on the released
+0.1.171 asset run under its own file name; the fix was checked by copying the built binary to
+kokomc-0.1.172-linux-x86_64 and reading its usage line.
+
 ## 0.1.171
 
 Every flag the command line accepts says what it does now, and every summary names only the shape the
