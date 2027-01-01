@@ -1,3 +1,15 @@
+## 0.1.178
+
+`kokomc screenshots <instance>` printed nothing at all for an instance with no screenshots folder.
+Not an empty list with a word about it - nothing, the same silence server-list and backup-list had
+before 0.1.168, which reads as a command that broke rather than a list with nothing in it.
+
+It says `no screenshots yet in <instance>. The game saves them when you press F2` now, and the test
+that covers the other two empty lists covers this one.
+
+What I have not run: no Windows or macOS build, no Microsoft sign-in, and no game was started to
+make a real screenshot - the list was checked on an instance with an empty screenshots folder.
+
 ## 0.1.177
 
 `--help` printed an `Arguments:` block with nothing under it. `kokomc export --help` showed `<NAME>`
