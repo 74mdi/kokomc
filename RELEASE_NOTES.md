@@ -1,3 +1,24 @@
+## 0.1.164
+
+Restoring a world from the settings page left the worlds tab showing two rows with the same name,
+each with a play button. One of them was the live world and the other was the copy the restore keeps
+beside it - a snapshot that will never be played, sitting there looking exactly like the world it
+replaced. The names match because a world is named from inside its own level (Data.LevelName), not
+from its folder, so a copy of a world carries the world name as faithfully as the world does. The
+folder is the only thing that tells them apart, and every action already uses the folder.
+
+Nothing on disk is renamed. The copy is recognised by the suffix the restore itself writes,
+.before-restore-<time>, through one function that both the writer and the reader call, and the row
+carries what that means: a second line reading "safety copy, kept <date>", and no play button,
+because a snapshot is not something to launch. Backup and delete still act on the folder, so the copy
+can be backed up or thrown away like any other world. The command line marks it the same way, with
+"safety copy" beside the folder, and its JSON carries the time the copy was kept.
+
+What I have not run: I did not run Windows or macOS, sign in to a Microsoft account, or install an
+update, and no macOS build of this app has ever been run here. The duplicate row was seen on the
+released 0.1.163 binary after a real restore in the window; the copy in the fixture was made by this
+launcher's own restore, not by Minecraft.
+
 ## 0.1.163
 
 The backups list on the settings page showed only whole-instance backups. A world backup - the kind
