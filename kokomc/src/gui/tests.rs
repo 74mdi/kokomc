@@ -3245,6 +3245,45 @@ fn the_row_a_restore_kept_says_it_is_a_copy() {
 /// Measured on 0.1.172: beside the account in use sat a greyed button that says the account is in
 /// use, which reads as something to press rather than as a fact.
 #[test]
+fn removing_the_account_in_use_says_which_account_launches_now() {
+    let dir = tempfile::tempdir().unwrap();
+    let data = dir.path().join("data");
+    std::fs::create_dir_all(&data).unwrap();
+    std::fs::write(
+        data.join("accounts.json"),
+        r#"{"accounts":[{"uuid":"3f0ca0c89f163b8792fbb626b9a1bb99","name":"hamdi","kind":"offline"},{"uuid":"4b1cb1d9a0f2","name":"guest","kind":"offline"}],"active":"3f0ca0c89f163b8792fbb626b9a1bb99"}"#,
+    )
+    .unwrap();
+    let w = build_in(data);
+    // the window asks twice before it removes anything, and it will not take the second press
+    // inside 700 ms of the first
+    w.invoke_remove_account("3f0ca0c89f163b8792fbb626b9a1bb99".into());
+    assert_eq!(
+        w.get_toast_text().as_str(),
+        "",
+        "the first press only arms the removal"
+    );
+    std::thread::sleep(std::time::Duration::from_millis(760));
+    w.invoke_remove_account("3f0ca0c89f163b8792fbb626b9a1bb99".into());
+    advance(100);
+    assert_eq!(
+        w.get_toast_text().as_str(),
+        "removed the account hamdi; guest is the account that launches now",
+        "the window says where the launch moved, the way the terminal does"
+    );
+    let names: Vec<String> = w
+        .get_accounts()
+        .iter()
+        .map(|r| r.name.to_string())
+        .collect();
+    assert_eq!(
+        names,
+        vec!["guest".to_string()],
+        "the removed account is gone"
+    );
+}
+
+#[test]
 fn the_active_account_is_a_label_and_the_others_are_buttons() {
     let dir = tempfile::tempdir().unwrap();
     let data = dir.path().join("data");

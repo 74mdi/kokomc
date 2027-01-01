@@ -1898,7 +1898,12 @@ if !root.d-bedrock: Label { text: "MB"; vertical-alignment: center; } Rectangle 
                             Text { text: a.name + "  (" + a.kind + ")"; color: Tokens.ink; font-family: Tokens.font; font-size: Tokens.t-base; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
                             if a.active: Text { text: "in use"; color: Tokens.ink3; font-family: Tokens.font; font-size: Tokens.t-sm; vertical-alignment: center; }
                             if !a.active: KButton { text: "use"; clicked => { root.use-account(a.name); } }
-                            KButton { text: root.acc-del == a.uuid ? "sure? sign-in goes" : "remove"; danger: root.acc-del == a.uuid; enabled: !a.active; clicked => { root.remove-account(a.uuid); } }
+                            // This used to be disabled on the row in use, so the account the app
+                            // was launching could not be removed here at all and the button said
+                            // nothing about why. The terminal removed it and moved the launch to
+                            // another account; the window does the same now and the toast names
+                            // the account that launches next.
+                            KButton { text: root.acc-del == a.uuid ? "sure? sign-in goes" : "remove"; danger: root.acc-del == a.uuid; clicked => { root.remove-account(a.uuid); } }
                         }
                     }
                     HorizontalLayout {
