@@ -2024,6 +2024,8 @@ pub(crate) async fn run(cli: Cli) -> R<()> {
                             .map(|e| serde_json::json!({"name": e.name, "address": e.ip}))
                             .collect();
                         println!("{}", serde_json::to_string_pretty(&v)?);
+                    } else if l.is_empty() {
+                        println!("{}", empty_servers_line(&instance));
                     } else {
                         for (i, e) in l.iter().enumerate() {
                             println!("{:>2}  {:<24} {}", i + 1, e.name, e.ip);
@@ -2042,6 +2044,8 @@ pub(crate) async fn run(cli: Cli) -> R<()> {
             if json {
                 let v: Vec<_> = bs.iter().map(|b| serde_json::json!({"file": b.file, "world": b.world, "size_bytes": b.size_bytes, "created": b.created})).collect();
                 println!("{}", serde_json::to_string_pretty(&v)?);
+            } else if bs.is_empty() {
+                println!("{}", empty_backups_line(&instance));
             } else {
                 for b in bs {
                     println!(
@@ -2656,5 +2660,39 @@ mod progress_line_tests {
     #[test]
     fn an_unknown_total_prints_no_bytes() {
         assert!(!progress_line_is_due(false, false, 5 * 1024 * 1024, 10_000));
+    }
+}
+
+/// What a list prints when it has nothing in it. Silence is not an answer: on 0.1.167
+/// server-list printed nothing at all for an instance with no servers.dat, which reads as a broken
+/// command rather than an empty list, and backup-list did the same for an instance with no backups.
+fn empty_servers_line(instance: &str) -> String {
+    format!(
+        "no servers yet in {instance}. Add one with: kokomc server-list {instance} add NAME ADDRESS"
+    )
+}
+
+fn empty_backups_line(instance: &str) -> String {
+    format!("no backups yet in {instance}. Make one with: kokomc backup-instance {instance}")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{empty_backups_line, empty_servers_line};
+
+    #[test]
+    fn an_empty_list_says_so_and_names_the_next_command() {
+        let s = empty_servers_line("inlist");
+        assert!(s.starts_with("no servers yet in inlist"), "{s}");
+        assert!(
+            s.contains("kokomc server-list inlist add"),
+            "the next command is named: {s}"
+        );
+        let b = empty_backups_line("inlist");
+        assert!(b.starts_with("no backups yet in inlist"), "{b}");
+        assert!(
+            b.contains("kokomc backup-instance inlist"),
+            "the next command is named: {b}"
+        );
     }
 }
