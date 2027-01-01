@@ -1,3 +1,26 @@
+## 0.1.171
+
+Every flag the command line accepts says what it does now, and every summary names only the shape the
+command has. Two examples from the last build: lock --verify was the only flag on screen with no
+words, and it is the flag that checks the folder against the lock file; bedrock-options said "list,
+set, unset" when it has no subcommands at all, so typing bedrock-options list <instance> answered
+"unexpected argument list found".
+
+Fixing those two by hand would have left the rest of the class alone, so the check is mechanical: a
+test walks the parser and fails on any flag without a description, and on any summary that lists verbs
+after a colon when the command has no subcommand by that name. It found sixty flags across the tree
+with no words and two more summaries promising subcommands that do not exist - account named "add"
+where the subcommand is add-offline, and server-list named "list" where no subcommand prints the list.
+All of them are written now, and the next command someone adds cannot arrive with the same hole.
+
+One behaviour note, not a change: lock <instance> writes kokomc.lock.json. Its summary said only what
+it pins, so a person typing it to look at something got a write. The summary says that now, and
+--verify is the one that only reads.
+
+What I have not run: I did not run Windows or macOS, sign in to a Microsoft account, or install an
+update, and no macOS build of this app has ever been run here. The holes were seen on the released
+0.1.170 binary; the new test was seen to fail on exactly those, and to pass once they were written.
+
 ## 0.1.170
 
 A new Java instance's config carried the whole Bedrock block. Making an instance with kokomc create
