@@ -1,3 +1,21 @@
+## 0.1.166
+
+The command line said every small world and every small backup was "0 MB". kokomc worlds printed a
+59-byte world as 0 MB, and kokomc backup-list printed 202-byte backups the same way, because both
+formatted bytes into megabytes always - anything under 50 KB rounds to zero. The window had been
+showing "59 B" and "202 B" all along, because it had its own formatter and the command line had
+another.
+
+There is one formatter now, in the core, and both surfaces call it: under a thousand bytes it reads
+in bytes, then KB, MB and GB at the thresholds the window already used. A world of 59 bytes reads
+"59 B", a backup of 202 bytes reads "202 B", and the column is wide enough for the longest label it
+sits beside.
+
+What I have not run: I did not run Windows or macOS, sign in to a Microsoft account, or install an
+update, and no macOS build of this app has ever been run here. The 0 MB was seen on the released
+0.1.165 binary against the fixture; the new output is checked by a unit test on the formatter and by
+running the built binary on the same fixture.
+
 ## 0.1.165
 
 kokomc doctor called offline mode a network failure. With offline mode on - the setting a person turns
