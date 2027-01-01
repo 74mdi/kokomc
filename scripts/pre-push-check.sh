@@ -175,6 +175,13 @@ echo "== macOS verdict (fixtures, no runner)"
 scripts/macos-verdict-test.sh
 echo "== every file a workflow names is in the tree, and its job checks the tree out"
 python3 scripts/check-workflow-refs.py
+# CI runs these two and this check did not, which is how 0.1.175's release died: the tree carried a
+# new decisions.md that no other tracked file named, the audit job failed on it, and the release
+# never built. A gate that runs fewer checks than CI is a gate that moves the failure to the tag.
+echo "== every tracked file is referenced (the audit that stopped 0.1.175's release)"
+scripts/audit-files.sh
+echo "== the release-page audit catches each way a page can lie about itself"
+scripts/check-release-page-test.sh
 echo "== the release page macOS sentence follows the asset list"
 scripts/release-macos-line-test.sh
 echo "== cargo test"
