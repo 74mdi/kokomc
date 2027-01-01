@@ -115,11 +115,27 @@ build_dir=${CARGO_TARGET_DIR:-.}
 # while five superseded test binaries sat in the build dir, and clearing them by hand is not a fix
 # for the next run.
 reclaim_test_binaries
+# What this check still has to spend depends on whether the binary is already built. A cold run
+# builds it; a run that sits behind a build (the release loop's wrapper builds first) only has to
+# check it and link the tests. Measured on 2027-01-01 on the shared host, sampling free space every
+# 2 s: a cold `cargo build -p kokomc` peaked at 2968 MB, `cargo clippy --workspace --all-targets`
+# on the warm target spent 344 MB, `cargo test --workspace` spent 564 MB. So the floor is the
+# phase's own measurement, not the whole gate's: 3072 MB (KOKOMC_DISK_NEED_MB) when the binary is
+# still to be built, 1024 MB (KOKOMC_DISK_CHECKS_MB) when it is already there. The old rule asked
+# for the whole gate's 3072 MB after the build had already spent its 2968, so it refused runs that
+# had 2363 MB free for a phase that needed 908.
+if [ -x "$build_dir/debug/kokomc" ]; then
+  phase="the checks and the test link, the binary is already built"
+  phase_kb=$(( ${KOKOMC_DISK_CHECKS_MB:-1024} * 1024 ))
+else
+  phase="the build"
+  phase_kb=$need_kb
+fi
 for where in "$build_dir" "${TMPDIR:-/tmp}"; do
   free_kb=$(df -Pk "$where" 2>/dev/null | awk 'NR==2 {print $4}')
   [ -n "${free_kb:-}" ] || continue
   if [ "$free_kb" -lt "$want_kb" ]; then
-    echo "== disk: $where has $((free_kb / 1024)) MB free, the build wants about $((want_kb / 1024)) MB"
+    echo "== disk: $where has $((free_kb / 1024)) MB free, below the $((want_kb / 1024)) MB this check clears room below; reclaiming what it owns"
     # A debug build left by a manual cargo test is space this check already owns, and the frame
     # data dirs are space the same work left behind. Both go before the disk is called short.
     if [ -d target/debug ]; then
@@ -130,8 +146,8 @@ for where in "$build_dir" "${TMPDIR:-/tmp}"; do
     free_kb=$(df -Pk "$where" 2>/dev/null | awk 'NR==2 {print $4}')
     [ -n "${free_kb:-}" ] || continue
   fi
-  if [ "$free_kb" -lt "$need_kb" ]; then
-    echo "insufficient disk: $where has $((free_kb / 1024)) MB free, the build needs about $((need_kb / 1024)) MB"
+  if [ "$free_kb" -lt "$phase_kb" ]; then
+    echo "insufficient disk: $where has $((free_kb / 1024)) MB free; $phase needs about $((phase_kb / 1024)) MB"
     exit 2
   fi
 done
@@ -142,12 +158,16 @@ cargo fmt --all -- --check
 echo "== cargo clippy -D warnings"
 cargo clippy --workspace --all-targets -- -D warnings
 # Linking the test binaries is where a build that grew past the disk fails, and it fails as a
-# linker crash rather than as a sentence. Check the room again right before it.
+# linker crash rather than as a sentence. Check the room again right before it, against what the
+# link costs rather than against the whole gate: measured on 2027-01-01, `cargo test --workspace`
+# spent 564 MB on a warm target, so the floor here is 1024 MB (KOKOMC_DISK_TEST_MB). The old 2048
+# was chosen, never measured, and it refused a run with 1456 MB free for a 564 MB phase.
+test_kb=$(( ${KOKOMC_DISK_TEST_MB:-1024} * 1024 ))
 for where in "$build_dir" "${TMPDIR:-/tmp}"; do
   free_kb=$(df -Pk "$where" 2>/dev/null | awk 'NR==2 {print $4}')
   [ -n "${free_kb:-}" ] || continue
-  if [ "$free_kb" -lt $((2 * 1024 * 1024)) ]; then
-    echo "insufficient disk: $where has $((free_kb / 1024)) MB free before the tests link"
+  if [ "$free_kb" -lt "$test_kb" ]; then
+    echo "insufficient disk: $where has $((free_kb / 1024)) MB free; the test link needs about $((test_kb / 1024)) MB"
     exit 2
   fi
 done
