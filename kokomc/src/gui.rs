@@ -2029,15 +2029,18 @@ fn fmt_duration(secs: u64) -> String {
     }
 }
 
-/// "total played 3 h 20 min across 2 instances", or "nothing played yet across 2 instances" when
-/// no play time has been recorded; empty when there are no instances.
+/// "total played 3 h 20 min across 2 instances", or "no play time recorded yet across 2 instances"
+/// when none has been; empty when there are no instances.
 fn total_played_text(secs: u64, n: usize) -> String {
     match (n, secs) {
         (0, _) => String::new(),
         // "total played 0 s across 4 instances" is arithmetically right and reads as a broken
-        // counter. Nothing recorded yet is a fact, and it is said in words.
-        (1, 0) => "nothing played yet in 1 instance".to_string(),
-        (_, 0) => format!("nothing played yet across {n} instances"),
+        // counter, so it is said in words. The words are about the counter, not about the person:
+        // on 0.1.166 the activity page read "nothing played yet across 5 instances" directly above
+        // "held, crashed yesterday at 14:54", and a crash is a launch - the summary was denying the
+        // row underneath it. A launch that records no play time still leaves this line true.
+        (1, 0) => "no play time recorded yet in 1 instance".to_string(),
+        (_, 0) => format!("no play time recorded yet across {n} instances"),
         (1, _) => format!("total played {} in 1 instance", fmt_duration(secs)),
         (_, _) => format!("total played {} across {n} instances", fmt_duration(secs)),
     }
@@ -10060,11 +10063,11 @@ mod files_fraction_tests {
         assert_eq!(super::total_played_text(5, 0), "");
         assert_eq!(
             super::total_played_text(0, 4),
-            "nothing played yet across 4 instances"
+            "no play time recorded yet across 4 instances"
         );
         assert_eq!(
             super::total_played_text(0, 1),
-            "nothing played yet in 1 instance"
+            "no play time recorded yet in 1 instance"
         );
         assert_eq!(
             super::total_played_text(51, 4),
