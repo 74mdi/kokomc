@@ -104,6 +104,17 @@ pub fn instances(layout: &Layout) -> Check {
 
 /// Whether the launcher can reach Mojang's metadata server.
 pub async fn network(dl: &Downloader) -> Check {
+    // Offline mode is a setting a person turns on, not a fault. Nothing was fetched, so the row says
+    // that instead of FAIL with a firewall to check: on 0.1.164 a healthy machine in offline mode
+    // printed FAIL and  exited 1 because of the setting it was asked to use.
+    if dl.offline() {
+        return check(
+            "network",
+            Level::Warn,
+            "offline mode is on, so nothing was fetched",
+            "Turn offline mode off in settings to check the network.",
+        );
+    }
     match dl
         .get_text(
             "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json",
@@ -627,6 +638,24 @@ mod tests {
         let c = data_dir(&Layout::new(t.path().to_path_buf()));
         assert_eq!(c.level, Level::Ok);
         assert!(!t.path().join(".koko-write-test").exists());
+    }
+
+    #[tokio::test]
+    async fn offline_mode_is_not_a_network_failure() {
+        let d = Downloader::new(2, "koko-test", crate::settings::NetRules::offline()).unwrap();
+        let c = network(&d).await;
+        assert_eq!(c.level, Level::Warn, "a setting is not a failure: {c:?}");
+        assert!(c.detail.contains("offline mode is on"), "{}", c.detail);
+        assert!(
+            c.fix.contains("Turn offline mode off in settings"),
+            "the fix names the setting: {}",
+            c.fix
+        );
+        assert!(
+            !c.fix.contains("firewall"),
+            "a setting is not a firewall problem: {}",
+            c.fix
+        );
     }
 
     #[test]

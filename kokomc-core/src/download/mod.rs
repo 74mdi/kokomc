@@ -344,6 +344,7 @@ pub struct Downloader {
     /// Read at every request, never once at startup: the window can switch offline mode on while a
     /// page or a download is open, and the value the engine acts on has to be the value on screen.
     rules: NetRules,
+
     gate: Arc<PauseGate>,
     store: Option<PathBuf>,
     verified: Option<Arc<Verified>>,
@@ -354,6 +355,12 @@ pub struct Downloader {
 }
 
 impl Downloader {
+    /// Whether this downloader refuses everything because offline mode is on. Read from the same
+    /// rules every request reads, so a check cannot disagree with the socket that would be opened.
+    pub fn offline(&self) -> bool {
+        self.rules.offline
+    }
+
     /// A downloader that obeys `rules`. There is no constructor without them: a downloader that
     /// nobody told about offline mode is the bug this replaced.
     pub fn new(
