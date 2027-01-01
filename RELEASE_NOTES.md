@@ -1,3 +1,22 @@
+## 0.1.170
+
+A new Java instance's config carried the whole Bedrock block. Making an instance with kokomc create
+Fresh --mc 1.21.4 wrote fourteen bedrock lines into instance.cfg - bedrock_gles, bedrock_v8_flags,
+bedrock_texture_patch, bedrock_mods and the rest - for an instance that will never run the Bedrock
+edition. Nothing read them: they were the record's fields, all of them, written out because the file
+is the struct. 0.1.169 stopped printing them; this stops writing them.
+
+A saved config carries only the keys its edition reads now. A Java instance writes no bedrock key,
+and a Bedrock instance writes no Java runtime key - java_path, min_mem_mb, max_mem_mb, jvm_args,
+force_x11, system_glfw, system_openal. The fields stay in the record and read back as their defaults,
+so an instance saved by an older build loads exactly as it did, and the next save leaves a file that
+says what the instance is.
+
+What I have not run: I did not run Windows or macOS, sign in to a Microsoft account, or install an
+update, and no macOS build of this app has ever been run here. The fourteen lines were seen on fresh
+instances made by the released 0.1.169 binary; the new files are checked by a test that saves both
+editions and reads each back.
+
 ## 0.1.169
 
 kokomc instance show printed the whole record: forty-two raw keys, one per line, with the entire
