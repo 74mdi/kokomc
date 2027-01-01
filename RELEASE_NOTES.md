@@ -1,3 +1,20 @@
+## 0.1.175
+
+The window refused to remove the account in use and never said so. Its remove button carried
+`enabled: !a.active`, so on the row in use the button was drawn but dead: press it and nothing
+happens, no sentence, no change. `kokomc account remove` on the same profile removed it and moved the
+launch to another account. Two surfaces, two answers to one action, and the window's answer was a
+button that does nothing.
+
+The button works on that row now, and the removal names what happened the way the terminal does:
+`removed the account hamdi; guest is the account that launches now`, or `no account is left, add one
+below before launching` when it was the last one. The sentence comes from the same place the
+terminal's does, so the two cannot drift. A test presses remove twice on the row in use - the window
+asks twice, 700 ms apart - and asserts the toast names the account that launches now and the list is
+down to one row.
+
+What I have not run: no Windows or macOS build, no Microsoft account removed, no sign-in.
+
 ## 0.1.174
 
 Removing the account in use moved the launch to another account and said nothing about it. `kokomc
