@@ -52,6 +52,7 @@ On Linux you need the fontconfig and xkbcommon development packages.
 - `qa/measure.sh` measures startup, idle memory and binary size, see [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
 - What testing showed and what is next: [docs/BRAINSTORM.md](docs/BRAINSTORM.md).
 - `scripts/audit-files.sh` fails when a tracked file is not referenced.
+- Why a number or a shape is what it is: [decisions.md](decisions.md). The disk guard's thresholds are there with the peaks they were measured from, and so is why the guard asks for the phase it precedes.
 - `scripts/pre-push-check.sh` runs the same gates CI runs, on the tree about to be pushed: the lock is current, fmt, clippy with warnings denied, and the whole test suite. It refuses to start on a full disk with its own verdict, because a full disk had failed five unrelated tests and looked like a code failure.
 - `scripts/test-census.sh` asks the test binaries what they will run and counts per module, so a per-module figure never depends on how an attribute is spelled. Its output is what [docs/AUDIT.md](docs/AUDIT.md) is built from.
 - `scripts/measure-startup.sh` times a binary from exec to a window and reads its idle and peak memory from /proc, for both launchers on one machine.
