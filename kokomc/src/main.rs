@@ -55,7 +55,11 @@ async fn main() {
         println!("{CREDITS}");
         return;
     }
-    let cli = Cli::parse();
+    // Parsed through cli::command() so the usage lines name the program, not the file it was run
+    // from: a released asset has a version in its name.
+    let matches = cli::command().get_matches();
+    let cli =
+        <Cli as clap::FromArgMatches>::from_arg_matches(&matches).unwrap_or_else(|e| e.exit());
     if let Err(e) = run(cli).await {
         // One place decides what a person reads. A core error has a sentence of its own;
         // anything else falls back to its Display text, which is what the log wants.
@@ -68,7 +72,6 @@ async fn main() {
     }
 }
 
-use clap::Parser;
 #[cfg(windows)]
 use cli::attach_parent_console_for_cli;
 use cli::{run, Cli, CREDITS};

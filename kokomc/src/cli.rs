@@ -23,6 +23,15 @@ pub(crate) use tokio::sync::mpsc;
 
 pub(crate) const CREDITS: &str = "Inspired by Prism Launcher.\nPrism Launcher is a project of the Prism Launcher Contributors (https://prismlauncher.org). Koko Launcher is not affiliated with it.\nMIT licensed.";
 
+/// The command tree with the name the program carries, not the name of the file it was run from.
+/// clap takes the program name from argv[0] unless it is told otherwise, so a released asset called
+/// kokomc-linux-x86_64 printed "Usage: kokomc-linux-x86_64 lock ..." - the first thing a person sees
+/// under --help was the file name, which reads as a build artifact that leaked. Set here, once, so
+/// every usage line, the man page and the completions say kokomc.
+pub(crate) fn command() -> clap::Command {
+    Cli::command().bin_name("kokomc")
+}
+
 #[derive(Parser)]
 #[command(name = "kokomc", version, about = "kokomc, a small and fast Minecraft launcher", long_version = env!("KOKOMC_VERSION"))]
 pub(crate) struct Cli {
@@ -1198,9 +1207,9 @@ pub(crate) async fn run(cli: Cli) -> R<()> {
             }
         }
         Cmd::Completions { shell } => {
-            clap_complete::generate(shell, &mut Cli::command(), "kokomc", &mut std::io::stdout());
+            clap_complete::generate(shell, &mut command(), "kokomc", &mut std::io::stdout());
         }
-        Cmd::Man => print!("{}", man_page(&Cli::command())),
+        Cmd::Man => print!("{}", man_page(&command())),
         Cmd::NotifyTest => {
             if kokomc_core::notify::send("kokomc", "This is a test notification.") {
                 println!("notification sent");
@@ -2778,8 +2787,6 @@ mod tests {
 
 #[cfg(test)]
 mod help_tests {
-    use super::Cli;
-    use clap::CommandFactory;
 
     /// The help has to promise what the command has. Two holes found on 0.1.170: lock --verify was
     /// the only flag on screen with no words, and bedrock-options said "list, set, unset" when it has
@@ -2787,6 +2794,23 @@ mod help_tests {
     /// a walk over the parser so the next command cannot arrive with the same hole: every flag must
     /// say what it does, and a summary that lists verbs after a colon must be listing subcommands
     /// that exist.
+    /// The usage line names the program, not the file it was run from. clap takes the program name
+    /// from argv[0] unless it is told otherwise, and a released asset is called kokomc-linux-x86_64
+    /// or kokomc-0.1.171-linux-x86_64, so the first line of --help read as a leaked build artifact.
+    /// This fails the moment the bin_name in command() is dropped.
+    #[test]
+    fn the_usage_line_names_the_program_not_the_file() {
+        let cmd = super::command();
+        assert_eq!(
+            cmd.get_bin_name(),
+            Some("kokomc"),
+            "the command carries the program name"
+        );
+        let usage = cmd.clone().render_usage().to_string();
+        assert!(usage.contains("kokomc"), "{usage}");
+        assert!(!usage.contains("r01"), "{usage}");
+    }
+
     #[test]
     fn the_help_promises_what_the_command_has() {
         fn walk(cmd: &clap::Command, path: &str, gaps: &mut Vec<String>) {
@@ -2847,7 +2871,7 @@ mod help_tests {
             }
         }
         let mut gaps = Vec::new();
-        walk(&Cli::command(), "kokomc", &mut gaps);
+        walk(&super::command(), "kokomc", &mut gaps);
         assert!(
             gaps.is_empty(),
             "the help promises what the command does not have:
