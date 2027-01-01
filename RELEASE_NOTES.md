@@ -1,3 +1,19 @@
+## 0.1.169
+
+kokomc instance show printed the whole record: forty-two raw keys, one per line, with the entire
+bedrock block - bedrock_gles, bedrock_v8_flags, bedrock_texture_patch and the rest - in front of a
+Java instance. It answered a question nobody asked in a shape nobody reads.
+
+It leads with the handful a person came for now. For a Java instance: name, id, edition, minecraft,
+loader, memory and java, plus group and notes only when they are set. For a Bedrock instance: name,
+id, edition, game, group and notes. A bedrock key never appears on a Java instance because the key
+list is chosen by edition rather than filtered afterwards. --raw prints every key as before and
+--json is unchanged, so a script loses nothing.
+
+What I have not run: I did not run Windows or macOS, sign in to a Microsoft account, or install an
+update, and no macOS build of this app has ever been run here. The forty-two lines were seen on the
+released 0.1.168 binary against the fixture; the Java and Bedrock shapes are each covered by a test.
+
 ## 0.1.168
 
 Two lists in the command line printed nothing at all when they were empty. kokomc server-list on an
