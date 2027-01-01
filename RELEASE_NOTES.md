@@ -1,3 +1,21 @@
+## 0.1.165
+
+kokomc doctor called offline mode a network failure. With offline mode on - the setting a person turns
+on when they do not want the launcher on the network at all - the network row printed FAIL, "offline
+mode is on, so the version list was not fetched", the fix underneath said "Check your connection,
+proxy and firewall", and the command exited 1. A machine doing exactly what it was asked to do failed
+its own health check and was pointed at its firewall.
+
+Offline mode is a setting, not a fault. The check now asks the downloader for the same rules every
+request reads, and when offline mode is on it says so at the warn level - "offline mode is on, so
+nothing was fetched" - with the setting named as the fix and no firewall in sight. kokomc doctor exits
+0 in offline mode and still fails when the network is actually broken.
+
+What I have not run: I did not run Windows or macOS, sign in to a Microsoft account, or install an
+update, and no macOS build of this app has ever been run here. The FAIL was seen on the released
+0.1.164 binary against the fixture; the new row is checked by a test that builds an offline downloader
+and reads the check.
+
 ## 0.1.164
 
 Restoring a world from the settings page left the worlds tab showing two rows with the same name,
