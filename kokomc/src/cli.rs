@@ -45,11 +45,24 @@ pub(crate) struct Cli {
 #[derive(Subcommand)]
 pub(crate) enum ServerListCmd {
     /// Add a server.
-    Add { name: String, address: String },
+    Add {
+        /// A name for the entry, as you will type it in `--server`.
+        name: String,
+        /// The server address, host:port.
+        address: String,
+    },
     /// Remove a server by position (from 1) or exact name.
-    Remove { which: String },
+    Remove {
+        /// The entry to remove, by name or by the number `kokomc server-list` prints.
+        which: String,
+    },
     /// Move a server to another position.
-    Move { from: usize, to: usize },
+    Move {
+        /// The entry's number now, as `kokomc server-list` prints it.
+        from: usize,
+        /// The number to move it to.
+        to: usize,
+    },
 }
 
 #[derive(Subcommand)]
@@ -62,6 +75,7 @@ pub(crate) enum SkinCmd {
     },
     /// Upload a PNG skin (64x64 or 64x32). Variant is classic or slim.
     Set {
+        /// The PNG to upload: 64x64, or 64x32 for the classic layout.
         png: PathBuf,
         #[arg(long, default_value = "classic")]
         /// classic or slim.
@@ -69,6 +83,7 @@ pub(crate) enum SkinCmd {
     },
     /// Wear one of your capes by its id (see `kokomc skin show`), or take it off with --none.
     Cape {
+        /// The cape id, as `kokomc skin show` prints it. Leave it out with --none.
         id: Option<String>,
         /// Take the cape off instead of putting one on.
         #[arg(long)]
@@ -85,7 +100,12 @@ pub(crate) enum JvmPresetCmd {
         json: bool,
     },
     /// Replace an instance's JVM arguments with a preset (`vanilla` clears them).
-    Apply { instance: String, preset: String },
+    Apply {
+        /// The instance name, as `kokomc instance list` prints it.
+        instance: String,
+        /// The preset name, as `kokomc jvm-preset list` prints it.
+        preset: String,
+    },
 }
 
 #[derive(Subcommand)]
@@ -97,22 +117,34 @@ pub(crate) enum JavaRuntimeCmd {
         json: bool,
     },
     /// Download a runtime: vendor is temurin, zulu or graalvm; the archive is checked against the vendor's SHA-256.
-    Install { vendor: String, major: u32 },
+    Install {
+        /// temurin, zulu or graalvm.
+        vendor: String,
+        /// The Java major version to install, for example 21.
+        major: u32,
+    },
     /// Delete a managed runtime by id (for example zulu-21).
     Remove {
+        /// The runtime id, as `kokomc java-runtime list` prints it, for example zulu-21.
         id: String,
         /// Delete it even though instances point at it.
         #[arg(long)]
         force: bool,
     },
     /// Make an instance use a managed runtime (or `auto`).
-    Use { instance: String, id: String },
+    Use {
+        /// The instance name, as `kokomc instance list` prints it.
+        instance: String,
+        /// The runtime id, as `kokomc java-runtime list` prints it, or `auto`.
+        id: String,
+    },
 }
 
 #[derive(Subcommand)]
 pub(crate) enum BedrockPackCmd {
     /// List installed packs.
     List {
+        /// The instance name, as `kokomc instance list` prints it.
         instance: String,
         #[arg(long)]
         /// Print the result as JSON instead of text.
@@ -120,23 +152,32 @@ pub(crate) enum BedrockPackCmd {
     },
     /// Install a .mcpack, .mcaddon or .zip.
     Install {
+        /// The instance name, as `kokomc instance list` prints it.
         instance: String,
+        /// The pack file to install.
         file: std::path::PathBuf,
     },
     /// Turn a pack on for a world (pack id or name).
     Enable {
+        /// The instance name, as `kokomc instance list` prints it.
         instance: String,
+        /// The world folder name, as `kokomc bedrock-world list` prints it.
         world: String,
+        /// The pack id or name, as `kokomc bedrock-pack list` prints it.
         pack: String,
     },
     /// Turn a pack off for a world.
     Disable {
+        /// The instance name, as `kokomc instance list` prints it.
         instance: String,
+        /// The world folder name, as `kokomc bedrock-world list` prints it.
         world: String,
+        /// The pack id or name, as `kokomc bedrock-pack list` prints it.
         pack: String,
     },
     /// Report duplicate packs, missing dependencies and worlds that use packs that are not installed.
     Check {
+        /// The instance name, as `kokomc instance list` prints it.
         instance: String,
         #[arg(long)]
         /// Print the result as JSON instead of text.
@@ -148,35 +189,56 @@ pub(crate) enum BedrockPackCmd {
 pub(crate) enum BedrockWorldCmd {
     /// List worlds with size and last played.
     List {
+        /// The instance name, as `kokomc instance list` prints it.
         instance: String,
         #[arg(long)]
         /// Print the result as JSON instead of text.
         json: bool,
     },
     /// Back a world up into the instance's backups/bedrock folder.
-    Backup { instance: String, world: String },
+    Backup {
+        /// The instance name, as `kokomc instance list` prints it.
+        instance: String,
+        /// The world folder name, as `kokomc bedrock-world list` prints it.
+        world: String,
+    },
     /// Write a world as a .mcworld file.
     Export {
+        /// The instance name, as `kokomc instance list` prints it.
         instance: String,
+        /// The world folder name, as `kokomc bedrock-world list` prints it.
         world: String,
+        /// Where to write the .mcworld file.
         out: std::path::PathBuf,
     },
     /// Add a .mcworld file as a new world.
     Import {
+        /// The instance name, as `kokomc instance list` prints it.
         instance: String,
+        /// The .mcworld file to add.
         file: std::path::PathBuf,
     },
     /// Copy a world.
-    Duplicate { instance: String, world: String },
+    Duplicate {
+        /// The instance name, as `kokomc instance list` prints it.
+        instance: String,
+        /// The world folder name, as `kokomc bedrock-world list` prints it.
+        world: String,
+    },
     /// Change the name the game shows.
     Rename {
+        /// The instance name, as `kokomc instance list` prints it.
         instance: String,
+        /// The world folder name, as `kokomc bedrock-world list` prints it.
         world: String,
+        /// The name the game shows in the world list.
         name: String,
     },
     /// Delete a world. Needs --yes.
     Delete {
+        /// The instance name, as `kokomc instance list` prints it.
         instance: String,
+        /// The world folder name, as `kokomc bedrock-world list` prints it.
         world: String,
         /// Delete without asking.
         #[arg(long)]
@@ -201,6 +263,7 @@ pub(crate) enum InstanceCmd {
     },
     /// Show one instance's settings.
     Show {
+        /// The instance name, as `kokomc instance list` prints it.
         instance: String,
         #[arg(long)]
         /// Print the result as JSON instead of text.
@@ -210,11 +273,22 @@ pub(crate) enum InstanceCmd {
         raw: bool,
     },
     /// Copy an instance with its game folder. Playtime starts again at zero.
-    Duplicate { instance: String, new_name: String },
+    Duplicate {
+        /// The instance name, as `kokomc instance list` prints it.
+        instance: String,
+        /// The name for the copy.
+        new_name: String,
+    },
     /// Change an instance's name. Its folder id stays the same.
-    Rename { instance: String, new_name: String },
+    Rename {
+        /// The instance name, as `kokomc instance list` prints it.
+        instance: String,
+        /// The new instance name. Its folder id stays the same.
+        new_name: String,
+    },
     /// Delete an instance and everything in it. Needs --yes.
     Delete {
+        /// The instance name, as `kokomc instance list` prints it.
         instance: String,
         /// Delete without asking.
         #[arg(long)]
@@ -222,6 +296,7 @@ pub(crate) enum InstanceCmd {
     },
     /// Change settings. Only the options you pass are changed. An empty value clears a text setting.
     Set {
+        /// The instance name, as `kokomc instance list` prints it.
         instance: String,
         /// Group name. An empty value clears it.
         #[arg(long)]
@@ -301,9 +376,11 @@ pub(crate) enum InstanceCmd {
     },
     /// Write a desktop shortcut that starts the instance (Linux). Prints the path.
     Shortcut {
+        /// The instance name, as `kokomc instance list` prints it.
         instance: String,
         /// Write here instead of the applications folder.
         #[arg(long)]
+        /// Where to write the file.
         out: Option<PathBuf>,
     },
 }
@@ -327,6 +404,7 @@ pub(crate) enum AccountCmd {
     },
     /// Make an account the one that launches. Takes a name or uuid.
     Use {
+        /// The account name or uuid, as `kokomc account list` prints it.
         who: String,
         #[arg(long)]
         /// Print the result as JSON instead of text.
@@ -334,7 +412,9 @@ pub(crate) enum AccountCmd {
     },
     /// Rename a local profile (its uuid follows the name).
     Rename {
+        /// The account name or uuid, as `kokomc account list` prints it.
         who: String,
+        /// The new player name (3-16 letters, digits or _).
         new_name: String,
         #[arg(long)]
         /// Print the result as JSON instead of text.
@@ -342,6 +422,7 @@ pub(crate) enum AccountCmd {
     },
     /// Remove an account (a Microsoft one also loses its saved sign-in).
     Remove {
+        /// The account name or uuid, as `kokomc account list` prints it.
         who: String,
         #[arg(long)]
         /// Print the result as JSON instead of text.
@@ -370,6 +451,7 @@ pub(crate) enum Cmd {
     },
     /// Create an instance.
     Create {
+        /// A name for the new instance.
         name: String,
         /// Minecraft version. Required unless --from is given.
         #[arg(long)]
@@ -405,6 +487,7 @@ pub(crate) enum Cmd {
     },
     /// Choose which imported build a Bedrock instance runs, and where it keeps its data.
     BedrockUse {
+        /// The instance name, as `kokomc instance list` prints it.
         instance: String,
         /// Build id from `kokomc bedrock-games`.
         build: String,
@@ -413,7 +496,10 @@ pub(crate) enum Cmd {
         isolated: Option<String>,
     },
     /// Delete an imported build (not the instances that used it).
-    BedrockRemove { build: String },
+    BedrockRemove {
+        /// The build id, as `kokomc bedrock-games` prints it.
+        build: String,
+    },
     /// Check for a newer official mcpelauncher build and install it (keeps the old copy on failure).
     BedrockUpdate {
         /// Only look, do not install.
@@ -442,6 +528,7 @@ pub(crate) enum Cmd {
     },
     /// One-click optimized profile: install the performance mods (Sodium, Lithium, ...) for an instance.
     Optimize {
+        /// The instance name, as `kokomc instance list` prints it.
         instance: String,
         /// Show what would be installed, change nothing.
         #[arg(long)]
@@ -472,6 +559,7 @@ pub(crate) enum Cmd {
     },
     /// Bedrock game options (options.txt keys written before each start). Passing no flag prints them; --set writes one and --unset stops writing it.
     BedrockOptions {
+        /// The instance name, as `kokomc instance list` prints it.
         instance: Option<String>,
         /// KEY=VALUE, repeatable. on/off work for yes/no options.
         #[arg(long = "set")]
@@ -524,12 +612,14 @@ pub(crate) enum Cmd {
     },
     /// Install what is missing and start an instance.
     Launch {
+        /// The instance to launch, as `kokomc instance list` prints it.
         name: String,
         /// Join this server on start: an address, or a name or position from `kokomc server-list`.
         #[arg(long)]
         server: Option<String>,
         /// Open this world on start (the saves folder name, Minecraft 1.20 and later).
         #[arg(long)]
+        /// The world folder name, as `kokomc worlds` prints it.
         world: Option<String>,
         /// Do everything except start the game, and print the final command line (token hidden), the
         /// environment and any warnings. Downloads what is missing, like a real launch.
@@ -577,7 +667,10 @@ pub(crate) enum Cmd {
         channel: Option<String>,
     },
     /// Print a shell completion script: bash, zsh, fish, elvish or powershell.
-    Completions { shell: clap_complete::Shell },
+    Completions {
+        /// bash, zsh, fish, powershell or elvish.
+        shell: clap_complete::Shell,
+    },
     /// Print the manual page (roff). Save it as kokomc.1 in a man directory, or pipe it to `man -l -`.
     Man,
     /// Run a local game server (vanilla, Paper or Fabric) in <data>/servers, with optional Geyser for Bedrock players.
@@ -587,6 +680,7 @@ pub(crate) enum Cmd {
     },
     /// Share a log on mclo.gs, only when you say so. Shows the redacted text first; --yes uploads it.
     LogsShare {
+        /// The instance name, as `kokomc instance list` prints it.
         instance: String,
         /// Which file, as numbered by `kokomc logs <instance> --list` (0 is the newest).
         #[arg(long, default_value_t = 0)]
@@ -611,6 +705,7 @@ pub(crate) enum Cmd {
     },
     /// Pin the exact mod files of an instance to kokomc.lock.json, or check the folder against it. Pinning writes the file; --verify only reads.
     Lock {
+        /// The instance name, as `kokomc instance list` prints it.
         instance: String,
         /// Check the folder against the lock file instead of writing it.
         #[arg(long)]
@@ -618,14 +713,21 @@ pub(crate) enum Cmd {
     },
     /// Copy selected options.txt keys (default: keybinds, resource packs, video basics) between instances. Backs up the target.
     SyncOptions {
+        /// The instance to copy from, as `kokomc instance list` prints it.
         from: String,
+        /// The instance to copy to.
         to: String,
+        /// The option keys to copy, comma separated.
         keys: Vec<String>,
     },
     /// Check a server.
-    Ping { address: String },
+    Ping {
+        /// The server address, host:port.
+        address: String,
+    },
     /// List the worlds in an instance.
     Worlds {
+        /// The instance name, as `kokomc instance list` prints it.
         instance: String,
         #[arg(long)]
         /// Print the result as JSON instead of text.
@@ -633,6 +735,7 @@ pub(crate) enum Cmd {
     },
     /// Edit the multiplayer list (servers.dat). With no subcommand it prints the list; add, remove and move change it.
     ServerList {
+        /// The instance name, as `kokomc instance list` prints it.
         instance: String,
         #[command(subcommand)]
         cmd: Option<ServerListCmd>,
@@ -642,26 +745,43 @@ pub(crate) enum Cmd {
     },
     /// List world backups, newest first.
     BackupList {
+        /// The instance name, as `kokomc instance list` prints it.
         instance: String,
+        /// The world folder name, as `kokomc worlds` prints it.
         world: Option<String>,
         #[arg(long)]
         /// Print the result as JSON instead of text.
         json: bool,
     },
     /// Zip a whole instance (mods, configs, saves) into <root>/backups.
-    BackupInstance { instance: String },
+    BackupInstance {
+        /// The instance name, as `kokomc instance list` prints it.
+        instance: String,
+    },
     /// Zip the launcher settings into <root>/backups (accounts are not included).
     BackupSettings,
     /// Unpack an instance backup zip as a new instance named "<name> (restored)". Nothing is overwritten.
-    RestoreInstance { backup: PathBuf },
+    RestoreInstance {
+        /// The backup file to restore.
+        backup: PathBuf,
+    },
     /// Put settings back from a settings backup zip. The current file is kept as settings.toml.before-restore-*.
-    RestoreSettings { backup: PathBuf },
+    RestoreSettings {
+        /// The backup file to restore.
+        backup: PathBuf,
+    },
     /// Total play time over every instance.
     Playtime,
     /// Restore a backup by file name. The current world is moved aside, never deleted.
-    Restore { instance: String, backup: String },
+    Restore {
+        /// The instance name, as `kokomc instance list` prints it.
+        instance: String,
+        /// The backup to restore, as `kokomc backup-list` prints it.
+        backup: String,
+    },
     /// Back up every changed world that has no backup newer than --every-hours; for cron or a timer.
     BackupAuto {
+        /// The instance name, as `kokomc instance list` prints it.
         instance: String,
         #[arg(long, default_value_t = 6)]
         /// Only back up a world whose newest backup is older than this many hours.
@@ -672,16 +792,26 @@ pub(crate) enum Cmd {
     },
     /// Delete all but the newest N backups of a world.
     BackupPrune {
+        /// The instance name, as `kokomc instance list` prints it.
         instance: String,
+        /// The world folder name, as `kokomc worlds` prints it.
         world: String,
         #[arg(long, default_value_t = 5)]
         /// How many backups to keep per world.
         keep: usize,
     },
     /// Zip a world into the instance's backups folder.
-    Backup { instance: String, world: String },
+    Backup {
+        /// The instance name, as `kokomc instance list` prints it.
+        instance: String,
+        /// The world folder name, as `kokomc worlds` prints it.
+        world: String,
+    },
     /// List an instance's screenshots, newest first.
-    Screenshots { instance: String },
+    Screenshots {
+        /// The instance name, as `kokomc instance list` prints it.
+        instance: String,
+    },
     /// Mods in an instance.
     Mods {
         #[command(subcommand)]
@@ -700,9 +830,13 @@ pub(crate) enum Cmd {
         lines: usize,
     },
     /// Handle a koko:// link, as registered with the desktop.
-    Uri { url: String },
+    Uri {
+        /// The address to open.
+        url: String,
+    },
     /// Import a Prism or MultiMC instance folder, a .mrpack, a CurseForge pack zip, an FTB pack by id (ftb:96), a Technic pack by name (technic:hexxit) or an ATLauncher pack by name (atl:SkyFactory4). Find FTB ids with `kokomc mods ftb-search NAME`.
     Import {
+        /// The file to add.
         path: PathBuf,
         /// Read a Technic pack from this Solder instead of Technic's own: people run their own,
         /// and the pack endpoints are the same shape.
@@ -717,7 +851,9 @@ pub(crate) enum Cmd {
     },
     /// Update a pack instance from a newer .mrpack, or ftb:PACKID[:VERSIONID]: show the diff, keep your changes. Add --apply to do it.
     PackUpdate {
+        /// The instance name, as `kokomc instance list` prints it.
         instance: String,
+        /// The pack id or name, as `kokomc bedrock-pack list` prints it.
         pack: PathBuf,
         #[arg(long)]
         /// Do it. Without this, nothing is changed.
@@ -728,6 +864,7 @@ pub(crate) enum Cmd {
     },
     /// Undo the last pack update of an instance (or the one named by --id), or list them with --list.
     PackRollback {
+        /// The instance name, as `kokomc instance list` prints it.
         instance: String,
         #[arg(long)]
         /// Which pack version to go back to.
@@ -755,13 +892,27 @@ pub(crate) enum Cmd {
         json: bool,
     },
     /// Export an instance as a .mrpack.
-    Export { name: String, out: PathBuf },
+    Export {
+        /// The instance to export, as `kokomc instance list` prints it.
+        name: String,
+        /// Where to write the .mrpack file.
+        out: PathBuf,
+    },
     /// Zip logs, crash reports and the config into a shareable bundle, with secrets and your home path removed.
-    CrashReport { instance: String, out: PathBuf },
+    CrashReport {
+        /// The instance name, as `kokomc instance list` prints it.
+        instance: String,
+        /// Where to write the zip.
+        out: PathBuf,
+    },
     /// Show what an instance is made of: Minecraft, loader, Java, memory and hooks.
-    Components { instance: String },
+    Components {
+        /// The instance name, as `kokomc instance list` prints it.
+        instance: String,
+    },
     /// Read an instance's game logs: list files, or show one filtered by level and text.
     Logs {
+        /// The instance name, as `kokomc instance list` prints it.
         instance: String,
         /// List the log files instead of showing one.
         #[arg(long)]
@@ -784,6 +935,7 @@ pub(crate) enum Cmd {
     },
     /// Scan the newest log and crash report for known problems and how to fix them.
     Analyze {
+        /// The instance name, as `kokomc instance list` prints it.
         instance: String,
         #[arg(long)]
         /// Print the result as JSON instead of text.
@@ -794,17 +946,29 @@ pub(crate) enum Cmd {
 #[derive(Subcommand)]
 pub(crate) enum ModsCmd {
     List {
+        /// The instance name, as `kokomc instance list` prints it.
         instance: String,
         #[arg(long)]
         /// Print the result as JSON instead of text.
         json: bool,
     },
     /// Turn a mod on. Matches by file name or mod id. Renames x.jar.disabled to x.jar.
-    Enable { instance: String, which: String },
+    Enable {
+        /// The instance name, as `kokomc instance list` prints it.
+        instance: String,
+        /// The mod file name, as `kokomc mods list` prints it.
+        which: String,
+    },
     /// Turn a mod off without deleting it (x.jar becomes x.jar.disabled).
-    Disable { instance: String, which: String },
+    Disable {
+        /// The instance name, as `kokomc instance list` prints it.
+        instance: String,
+        /// The mod file name, as `kokomc mods list` prints it.
+        which: String,
+    },
     /// Check each jar against Modrinth by hash. A jar Modrinth does not know is not necessarily bad: it may come from elsewhere or be edited.
     Verify {
+        /// The instance name, as `kokomc instance list` prints it.
         instance: String,
         #[arg(long)]
         /// Print the result as JSON instead of text.
@@ -812,6 +976,7 @@ pub(crate) enum ModsCmd {
     },
     /// Print the installed mods as plain text, one per line, for sharing.
     ExportList {
+        /// The instance name, as `kokomc instance list` prints it.
         instance: String,
         #[arg(long)]
         /// Print the result as JSON instead of text.
@@ -819,12 +984,14 @@ pub(crate) enum ModsCmd {
     },
     /// Check declared dependencies: required mods that are missing, and mods another mod says it cannot run with. Fabric metadata only.
     Deps {
+        /// The instance name, as `kokomc instance list` prints it.
         instance: String,
         #[arg(long)]
         /// Print the result as JSON instead of text.
         json: bool,
     },
     Search {
+        /// The search text.
         query: String,
         #[arg(long)]
         /// Minecraft version.
@@ -847,19 +1014,28 @@ pub(crate) enum ModsCmd {
     },
     /// Show one Modrinth project: the short description and the long readme body (markdown).
     Info {
+        /// The project id or slug, as `kokomc mods search` prints it.
         project: String,
         #[arg(long)]
         /// Print the result as JSON instead of text.
         json: bool,
     },
     /// Install a Modrinth modpack as a NEW instance (downloads the .mrpack and imports it).
-    PackInstall { project: String },
+    PackInstall {
+        /// The project id or slug, as `kokomc mods search` prints it.
+        project: String,
+    },
     /// Search FTB modpacks by name (no key). Prints a JSON list; install one with `kokomc import ftb:ID`.
-    FtbSearch { query: String },
+    FtbSearch {
+        /// The search text.
+        query: String,
+    },
     /// Install one or more Modrinth projects and the libraries they need. Required dependencies come from each version's declared metadata.
     Add {
+        /// The instance name, as `kokomc instance list` prints it.
         instance: String,
         #[arg(required = true, num_args = 1..)]
+        /// Project ids or slugs, comma separated.
         projects: Vec<String>,
         /// What is being installed: mod (default, needs a mod loader), resourcepack or shader (no loader needed).
         #[arg(long, default_value = "mod")]
@@ -867,13 +1043,17 @@ pub(crate) enum ModsCmd {
     },
     /// Show which Modrinth mods have newer versions. Add --apply to update (a snapshot is taken first).
     Update {
+        /// The instance name, as `kokomc instance list` prints it.
         instance: String,
         #[arg(long)]
         /// Do it. Without this, nothing is changed.
         apply: bool,
     },
     /// Put the mods folder back to the newest snapshot.
-    Undo { instance: String },
+    Undo {
+        /// The instance name, as `kokomc instance list` prints it.
+        instance: String,
+    },
     /// Bisect mods to find which jar breaks a launch.
     Bisect {
         #[command(subcommand)]
@@ -881,6 +1061,7 @@ pub(crate) enum ModsCmd {
     },
     /// Search CurseForge (needs an API key, see `kokomc --help`).
     CfSearch {
+        /// The search text.
         query: String,
         #[arg(long)]
         /// Minecraft version.
@@ -890,9 +1071,15 @@ pub(crate) enum ModsCmd {
         loader: Option<String>,
     },
     /// Install a CurseForge mod by its numeric id, with its required dependencies.
-    CfAdd { instance: String, mod_id: u64 },
+    CfAdd {
+        /// The instance name, as `kokomc instance list` prints it.
+        instance: String,
+        /// The CurseForge mod id.
+        mod_id: u64,
+    },
     /// Named mod sets: save the enabled mods under a name and switch between them.
     Loadouts {
+        /// The instance name, as `kokomc instance list` prints it.
         instance: String,
         #[command(subcommand)]
         cmd: LoadoutCmd,
@@ -903,6 +1090,7 @@ pub(crate) enum ModsCmd {
 pub(crate) enum LocalServerCmd {
     /// Download the server jar into <data>/servers/<name>. Kind: vanilla, paper or fabric.
     Setup {
+        /// A name for the server.
         name: String,
         #[arg(long, default_value = "vanilla")]
         /// vanilla, paper or fabric.
@@ -920,13 +1108,17 @@ pub(crate) enum LocalServerCmd {
     },
     /// Start the server in this terminal. Press Ctrl+C or type `stop` to end it.
     Run {
+        /// The server name, as `kokomc local-server setup` made it.
         name: String,
         #[arg(long, default_value_t = 2048)]
         /// Heap for the server in MB.
         memory: u32,
     },
     /// Add Geyser and Floodgate to a Paper server so Bedrock players can join it.
-    Geyser { name: String },
+    Geyser {
+        /// The server name, as `kokomc local-server setup` made it.
+        name: String,
+    },
     /// List set-up local servers.
     List,
 }
@@ -934,25 +1126,46 @@ pub(crate) enum LocalServerCmd {
 #[derive(Subcommand)]
 pub(crate) enum LoadoutCmd {
     /// Remember which mods are currently enabled under a name.
-    Save { name: String },
+    Save {
+        /// The loadout name.
+        name: String,
+    },
     /// Switch the mods folder to a saved loadout.
-    Apply { name: String },
+    Apply {
+        /// The loadout name, as `kokomc mods loadouts` prints it.
+        name: String,
+    },
     /// List saved loadouts.
     List,
     /// Delete a saved loadout.
-    Delete { name: String },
+    Delete {
+        /// The loadout name, as `kokomc mods loadouts` prints it.
+        name: String,
+    },
 }
 
 #[derive(Subcommand)]
 pub(crate) enum BisectCmd {
     /// Disable half the mods; launch the game and report good or bad.
-    Start { instance: String },
+    Start {
+        /// The instance name, as `kokomc instance list` prints it.
+        instance: String,
+    },
     /// The last launch worked: the culprit is among the disabled half.
-    Good { instance: String },
+    Good {
+        /// The instance name, as `kokomc instance list` prints it.
+        instance: String,
+    },
     /// The last launch still failed: the culprit is among the enabled half.
-    Bad { instance: String },
+    Bad {
+        /// The instance name, as `kokomc instance list` prints it.
+        instance: String,
+    },
     /// Re-enable every mod and forget the bisection.
-    Stop { instance: String },
+    Stop {
+        /// The instance name, as `kokomc instance list` prints it.
+        instance: String,
+    },
 }
 
 pub(crate) type R<T> = Result<T, Box<dyn std::error::Error>>;
@@ -2834,6 +3047,20 @@ mod help_tests {
                     if text.chars().count() < 4 || echo {
                         gaps.push(format!(
                             "{path}: --{long} says nothing about what it does ({text:?})"
+                        ));
+                    }
+                } else if a.get_short().is_none() {
+                    // A positional carries no flag name, so its help line is just its placeholder:
+                    // `Arguments: <NAME>` with nothing beside it says nothing about what to put
+                    // there. Found on 0.1.176 - export's <NAME> and <OUT> were both blank - and the
+                    // walk below only ever looked at flags, so it could not see them.
+                    let said = a.get_help().map(|h| h.to_string()).unwrap_or_default();
+                    let text = said.trim().to_string();
+                    let bare = text.chars().count() < 4
+                        || text.eq_ignore_ascii_case(&id.replace(['-', '_'], ""));
+                    if bare {
+                        gaps.push(format!(
+                            "{path}: the positional {id} says nothing about what to put there ({text:?})"
                         ));
                     }
                 }
