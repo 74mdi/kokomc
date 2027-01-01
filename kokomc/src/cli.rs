@@ -48,17 +48,20 @@ pub(crate) enum SkinCmd {
     /// Show the active Microsoft account's skin and capes.
     Show {
         #[arg(long)]
+        /// Print the result as JSON instead of text.
         json: bool,
     },
     /// Upload a PNG skin (64x64 or 64x32). Variant is classic or slim.
     Set {
         png: PathBuf,
         #[arg(long, default_value = "classic")]
+        /// classic or slim.
         variant: String,
     },
     /// Wear one of your capes by its id (see `kokomc skin show`), or take it off with --none.
     Cape {
         id: Option<String>,
+        /// Take the cape off instead of putting one on.
         #[arg(long)]
         none: bool,
     },
@@ -69,6 +72,7 @@ pub(crate) enum JvmPresetCmd {
     /// List the presets and their flags.
     List {
         #[arg(long)]
+        /// Print the result as JSON instead of text.
         json: bool,
     },
     /// Replace an instance's JVM arguments with a preset (`vanilla` clears them).
@@ -80,6 +84,7 @@ pub(crate) enum JavaRuntimeCmd {
     /// Managed runtimes with size and which instances use them.
     List {
         #[arg(long)]
+        /// Print the result as JSON instead of text.
         json: bool,
     },
     /// Download a runtime: vendor is temurin, zulu or graalvm; the archive is checked against the vendor's SHA-256.
@@ -101,6 +106,7 @@ pub(crate) enum BedrockPackCmd {
     List {
         instance: String,
         #[arg(long)]
+        /// Print the result as JSON instead of text.
         json: bool,
     },
     /// Install a .mcpack, .mcaddon or .zip.
@@ -124,6 +130,7 @@ pub(crate) enum BedrockPackCmd {
     Check {
         instance: String,
         #[arg(long)]
+        /// Print the result as JSON instead of text.
         json: bool,
     },
 }
@@ -134,6 +141,7 @@ pub(crate) enum BedrockWorldCmd {
     List {
         instance: String,
         #[arg(long)]
+        /// Print the result as JSON instead of text.
         json: bool,
     },
     /// Back a world up into the instance's backups/bedrock folder.
@@ -161,6 +169,7 @@ pub(crate) enum BedrockWorldCmd {
     Delete {
         instance: String,
         world: String,
+        /// Delete without asking.
         #[arg(long)]
         yes: bool,
     },
@@ -171,17 +180,21 @@ pub(crate) enum BedrockWorldCmd {
 pub(crate) enum InstanceCmd {
     /// List instances. Filter by group or by text in the name, notes or group.
     List {
+        /// Only instances in this group.
         #[arg(long)]
         group: Option<String>,
+        /// Only instances whose name, notes or group contains this text.
         #[arg(long)]
         search: Option<String>,
         #[arg(long)]
+        /// Print the result as JSON instead of text.
         json: bool,
     },
     /// Show one instance's settings.
     Show {
         instance: String,
         #[arg(long)]
+        /// Print the result as JSON instead of text.
         json: bool,
         /// Print every key in the record instead of the summary.
         #[arg(long)]
@@ -194,37 +207,48 @@ pub(crate) enum InstanceCmd {
     /// Delete an instance and everything in it. Needs --yes.
     Delete {
         instance: String,
+        /// Delete without asking.
         #[arg(long)]
         yes: bool,
     },
     /// Change settings. Only the options you pass are changed. An empty value clears a text setting.
     Set {
         instance: String,
+        /// Group name. An empty value clears it.
         #[arg(long)]
         group: Option<String>,
         #[arg(long)]
+        /// Notes. An empty value clears them.
         notes: Option<String>,
         /// Path to a PNG or an icon name.
         #[arg(long)]
         icon: Option<String>,
         #[arg(long)]
+        /// Path to a Java executable. An empty value picks one automatically.
         java: Option<String>,
         #[arg(long)]
+        /// Minimum heap in MB.
         min_mem: Option<u32>,
         #[arg(long)]
+        /// Maximum heap in MB.
         max_mem: Option<u32>,
         #[arg(long)]
+        /// Window width in pixels.
         width: Option<u32>,
         #[arg(long)]
+        /// Window height in pixels.
         height: Option<u32>,
         /// Extra JVM arguments as one string.
         #[arg(long, allow_hyphen_values = true)]
         jvm_args: Option<String>,
         #[arg(long)]
+        /// Command that wraps the Java command, e.g. gamemoderun.
         wrapper: Option<String>,
         #[arg(long)]
+        /// Command to run before the game starts.
         pre_launch: Option<String>,
         #[arg(long)]
+        /// Command to run after the game exits.
         post_exit: Option<String>,
         /// KEY=VALUE, repeatable. KEY= removes the variable.
         #[arg(long = "env")]
@@ -263,6 +287,7 @@ pub(crate) enum InstanceCmd {
         #[arg(long)]
         bedrock_driver_vsync: Option<String>,
         #[arg(long)]
+        /// Print the result as JSON instead of text.
         json: bool,
     },
     /// Write a desktop shortcut that starts the instance (Linux). Prints the path.
@@ -279,6 +304,7 @@ pub(crate) enum AccountCmd {
     /// List accounts, local and Microsoft side by side.
     List {
         #[arg(long)]
+        /// Print the result as JSON instead of text.
         json: bool,
     },
     /// Add a local profile. No Microsoft account or network needed.
@@ -287,12 +313,14 @@ pub(crate) enum AccountCmd {
         /// Player name (3-16 letters, digits or _).
         name: String,
         #[arg(long)]
+        /// Print the result as JSON instead of text.
         json: bool,
     },
     /// Make an account the one that launches. Takes a name or uuid.
     Use {
         who: String,
         #[arg(long)]
+        /// Print the result as JSON instead of text.
         json: bool,
     },
     /// Rename a local profile (its uuid follows the name).
@@ -300,12 +328,14 @@ pub(crate) enum AccountCmd {
         who: String,
         new_name: String,
         #[arg(long)]
+        /// Print the result as JSON instead of text.
         json: bool,
     },
     /// Remove an account (a Microsoft one also loses its saved sign-in).
     Remove {
         who: String,
         #[arg(long)]
+        /// Print the result as JSON instead of text.
         json: bool,
     },
 }
@@ -325,6 +355,7 @@ pub(crate) enum Cmd {
     List,
     /// List Minecraft versions.
     Versions {
+        /// Include snapshots as well as releases.
         #[arg(long)]
         snapshots: bool,
     },
@@ -335,7 +366,9 @@ pub(crate) enum Cmd {
         #[arg(long)]
         mc: Option<String>,
         #[arg(long)]
+        /// Which loader: fabric, quilt, forge or neoforge.
         loader: Option<String>,
+        /// Loader version. Without it, the newest for that loader.
         #[arg(long)]
         loader_version: Option<String>,
         /// Template: copy the setup of this instance (no worlds or mods).
@@ -358,6 +391,7 @@ pub(crate) enum Cmd {
     /// List the imported Bedrock game builds.
     BedrockGames {
         #[arg(long)]
+        /// Print the result as JSON instead of text.
         json: bool,
     },
     /// Choose which imported build a Bedrock instance runs, and where it keeps its data.
@@ -407,22 +441,27 @@ pub(crate) enum Cmd {
         #[arg(long)]
         jvm_preset: Option<String>,
         #[arg(long)]
+        /// Print the result as JSON instead of text.
         json: bool,
     },
     /// Show or edit the list the optimized profile installs for a loader.
     OptimizeList {
         /// fabric, quilt, forge or neoforge
         loader: String,
+        /// Add these mod ids to the list.
         #[arg(long)]
         add: Vec<String>,
+        /// Remove these mod ids from the list.
         #[arg(long)]
         remove: Vec<String>,
+        /// Put the list back to the default for this loader.
         #[arg(long)]
         reset: bool,
         #[arg(long)]
+        /// Print the result as JSON instead of text.
         json: bool,
     },
-    /// Bedrock game options (options.txt keys written before each start): list, set, unset.
+    /// Bedrock game options (options.txt keys written before each start). Passing no flag prints them; --set writes one and --unset stops writing it.
     BedrockOptions {
         instance: Option<String>,
         /// KEY=VALUE, repeatable. on/off work for yes/no options.
@@ -435,6 +474,7 @@ pub(crate) enum Cmd {
         #[arg(long)]
         known: bool,
         #[arg(long)]
+        /// Print the result as JSON instead of text.
         json: bool,
     },
     /// JVM flag presets: list them, or apply one to an instance (with warnings).
@@ -455,6 +495,7 @@ pub(crate) enum Cmd {
     /// Detect game controllers and check the game can read them (Linux).
     BedrockControllers {
         #[arg(long)]
+        /// Print the result as JSON instead of text.
         json: bool,
     },
     /// Bedrock packs of one instance: list, install, enable, disable, check.
@@ -467,7 +508,7 @@ pub(crate) enum Cmd {
         #[command(subcommand)]
         cmd: InstanceCmd,
     },
-    /// Local profiles and Microsoft accounts: list, add, switch, rename, remove.
+    /// Local profiles and Microsoft accounts: list them, add-offline, switch, rename, remove.
     Account {
         #[command(subcommand)]
         cmd: AccountCmd,
@@ -486,6 +527,7 @@ pub(crate) enum Cmd {
         #[arg(long)]
         print_command: bool,
         #[arg(long)]
+        /// Print the result as JSON instead of text.
         json: bool,
     },
     /// List the Java installs found on this machine.
@@ -510,11 +552,13 @@ pub(crate) enum Cmd {
         #[arg(long)]
         available: bool,
         #[arg(long)]
+        /// Print the result as JSON instead of text.
         json: bool,
     },
     /// Check GitHub for a newer release of kokomc Launcher itself. Add --apply to install it (Linux only).
     Update {
         #[arg(long)]
+        /// Do it. Without this, nothing is changed.
         apply: bool,
         /// Put back the version the last update replaced (Linux only).
         #[arg(long)]
@@ -553,11 +597,13 @@ pub(crate) enum Cmd {
         #[arg(long)]
         launch: bool,
         #[arg(long)]
+        /// Print the result as JSON instead of text.
         json: bool,
     },
-    /// Pin the exact mod files of an instance to kokomc.lock.json, or check the folder against it.
+    /// Pin the exact mod files of an instance to kokomc.lock.json, or check the folder against it. Pinning writes the file; --verify only reads.
     Lock {
         instance: String,
+        /// Check the folder against the lock file instead of writing it.
         #[arg(long)]
         verify: bool,
     },
@@ -573,14 +619,16 @@ pub(crate) enum Cmd {
     Worlds {
         instance: String,
         #[arg(long)]
+        /// Print the result as JSON instead of text.
         json: bool,
     },
-    /// Edit the multiplayer list (servers.dat): list, add, remove, move.
+    /// Edit the multiplayer list (servers.dat). With no subcommand it prints the list; add, remove and move change it.
     ServerList {
         instance: String,
         #[command(subcommand)]
         cmd: Option<ServerListCmd>,
         #[arg(long)]
+        /// Print the result as JSON instead of text.
         json: bool,
     },
     /// List world backups, newest first.
@@ -588,6 +636,7 @@ pub(crate) enum Cmd {
         instance: String,
         world: Option<String>,
         #[arg(long)]
+        /// Print the result as JSON instead of text.
         json: bool,
     },
     /// Zip a whole instance (mods, configs, saves) into <root>/backups.
@@ -606,8 +655,10 @@ pub(crate) enum Cmd {
     BackupAuto {
         instance: String,
         #[arg(long, default_value_t = 6)]
+        /// Only back up a world whose newest backup is older than this many hours.
         every_hours: u64,
         #[arg(long, default_value_t = 5)]
+        /// How many backups to keep per world.
         keep: usize,
     },
     /// Delete all but the newest N backups of a world.
@@ -615,6 +666,7 @@ pub(crate) enum Cmd {
         instance: String,
         world: String,
         #[arg(long, default_value_t = 5)]
+        /// How many backups to keep per world.
         keep: usize,
     },
     /// Zip a world into the instance's backups folder.
@@ -629,11 +681,13 @@ pub(crate) enum Cmd {
     /// List reclaimable disk space. Add --apply to delete it.
     Clean {
         #[arg(long)]
+        /// Do it. Without this, nothing is changed.
         apply: bool,
     },
     /// Show every URL the launcher has contacted, newest last.
     Activity {
         #[arg(long, default_value = "20")]
+        /// How many lines of the log to show.
         lines: usize,
     },
     /// Handle a koko:// link, as registered with the desktop.
@@ -657,18 +711,23 @@ pub(crate) enum Cmd {
         instance: String,
         pack: PathBuf,
         #[arg(long)]
+        /// Do it. Without this, nothing is changed.
         apply: bool,
         #[arg(long)]
+        /// Print the result as JSON instead of text.
         json: bool,
     },
     /// Undo the last pack update of an instance (or the one named by --id), or list them with --list.
     PackRollback {
         instance: String,
         #[arg(long)]
+        /// Which pack version to go back to.
         id: Option<String>,
         #[arg(long)]
+        /// List the versions you can go back to.
         list: bool,
         #[arg(long)]
+        /// Print the result as JSON instead of text.
         json: bool,
     },
     /// First-run setup: show what is set up and what other launchers can be imported. Flags do the steps.
@@ -683,6 +742,7 @@ pub(crate) enum Cmd {
         #[arg(long)]
         done: bool,
         #[arg(long)]
+        /// Print the result as JSON instead of text.
         json: bool,
     },
     /// Export an instance as a .mrpack.
@@ -710,12 +770,14 @@ pub(crate) enum Cmd {
         #[arg(long)]
         grep: Option<String>,
         #[arg(long)]
+        /// Print the result as JSON instead of text.
         json: bool,
     },
     /// Scan the newest log and crash report for known problems and how to fix them.
     Analyze {
         instance: String,
         #[arg(long)]
+        /// Print the result as JSON instead of text.
         json: bool,
     },
 }
@@ -725,6 +787,7 @@ pub(crate) enum ModsCmd {
     List {
         instance: String,
         #[arg(long)]
+        /// Print the result as JSON instead of text.
         json: bool,
     },
     /// Turn a mod on. Matches by file name or mod id. Renames x.jar.disabled to x.jar.
@@ -735,25 +798,30 @@ pub(crate) enum ModsCmd {
     Verify {
         instance: String,
         #[arg(long)]
+        /// Print the result as JSON instead of text.
         json: bool,
     },
     /// Print the installed mods as plain text, one per line, for sharing.
     ExportList {
         instance: String,
         #[arg(long)]
+        /// Print the result as JSON instead of text.
         json: bool,
     },
     /// Check declared dependencies: required mods that are missing, and mods another mod says it cannot run with. Fabric metadata only.
     Deps {
         instance: String,
         #[arg(long)]
+        /// Print the result as JSON instead of text.
         json: bool,
     },
     Search {
         query: String,
         #[arg(long)]
+        /// Minecraft version.
         mc: Option<String>,
         #[arg(long)]
+        /// Which loader: fabric, quilt, forge or neoforge.
         loader: Option<String>,
         /// What to look for: mod (default), resourcepack, shader or modpack.
         #[arg(long, default_value = "mod")]
@@ -765,12 +833,14 @@ pub(crate) enum ModsCmd {
         #[arg(long, default_value_t = 0)]
         offset: u32,
         #[arg(long)]
+        /// Print the result as JSON instead of text.
         json: bool,
     },
     /// Show one Modrinth project: the short description and the long readme body (markdown).
     Info {
         project: String,
         #[arg(long)]
+        /// Print the result as JSON instead of text.
         json: bool,
     },
     /// Install a Modrinth modpack as a NEW instance (downloads the .mrpack and imports it).
@@ -790,6 +860,7 @@ pub(crate) enum ModsCmd {
     Update {
         instance: String,
         #[arg(long)]
+        /// Do it. Without this, nothing is changed.
         apply: bool,
     },
     /// Put the mods folder back to the newest snapshot.
@@ -803,8 +874,10 @@ pub(crate) enum ModsCmd {
     CfSearch {
         query: String,
         #[arg(long)]
+        /// Minecraft version.
         mc: Option<String>,
         #[arg(long)]
+        /// Which loader: fabric, quilt, forge or neoforge.
         loader: Option<String>,
     },
     /// Install a CurseForge mod by its numeric id, with its required dependencies.
@@ -823,8 +896,10 @@ pub(crate) enum LocalServerCmd {
     Setup {
         name: String,
         #[arg(long, default_value = "vanilla")]
+        /// vanilla, paper or fabric.
         kind: String,
         #[arg(long)]
+        /// Minecraft version.
         mc: String,
         /// Say you accept the Minecraft EULA (https://aka.ms/MinecraftEULA). kokomc never does this for you.
         #[arg(long)]
@@ -838,6 +913,7 @@ pub(crate) enum LocalServerCmd {
     Run {
         name: String,
         #[arg(long, default_value_t = 2048)]
+        /// Heap for the server in MB.
         memory: u32,
     },
     /// Add Geyser and Floodgate to a Paper server so Bedrock players can join it.
@@ -2696,6 +2772,81 @@ mod tests {
         assert!(
             b.contains("kokomc backup-instance inlist"),
             "the next command is named: {b}"
+        );
+    }
+}
+
+#[cfg(test)]
+mod help_tests {
+    use super::Cli;
+    use clap::CommandFactory;
+
+    /// The help has to promise what the command has. Two holes found on 0.1.170: lock --verify was
+    /// the only flag on screen with no words, and bedrock-options said "list, set, unset" when it has
+    /// no subcommands at all, so typing bedrock-options list x gave "unexpected argument". Written as
+    /// a walk over the parser so the next command cannot arrive with the same hole: every flag must
+    /// say what it does, and a summary that lists verbs after a colon must be listing subcommands
+    /// that exist.
+    #[test]
+    fn the_help_promises_what_the_command_has() {
+        fn walk(cmd: &clap::Command, path: &str, gaps: &mut Vec<String>) {
+            for a in cmd.get_arguments() {
+                let id = a.get_id().as_str();
+                if id == "help" || id == "version" {
+                    continue;
+                }
+                if let Some(long) = a.get_long() {
+                    let said = a
+                        .get_help()
+                        .map(|h| !h.to_string().trim().is_empty())
+                        .unwrap_or(false);
+                    if !said {
+                        gaps.push(format!("{path}: --{long} has no description"));
+                    }
+                }
+            }
+            if let Some(about) = cmd.get_about() {
+                let text = about.to_string();
+                if let Some((_, tail)) = text.rsplit_once(':') {
+                    let verbs: Vec<&str> = tail
+                        .split(',')
+                        .map(|v| v.trim().trim_end_matches('.'))
+                        .filter(|v| !v.is_empty())
+                        .collect();
+                    let bare = verbs.len() >= 2
+                        && verbs
+                            .iter()
+                            .all(|v| v.chars().all(|c| c.is_ascii_lowercase() || c == '-'));
+                    if bare {
+                        let names: Vec<String> = cmd
+                            .get_subcommands()
+                            .map(|s| s.get_name().to_string())
+                            .collect();
+                        for v in verbs {
+                            if !names.iter().any(|n| n == v) {
+                                gaps.push(format!(
+                                    "{path}: the summary names {v} but there is no subcommand by that name"
+                                ));
+                            }
+                        }
+                    }
+                }
+            }
+            for sub in cmd.get_subcommands() {
+                let name = format!("{path} {}", sub.get_name());
+                walk(sub, &name, gaps);
+            }
+        }
+        let mut gaps = Vec::new();
+        walk(&Cli::command(), "kokomc", &mut gaps);
+        assert!(
+            gaps.is_empty(),
+            "the help promises what the command does not have:
+{}",
+            gaps.join(
+                "
+"
+            )
         );
     }
 }
