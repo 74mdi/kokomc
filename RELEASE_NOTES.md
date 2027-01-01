@@ -1,3 +1,21 @@
+## 0.1.174
+
+Removing the account in use moved the launch to another account and said nothing about it. `kokomc
+account remove hamdi` printed `removed hamdi (offline)` and the next launch ran as guest, and the
+window said `removed the account hamdi` and nothing more. So a person could remove the account they
+were working in and find out only when something they expected was not there.
+
+The removal now names what happened: `removed hamdi (offline); guest is the account that launches
+now`, and when it was the last one it says there is nothing left to launch and points at the way
+back - `kokomc account add-offline NAME` in the terminal, the add field under the list in the window.
+`--json` carries `launches_now` and `accounts_left`. The switch itself
+is unchanged and was already deliberate, not incidental: the core test
+`remove_moves_the_active_account_and_clears_the_token` covers it, and a new test covers the two
+sentences the core hands out - the switch and the empty list.
+
+What I have not run: no Windows or macOS build, no Microsoft sign-in, and no removal of a Microsoft
+account. Only local profiles were removed here.
+
 ## 0.1.173
 
 The accounts page drew a state as an action. Beside the account in use sat a greyed button reading
