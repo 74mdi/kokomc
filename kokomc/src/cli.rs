@@ -2419,7 +2419,11 @@ pub(crate) async fn run(cli: Cli) -> R<()> {
         }
         Cmd::Screenshots { instance } => {
             let inst = find(&layout, &instance)?;
-            for s in kokomc_core::worlds::list_screenshots(&inst) {
+            let shots = kokomc_core::worlds::list_screenshots(&inst);
+            if shots.is_empty() {
+                println!("{}", empty_screenshots_line(&inst.config.name));
+            }
+            for s in shots {
                 println!("{}", s.path.display());
             }
         }
@@ -2977,9 +2981,16 @@ fn empty_backups_line(instance: &str) -> String {
     format!("no backups yet in {instance}. Make one with: kokomc backup-instance {instance}")
 }
 
+/// The screenshots list printed nothing at all for an instance with no screenshots folder - the same
+/// silence server-list and backup-list had, and it reads the same way: a command that broke rather
+/// than a list with nothing in it. Found on the 0.1.177 survey.
+fn empty_screenshots_line(instance: &str) -> String {
+    format!("no screenshots yet in {instance}. The game saves them when you press F2")
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{empty_backups_line, empty_servers_line};
+    use super::{empty_backups_line, empty_screenshots_line, empty_servers_line};
 
     #[test]
     fn an_empty_list_says_so_and_names_the_next_command() {
@@ -2995,6 +3006,9 @@ mod tests {
             b.contains("kokomc backup-instance inlist"),
             "the next command is named: {b}"
         );
+        let s = empty_screenshots_line("inlist");
+        assert!(s.starts_with("no screenshots yet in inlist"), "{s}");
+        assert!(s.contains("F2"), "it says where screenshots come from: {s}");
     }
 }
 
