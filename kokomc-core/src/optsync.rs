@@ -66,8 +66,16 @@ pub fn sync(from: &Instance, to: &Instance, patterns: &[String]) -> Result<Vec<S
 
     let from_file = options_file(from);
     let to_file = options_file(to);
-    let from_text = fs::read_to_string(&from_file)
-        .map_err(|e| CoreError::Invalid(format!("{}: {e}", from_file.display())))?;
+    let from_text = match fs::read_to_string(&from_file) {
+        Ok(text) => text,
+        // A missing source is not a filesystem error to hand to a person: the path and the OS
+        // sentence say where a file would have been, not how to get one. Found on the 0.1.177
+        // survey, where `sync-options held held` printed the path and "os error 2".
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            return Err(CoreError::Invalid(missing_options_line(&from.config.name)))
+        }
+        Err(e) => return Err(CoreError::Invalid(format!("{}: {e}", from_file.display()))),
+    };
     let to_text = fs::read_to_string(&to_file).unwrap_or_default();
     let (merged, applied) = merge(&from_text, &to_text, &pats);
     if applied.is_empty() {
@@ -89,6 +97,13 @@ pub fn path_of(inst: &Instance) -> std::path::PathBuf {
     options_file(inst)
 }
 
+/// What to say when the instance being copied from has no options.txt yet.
+pub fn missing_options_line(instance: &str) -> String {
+    format!(
+        "{instance} has no options.txt yet, so there is nothing to copy from. Start the game once and it writes one"
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -105,6 +120,17 @@ mod tests {
         assert!(merged.contains("gamma:0.8")); // untouched
         assert!(!merged.contains("snooper"));
         assert!(!merged.contains("guiScale"));
+    }
+
+    #[test]
+    fn a_missing_source_says_how_to_get_one() {
+        let s = missing_options_line("held");
+        assert!(s.starts_with("held has no options.txt yet"), "{s}");
+        assert!(s.contains("Start the game once"), "{s}");
+        assert!(
+            !s.contains('/') && !s.contains("os error"),
+            "no path and no OS sentence in what a person reads: {s}"
+        );
     }
 
     #[test]
