@@ -90,8 +90,13 @@ fi
 #    late asset lands on that page.
 # The quotation is stripped across the whole file, not line by line: 0.1.160's notes wrap a quoted
 # sentence over two lines, and a line-by-line strip left the first half of it in the prose and failed
-# the page for quoting itself correctly.
-perl -0777 -pe 's/"[^"]*"//gs' "$work/body.md" > "$work/prose.md"
+# the page for quoting itself correctly. Backticked spans go the same way, and for the same reason:
+# on 2027-01-01 the 0.1.174 body told a reader to run `kokomc account add-offline NAME`, and the rule
+# below matched "offline NAME" inside the command name and failed the page for naming its own
+# command. A command spelled in backticks is the binary's own spelling, not the app describing a
+# profile in its own voice; prose that says "offline profiles" still matches, and that is the case
+# the rule is for.
+perl -0777 -pe 's/"[^"]*"//gs; s/`[^`]*`//gs' "$work/body.md" > "$work/prose.md"
 if grep -inE 'offline (profile|account|name)' "$work/prose.md" > "$work/offline.txt"; then
   bad "the page calls a profile offline in its own voice: $(head -1 "$work/offline.txt" | cut -c1-120)"
 fi
