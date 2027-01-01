@@ -331,13 +331,56 @@ impl Instance {
     }
 
     pub fn save(&self) -> Result<(), CoreError> {
-        let text =
+        let full =
             toml::to_string_pretty(&self.config).map_err(|e| CoreError::Config(e.to_string()))?;
+        let mut v: toml::Value =
+            toml::from_str(&full).map_err(|e| CoreError::Config(e.to_string()))?;
+        Self::strip_keys_for_edition(&mut v, self.is_bedrock());
+        let text = toml::to_string_pretty(&v).map_err(|e| CoreError::Config(e.to_string()))?;
         // Write then rename so a crash never leaves half a config.
         let tmp = self.dir.join(format!("{CONFIG_FILE}.tmp"));
         fs::write(&tmp, text)?;
         fs::rename(&tmp, self.dir.join(CONFIG_FILE))?;
         Ok(())
+    }
+
+    /// A Java instance's config holds no bedrock key, and a Bedrock instance's holds no Java runtime key.
+    /// On 0.1.169 a fresh Java instance wrote fourteen bedrock lines - bedrock_gles, bedrock_v8_flags,
+    /// bedrock_texture_patch and the rest - that nothing reads and nothing ever will, so the file
+    /// described an instance that cannot exist. The fields stay in the record and read back as their
+    /// defaults, so nothing that saves and loads changes meaning; the file now says what the instance is.
+    fn strip_keys_for_edition(v: &mut toml::Value, bedrock: bool) {
+        const BEDROCK: &[&str] = &[
+            "bedrock_game",
+            "bedrock_isolated",
+            "bedrock_gpu",
+            "bedrock_no_audio",
+            "bedrock_gles",
+            "bedrock_texture_patch",
+            "bedrock_v8_flags",
+            "bedrock_mods",
+            "bedrock_free_only",
+            "bedrock_extra_args",
+            "bedrock_software_gl",
+            "bedrock_mesa_gl",
+            "bedrock_driver_vsync",
+            "bedrock_game_options",
+        ];
+        const JAVA: &[&str] = &[
+            "java_path",
+            "min_mem_mb",
+            "max_mem_mb",
+            "jvm_args",
+            "force_x11",
+            "system_glfw",
+            "system_openal",
+        ];
+        let Some(t) = v.as_table_mut() else {
+            return;
+        };
+        for k in if bedrock { JAVA } else { BEDROCK } {
+            t.remove(*k);
+        }
     }
 
     /// Every instance under `instances_root`. Folders with a broken config are returned as errors, not hidden.
@@ -438,6 +481,38 @@ pub fn copy_dir(from: &Path, to: &Path) -> Result<(), CoreError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_saved_config_carries_only_the_keys_its_edition_reads() {
+        use super::{Edition, Instance};
+        let t = tempfile::tempdir().unwrap();
+        for (edition, name) in [(Edition::Java, "J"), (Edition::Bedrock, "B")] {
+            let mut c = cfg(name);
+            c.edition = edition;
+            let mut v: toml::Value = toml::from_str(&toml::to_string_pretty(&c).unwrap()).unwrap();
+            Instance::strip_keys_for_edition(&mut v, c.edition == Edition::Bedrock);
+            let text = toml::to_string_pretty(&v).unwrap();
+            if c.edition == Edition::Java {
+                assert!(
+                    !text.contains("bedrock"),
+                    "a Java instance writes no bedrock key: {text}"
+                );
+            } else {
+                for k in ["jvm_args", "java_path", "min_mem_mb", "max_mem_mb"] {
+                    assert!(
+                        !text.contains(k),
+                        "a Bedrock instance writes no {k}: {text}"
+                    );
+                }
+            }
+            // What it writes still reads back as the same instance.
+            let back: super::InstanceConfig = toml::from_str(&text).unwrap();
+            assert_eq!(back.name, c.name);
+            assert_eq!(back.edition, c.edition);
+            assert_eq!(back.max_mem_mb, c.max_mem_mb);
+        }
+        drop(t);
+    }
 
     fn cfg(name: &str) -> InstanceConfig {
         InstanceConfig::new(
