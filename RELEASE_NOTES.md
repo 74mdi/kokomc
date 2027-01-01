@@ -1,3 +1,20 @@
+## 0.1.177
+
+`--help` printed an `Arguments:` block with nothing under it. `kokomc export --help` showed `<NAME>`
+and `<OUT>` with no words beside them, and the same was true of 121 positionals across the tree: the
+parser walk added in 0.1.171 only ever looked at flags, so every positional went unchecked.
+
+Every positional says what to put there now, in the same words where the same thing is meant - the
+instance name as `kokomc instance list` prints it, the world folder name as `kokomc worlds` prints
+it, the pack id or name, the runtime id, the cape id, the file to add, where to write the file - and
+in its own words where it is not: the CurseForge mod id, the loadout name, the server entry's number.
+The walk checks positionals too, so a new command cannot arrive with a blank one, and it rejects a
+description that only echoes the field name.
+
+What I have not run: no Windows or macOS build, no Microsoft sign-in. The commands whose positionals
+gained words were checked through `--help`, not re-run end to end; the descriptions were written from
+the code and the summaries beside them.
+
 ## 0.1.176
 
 0.1.175's release never built. The CI audit fails on any tracked file that no other tracked file
