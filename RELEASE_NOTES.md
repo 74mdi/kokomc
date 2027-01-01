@@ -1,3 +1,17 @@
+## 0.1.176
+
+0.1.175's release never built. The CI audit fails on any tracked file that no other tracked file
+names, and 0.1.175 added `decisions.md` without a line pointing at it, so the audit stopped the
+release before an asset was made. The tag stays where it is. The change ships here, with the README
+line that names the file.
+
+Everything 0.1.175 described is in this build. The window can remove the account in use, and the
+removal says which account launches now - `removed the account hamdi; guest is the account that
+launches now`, or `no account is left, add one below before launching` - the same sentence the
+terminal prints, from the same place.
+
+What I have not run: no Windows or macOS build, no Microsoft account removed, no sign-in.
+
 ## 0.1.175
 
 The window refused to remove the account in use and never said so. Its remove button carried
