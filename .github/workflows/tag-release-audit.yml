@@ -1,0 +1,23 @@
+name: tag-release-audit
+
+# A tag whose release never built is invisible: git shows the version, the releases page does not,
+# and nothing says so. 0.1.175 was exactly that on 2027-01-01 - its audit job failed on an
+# unreferenced file, every build job behind it was skipped, and the tag stood with no asset while
+# the gate had been green. This runs the check on a schedule so the state is caught by a machine.
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+jobs:
+  tags-have-releases:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: every tag older than an hour has a release behind it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: scripts/check-tags-have-releases.sh
