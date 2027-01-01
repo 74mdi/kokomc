@@ -1,3 +1,18 @@
+## 0.1.167
+
+The activity page said "nothing played yet across 5 instances" directly above "held, crashed
+yesterday at 14:54". A crash is a launch: the person pressed play, the game started and died, and the
+summary above the row denied it. The line is about recorded play time - it appears when that is zero
+- but it was worded as a claim about what has happened.
+
+It reads "no play time recorded yet across 5 instances" now. That is true of a fresh install and
+equally true when a launch crashed before any time was recorded, so the summary no longer contradicts
+the row underneath it.
+
+What I have not run: I did not run Windows or macOS, sign in to a Microsoft account, or install an
+update, and no macOS build of this app has ever been run here. The contradiction was seen on the
+released 0.1.166 binary on the fixture; the wording is checked by its own test.
+
 ## 0.1.166
 
 The command line said every small world and every small backup was "0 MB". kokomc worlds printed a
