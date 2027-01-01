@@ -105,6 +105,11 @@ reclaim_test_binaries() {
 # was right while target/ sat inside it: since the output moved to CARGO_TARGET_DIR the tree grows
 # by a few megabytes and the volume the build fills is somewhere else. A reserve that measures the
 # wrong directory can only fail one way - it refuses a build that would have been fine.
+# Starting a build on a volume that is nearly full is worse than not starting: on 2027-01-01 another
+# project on this host began a build with very little free space, died writing an archive at 139 MB
+# free, and left a half-written file behind; its gate then reported a test failure because no suites
+# ran. So the room is measured before the build as well as before the link: clear what this check
+# owns, look once more, and stop with a sentence rather than start something that will die.
 build_dir=${CARGO_TARGET_DIR:-.}
 # Clear the dead weight before measuring it: this check refused at 3071 MB against a 3072 MB need
 # while five superseded test binaries sat in the build dir, and clearing them by hand is not a fix
