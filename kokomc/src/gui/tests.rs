@@ -3196,6 +3196,51 @@ fn the_restore_button_on_a_backup_row_restores_that_backup() {
     );
 }
 
+/// A copy a restore kept is a row that says what it is. Measured on 0.1.163: restoring a world from
+/// the settings page left the copy beside the world, and the worlds tab showed two rows with the
+/// same name - the live world and a snapshot - with a play button on each. One of them will never be
+/// played, so the row has to say which it is and the play button has to go.
+#[test]
+fn the_row_a_restore_kept_says_it_is_a_copy() {
+    let copy = super::java_world_row(kokomc_core::worlds::World {
+        name: "My Real World".into(),
+        folder: "Good World.before-restore-1798763224".into(),
+        path: std::path::PathBuf::from("/nowhere"),
+        size_bytes: 59,
+        modified: 1798763224,
+        kept_at: Some(1798763224),
+    });
+    assert_eq!(
+        copy.a.as_str(),
+        "My Real World",
+        "the row keeps the world name"
+    );
+    assert!(
+        copy.b.as_str().starts_with("safety copy, kept "),
+        "the second line says what the row is: {:?}",
+        copy.b
+    );
+    assert_eq!(
+        copy.file.as_str(),
+        "Good World.before-restore-1798763224",
+        "the action still takes the folder"
+    );
+
+    let live = super::java_world_row(kokomc_core::worlds::World {
+        name: "My Real World".into(),
+        folder: "Good World".into(),
+        path: std::path::PathBuf::from("/nowhere"),
+        size_bytes: 59,
+        modified: 1798763224,
+        kept_at: None,
+    });
+    assert!(
+        live.b.as_str().is_empty(),
+        "a live world carries no second line: {:?}",
+        live.b
+    );
+}
+
 /// The footer names the account's kind from the moment the window opens. Measured on 0.1.158: a
 /// fresh window said "account: hamdi", and only a later redraw - pressing play - made it "account:
 /// hamdi (local)". Two paths set that one line, the startup path from the raw name and the refresh

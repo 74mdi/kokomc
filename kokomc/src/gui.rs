@@ -1823,6 +1823,28 @@ fn backup_label(name: &str) -> String {
 /// What a row is, before what it is called: the list holds instance, settings and world backups
 /// together, and a person scanning for the thing they want back should not have to work out which
 /// kind each line is.
+// One worlds row. A copy a restore kept says so on a second line and offers no play button: it is
+// a snapshot, not the live world beside it, and the two must never read the same.
+fn java_world_row(x: kokomc_core::worlds::World) -> Row {
+    Row {
+        a: x.name.into(),
+        b: match x.kept_at {
+            Some(t) => format!("safety copy, kept {}", stamp_text(t)).into(),
+            None => SharedString::new(),
+        },
+        c: size_text(x.size_bytes).into(),
+        icon: {
+            let p = x.path.join("icon.png");
+            if p.is_file() {
+                cached_image(&p)
+            } else {
+                slint::Image::default()
+            }
+        },
+        file: x.folder.into(),
+    }
+}
+
 fn backup_row_label(b: &kokomc_core::backup::BackupFile) -> String {
     let what = match b.kind {
         "world" => format!(
@@ -3045,23 +3067,7 @@ fn refresh_worlds(w: &AppWindow, i: &Instance) {
     let worlds: Vec<Row> = if bedrock {
         b_world_rows(&b_worlds)
     } else {
-        java_worlds
-            .into_iter()
-            .map(|x| Row {
-                a: x.name.into(),
-                b: SharedString::new(),
-                c: size_text(x.size_bytes).into(),
-                icon: {
-                    let p = x.path.join("icon.png");
-                    if p.is_file() {
-                        cached_image(&p)
-                    } else {
-                        slint::Image::default()
-                    }
-                },
-                file: x.folder.into(),
-            })
-            .collect()
+        java_worlds.into_iter().map(java_world_row).collect()
     };
     w.set_d_worlds(ModelRc::from(Rc::new(VecModel::from(worlds))));
     if let Some(m) = w.get_d_overview().as_any().downcast_ref::<VecModel<Row>>() {
@@ -5063,20 +5069,7 @@ fn detail_with(w: &AppWindow, layout: &Layout, id: &str, mods_filter: String) {
     } else {
         kokomc_core::worlds::list_worlds(&i)
             .into_iter()
-            .map(|x| Row {
-                a: x.name.into(),
-                b: SharedString::new(),
-                c: size_text(x.size_bytes).into(),
-                icon: {
-                    let p = x.path.join("icon.png");
-                    if p.is_file() {
-                        cached_image(&p)
-                    } else {
-                        slint::Image::default()
-                    }
-                },
-                file: x.folder.into(),
-            })
+            .map(java_world_row)
             .collect()
     };
     w.set_d_worlds(ModelRc::from(Rc::new(VecModel::from(worlds))));

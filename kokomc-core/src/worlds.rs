@@ -17,6 +17,10 @@ pub struct World {
     pub path: PathBuf,
     pub size_bytes: u64,
     pub modified: u64,
+    /// Some(seconds) when this folder is the copy a restore kept beside the world it replaced,
+    /// named world.before-restore-time. The copy holds a world, but it is a snapshot and not one to
+    /// play, so the list has to say which it is instead of showing two identical rows.
+    pub kept_at: Option<u64>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -54,6 +58,7 @@ pub fn list_worlds(inst: &Instance) -> Vec<World> {
             let folder = e.file_name().to_string_lossy().into_owned();
             World {
                 name: level_name(&e.path()).unwrap_or_else(|| folder.clone()),
+                kept_at: kept_copy_at(&folder),
                 folder,
                 size_bytes: dir_size(&e.path()),
                 modified: secs(e.metadata().and_then(|m| m.modified())),
@@ -227,6 +232,21 @@ pub fn prune_backups(inst: &Instance, world: &str, keep: usize) -> Result<usize,
     Ok(n)
 }
 
+/// The suffix a restore puts on the copy it keeps of the world it replaces. One writer, one reader:
+/// restore names the copy with it and the list recognises the copy with it.
+pub const KEPT_SUFFIX: &str = ".before-restore-";
+
+/// When a folder name is a copy a restore kept, the time it was kept. The suffix is written by
+/// restore_backup and nowhere else, so a folder carrying it is a copy and not a world somebody
+/// made; a folder named like one by hand still reads as a copy, which is the honest reading.
+pub fn kept_copy_at(folder: &str) -> Option<u64> {
+    let (_, tail) = folder.rsplit_once(KEPT_SUFFIX)?;
+    if tail.is_empty() || !tail.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    tail.parse().ok()
+}
+
 /// Restore a backup zip into `saves/`. An existing world of the same name is first moved aside
 /// to `<name>.before-restore-<time>`, so a restore never destroys anything.
 pub fn restore_backup(inst: &Instance, backup_file: &str) -> Result<String, CoreError> {
@@ -287,7 +307,7 @@ pub fn restore_backup(inst: &Instance, backup_file: &str) -> Result<String, Core
     if dest.exists() {
         fs::rename(
             &dest,
-            saves.join(format!("{world}.before-restore-{}", crate::instance::now())),
+            saves.join(format!("{world}{KEPT_SUFFIX}{}", crate::instance::now())),
         )?;
     }
     fs::rename(stage.join(&world), &dest)?;
@@ -481,6 +501,45 @@ mod tests {
         let mut names: Vec<&str> = ws.iter().map(|w| w.name.as_str()).collect();
         names.sort();
         assert_eq!(names, vec!["bomb", "cut"], "the folder name is the label");
+    }
+
+    #[test]
+    fn the_copy_a_restore_keeps_is_listed_as_a_copy_and_not_as_the_world() {
+        let t = tempfile::tempdir().unwrap();
+        let i = inst(t.path());
+        for folder in ["Good World", "Good World.before-restore-1798763224"] {
+            let w = i.game_dir().join("saves").join(folder);
+            fs::create_dir_all(&w).unwrap();
+            fs::write(w.join("level.dat"), level_dat_named("My Real World")).unwrap();
+        }
+        let ws = list_worlds(&i);
+        assert_eq!(ws.len(), 2, "two folders on disk, two rows: {ws:?}");
+        let live = ws
+            .iter()
+            .find(|w| w.folder == "Good World")
+            .expect("the live world is listed");
+        let copy = ws
+            .iter()
+            .find(|w| w.folder.starts_with("Good World.before-restore-"))
+            .expect("the copy is listed");
+        assert_eq!(live.kept_at, None, "the world itself is not a copy");
+        assert_eq!(
+            copy.kept_at,
+            Some(1798763224),
+            "the copy carries the time it was kept: {copy:?}"
+        );
+        assert_eq!(
+            copy.name, "My Real World",
+            "the copy is still named from inside its own level"
+        );
+    }
+
+    #[test]
+    fn a_folder_named_like_a_copy_without_a_time_is_not_one() {
+        assert_eq!(kept_copy_at("Good World"), None);
+        assert_eq!(kept_copy_at("Good World.before-restore-"), None);
+        assert_eq!(kept_copy_at("Good World.before-restore-later"), None);
+        assert_eq!(kept_copy_at("Good World.before-restore-17"), Some(17));
     }
 
     #[test]
