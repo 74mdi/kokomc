@@ -1,3 +1,17 @@
+## 0.1.179
+
+`kokomc sync-options held held` answered with a filesystem path and an OS sentence: `error:
+<data>/instances/held/minecraft/options.txt: No such file or directory (os error 2)`. That says where
+a file would have been, which the person reading it already knows, and nothing about how to get one.
+
+A source instance with no options.txt says so now: `held has no options.txt yet, so there is nothing
+to copy from. Start the game once and it writes one`. Every other read error still carries its path,
+because for those the path is the useful part. The test asserts the sentence names the instance, says
+how the file gets made, and carries no path and no OS error.
+
+What I have not run: no Windows or macOS build, no Microsoft sign-in, and no game was started - the
+source instance in the check has an empty game folder, which is the case that failed.
+
 ## 0.1.178
 
 `kokomc screenshots <instance>` printed nothing at all for an instance with no screenshots folder.
