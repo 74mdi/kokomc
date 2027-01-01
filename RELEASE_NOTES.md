@@ -1,3 +1,19 @@
+## 0.1.168
+
+Two lists in the command line printed nothing at all when they were empty. kokomc server-list on an
+instance with no servers.dat printed no output and exited 0, and kokomc backup-list did the same for
+an instance with no backups. On a terminal an empty answer and a command that never ran look the same,
+so a person who typed the command could not tell whether it had worked.
+
+Both say what is empty and what to type next now: "no servers yet in inlist. Add one with: kokomc
+server-list inlist add NAME ADDRESS" and "no backups yet in inlist. Make one with: kokomc
+backup-instance inlist". The JSON output is unchanged - an empty array was already an answer there.
+
+What I have not run: I did not run Windows or macOS, sign in to a Microsoft account, or install an
+update, and no macOS build of this app has ever been run here. The silence was seen on the released
+0.1.167 binary against the fixture; both lines are checked by a test that also asserts the next
+command is named.
+
 ## 0.1.167
 
 The activity page said "nothing played yet across 5 instances" directly above "held, crashed
