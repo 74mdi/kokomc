@@ -108,17 +108,33 @@ pub(crate) fn account_cmd(
         }
         AccountCmd::Remove { who, json } => {
             let rec = a.find(&who)?.clone();
-            tokio::task::block_in_place(|| a.remove(&rec.uuid, &Keychain))?;
+            let removed = tokio::task::block_in_place(|| a.remove(&rec.uuid, &Keychain))?;
             a.save(&file)?;
             if json {
+                let launches_now = match &removed {
+                    kokomc_core::accounts::Removed::NowActive(name) => Some(name.clone()),
+                    _ => None,
+                };
                 println!(
                     "{}",
-                    serde_json::to_string_pretty(
-                        &serde_json::json!({"removed": account_json(&rec, &a.active)})
-                    )?
+                    serde_json::to_string_pretty(&serde_json::json!({
+                        "removed": account_json(&rec, &a.active),
+                        "launches_now": launches_now,
+                        "accounts_left": a.accounts.len(),
+                    }))?
                 );
             } else {
-                println!("removed {} ({})", rec.name, kind_name(rec.kind));
+                // the switch sentence comes from the core, so both writers say the same thing;
+                // the way back from an empty list is this surface's own command.
+                let tail = match removed.launches_now() {
+                    Some(t) => format!("; {t}"),
+                    None if removed.left_nothing() => {
+                        "; no account is left, so run `kokomc account add-offline NAME` before launching"
+                            .to_string()
+                    }
+                    None => String::new(),
+                };
+                println!("removed {} ({}){}", rec.name, kind_name(rec.kind), tail);
             }
         }
     }

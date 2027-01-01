@@ -9393,23 +9393,32 @@ part loadout and part not",
             w.set_acc_del("".into());
             let path = layout.accounts_file();
             let res = Accounts::load(&path).and_then(|mut a| {
-                a.remove(uuid.as_str(), &kokomc_core::platform::Keychain)?;
-                a.save(&path)
+                let removed = a.remove(uuid.as_str(), &kokomc_core::platform::Keychain)?;
+                a.save(&path)?;
+                Ok(removed)
             });
             match res {
-                Ok(()) => {
+                Ok(removed) => {
                     accts.set_vec(account_rows(&layout));
                     // the footer names the account, and it is read from the same list: leaving it
                     // alone here left "account: no account" on screen until the next launch.
                     set_instance_list(&w, &layout);
-                    toast(
-                        &w,
-                        &if name.is_empty() {
-                            "account removed".to_string()
-                        } else {
-                            format!("removed the account {name}")
-                        },
-                    );
+                    let head = if name.is_empty() {
+                        "account removed".to_string()
+                    } else {
+                        format!("removed the account {name}")
+                    };
+                    // removing the account in use moves the launch to another one, or to none;
+                    // the toast has to say which, or the switch happens where nobody sees it.
+                    // With nothing left, it points at the add control sitting below the list.
+                    let said = match removed.launches_now() {
+                        Some(tail) => format!("{head}; {tail}"),
+                        None if removed.left_nothing() => {
+                            format!("{head}; no account is left, add one below before launching")
+                        }
+                        None => head,
+                    };
+                    toast(&w, &said);
                 }
                 Err(e) => toast_fault(&w, "could not remove the account", &e),
             }

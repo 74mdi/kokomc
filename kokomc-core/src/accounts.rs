@@ -249,7 +249,7 @@ impl Accounts {
             .or_else(|| self.accounts.first())
     }
 
-    pub fn remove(&mut self, uuid: &str, store: &dyn SecretStore) -> Result<(), CoreError> {
+    pub fn remove(&mut self, uuid: &str, store: &dyn SecretStore) -> Result<Removed, CoreError> {
         // Offline profiles hold no secret, so removing one never touches the keychain.
         if self
             .accounts
@@ -259,14 +259,20 @@ impl Accounts {
             store.delete(&key(uuid))?;
         }
         self.accounts.retain(|a| a.uuid != uuid);
-        if self.active == uuid {
-            self.active = self
-                .accounts
-                .first()
-                .map(|a| a.uuid.clone())
-                .unwrap_or_default();
+        if self.active != uuid {
+            return Ok(Removed::Other);
         }
-        Ok(())
+        match self.accounts.first() {
+            Some(next) => {
+                let name = next.name.clone();
+                self.active = next.uuid.clone();
+                Ok(Removed::NowActive(name))
+            }
+            None => {
+                self.active = String::new();
+                Ok(Removed::NoAccountLeft)
+            }
+        }
     }
 }
 
@@ -405,12 +411,37 @@ mod tests {
         a.upsert(rec("u1", "A"), "t1", &store).unwrap();
         a.upsert(rec("u2", "B"), "t2", &store).unwrap();
         assert_eq!(a.active, "u1");
-        a.remove("u1", &store).unwrap();
+        assert_eq!(
+            a.remove("u1", &store).unwrap(),
+            Removed::NowActive("B".to_string())
+        );
         assert_eq!(a.active, "u2");
         assert_eq!(a.refresh_token("u1", &store).unwrap(), None);
         a.upsert(rec("u2", "B2"), "t2b", &store).unwrap();
         assert_eq!(a.accounts.len(), 1);
         assert_eq!(a.accounts[0].name, "B2");
+    }
+
+    #[test]
+    fn removing_the_last_account_says_that_nothing_is_left() {
+        let mut a = Accounts::default();
+        let r = a.add_offline("Solo").unwrap();
+        assert_eq!(a.active, r.uuid);
+        assert_eq!(
+            a.remove(&r.uuid, &NoKeychain).unwrap(),
+            Removed::NoAccountLeft
+        );
+        assert_eq!(a.active, "");
+        assert_eq!(Removed::NoAccountLeft.launches_now(), None);
+        assert!(Removed::NoAccountLeft.left_nothing());
+        assert!(!Removed::Other.left_nothing());
+        assert_eq!(
+            Removed::NowActive("guest".to_string())
+                .launches_now()
+                .as_deref(),
+            Some("guest is the account that launches now")
+        );
+        assert_eq!(Removed::Other.launches_now(), None);
     }
 
     struct NoKeychain;
@@ -432,5 +463,32 @@ mod tests {
         let r = a.add_offline("Alex").unwrap();
         a.remove(&r.uuid, &NoKeychain).unwrap();
         assert!(a.accounts.is_empty());
+    }
+}
+
+/// What became of the account that launches, when one is removed.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Removed {
+    /// The account that launches is unchanged: some other account was removed.
+    Other,
+    /// The account in use was removed and this one launches now.
+    NowActive(String),
+    /// The account in use was removed and there is nothing left to launch.
+    NoAccountLeft,
+}
+
+impl Removed {
+    /// The sentence to say about the account that launches now, or None when nothing moved.
+    pub fn launches_now(&self) -> Option<String> {
+        match self {
+            Removed::Other => None,
+            Removed::NowActive(name) => Some(format!("{name} is the account that launches now")),
+            Removed::NoAccountLeft => None,
+        }
+    }
+
+    /// True when the removal left nothing to launch, so each surface can point at its own way back.
+    pub fn left_nothing(&self) -> bool {
+        matches!(self, Removed::NoAccountLeft)
     }
 }
