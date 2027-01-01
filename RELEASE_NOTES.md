@@ -1,3 +1,19 @@
+## 0.1.173
+
+The accounts page drew a state as an action. Beside the account in use sat a greyed button reading
+"active" - disabled, because pressing it would do nothing, but a button all the same. A person reading
+that page sees one account with a button and the rest with a button, and has to press one to find out
+which of them is live.
+
+The account in use says "in use" in words now, with no button on it, and every other row keeps its
+"use" button. A test asserts that the row in use carries the label and no button reading "active",
+and that another account still offers "use".
+
+What I have not run: I did not run Windows or macOS, sign in to a Microsoft account, or install an
+update, and no macOS build of this app has ever been run here. The control was seen on the released
+0.1.170 binary on the accounts page; the change is checked by that page in the window and by the test
+above.
+
 ## 0.1.172
 
 The usage line named the file, not the program. Run a released asset - called kokomc-linux-x86_64, or
