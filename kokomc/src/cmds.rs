@@ -387,13 +387,23 @@ pub(crate) fn instance_cmd(
                 }
             }
         }
-        InstanceCmd::Show { instance, json } => {
+        InstanceCmd::Show {
+            instance,
+            json,
+            raw,
+        } => {
             let i = find(layout, &instance)?;
             if json {
                 println!("{}", serde_json::to_string_pretty(&instance_json(&i))?);
-            } else if let serde_json::Value::Object(m) = instance_json(&i) {
-                for (k, v) in m {
-                    println!("{k:<16} {v}");
+            } else if raw {
+                if let serde_json::Value::Object(m) = instance_json(&i) {
+                    for (k, v) in m {
+                        println!("{k:<16} {v}");
+                    }
+                }
+            } else {
+                for line in show_summary(&instance_json(&i), i.is_bedrock()) {
+                    println!("{line}");
                 }
             }
         }
@@ -971,5 +981,126 @@ mod word_tests {
                 "a profile is still called {retired} somewhere in the help"
             );
         }
+    }
+}
+
+/// The keys instance show leads with, in order. The record holds about forty fields because the
+/// launcher has to remember them, but a person asking about one instance came for a handful: on
+/// 0.1.168 the answer was forty raw lines with the whole bedrock block in front of a Java instance,
+/// which reads as a debug dump. The rest stays behind --raw, and --json is unchanged, so nothing is
+/// hidden from a script.
+fn summary_keys(bedrock: bool) -> &'static [&'static str] {
+    if bedrock {
+        &["name", "id", "edition", "game", "group", "notes"]
+    } else {
+        &[
+            "name",
+            "id",
+            "edition",
+            "minecraft",
+            "loader",
+            "memory",
+            "java",
+            "group",
+            "notes",
+        ]
+    }
+}
+
+/// The summary lines, built from the same record --json prints. A bedrock key never reaches a Java
+/// instance because the key list is chosen by edition, not filtered afterwards.
+fn show_summary(v: &serde_json::Value, bedrock: bool) -> Vec<String> {
+    let mut out = Vec::new();
+    for k in summary_keys(bedrock) {
+        let text = match *k {
+            "loader" => {
+                let kind = v["loader"].as_str().unwrap_or("");
+                let ver = v["loader_version"].as_str().unwrap_or("");
+                format!("{kind} {ver}").trim().to_string()
+            }
+            "game" => {
+                let g = v["bedrock_game"].as_str().unwrap_or("");
+                if g.is_empty() {
+                    "not chosen yet".to_string()
+                } else {
+                    g.to_string()
+                }
+            }
+            "memory" => format!("{} to {} MB", v["min_mem_mb"], v["max_mem_mb"]),
+            "java" => {
+                let j = v["java"].as_str().unwrap_or("");
+                if j.is_empty() {
+                    "auto (managed or system)".to_string()
+                } else {
+                    j.to_string()
+                }
+            }
+            "group" | "notes" => {
+                let s = v[k].as_str().unwrap_or("");
+                if s.is_empty() {
+                    continue;
+                }
+                s.to_string()
+            }
+            _ => v[k]
+                .as_str()
+                .map(|s| s.to_string())
+                .unwrap_or_else(|| v[k].to_string()),
+        };
+        out.push(format!("{k:<10} {text}"));
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::show_summary;
+
+    fn java_record() -> serde_json::Value {
+        serde_json::json!({
+            "name": "inlist", "id": "inlist", "edition": "java", "minecraft": "1.21.4",
+            "loader": "vanilla", "loader_version": "", "min_mem_mb": 512, "max_mem_mb": 4096,
+            "java": "", "group": "", "notes": "", "bedrock_game": "/nowhere/game.apk"
+        })
+    }
+
+    #[test]
+    fn a_java_summary_leads_with_what_a_person_came_for() {
+        let text = show_summary(&java_record(), false).join(
+            "
+",
+        );
+        assert!(text.contains("minecraft  1.21.4"), "{text}");
+        assert!(text.contains("loader     vanilla"), "{text}");
+        assert!(text.contains("memory     512 to 4096 MB"), "{text}");
+        assert!(
+            text.contains("java       auto (managed or system)"),
+            "{text}"
+        );
+        assert!(
+            !text.contains("bedrock"),
+            "no bedrock key on a Java instance: {text}"
+        );
+        assert!(
+            !text.contains("notes"),
+            "an empty note is not a line: {text}"
+        );
+    }
+
+    #[test]
+    fn a_bedrock_summary_names_the_game_and_no_java() {
+        let mut v = java_record();
+        v["edition"] = serde_json::json!("bedrock");
+        v["bedrock_game"] = serde_json::json!("1.21.0");
+        let text = show_summary(&v, true).join(
+            "
+",
+        );
+        assert!(text.contains("game       1.21.0"), "{text}");
+        assert!(!text.contains("minecraft"), "{text}");
+        assert!(
+            !text.contains("java"),
+            "no java line on a Bedrock instance: {text}"
+        );
     }
 }

@@ -183,6 +183,9 @@ pub(crate) enum InstanceCmd {
         instance: String,
         #[arg(long)]
         json: bool,
+        /// Print every key in the record instead of the summary.
+        #[arg(long)]
+        raw: bool,
     },
     /// Copy an instance with its game folder. Playtime starts again at zero.
     Duplicate { instance: String, new_name: String },
