@@ -2796,12 +2796,21 @@ mod help_tests {
                     continue;
                 }
                 if let Some(long) = a.get_long() {
-                    let said = a
-                        .get_help()
-                        .map(|h| !h.to_string().trim().is_empty())
-                        .unwrap_or(false);
-                    if !said {
-                        gaps.push(format!("{path}: --{long} has no description"));
+                    // A description has to say something: a hyphen, a space, or the flag name with
+                    // its dashes stripped would satisfy a plain non-empty check and tell nobody
+                    // anything, which is the same shape as a check that passes on an empty sample.
+                    let said = a.get_help().map(|h| h.to_string()).unwrap_or_default();
+                    let text = said.trim();
+                    let rest: String = text
+                        .trim_matches(|c: char| c == '-' || c == '<' || c == '>')
+                        .chars()
+                        .filter(|c| *c != '-' && !c.is_whitespace())
+                        .collect();
+                    let echo = rest.eq_ignore_ascii_case(&long.replace('-', ""));
+                    if text.chars().count() < 4 || echo {
+                        gaps.push(format!(
+                            "{path}: --{long} says nothing about what it does ({text:?})"
+                        ));
                     }
                 }
             }
